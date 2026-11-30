@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.61.1 — 30 novembre 2026
+
+### Correzioni
+
+**Immagini dei totem intere anche con poca rete** ([#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112)): in «La mia tribù» e nella scheda del totem, con una connessione scarsa alcune immagini si fermavano a metà. Ora l'app controlla che ogni immagine arrivi intera e, se no, riprova da sola fino a 3 volte; se ancora non arriva, sull'immagine compare **Riprova**. Le immagini approvate (animali o piante, non dati personali) restano sul dispositivo e si riscaricano solo quando cambiano; quelle in attesa di approvazione no. Uscendo dall'app, o quando il dispositivo si azzera, vanno via con il resto dei dati.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.61.1
+```
+
+Nessuna migrazione del database.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.61.0 — 30 novembre 2026
 
 ### Novità

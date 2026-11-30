@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.56.0 — 30 novembre 2026
+
+### Novità
+
+**Numero di pagina nel PDF delle cerimonie** ([#118](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/118)): il PDF di una voce del libro delle cerimonie e tradizioni, quando è lungo più di una pagina, porta in fondo a ogni pagina «Pagina x di y».
+
+### Correzioni
+
+**Editor di testo con un testo lungo** ([#114](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/114)): la casella non cresce più oltre lo schermo; il testo scorre al suo interno e la barra dei pulsanti resta sempre in vista.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.56.0
+```
+
+Nessuna migrazione del database.
+
+### Documentazione
+
+La pagina del manuale sul libro delle cerimonie dice del numero di pagina nel PDF.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.55.0 — 30 novembre 2026
 
 ### Novità

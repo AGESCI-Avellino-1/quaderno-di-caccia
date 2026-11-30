@@ -13,7 +13,7 @@ from apps.progressione.api import ambiente
 
 from .adapters import CHIAVE_SESSIONE_INVITO
 from .models import Invito, MetodoVerificaGenitore, User
-from .servizi import invia_invito, invita_molti, perche_non_invitabile
+from .servizi import MOTIVO_MINORENNE, invia_invito, invita_molti, perche_non_invitabile
 
 router = Router(tags=["account"])
 
@@ -595,24 +595,31 @@ class EsitoInviti(Schema):
     saltati: list[Saltato]
 
 
-@router.get("/inviti/candidati", response=list[CandidatoInvito])
-def candidati_invito(
-    request, unita: int | None = None, tipo: str | None = None, solo_attivi: bool = False
-):
-    """Who of the list (the same as GET /persone) may get an invitation now. Parents:
-    `solo_attivi` keeps those with a child in a unit today (DEC-448)."""
+def _senza_account(request, unita: int | None, tipo: str | None, solo_attivi: bool):
+    """Who of the list (the same as GET /persone) has no account. Parents: `solo_attivi`
+    keeps those with a child in a unit today (DEC-448)."""
     from apps.anagrafica.api import persone_visibili_in
     from apps.anagrafica.models import Appartenenza
-    from apps.anagrafica.servizi import figli_attivi
 
     persone = persone_visibili_in(request, unita=unita, tipo=tipo).filter(utente__isnull=True)
     if tipo == "genitori" and solo_attivi:
         persone = persone.filter(
             tutele__minore__in=Appartenenza.objects.attive().values("persona_id")
         ).distinct()
+    return persone.prefetch_related("inviti")
+
+
+@router.get("/inviti/candidati", response=list[CandidatoInvito])
+def candidati_invito(
+    request, unita: int | None = None, tipo: str | None = None, solo_attivi: bool = False
+):
+    """Who of the list may get an invitation now."""
+    from apps.anagrafica.servizi import figli_attivi
+
+    persone = _senza_account(request, unita, tipo, solo_attivi)
     scelte = [
         p
-        for p in persone.exclude(email__isnull=True).exclude(email="").prefetch_related("inviti")
+        for p in persone.exclude(email__isnull=True).exclude(email="")
         if perche_non_invitabile(request.auth, p) is None
     ]
     figli = figli_attivi(p.pk for p in scelte)
@@ -625,6 +632,40 @@ def candidati_invito(
             "figli": figli.get(p.pk, []),
         }
         for p in scelte
+    ]
+
+
+class EsclusoInvito(Schema):
+    id: int
+    nome: str
+    cognome: str
+    figli: list[str] = []
+    motivo: str
+
+
+@router.get("/inviti/esclusi", response=list[EsclusoInvito])
+def esclusi_invito(
+    request, unita: int | None = None, tipo: str | None = None, solo_attivi: bool = False
+):
+    """Who of the same list cannot get an invitation now, with the reason, so the capo knows
+    what to correct (DEC-451). Minors are left out: they get the personal link (DEC-309)."""
+    from apps.anagrafica.servizi import figli_attivi
+
+    esclusi = []
+    for p in _senza_account(request, unita, tipo, solo_attivi).order_by("cognome", "nome"):
+        motivo = perche_non_invitabile(request.auth, p)
+        if motivo and motivo != MOTIVO_MINORENNE:
+            esclusi.append((p, motivo))
+    figli = figli_attivi(p.pk for p, _ in esclusi)
+    return [
+        {
+            "id": p.pk,
+            "nome": p.nome,
+            "cognome": p.cognome,
+            "figli": figli.get(p.pk, []),
+            "motivo": motivo,
+        }
+        for p, motivo in esclusi
     ]
 
 

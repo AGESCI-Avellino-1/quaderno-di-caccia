@@ -153,6 +153,13 @@ inviti**. Le email partono un po' alla volta; se qualcuno nel frattempo non si p
 invitare, l'app ti dice chi e perché. I ragazzi/e minorenni non sono nell'elenco: per loro c'è il
 link personale.
 
+Sotto l'elenco, **Non si possono invitare ora** mostra chi manca e perché: un invito ancora valido,
+nessuna email, l'email già di un altro account, oppure un'email che è anche di un'altra persona.
+In quest'ultimo caso l'app dice di chi: un figlio o una figlia, l'altro genitore, un'altra scheda
+con lo stesso nome (spesso un doppione, da segnalare a un capogruppo), un'altra persona. Ogni
+account ha la sua email: correggi l'indirizzo nella scheda, o fallo correggere, e il genitore
+comparirà tra chi si può invitare.
+
 Tra i genitori, la casella **Solo genitori di ragazzi/e attivi**, già spuntata, lascia fuori chi ha
 solo figli che non sono più in un'unità: toglila per vederli tutti. Accanto a ogni genitore ci
 sono i nomi dei figli attivi, tra parentesi: dopo **Tutti** puoi togliere a mano, per esempio, i

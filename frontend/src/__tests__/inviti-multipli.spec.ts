@@ -16,6 +16,17 @@ describe('InvitiMultipli', () => {
       'fetch',
       vi.fn(async (url: string, opzioni?: RequestInit) => {
         chiamate.push({ url, corpo: opzioni?.body ? JSON.parse(opzioni.body as string) : null })
+        if (url.startsWith('/api/v1/inviti/esclusi')) {
+          return json([
+            {
+              id: 3,
+              nome: 'Cleo',
+              cognome: 'Ci',
+              figli: ['Marco'],
+              motivo: "la sua email è anche dell'altro genitore",
+            },
+          ])
+        }
         if (url.startsWith('/api/v1/inviti/molti')) {
           inviati = true
           return json({
@@ -46,6 +57,10 @@ describe('InvitiMultipli', () => {
     // DEC-448: the children next to a parent's name.
     expect(inviti.text()).toContain('A Ada (Giulia)')
     expect(inviti.text()).toContain('ada@example.invalid')
+    // DEC-451: who cannot be invited, with the reason.
+    expect(chiamate[1]!.url).toBe('/api/v1/inviti/esclusi?unita=7&tipo=genitori&solo_attivi=true')
+    expect(inviti.text()).toContain('Non si possono invitare ora: 1')
+    expect(inviti.text()).toContain("Ci Cleo (Marco): la sua email è anche dell'altro genitore")
 
     await inviti
       .findAll('button')

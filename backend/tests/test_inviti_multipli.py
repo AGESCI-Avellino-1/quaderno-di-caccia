@@ -6,7 +6,7 @@ from django.core import mail
 from django.test import Client
 
 from apps.accounts.models import Invito
-from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
+from apps.anagrafica.models import Appartenenza, RelazioneTutela, RuoloAppartenenza
 from tests.conftest import INIZIO_ANNO, crea_capo, crea_persona, nato_anni_fa
 
 pytestmark = pytest.mark.django_db
@@ -143,3 +143,52 @@ def test_email_di_un_altra_persona(capogruppo, capo_senza_account):
         .json()
     )
     assert risposta["saltati"][0]["motivo"] == "la sua email è anche di un'altra persona"
+
+
+def _motivo(chi, persona) -> str:
+    from apps.accounts.servizi import perche_non_invitabile
+
+    return perche_non_invitabile(chi.utente, persona)
+
+
+def test_email_in_comune_dice_con_chi(capogruppo, ragazza, genitrice_senza_account, genitore):
+    """DEC-451: whom the email is shared with, without naming them."""
+    doppione = crea_persona("LUCIA", "GENITORE", email="lucia@example.invalid")
+    assert _motivo(capogruppo, genitrice_senza_account) == (
+        "la sua email è anche di un'altra scheda con lo stesso nome (forse un doppione da correggere)"
+    )
+    doppione.delete()
+    # The child's address (not the one of the child's account); then the other parent's.
+    ragazza.email = genitrice_senza_account.email = "figlia@example.invalid"
+    ragazza.save()
+    genitrice_senza_account.save()
+    assert _motivo(capogruppo, genitrice_senza_account) == (
+        "la sua email è anche di un figlio o una figlia"
+    )
+    genitore.email = genitrice_senza_account.email = "famiglia@example.invalid"
+    genitore.save()
+    genitrice_senza_account.save()
+    assert _motivo(capogruppo, genitrice_senza_account) == (
+        "la sua email è anche dell'altro genitore"
+    )
+
+
+def test_esclusi_con_il_motivo(capogruppo, capo, csq, ragazza, genitrice_senza_account):
+    senza_email = crea_persona("Pino", "Padre")
+    RelazioneTutela.objects.create(tutore=senza_email, minore=ragazza, tipo="GENITORE")
+    crea_persona("Lucia", "Genitore", email="lucia@example.invalid")  # a duplicate
+    url = "/api/v1/inviti/esclusi?tipo=genitori&solo_attivi=true"
+    esclusi = _client(capogruppo).get(url).json()
+    assert {(e["nome"], e["motivo"]) for e in esclusi} == {
+        ("Lucia", "la sua email è anche di un'altra scheda con lo stesso nome "
+                  "(forse un doppione da correggere)"),
+        ("Pino", "non ha un'email"),
+    }  # fmt: skip
+    assert esclusi[0]["figli"] == ["Giulia"]
+    assert _client(capogruppo).get("/api/v1/inviti/candidati?tipo=genitori").json() == []
+    # Who may not invite sees why too; minors are never listed (they get the personal link).
+    assert {e["motivo"] for e in _client(csq).get("/api/v1/inviti/esclusi").json()} <= {
+        "non puoi invitarla"
+    }
+    tutti = _client(capogruppo).get("/api/v1/inviti/esclusi").json()
+    assert "Giulia" not in {e["nome"] for e in tutti}

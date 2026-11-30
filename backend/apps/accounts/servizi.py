@@ -28,6 +28,9 @@ def invia_invito(invito: Invito) -> None:
 # --- Several invitations at once (DEC-308) ---------------------------------------------------
 
 
+MOTIVO_MINORENNE = "è minorenne: mandale il link personale"
+
+
 def perche_non_invitabile(user, persona) -> str | None:
     """Why `persona` cannot get an invitation in a bulk sending, None if they can: only
     parents and adults with an email of their own, with no account and no invitation
@@ -48,14 +51,45 @@ def perche_non_invitabile(user, persona) -> str | None:
         if persona.eta() is None:
             return "manca la data di nascita"
         if persona.e_minorenne():
-            return "è minorenne: mandale il link personale"
+            return MOTIVO_MINORENNE
     if any(i.valido for i in persona.inviti.all()):
         return "ha già un invito valido"
     if User.objects.filter(email__iexact=persona.email).exists():
         return "la sua email è già di un altro account"
-    if Persona.objects.exclude(pk=persona.pk).filter(email__iexact=persona.email).exists():
-        return "la sua email è anche di un'altra persona"
+    altri = list(Persona.objects.exclude(pk=persona.pk).filter(email__iexact=persona.email))
+    if altri:
+        return f"la sua email è anche {con_chi_condivide(persona, altri)}"
     return None
+
+
+# Who else has the same email, without naming them (DEC-451): the capo may not see that person.
+def con_chi_condivide(persona, altri) -> str:
+    from apps.anagrafica.models import RelazioneTutela
+
+    figli = set(RelazioneTutela.objects.filter(tutore=persona).values_list("minore_id", flat=True))
+    genitori = set(
+        RelazioneTutela.objects.filter(minore=persona).values_list("tutore_id", flat=True)
+    )
+    stesso_nome = [
+        a
+        for a in altri
+        if a.nome.casefold() == persona.nome.casefold()
+        and a.cognome.casefold() == persona.cognome.casefold()
+    ]
+    if stesso_nome:
+        return "di un'altra scheda con lo stesso nome (forse un doppione da correggere)"
+    if any(a.pk in figli for a in altri):
+        return "di un figlio o una figlia"
+    if any(a.pk in genitori for a in altri):
+        return "di un genitore"
+    altri_genitori = set(
+        RelazioneTutela.objects.filter(minore_id__in=figli)
+        .exclude(tutore=persona)
+        .values_list("tutore_id", flat=True)
+    )
+    if any(a.pk in altri_genitori for a in altri):
+        return "dell'altro genitore"
+    return "di un'altra persona"
 
 
 def invita_molti(user, persone) -> tuple[list, list[tuple[object, str]]]:

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 
-import { api, type CandidatoInvito, type EsitoInviti } from '@/api/qdc'
+import { api, type CandidatoInvito, type EsclusoInvito, type EsitoInviti } from '@/api/qdc'
 import Icona from '@/components/Icona.vue'
 import { conFigli } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
@@ -9,23 +9,31 @@ import { useErrore } from '@/composables/useErrore'
 // Several invitations at once (DEC-308): who of the list may get one now (parents and
 // adults with an email of their own, no account, no invitation still valid; the server
 // decides), ticked and sent together. The emails go out a few at a time (DEC-311).
-// Online only: nothing is kept on the device.
+// Who cannot be invited is listed below with the reason, so the capo knows what to correct
+// (DEC-451). Online only: nothing is kept on the device.
 const props = defineProps<{ unita?: number; tipo: 'soci' | 'genitori' }>()
 const attivo = defineModel<boolean>('attivo', { default: false })
 const { errore, inCorso, esegui } = useErrore()
 
 const candidati = ref<CandidatoInvito[] | null>(null)
+const esclusi = ref<EsclusoInvito[]>([])
 const scelti = ref(new Set<number>())
 const esito = ref<EsitoInviti | null>(null)
 // Parents: only those with a child in a unit today, unless unticked (DEC-448).
 const soloAttivi = ref(true)
-const leggi = () =>
-  api.candidatiInvito(props.unita, props.tipo, props.tipo === 'genitori' && soloAttivi.value)
+async function leggi() {
+  const filtri = [props.unita, props.tipo, props.tipo === 'genitori' && soloAttivi.value] as const
+  const letti = await esegui(() =>
+    Promise.all([api.candidatiInvito(...filtri), api.esclusiInvito(...filtri)]),
+  )
+  candidati.value = letti?.[0] ?? []
+  esclusi.value = letti?.[1] ?? []
+}
 
 async function apri() {
   attivo.value = true
   esito.value = null
-  candidati.value = (await esegui(leggi)) ?? []
+  await leggi()
   scelti.value = new Set()
 }
 watch(
@@ -49,7 +57,7 @@ async function invia() {
   const risposta = await esegui(() => api.invitaMolti([...scelti.value]))
   if (!risposta) return
   esito.value = risposta
-  candidati.value = (await esegui(leggi)) ?? []
+  await leggi()
   scelti.value = new Set()
 }
 </script>
@@ -98,6 +106,14 @@ async function invia() {
           <span class="small fg-2 text-break">{{ c.email }}</span>
         </label>
       </div>
+      <details v-if="esclusi.length" class="mb-3">
+        <summary class="small">Non si possono invitare ora: {{ esclusi.length }}</summary>
+        <ul class="small mt-3 mb-0">
+          <li v-for="e in esclusi" :key="e.id">
+            {{ conFigli(`${e.cognome} ${e.nome}`, e.figli) }}: {{ e.motivo }}
+          </li>
+        </ul>
+      </details>
       <div class="d-flex flex-wrap align-items-center gap-3">
         <button
           type="button"

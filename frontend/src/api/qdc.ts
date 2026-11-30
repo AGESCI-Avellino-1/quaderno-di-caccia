@@ -59,6 +59,15 @@ export interface CandidatoInvito {
   figli?: string[]
 }
 
+/** Who cannot get an invitation now, and why (DEC-451). */
+export interface EsclusoInvito {
+  id: number
+  nome: string
+  cognome: string
+  figli?: string[]
+  motivo: string
+}
+
 export interface EsitoInviti {
   invitati: number
   saltati: { id: number; nome: string; cognome: string; motivo: string }[]
@@ -3823,6 +3832,16 @@ export function euro(valore: string | number): string {
 
 export const percorsoSanitarie = (persona: number) => `/api/v1/persone/${persona}/sanitarie`
 
+/** The filters of the bulk invitations, shared by candidates and excluded. */
+function queryInviti(unita?: number, tipo?: 'soci' | 'genitori', soloAttivi = false): string {
+  const query = new URLSearchParams()
+  if (unita) query.set('unita', String(unita))
+  if (tipo) query.set('tipo', tipo)
+  if (soloAttivi) query.set('solo_attivi', 'true')
+  const testo = query.toString()
+  return testo ? `?${testo}` : ''
+}
+
 export const api = {
   profilo: () => richiesta<Profilo>('/api/v1/io'),
   sito: () => richiesta<Sito>('/api/v1/sito'),
@@ -4472,14 +4491,10 @@ export const api = {
       corpo: {},
     }),
   /** `tipo`: members (capi and ragazzi) or parents; `unita`: of that unit. */
-  candidatiInvito: (unita?: number, tipo?: 'soci' | 'genitori', soloAttivi = false) => {
-    const query = new URLSearchParams()
-    if (unita) query.set('unita', String(unita))
-    if (tipo) query.set('tipo', tipo)
-    if (soloAttivi) query.set('solo_attivi', 'true')
-    const testo = query.toString()
-    return richiesta<CandidatoInvito[]>(`/api/v1/inviti/candidati${testo ? `?${testo}` : ''}`)
-  },
+  candidatiInvito: (unita?: number, tipo?: 'soci' | 'genitori', soloAttivi = false) =>
+    richiesta<CandidatoInvito[]>(`/api/v1/inviti/candidati${queryInviti(unita, tipo, soloAttivi)}`),
+  esclusiInvito: (unita?: number, tipo?: 'soci' | 'genitori', soloAttivi = false) =>
+    richiesta<EsclusoInvito[]>(`/api/v1/inviti/esclusi${queryInviti(unita, tipo, soloAttivi)}`),
   invitaMolti: (persone: number[]) =>
     richiesta<EsitoInviti>('/api/v1/inviti/molti', { metodo: 'POST', corpo: { persone } }),
   persone: (unita?: number, tipo?: 'soci' | 'genitori', inattivi = false) => {

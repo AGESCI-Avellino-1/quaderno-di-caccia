@@ -33,6 +33,25 @@ invece delle tre attese (backend, email, app). Da capire con `docker compose ps 
 `docker inspect --format '{{.Config.Image}} {{.Image}}' $(docker compose ps -q)` e
 `docker images --filter dangling=true` sul server.
 
+### Da fare su Read the Docs (senza issue)
+
+Avviso «GitHub build status report failed» sui tre progetti: Read the Docs compila e pubblica,
+ma non riesce a scrivere l'esito sui commit. Soluzione: passare dal webhook all'app GitHub di Read
+the Docs (la migrazione automatica è solo per i clienti Business), un progetto alla volta:
+
+0. Read the Docs → profilo → Impostazioni → Servizi connessi: collegare GitHub con la GitHub App e
+   installarla sull'organizzazione AGESCI-Avellino-1 (serve un proprietario dell'organizzazione).
+1. In ciascun progetto (`avellino1-qdc`, `qdc-installazione`, `qdc-manuale`): Impostazioni →
+   Integrazioni → eliminare «Webhook per GitHub».
+2. Su GitHub, repository → Settings → Webhooks: eliminare i webhook che cominciano con
+   `https://app.readthedocs.org/api/v2/webhook/`.
+3. In ciascun progetto: Impostazioni → repository collegato → scegliere
+   `AGESCI-Avellino-1/quaderno-di-caccia` dall'elenco dell'app; il percorso del
+   `.readthedocs.yaml` nelle impostazioni avanzate resta.
+4. Verifica: una compilazione, il segno ✓ di Read the Docs sul commit, l'avviso che non torna.
+
+Fonte: <https://docs.readthedocs.com/platform/stable/reference/git-integration.html>
+
 ### Visti e non toccati (senza issue)
 
 Le altre pagine pubbliche (Progetto Educativo, calendario, codice fiscale) consumano lo stesso contatore per indirizzo della

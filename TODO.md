@@ -12,6 +12,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
 | [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione (solo dal browser; DEC-446) | Funzione | Alto | Media | VER |
 | [#123](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/123) | Genitori: account attivato o invito ricevuto, nell'elenco dei capi (DEC-450) | Miglioramento | Basso | Bassa | VER |
+| [#125](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/125) | Inviti ai genitori: mostrare chi è escluso e perché (DEC-451) | Miglioramento | Medio | Bassa | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 

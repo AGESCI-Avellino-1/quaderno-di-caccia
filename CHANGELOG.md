@@ -5,6 +5,31 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.60.1 — 30 novembre 2026
+
+### Correzioni
+
+**Aggiornamento dall'app** ([#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119)): l'unità di systemd scritta da `scripts/installa-servizio.sh` non metteva tra virgolette `COMPOSE`, e systemd teneva solo `docker`: l'aggiornamento chiesto dalla pagina falliva nella costruzione («docker buildx build requires 1 argument»), lasciando l'app alla versione di prima. Ora le virgolette ci sono, e gli script si fermano con un messaggio chiaro se `COMPOSE` è sbagliato.
+
+### Aggiornare
+
+Se un aggiornamento dalla pagina è fallito così, **prima** correggi l'unità sul server, una volta:
+
+```bash
+sudo sed -i -E 's/^Environment=COMPOSE=(.*)$/Environment="COMPOSE=\1"/' /etc/systemd/system/qdc-aggiorna.service
+sudo systemctl daemon-reload
+```
+
+Poi aggiorna dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.60.1
+```
+
+Nessuna migrazione del database. Dopo l'aggiornamento, `sudo scripts/installa-servizio.sh` riscrive comunque le unità con la versione corretta.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.60.0 — 30 novembre 2026
 
 ### Novità

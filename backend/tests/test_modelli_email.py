@@ -81,6 +81,47 @@ def test_allineamento_e_dimensione_delle_immagini():
     assert pulisci(pulito) == pulito
 
 
+def test_stili_dell_editor_in_email_testo_e_pdf():
+    """DEC-441: Titolo 1–3, risalto, nota, citazione, linea and strikethrough survive the
+    cleaning; an email gets inline styles, its plain text quotes and dashes, a PDF draws
+    them."""
+    from apps.core.testo_pdf import flowable_del_testo
+    from apps.impostazioni.html import per_email
+
+    html = pulisci(
+        '<h2>Uno</h2><h4 style="text-align: center">Tre</h4>'
+        '<p class="qdc-risalto" style="text-align: right">Risalto</p><p class="altro">x</p>'
+        '<p class="qdc-nota">Nota</p><blockquote><p>Prima</p><p>Seconda</p></blockquote>'
+        "<hr><p><s>Via</s></p>"
+    )
+    assert '<h4 style="text-align: center">' in html
+    assert '<p class="qdc-risalto" style="text-align: right">' in html
+    assert "<p>x</p>" in html and "altro" not in html
+    assert "<blockquote><p>Prima</p>" in html and "<hr>" in html and "<s>Via</s>" in html
+    assert pulisci(html) == html
+
+    email = per_email(html)
+    assert 'style="text-align: right;background-color:#f1edf7;border-left:4px solid' in email
+    assert '<p class="qdc-nota" style="font-size:85%' in email
+    assert '<blockquote style="' in email and '<hr style="' in email
+
+    assert in_testo(html) == (
+        "Uno\n\nTre\n\nRisalto\n\nx\n\nNota\n\n«Prima\nSeconda»\n\n" + "-" * 20 + "\n\nVia\n"
+    )
+    nomi = [type(f).__name__ for f in flowable_del_testo(html)]
+    # Titles, the box of the highlight, the note, one box for the whole quotation, the line.
+    assert nomi == [
+        "Paragraph",
+        "Paragraph",
+        "Table",
+        "Paragraph",
+        "Paragraph",
+        "Table",
+        "HRFlowable",
+        "Paragraph",
+    ]
+
+
 def test_valori_sicuri_e_link_cliccabili(db):
     composta = email.componi(
         "iscrizione_rifiutata",

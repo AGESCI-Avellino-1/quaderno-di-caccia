@@ -113,8 +113,15 @@ dal loro modello.
 
 ### L'editor di testo
 
-È lo stesso nei modelli, nel piè di pagina e nella privacy policy e nei termini.
+È lo stesso nei modelli, nel piè di pagina e nella privacy policy e nei termini, e in tutti gli
+altri testi dell'app (verbali, ordine del giorno, libro delle cerimonie, progetto del capo…).
 
+- **Stile**: il menu all'inizio della barra dice com'è il paragrafo dove sei e lo cambia:
+  **Paragrafo**, **Titolo 1**, **Titolo 2**, **Titolo 3**, **Paragrafo in risalto** (in un
+  riquadro colorato), **Citazione** (rientrata, in corsivo) e **Nota in piccolo** (caratteri più
+  piccoli e grigi, per le avvertenze). Gli stili si vedono uguali nell'app, nelle email e nei PDF.
+- **Barrato** e **Linea di separazione**: il primo accanto al sottolineato, la seconda accanto
+  alla tabella.
 - **Allineamento**: con i tre pulsanti accanto agli elenchi metti il paragrafo a sinistra, al
   centro o a destra; vale anche per un'immagine dentro il paragrafo (per esempio il logo al
   centro).
@@ -123,8 +130,8 @@ dal loro modello.
   Nelle email un'immagine non è mai più larga del messaggio, anche sul telefono.
 - **HTML**: il pulsante **HTML** mostra il codice del testo, da modificare a mano; toccalo di
   nuovo per tornare all'editor. Restano solo gli elementi che le email possono contenere
-  (paragrafi, titoli, grassetto, corsivo, sottolineato, elenchi, link, tabelle, immagini
-  caricate nell'app e allineamento): il resto si toglie, e l'editor ti dice cosa ha tolto.
+  (paragrafi e i loro stili, titoli, grassetto, corsivo, sottolineato, barrato, elenchi, link,
+  tabelle, linee, immagini caricate nell'app e allineamento): il resto si toglie, e l'editor ti dice cosa ha tolto.
 
 :::{container} schermate
 ![Il piè di pagina delle email con il logo, sul telefono](../img/gruppo/editor-testo-telefono.png){.telefono width="30%"}

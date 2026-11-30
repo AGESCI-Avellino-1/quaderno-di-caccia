@@ -66,7 +66,8 @@ Di chi è una voce decide chi la scrive; chi la legge lo decidono le condizioni 
    (**Di**), poi le unità, il reparto, il branco o cerchio, o le squadriglie. Scegliendo di chi
    è, l'app compila le condizioni che corrispondono (per esempio «È in una squadriglia» per una
    voce di squadriglia): puoi cambiarle o toglierle.
-3. Scrivi il testo con l'editor: titoli, grassetto, elenchi, tabelle.
+3. Scrivi il testo con l'editor: stili (titoli, paragrafo in risalto, citazione, nota), grassetto,
+   elenchi, tabelle.
 4. In **Chi la legge** scegli quali ragazzi e ragazze possono leggerla (i capi non serve
    sceglierli: la leggono tutti):
    - con le **condizioni**, che valgono da sole anche per chi arriverà dopo: tocca **Aggiungi

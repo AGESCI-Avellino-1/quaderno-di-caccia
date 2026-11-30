@@ -445,6 +445,32 @@ select.form-control {
   cursor: nesw-resize;
 }
 
+// The editor's styles (DEC-441), in the editor and wherever its text is shown; an email
+// gets the same as inline styles (`backend/apps/impostazioni/html.py`).
+p.qdc-risalto {
+  padding: 0.5rem 0.75rem;
+  background-color: var(--ag-primary-subtle);
+  border-left: 4px solid var(--ag-primary);
+}
+
+p.qdc-nota {
+  font-size: 0.85em;
+  color: var(--bs-fg-2);
+}
+
+// The app has no other quotations: every one is the editor's.
+blockquote {
+  margin: 0 0 0.5rem 0.5rem;
+  padding-left: 0.75rem;
+  font-style: italic;
+  color: var(--bs-fg-2);
+  border-left: 3px solid var(--bs-border-color);
+}
+
+.qdc-editor-testo hr {
+  margin: 1rem 0;
+}
+
 .qdc-anteprima-email {
   min-height: 20rem;
   background-color: var(--bs-bg-body);

@@ -37,6 +37,7 @@ import fileEarmarkText from 'bootstrap-icons/icons/file-earmark-text.svg?raw'
 import flag from 'bootstrap-icons/icons/flag.svg?raw'
 import gear from 'bootstrap-icons/icons/gear.svg?raw'
 import hourglassSplit from 'bootstrap-icons/icons/hourglass-split.svg?raw'
+import hr from 'bootstrap-icons/icons/hr.svg?raw'
 import image from 'bootstrap-icons/icons/image.svg?raw'
 import incognito from 'bootstrap-icons/icons/incognito.svg?raw'
 import journalText from 'bootstrap-icons/icons/journal-text.svg?raw'
@@ -72,6 +73,7 @@ import trash from 'bootstrap-icons/icons/trash.svg?raw'
 import trash3 from 'bootstrap-icons/icons/trash3.svg?raw'
 import typeBold from 'bootstrap-icons/icons/type-bold.svg?raw'
 import typeItalic from 'bootstrap-icons/icons/type-italic.svg?raw'
+import typeStrikethrough from 'bootstrap-icons/icons/type-strikethrough.svg?raw'
 import typeUnderline from 'bootstrap-icons/icons/type-underline.svg?raw'
 import upload from 'bootstrap-icons/icons/upload.svg?raw'
 import wallet2 from 'bootstrap-icons/icons/wallet2.svg?raw'
@@ -175,6 +177,8 @@ export const ICONE = {
   'type-bold': typeBold,
   'type-italic': typeItalic,
   'type-underline': typeUnderline,
+  'type-strikethrough': typeStrikethrough,
+  hr,
   upload: upload,
   wallet2: wallet2,
   whatsapp: whatsapp,

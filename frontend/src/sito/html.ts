@@ -4,17 +4,22 @@
  * whoever writes HTML by hand what will be dropped.
  */
 const TAG = new Set(
-  'p br strong b em i u s ul ol li a h2 h3 table thead tbody tr th td img'.split(' '),
+  'p br strong b em i u s ul ol li a h2 h3 h4 blockquote hr table thead tbody tr th td img'.split(
+    ' ',
+  ),
 )
 const ATTRIBUTI: Record<string, Set<string>> = {
   a: new Set(['href']),
   img: new Set(['src', 'alt', 'width']),
   th: new Set(['colspan', 'rowspan', 'style']),
   td: new Set(['colspan', 'rowspan', 'style']),
-  p: new Set(['style']),
+  p: new Set(['style', 'class']),
   h2: new Set(['style']),
   h3: new Set(['style']),
+  h4: new Set(['style']),
 }
+// The paragraph styles of DEC-441, the only classes kept.
+const CLASSI = new Set(['qdc-risalto', 'qdc-nota'])
 const ALLINEAMENTO = /^\s*text-align\s*:\s*(left|center|right)\s*;?\s*$/i
 const IMMAGINI = '/api/v1/immagini/'
 
@@ -32,6 +37,7 @@ export function nonPermessi(html: string): string[] {
       const permessi = ATTRIBUTI[tag]
       if (!permessi?.has(name)) tolti.add(`${name}="…" in <${tag}>`)
       else if (name === 'style' && !ALLINEAMENTO.test(value)) tolti.add(`style="${value}"`)
+      else if (name === 'class' && !CLASSI.has(value.trim())) tolti.add(`class="${value}"`)
       else if (tag === 'img' && name === 'src' && !value.startsWith(IMMAGINI)) {
         tolti.add("un'immagine non caricata nell'app")
       }

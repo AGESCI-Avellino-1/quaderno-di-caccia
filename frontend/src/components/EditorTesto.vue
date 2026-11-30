@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { Extension } from '@tiptap/core'
 import Image from '@tiptap/extension-image'
 import { TableKit } from '@tiptap/extension-table'
 import TextAlign from '@tiptap/extension-text-align'
 import StarterKit from '@tiptap/starter-kit'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
-import { onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 import { api } from '@/api/qdc'
 import Icona from '@/components/Icona.vue'
@@ -12,8 +13,10 @@ import { useErrore } from '@/composables/useErrore'
 import { nonPermessi } from '@/sito/html'
 
 // Formatted text for the email templates and the public pages (DEC-250, DEC-266): only
-// what an email needs (bold, italic, underline, lists, links, two heading levels,
-// tables, images uploaded to the app, alignment). Images are resized by dragging their
+// what an email needs (bold, italic, underline, strikethrough, lists, links, tables,
+// images uploaded to the app, alignment) and the styles of DEC-441: Titolo 1–3 (h2–h4,
+// so the two levels written before stay Titolo 1 and 2), Paragrafo in risalto and Nota
+// in piccolo (a paragraph's class), Citazione, the dividing line. Images are resized by dragging their
 // corner or with a few sizes; the HTML can be written by hand (DEC-305). The server cleans
 // the HTML again before saving it, so this is a convenience, not a protection.
 const html = defineModel<string>({ required: true })
@@ -45,17 +48,41 @@ const Immagine = Image.extend({
   },
 })
 
+// «Paragrafo in risalto» and «Nota in piccolo» (DEC-441): a paragraph's class, the only
+// two the server keeps (`impostazioni/html.py`).
+const CLASSI = { risalto: 'qdc-risalto', nota: 'qdc-nota' } as const
+type Classe = keyof typeof CLASSI
+const StileParagrafo = Extension.create({
+  name: 'stileParagrafo',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph'],
+        attributes: {
+          stile: {
+            default: null,
+            parseHTML: (el) =>
+              (Object.keys(CLASSI) as Classe[]).find((k) => el.classList.contains(CLASSI[k])) ??
+              null,
+            renderHTML: (attributi) =>
+              attributi.stile ? { class: CLASSI[attributi.stile as Classe] } : {},
+          },
+        },
+      },
+    ]
+  },
+})
+
 const editor = useEditor({
   content: html.value,
   extensions: [
     StarterKit.configure({
-      heading: { levels: [2, 3] },
+      heading: { levels: [2, 3, 4] },
       code: false,
       codeBlock: false,
-      blockquote: false,
-      horizontalRule: false,
       link: { openOnClick: false, autolink: true, protocols: ['mailto'] },
     }),
+    StileParagrafo,
     TableKit.configure({ table: { resizable: false } }),
     TextAlign.configure({
       types: ['heading', 'paragraph'],
@@ -194,6 +221,46 @@ function inserisci(testo: string) {
 
 defineExpose({ inserisci })
 
+// The menu «Stile» (DEC-441): what the paragraph under the cursor is.
+const STILI = [
+  { valore: 'paragrafo', nome: 'Paragrafo' },
+  { valore: 'titolo1', nome: 'Titolo 1' },
+  { valore: 'titolo2', nome: 'Titolo 2' },
+  { valore: 'titolo3', nome: 'Titolo 3' },
+  { valore: 'risalto', nome: 'Paragrafo in risalto' },
+  { valore: 'citazione', nome: 'Citazione' },
+  { valore: 'nota', nome: 'Nota in piccolo' },
+] as const
+type Stile = (typeof STILI)[number]['valore']
+const LIVELLI = { titolo1: 2, titolo2: 3, titolo3: 4 } as const
+
+const stileAttuale = computed<Stile>(() => {
+  const e = editor.value
+  if (!e) return 'paragrafo'
+  for (const [stile, level] of Object.entries(LIVELLI)) {
+    if (e.isActive('heading', { level })) return stile as Stile
+  }
+  if (e.isActive('blockquote')) return 'citazione'
+  const classe = e.getAttributes('paragraph').stile as Classe | null
+  return classe ?? 'paragrafo'
+})
+
+function applicaStile(stile: Stile) {
+  const e = editor.value
+  if (!e) return
+  let catena = e.chain().focus()
+  if (stile !== 'citazione' && e.isActive('blockquote')) catena = catena.unsetBlockquote()
+  if (stile in LIVELLI) {
+    catena.setHeading({ level: LIVELLI[stile as keyof typeof LIVELLI] }).run()
+    return
+  }
+  catena = catena.setParagraph()
+  const classe = stile === 'risalto' || stile === 'nota' ? stile : null
+  catena = catena.updateAttributes('paragraph', { stile: classe })
+  if (stile === 'citazione' && !e.isActive('blockquote')) catena = catena.setBlockquote()
+  catena.run()
+}
+
 const PULSANTI = [
   { nome: 'Grassetto', icona: 'type-bold', comando: 'toggleBold', attivo: 'bold' },
   { nome: 'Corsivo', icona: 'type-italic', comando: 'toggleItalic', attivo: 'italic' },
@@ -203,6 +270,7 @@ const PULSANTI = [
     comando: 'toggleUnderline',
     attivo: 'underline',
   },
+  { nome: 'Barrato', icona: 'type-strikethrough', comando: 'toggleStrike', attivo: 'strike' },
   { nome: 'Elenco puntato', icona: 'list-ul', comando: 'toggleBulletList', attivo: 'bulletList' },
   {
     nome: 'Elenco numerato',
@@ -222,6 +290,17 @@ function esegui(comando: (typeof PULSANTI)[number]['comando']) {
   <div>
     <span class="form-label small mb-1 d-block">{{ etichetta }}</span>
     <div class="d-flex flex-wrap gap-1 mb-1" role="toolbar" :aria-label="`Formato: ${etichetta}`">
+      <select
+        class="form-control form-control-sm w-auto"
+        :value="stileAttuale"
+        title="Stile"
+        aria-label="Stile del paragrafo"
+        :disabled="modoHtml"
+        data-stile
+        @change="applicaStile(($event.target as HTMLSelectElement).value as Stile)"
+      >
+        <option v-for="s in STILI" :key="s.valore" :value="s.valore">{{ s.nome }}</option>
+      </select>
       <button
         v-for="p in PULSANTI"
         :key="p.nome"
@@ -270,6 +349,16 @@ function esegui(comando: (typeof PULSANTI)[number]['comando']) {
         @click="tabella('inserisci')"
       >
         <Icona nome="table" />
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm btn-outline theme-primary"
+        title="Linea di separazione"
+        aria-label="Linea di separazione"
+        :disabled="modoHtml"
+        @click="editor?.chain().focus().setHorizontalRule().run()"
+      >
+        <Icona nome="hr" />
       </button>
       <template v-if="!modoHtml && editor?.isActive('table')">
         <button type="button" class="btn btn-sm btn-outline theme-primary" @click="tabella('riga')">

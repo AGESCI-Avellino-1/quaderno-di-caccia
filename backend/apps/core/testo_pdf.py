@@ -6,7 +6,17 @@ from xml.sax.saxutils import escape
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import ListFlowable, ListItem, Paragraph, Spacer, Table, TableStyle
+from reportlab.platypus import (
+    HRFlowable,
+    ListFlowable,
+    ListItem,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+from apps.impostazioni.html import NOTA, RISALTO
 
 MARGINE = 18 * mm
 LARGHEZZA = A4[0] - 2 * MARGINE
@@ -21,7 +31,15 @@ STILI_TITOLO = {
     "h3": ParagraphStyle(
         "h3", fontName="Helvetica-Bold", fontSize=10.5, leading=14, spaceBefore=4, spaceAfter=3
     ),
+    # Titolo 3 of the editor (DEC-441).
+    "h4": ParagraphStyle(
+        "h4", fontName="Helvetica-Bold", fontSize=10, leading=13, spaceBefore=3, spaceAfter=2
+    ),
 }
+# The editor's styles (DEC-441), with the colours an email gets (`impostazioni.html`).
+INDACO, GRIGIO, GRIGIO_SCURO = "#462d7b", "#adb5bd", "#495057"
+STILE_NOTA = {"fontSize": 8.5, "leading": 11, "textColor": "#6c757d"}
+STILE_CITAZIONE = {"fontName": "Helvetica-Oblique", "textColor": GRIGIO_SCURO}
 ALLINEAMENTI = {"left": 0, "center": 1, "right": 2}
 # What the editor's inline marks become in reportlab's own markup.
 SEGNI = {"strong": "b", "b": "b", "em": "i", "i": "i", "u": "u", "s": "strike"}
@@ -41,12 +59,21 @@ class _Lettore(HTMLParser):
         self._tabella: list[list] | None = None
         self._riga: list | None = None
         self._cella = False
+        # A paragraph's style (`RISALTO`, `NOTA`) and whether it is in a quotation.
+        self._classe = ""
+        self._citazione = False
+        # The paragraphs of the open quotation: one line along all of them.
+        self._citati: list[Paragraph] = []
 
     def _stile(self) -> ParagraphStyle:
         base = STILI_TITOLO.get(self._blocco, TESTO)
-        return ParagraphStyle(
-            f"{base.name}-{self._allineamento}", base, alignment=self._allineamento
-        )
+        extra = {}
+        if self._classe == NOTA:
+            extra = STILE_NOTA
+        if self._citazione:
+            extra = {**extra, **STILE_CITAZIONE}
+        nome = f"{base.name}-{self._allineamento}-{self._classe}-{self._citazione}"
+        return ParagraphStyle(nome, base, alignment=self._allineamento, **extra)
 
     def _chiudi_testo(self) -> Paragraph | None:
         markup = "".join(self._testo).strip()
@@ -55,7 +82,13 @@ class _Lettore(HTMLParser):
 
     def _aggiungi_paragrafo(self) -> None:
         paragrafo = self._chiudi_testo()
-        if paragrafo is not None:
+        if paragrafo is None:
+            return
+        if self._classe == RISALTO:
+            self.elementi.append(_riquadro(paragrafo, INDACO, 3, "#f1edf7"))
+        elif self._citazione:
+            self._citati.append(paragrafo)
+        else:
             self.elementi.append(paragrafo)
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
@@ -66,13 +99,22 @@ class _Lettore(HTMLParser):
             self._testo.append("<br/>")
         elif tag == "a":
             self._testo.append(f'<a href="{escape(attributi.get("href") or "")}"><u>')
-        elif tag in ("p", "h2", "h3"):
+        elif tag in ("p", "h2", "h3", "h4"):
             if self._cella or self._liste:
                 return
             self._aggiungi_paragrafo()
             self._blocco = tag
             stile = (attributi.get("style") or "").replace("text-align:", "").strip()
             self._allineamento = ALLINEAMENTI.get(stile, 0)
+            self._classe = attributi.get("class") or ""
+        elif tag == "blockquote":
+            self._aggiungi_paragrafo()
+            self._citazione = True
+        elif tag == "hr":
+            self._aggiungi_paragrafo()
+            self.elementi.append(
+                HRFlowable(width="100%", thickness=0.5, color=GRIGIO, spaceBefore=4, spaceAfter=8)
+            )
         elif tag in ("ul", "ol"):
             if not self._liste:
                 self._aggiungi_paragrafo()
@@ -94,10 +136,16 @@ class _Lettore(HTMLParser):
             self._testo.append(f"</{SEGNI[tag]}>")
         elif tag == "a":
             self._testo.append("</u></a>")
-        elif tag in ("p", "h2", "h3"):
+        elif tag in ("p", "h2", "h3", "h4"):
             if not (self._cella or self._liste):
                 self._aggiungi_paragrafo()
-                self._blocco = "p"
+                self._blocco, self._classe = "p", ""
+        elif tag == "blockquote":
+            self._aggiungi_paragrafo()
+            self._citazione = False
+            if self._citati:
+                self.elementi.append(_riquadro(self._citati, GRIGIO, 2))
+            self._citati = []
         elif tag == "li" and self._liste:
             paragrafo = self._chiudi_testo()
             if paragrafo is not None:
@@ -149,6 +197,27 @@ class _Lettore(HTMLParser):
     def close(self) -> None:
         super().close()
         self._aggiungi_paragrafo()
+
+
+def _riquadro(paragrafi, colore: str, spessore: float, sfondo: str | None = None):
+    """Paragraphs with a line on their left (and a background): reportlab draws borders
+    only all around a paragraph, a one-column table only on one side."""
+    if isinstance(paragrafi, Paragraph):
+        paragrafi = [paragrafi]
+    stile = [
+        ("LINEBEFORE", (0, 0), (0, -1), spessore, colore),
+        ("LEFTPADDING", (0, 0), (0, -1), 8),
+        ("TOPPADDING", (0, 0), (0, -1), 3),
+        ("BOTTOMPADDING", (0, 0), (0, -1), 3),
+    ]
+    if sfondo:
+        stile.append(("BACKGROUND", (0, 0), (0, -1), sfondo))
+    # The frame's own padding (6 points a side) left out: as wide as the text.
+    tabella = Table(
+        [[p] for p in paragrafi], colWidths=[LARGHEZZA - 12], spaceAfter=6, hAlign="LEFT"
+    )
+    tabella.setStyle(TableStyle(stile))
+    return tabella
 
 
 def flowable_del_testo(html: str) -> list:

@@ -371,6 +371,33 @@ def figli_attivi(ids) -> dict[int, list[str]]:
     return trovati
 
 
+def accessi(ids: list[int]) -> dict[int, dict]:
+    """How each person gets into the app (DEC-450): an active account, a valid invitation (and
+    until when), an expired one, or never invited (and whether there is an email to invite)."""
+    from django.utils import timezone
+
+    from apps.accounts.models import Invito
+
+    persone = Persona.objects.filter(pk__in=ids).select_related("utente")
+    ultimi: dict[int, Invito] = {}
+    for invito in Invito.objects.filter(persona_id__in=ids).order_by("creato_il"):
+        ultimi[invito.persona_id] = invito
+    adesso = timezone.now()
+    risultato = {}
+    for p in persone:
+        invito = ultimi.get(p.pk)
+        if p.utente_id and p.utente.is_active:
+            stato = {"accesso": "ACCOUNT"}
+        elif invito is not None and invito.usato_il is None and invito.scadenza > adesso:
+            stato = {"accesso": "INVITATO", "invito_valido_fino_al": invito.scadenza}
+        elif invito is not None:
+            stato = {"accesso": "SCADUTO"}
+        else:
+            stato = {"accesso": "MAI", "senza_email": not p.email}
+        risultato[p.pk] = stato
+    return risultato
+
+
 def con_unita(persone, **altri) -> list[dict]:
     """People for a list to choose from: id, name, surname, unit (DEC-395) and, for a
     parent, the active children (DEC-448)."""

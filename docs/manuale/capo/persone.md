@@ -13,6 +13,11 @@ resta, per i propri dati e le quote da saldare. Con **Tutte le unità** puoi spu
 gli inattivi**; nella scheda di un genitore inattivo c'è scritto «inattivo: nessun figlio in
 un'unità». Se un figlio rientra, il genitore torna attivo da solo.
 
+Accanto a ogni genitore vedi se entra nell'app: **account attivo**, **invitato** (con la data fino
+a cui vale l'invito), **invito scaduto** o **mai invitato** (con «senza email» se non ha un
+indirizzo, e allora non si può invitare). Con **Accesso** filtri l'elenco: **Con account**,
+**Invitati** o **Senza account**, per esempio per richiamare chi ha l'invito scaduto.
+
 Anche altrove (organigramma, staff e squadriglie nella pagina dell'unità, «La mia
 squadriglia») il cerchietto con le iniziali accanto a un nome apre la sua scheda: tocca il
 cerchietto, non il nome. Se non puoi vedere quella scheda, il cerchietto non si tocca.

@@ -677,6 +677,10 @@ export interface PersonaElenco extends PersonaBreve {
   unita?: string
   /** A parent's active children, to tell them apart (DEC-448). */
   figli?: string[]
+  /** A parent's way into the app, for the capi (DEC-450). */
+  accesso?: 'ACCOUNT' | 'INVITATO' | 'SCADUTO' | 'MAI' | null
+  invito_valido_fino_al?: string | null
+  senza_email?: boolean
 }
 
 export interface StatoPrivacy {

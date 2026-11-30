@@ -43,11 +43,39 @@ const copiaDel = ref<string | null>(null)
 // Several invitations at once (DEC-308): the list gives way to the candidates.
 const invitando = ref(false)
 
+// The parents' way into the app (DEC-450): shown to the capi, and a filter.
+type Accesso = 'tutti' | 'account' | 'invitati' | 'senza'
+const accesso = ref<Accesso>('tutti')
+const conAccesso = computed(() => persone.value.some((p) => p.accesso))
+const passaAccesso = (p: PersonaElenco) =>
+  accesso.value === 'tutti' ||
+  (accesso.value === 'account' && p.accesso === 'ACCOUNT') ||
+  (accesso.value === 'invitati' && p.accesso === 'INVITATO') ||
+  (accesso.value === 'senza' && (p.accesso === 'MAI' || p.accesso === 'SCADUTO'))
+const ETICHETTE = {
+  ACCOUNT: { testo: 'account attivo', tema: 'theme-success' },
+  INVITATO: { testo: 'invitato', tema: 'theme-warning' },
+  SCADUTO: { testo: 'invito scaduto', tema: 'theme-danger' },
+  MAI: { testo: 'mai invitato', tema: 'theme-secondary' },
+} as const
+function etichettaAccesso(p: PersonaElenco): { testo: string; tema: string } | null {
+  if (!p.accesso) return null
+  const base = ETICHETTE[p.accesso]
+  if (p.accesso === 'INVITATO' && p.invito_valido_fino_al) {
+    const giorno = new Date(p.invito_valido_fino_al).toLocaleDateString('it-IT')
+    return { ...base, testo: `invitato, valido fino al ${giorno}` }
+  }
+  if (p.accesso === 'MAI' && p.senza_email) return { ...base, testo: 'mai invitato, senza email' }
+  return base
+}
+
 const visibili = computed(() => {
   const testo = filtro.value.trim().toLowerCase()
-  const trovate = testo
-    ? persone.value.filter((p) => `${p.cognome} ${p.nome}`.toLowerCase().includes(testo))
-    : persone.value
+  const trovate = (
+    testo
+      ? persone.value.filter((p) => `${p.cognome} ${p.nome}`.toLowerCase().includes(testo))
+      : persone.value
+  ).filter(passaAccesso)
   const perNome = (a: PersonaElenco, b: PersonaElenco) =>
     confronta(a.nome, b.nome) || confronta(a.cognome, b.cognome)
   const perCognome = (a: PersonaElenco, b: PersonaElenco) =>
@@ -149,6 +177,23 @@ watch(
         <input id="genitori-inattivi" v-model="inattivi" type="checkbox" class="check" />
         <label for="genitori-inattivi">Mostra anche gli inattivi (senza figli in un'unità)</label>
       </div>
+      <div
+        v-if="tipo === 'genitori' && conAccesso"
+        class="col-12 d-flex align-items-center flex-wrap gap-3"
+        data-filtro-accesso
+      >
+        <span class="small fg-2">Accesso</span>
+        <SceltaChip
+          v-model="accesso"
+          :scelte="[
+            { valore: 'tutti', nome: 'Tutti' },
+            { valore: 'account', nome: 'Con account' },
+            { valore: 'invitati', nome: 'Invitati' },
+            { valore: 'senza', nome: 'Senza account' },
+          ]"
+          etichetta="Accesso all'app"
+        />
+      </div>
       <div class="col-12 d-flex align-items-center flex-wrap gap-3" data-ordine>
         <span class="small fg-2">Ordina per</span>
         <SceltaChip
@@ -200,6 +245,13 @@ watch(
         >
           <Avatar :nome="`${p.nome} ${p.cognome}`" dimensione="sm" tenue aria-hidden="true" />
           <span class="me-auto">{{ nomeIn(p) }}</span>
+          <span
+            v-if="etichettaAccesso(p)"
+            class="badge"
+            :class="etichettaAccesso(p)!.tema"
+            data-accesso
+            >{{ etichettaAccesso(p)!.testo }}</span
+          >
           <span v-if="p.codice_socio" class="fg-2 small">{{ p.codice_socio }}</span>
         </RouterLink>
       </template>

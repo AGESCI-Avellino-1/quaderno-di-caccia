@@ -125,3 +125,61 @@ describe('Genitori inattivi', () => {
     expect(pagina.find('#genitori-inattivi').exists()).toBe(false)
   })
 })
+
+// DEC-450
+describe('Accesso dei genitori', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useSessioneStore().profilo = { capo: true, tutelati: [] } as unknown as Profilo
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it("mostra lo stato dell'account e filtra", async () => {
+    await nuovoDatabase()
+    const GENITORI = [
+      { id: 1, nome: 'Ada', cognome: 'A', accesso: 'ACCOUNT' },
+      {
+        id: 2,
+        nome: 'Bea',
+        cognome: 'B',
+        accesso: 'INVITATO',
+        invito_valido_fino_al: '2026-12-14T10:00:00Z',
+      },
+      { id: 3, nome: 'Cia', cognome: 'C', accesso: 'SCADUTO' },
+      { id: 4, nome: 'Dea', cognome: 'D', accesso: 'MAI', senza_email: true },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => risposta(200, url.includes('/unita') ? UNITA : GENITORI)),
+    )
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/genitori', name: 'genitori', component: PersoneView },
+        { path: '/persone/:id', name: 'persona', component: { template: '<div />' } },
+      ],
+    })
+    await router.push('/genitori')
+    const pagina = mount(PersoneView, {
+      props: { tipo: 'genitori' },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    const etichette = pagina.findAll('[data-accesso]').map((e) => e.text())
+    expect(etichette).toEqual([
+      'account attivo',
+      'invitato, valido fino al 14/12/2026',
+      'invito scaduto',
+      'mai invitato, senza email',
+    ])
+    await pagina
+      .get('[data-filtro-accesso]')
+      .findAll('button')
+      .find((b) => b.text() === 'Senza account')!
+      .trigger('click')
+    expect(pagina.findAll('[data-accesso]').map((e) => e.text())).toEqual([
+      'invito scaduto',
+      'mai invitato, senza email',
+    ])
+  })
+})

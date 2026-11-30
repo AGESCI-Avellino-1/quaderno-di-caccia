@@ -64,3 +64,31 @@ def test_genitori_inattivi_fuori_dall_elenco(
     scheda = _client(capo).get(f"/api/v1/persone/{genitore_di_un_uscito.pk}").json()
     assert scheda["genitore_inattivo"] is True
     assert _client(capo).get(f"/api/v1/persone/{genitore.pk}").json()["genitore_inattivo"] is False
+
+
+def test_account_e_inviti_dei_genitori(capo, ragazza, genitore, genitrice_senza_account):
+    """DEC-450: active account, valid invitation, expired one, never invited."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.accounts.models import Invito
+
+    padre = crea_persona("Pio", "Senza", data_nascita=nato_anni_fa(45))  # no email
+    RelazioneTutela.objects.create(tutore=padre, minore=ragazza, tipo="GENITORE")
+    url = "/api/v1/persone?tipo=genitori"
+
+    def stati():
+        return {p["id"]: p for p in _client(capo).get(url).json()}
+
+    assert stati()[genitore.pk]["accesso"] == "ACCOUNT"
+    assert stati()[genitrice_senza_account.pk]["accesso"] == "MAI"
+    assert stati()[padre.pk]["senza_email"] is True
+    invito = Invito.objects.create(email="lucia@example.invalid", persona=genitrice_senza_account)
+    riga = stati()[genitrice_senza_account.pk]
+    assert riga["accesso"] == "INVITATO" and riga["invito_valido_fino_al"]
+    invito.scadenza = timezone.now() - timedelta(days=1)
+    invito.save()
+    assert stati()[genitrice_senza_account.pk]["accesso"] == "SCADUTO"
+    # Not for who is not a capo.
+    assert _client(genitore).get(url).json()[0]["accesso"] is None

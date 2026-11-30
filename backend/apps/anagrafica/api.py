@@ -43,6 +43,10 @@ class PersonaElenco(Schema):
     unita: str = ""
     # A parent's active children, to tell them apart (DEC-448).
     figli: list[str] = []
+    # A parent's way into the app, for the capi (DEC-450): ACCOUNT, INVITATO, SCADUTO, MAI.
+    accesso: str | None = None
+    invito_valido_fino_al: datetime | None = None
+    senza_email: bool = False
 
 
 class PersonaDettaglio(Schema):
@@ -103,7 +107,12 @@ def elenco_persone(
     """The people the caller sees, with their unit next to the name (DEC-395). Parents:
     only the active ones (a child in a unit today), unless `inattivi` (DEC-449)."""
     persone = persone_visibili_in(request, unita, tipo, inattivi=inattivi)
-    return servizi.con_unita(persone, campi=("codice_socio",))
+    righe = servizi.con_unita(persone, campi=("codice_socio",))
+    if tipo == "genitori" and policy.e_capo(request.auth):
+        accessi = servizi.accessi([r["id"] for r in righe])
+        for riga in righe:
+            riga.update(accessi.get(riga["id"], {}))
+    return righe
 
 
 def persone_visibili_in(

@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
 | [#113](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/113) | Alta Squadriglia con un nome, da chiudere e ricreare (DEC-440); anticamera: «in anticamera dal» invece di «dal» | Miglioramento | Medio | Media | VER |
-| [#114](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/114) | Editor di testo: stili predefiniti (titoli, paragrafo in risalto, citazione, nota, linea, barrato; DEC-441) | Miglioramento | Medio | Media | VER |
+| [#114](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/114) | Editor di testo: stili predefiniti (titoli, paragrafo in risalto, citazione, nota, linea, barrato; DEC-441); il testo lungo scorre nella casella | Miglioramento | Medio | Media | VER |
 | [#116](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/116) | Codice socio vero scritto a mano, prima che arrivi da BuonaStrada (DEC-443) | Miglioramento | Medio | Media | VER |
 | [#117](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/117) | Quota di un evento provvisoria (non ancora pagabile) o tolta finché nessuno ha pagato (DEC-444) | Miglioramento | Medio | Media | VER |
 

@@ -413,6 +413,9 @@ select.form-control {
   // Bootstrap 6's .form-control is a flex row: the paragraphs must stack.
   display: block;
   min-height: 12rem;
+  // A long text scrolls inside the box, so the toolbar above stays in sight.
+  max-height: 70dvh;
+  overflow-y: auto;
 }
 
 .qdc-editor-testo:focus {

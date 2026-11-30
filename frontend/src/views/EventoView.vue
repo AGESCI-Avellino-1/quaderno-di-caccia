@@ -8,6 +8,8 @@ import {
   foglioPresenze,
   percorsoPresenze,
   schedeSanitarieEventoPdf,
+  type CapoBreve,
+  type CapoStaff,
   type DettaglioEvento,
   type Partecipante,
   type StatoPresenza,
@@ -26,6 +28,7 @@ import { dataEOra } from '@/eventi/orario'
 import ModificaRiunione from '@/components/ModificaRiunione.vue'
 import QuotaEvento from '@/components/QuotaEvento.vue'
 import RendicontoEvento from '@/components/RendicontoEvento.vue'
+import TabellaPartecipanti from '@/components/TabellaPartecipanti.vue'
 import PartecipantiRiunione from '@/components/PartecipantiRiunione.vue'
 import { MOMENTI, useFineCheSegue } from '@/composables/useFineCheSegue'
 import { useErrore } from '@/composables/useErrore'
@@ -148,7 +151,34 @@ const chiave = () => `evento:${props.id}`
 function mostra(dati: DettaglioEvento) {
   evento.value = dati
   for (const p of dati.partecipanti) presenze[p.persona_id] = p.presenza
+  for (const c of dati.staff ?? []) presenze[c.persona_id] = c.presenza
+  aggiunti.value = []
+  versioneTabella.value++
 }
+const versioneTabella = ref(0)
+
+// The staff (DEC-452): the capi proposed (staff of the units involved) and those marked,
+// plus the capi added here before saving. Marked like the participants, also offline.
+const aggiunti = ref<CapoStaff[]>([])
+const staff = computed(() => [...(evento.value?.staff ?? []), ...aggiunti.value])
+const daAggiungere = computed(() => {
+  const gia = new Set(staff.value.map((c) => c.persona_id))
+  return (evento.value?.altri_capi ?? []).filter((c) => !gia.has(c.persona_id))
+})
+const capoScelto = ref<number | ''>('')
+function aggiungiCapo() {
+  const capo = daAggiungere.value.find((c) => c.persona_id === capoScelto.value)
+  if (!capo) return
+  aggiunti.value = [...aggiunti.value, { ...capo, presenza: null, proposto: false }]
+  presenze[capo.persona_id] = 'PRESENTE'
+  capoScelto.value = ''
+}
+function togliCapo(capo: CapoBreve) {
+  presenze[capo.persona_id] = null
+  aggiunti.value = aggiunti.value.filter((c) => c.persona_id !== capo.persona_id)
+}
+// A capo added and not saved yet, or added and saved: may be taken away (no mark).
+const togliibile = (c: CapoStaff) => !c.proposto
 
 async function carica() {
   const letto = await esegui(() => leggiConCache(chiave(), () => api.evento(props.id)))
@@ -171,7 +201,13 @@ const invitati = computed(
   () => evento.value?.partecipanti.filter((p) => p.stato !== 'NON_INVITATO') ?? [],
 )
 const modificate = computed(() =>
-  invitati.value.filter((p) => (presenze[p.persona_id] ?? null) !== p.presenza),
+  [...invitati.value, ...staff.value].filter(
+    (p) => (presenze[p.persona_id] ?? null) !== p.presenza,
+  ),
+)
+// The staff saved without a mark (taken away) are no longer listed.
+const staffVisibile = computed(() =>
+  staff.value.filter((c) => c.proposto || c.presenza || presenze[c.persona_id]),
 )
 const conteggio = computed(() => {
   const valori = invitati.value.map((p) => presenze[p.persona_id])
@@ -188,13 +224,16 @@ function tuttiPresenti() {
       presenze[p.persona_id] = p.stato === 'NON_PARTECIPA' ? 'GIUSTIFICATO' : 'PRESENTE'
     }
   }
+  for (const c of staff.value) {
+    if (c.proposto && !presenze[c.persona_id]) presenze[c.persona_id] = 'PRESENTE'
+  }
 }
 
 async function salvaPresenze() {
   if (!evento.value) return
   const segni = modificate.value.map((p) => ({
     persona_id: p.persona_id,
-    stato: presenze[p.persona_id]!,
+    stato: presenze[p.persona_id] ?? null,
   }))
   const risultato = await esegui(() =>
     scrivi({
@@ -213,6 +252,9 @@ async function salvaPresenze() {
       ...p,
       presenza: presenze[p.persona_id] ?? p.presenza,
     })),
+    staff: staff.value
+      .map((c) => ({ ...c, presenza: presenze[c.persona_id] ?? null }))
+      .filter((c) => c.proposto || c.presenza),
   }
   await salvaInCache(chiave(), copia)
   mostra(copia)
@@ -736,6 +778,93 @@ useGruppiPagina('evento', () => {
               </li>
             </ul>
           </section>
+
+          <!-- The capi of the staff present (DEC-452) -->
+          <section
+            v-if="staffVisibile.length || (evento.puo_presenze && daAggiungere.length)"
+            class="mb-5"
+          >
+            <h2 class="h5">Staff</h2>
+            <p v-if="evento.puo_presenze && !evento.annullato" class="small fg-2">
+              Lo staff delle unità coinvolte è già qui: segna chi c'era e aggiungi gli altri capi
+              venuti a dare una mano. Si salvano con le presenze.
+            </p>
+            <ul v-if="staffVisibile.length" class="list-group mb-3">
+              <li v-for="c in staffVisibile" :key="c.persona_id" class="list-group-item">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                  <span>
+                    {{ c.cognome }} {{ c.nome }}
+                    <span v-if="!c.proposto" class="badge theme-secondary ms-1">Aggiunto</span>
+                  </span>
+                  <div
+                    v-if="evento.puo_presenze && !evento.annullato"
+                    class="d-flex flex-wrap gap-1"
+                    role="group"
+                    :aria-label="`Presenza di ${c.nome} ${c.cognome}`"
+                  >
+                    <button
+                      v-for="[stato, etichetta] in STATI"
+                      :key="stato"
+                      type="button"
+                      class="btn btn-sm"
+                      :class="
+                        presenze[c.persona_id] === stato
+                          ? 'btn-solid theme-primary'
+                          : 'btn-outline theme-secondary'
+                      "
+                      :aria-pressed="presenze[c.persona_id] === stato"
+                      @click="presenze[c.persona_id] = stato"
+                    >
+                      {{ etichetta }}
+                    </button>
+                    <button
+                      v-if="togliibile(c)"
+                      type="button"
+                      class="btn btn-sm btn-link"
+                      @click="togliCapo(c)"
+                    >
+                      Togli
+                    </button>
+                  </div>
+                  <span v-else-if="c.presenza" class="small">
+                    {{ STATI.find(([s]) => s === c.presenza)?.[1] }}
+                  </span>
+                </div>
+              </li>
+            </ul>
+            <form
+              v-if="evento.puo_presenze && !evento.annullato && daAggiungere.length"
+              class="d-flex flex-wrap align-items-end gap-3"
+              @submit.prevent="aggiungiCapo"
+            >
+              <div class="flex-grow-1">
+                <label class="form-label small" for="aggiungi-capo">Aggiungi un capo</label>
+                <select
+                  id="aggiungi-capo"
+                  v-model="capoScelto"
+                  class="form-control form-control-sm"
+                >
+                  <option value="" disabled>Scegli…</option>
+                  <option v-for="c in daAggiungere" :key="c.persona_id" :value="c.persona_id">
+                    {{ c.cognome }} {{ c.nome }}
+                  </option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                class="btn btn-sm btn-outline theme-primary"
+                :disabled="capoScelto === ''"
+              >
+                Aggiungi
+              </button>
+            </form>
+          </section>
+
+          <TabellaPartecipanti
+            v-if="evento.puo_tabella"
+            :evento="evento.id"
+            :versione="versioneTabella"
+          />
         </GruppoPagina>
       </template>
     </div>

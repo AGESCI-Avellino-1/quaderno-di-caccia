@@ -156,10 +156,14 @@ def emetti_evento(tipo: TipoQuota) -> list[Quota]:
 
     if tipo.provvisoria:
         return []  # not defined yet: shown on the event only (DEC-444)
+    from apps.eventi.servizi import staff_presente
+
     evento = tipo.evento
+    # The capi marked as the staff present get the capi's fee too (DEC-452).
     partecipanti = Persona.objects.filter(
-        partecipazioni__evento=evento, partecipazioni__stato=StatoPartecipazione.INVITATO
-    )
+        Q(partecipazioni__evento=evento, partecipazioni__stato=StatoPartecipazione.INVITATO)
+        | Q(pk__in=staff_presente(evento) or ())
+    ).distinct()
     periodi = tipo.periodi()
     ultimo = periodi[-1] if periodi else None
     capi = capi_dell_evento(evento)
@@ -233,8 +237,30 @@ def allinea_quote_evento(evento) -> None:
     tipo = getattr(evento, "quota", None)
     if tipo is None or tipo.categoria != CategoriaQuota.EVENTO:
         return  # BuonaCaccia fees: the staff withdraws them (DEC-163)
+    from apps.eventi.models import StatoPresenza
+    from apps.eventi.servizi import staff_segnato
+
     emetti_evento(tipo)
-    assenti = evento.partecipazioni.exclude(stato=StatoPartecipazione.INVITATO).values("persona_id")
+    assenti = set(
+        evento.partecipazioni.exclude(stato=StatoPartecipazione.INVITATO).values_list(
+            "persona_id", flat=True
+        )
+    )
+    # A capo of the staff no longer marked present (DEC-452); one with no mark at all, if they
+    # had a capi's fee from being marked before.
+    segnati = staff_segnato(evento)
+    assenti |= {p for p, stato in segnati.items() if stato != StatoPresenza.PRESENTE}
+    invitati = set(
+        evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).values_list(
+            "persona_id", flat=True
+        )
+    )
+    assenti |= set(
+        Quota.objects.valide()
+        .filter(tipo=tipo, persona_id__in=capi_dell_evento(evento))
+        .exclude(persona_id__in=invitati | set(segnati))
+        .values_list("persona_id", flat=True)
+    )
     for quota in Quota.objects.valide().filter(tipo=tipo, persona_id__in=assenti):
         if not quota.pagato:
             quota.annullata_il = timezone.now()

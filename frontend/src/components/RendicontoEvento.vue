@@ -98,7 +98,8 @@ const ETICHETTE = {
         <p class="form-text">
           Fissa due valori, il terzo lo calcola l'app sul numero dei partecipanti: budget = quota
           dei ragazzi/e × ragazzi/e + contributo dello staff × capi dello staff + contributo dalla
-          cassa. Lo staff è quello delle unità coinvolte.
+          cassa. Lo staff è quello delle unità coinvolte; quando segni le presenze, i capi segnati
+          presenti.
         </p>
         <div class="mb-3">
           <label class="form-label small" for="budget-calcola">L'app calcola</label>

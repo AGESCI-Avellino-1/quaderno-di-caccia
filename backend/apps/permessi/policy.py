@@ -1532,6 +1532,14 @@ def puo_vedere_partecipanti(user, evento) -> bool:
     )
 
 
+def puo_vedere_tabella_partecipanti(user, evento) -> bool:
+    """Soci and capi of the staff with their fees (DEC-452): who manages the event and the
+    capigruppo, as the accounts; not a capo waiting for BuonaStrada, not BuonaCaccia events."""
+    if evento.livello == "ESTERNO" or e_capo_in_attesa(user) or not e_capo(user):
+        return False
+    return e_capogruppo(user) or puo_gestire_evento(user, evento)
+
+
 def puo_segnalare_assenza(user, persona: Persona, evento) -> bool:
     """The family of a minor, the adult member (and their parents while they still
     see their activities, DEC-26); the event's managers on their behalf. On BuonaCaccia

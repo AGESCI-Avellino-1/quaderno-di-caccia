@@ -78,6 +78,24 @@ nell'app. Le presenze le segnano lo staff delle unità coinvolte e, per le riuni
 squadriglia, il capo squadriglia. Il dettaglio resta per due anni; poi restano i totali di
 ogni anno.
 
+### Lo staff presente
+
+Sotto i partecipanti c'è **Staff**: l'app propone già i capi delle unità coinvolte (capo unità e
+staff). Segna anche loro **Presente** o **Assente** e, con **Aggiungi un capo**, scegli dalla
+Comunità Capi chi è venuto a dare una mano; **Togli** lo leva se l'hai aggiunto per errore. Si
+salvano con **Salva le presenze**, anche senza rete. I capi segnati presenti contano nel budget del
+campo (al posto dello staff delle unità), nei totali delle presenze dell'anno e, se l'evento ha
+una quota per i capi, la ricevono loro.
+
+### La tabella dei partecipanti
+
+Più in basso, la **Tabella dei partecipanti** mette insieme ragazzi/e e capi dello staff: per
+ciascuno l'unità (per i capi quella in cui fanno servizio), se è socio o capo e, se l'evento ha
+una quota, se l'ha **pagata**, è **da pagare** o **non paga** (i capi senza quota). In alto il
+numero dei soci, quello dei capi, e quanti pagano e quanti no. Finché non segni le presenze è una
+previsione (gli invitati che non hanno detto di no e lo staff delle unità); dopo, conta chi è
+segnato presente. La vedono i capi che gestiscono l'evento e i capigruppo, solo con la rete.
+
 ## La quota di un evento
 
 Nel riquadro **Quota** tocca **Fissa una quota**:

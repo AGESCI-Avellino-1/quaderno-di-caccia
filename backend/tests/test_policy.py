@@ -225,3 +225,32 @@ def test_chi_scrive_il_codice_socio_vero(
     ragazza.codice_socio_a_mano_il = None  # confirmed by the import
     ragazza.save()
     assert not policy.puo_scrivere_codice_socio(capogruppo.utente, ragazza)
+
+
+def test_tabella_partecipanti_di_un_evento(
+    reparto, capo, capogruppo, csq, ragazza, genitore, estraneo
+):
+    """Soci and capi with their fees (DEC-452): who manages the event and the capigruppo."""
+    from datetime import datetime, time
+    from zoneinfo import ZoneInfo
+
+    from apps.eventi import servizi
+    from apps.eventi.models import Evento, Livello, TipoEvento
+
+    giorno = datetime.combine(date(2026, 3, 14), time(9), ZoneInfo("Europe/Rome"))
+    evento = servizi.crea(
+        Evento(
+            titolo="Uscita",
+            tipo=TipoEvento.USCITA,
+            livello=Livello.UNITA,
+            inizio=giorno,
+            fine=giorno,
+        ),
+        [reparto],
+        capo.utente,
+    )
+    altrove = crea_capo("Ugo", "Altrove", "ugo@example.invalid")
+    assert policy.puo_vedere_tabella_partecipanti(capo.utente, evento)
+    assert policy.puo_vedere_tabella_partecipanti(capogruppo.utente, evento)
+    for chi in (altrove, csq, ragazza, genitore, estraneo):
+        assert not policy.puo_vedere_tabella_partecipanti(chi.utente, evento)

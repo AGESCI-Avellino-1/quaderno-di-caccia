@@ -469,9 +469,30 @@ class PartecipanteOut(Schema):
     presenza: StatoPresenza | None
 
 
+class CapoStaffOut(Schema):
+    """A capo of the event's staff, proposed or marked (DEC-452)."""
+
+    persona_id: int
+    cognome: str
+    nome: str
+    presenza: StatoPresenza | None
+    # Proposed: staff of a unit involved; the others were added when marking.
+    proposto: bool
+
+
+class CapoOut(Schema):
+    persona_id: int
+    cognome: str
+    nome: str
+
+
 class DettaglioOut(EventoOut):
     partecipanti: list[PartecipanteOut]
     puo_presenze: bool
+    # The staff (capi who are not participants), and the capi who may be added (DEC-452).
+    staff: list[CapoStaffOut] = []
+    altri_capi: list[CapoOut] = []
+    puo_tabella: bool = False
     # The participants' medical forms (DEC-195).
     puo_stampare_schede: bool = False
     puo_non_invitare: bool
@@ -500,10 +521,13 @@ def _dettaglio(utente, evento: Evento) -> dict:
                 "persona__cognome", "persona__nome"
             )
         ]
+    puo_presenze = policy.puo_segnare_presenze(utente, evento)
     return {
         **_evento_out(utente, evento),
         "partecipanti": partecipanti,
-        "puo_presenze": policy.puo_segnare_presenze(utente, evento),
+        "puo_presenze": puo_presenze,
+        **(_staff(evento, puo_presenze) if policy.puo_vedere_partecipanti(utente, evento) else {}),
+        "puo_tabella": policy.puo_vedere_tabella_partecipanti(utente, evento),
         "puo_stampare_schede": policy.puo_stampare_schede_evento(utente, evento),
         "puo_non_invitare": policy.puo_non_invitare(utente, evento),
         "puo_scegliere": evento.cerchia == Cerchia.SCELTI
@@ -514,6 +538,38 @@ def _dettaglio(utente, evento: Evento) -> dict:
             else {}
         ),
     }
+
+
+def _staff(evento: Evento, puo_presenze: bool) -> dict:
+    """The capi proposed as staff and those marked; who marks also gets the other capi of the
+    Co.Ca. to add, so it works offline too (DEC-452)."""
+    from apps.quote.servizi import capi_dell_evento
+
+    if evento.livello == Livello.ESTERNO:
+        return {}
+    capi = capi_dell_evento(evento)
+    partecipanti = set(evento.partecipazioni.values_list("persona_id", flat=True))
+    proposti = servizi.staff_proposto(evento) & capi
+    segnati = servizi.staff_segnato(evento)
+    persone = Persona.objects.filter(pk__in=(proposti | set(segnati)) - partecipanti)
+    staff = [
+        {
+            "persona_id": p.pk,
+            "cognome": p.cognome,
+            "nome": p.nome,
+            "presenza": segnati.get(p.pk),
+            "proposto": p.pk in proposti,
+        }
+        for p in persone.order_by("cognome", "nome")
+    ]
+    altri = []
+    if puo_presenze:
+        gia = {s["persona_id"] for s in staff} | partecipanti
+        altri = [
+            {"persona_id": p.pk, "cognome": p.cognome, "nome": p.nome}
+            for p in Persona.objects.filter(pk__in=capi - gia).order_by("cognome", "nome")
+        ]
+    return {"staff": staff, "altri_capi": altri}
 
 
 def _partecipazione(evento: Evento, persona_id: int) -> Partecipazione:
@@ -561,7 +617,8 @@ def reinvita(request, evento_id: int, persona_id: int):
 
 class Segno(Schema):
     persona_id: int
-    stato: StatoPresenza
+    # None takes the mark away: a capo added to the staff by mistake (DEC-452).
+    stato: StatoPresenza | None
 
 
 class PresenzeIn(Schema):
@@ -585,6 +642,35 @@ def presenze(request, evento_id: int, dati: PresenzeIn):
     except ValidationError as errore:
         raise _errore(errore) from errore
     return {"segnate": segnate}
+
+
+class RigaTabellaOut(Schema):
+    persona_id: int
+    cognome: str
+    nome: str
+    unita: str | None
+    capo: bool
+    # PAGATA, DA_PAGARE, NON_PAGA; None when the event has no fee.
+    quota: str | None
+
+
+class TabellaPartecipantiOut(Schema):
+    previsione: bool
+    con_quota: bool
+    righe: list[RigaTabellaOut]
+    soci: int
+    capi: int
+    pagano: int | None
+    non_pagano: int | None
+
+
+@router.get("/eventi/{evento_id}/tabella-partecipanti", response=TabellaPartecipantiOut)
+def tabella_partecipanti(request, evento_id: int):
+    """Soci and capi of the staff, with their fees (DEC-452). Online only."""
+    evento = _evento(request, evento_id)
+    if not policy.puo_vedere_tabella_partecipanti(request.auth, evento):
+        raise HttpError(403, "La tabella la vedono i capi dell'evento e i capigruppo.")
+    return servizi.tabella_partecipanti(evento)
 
 
 @router.get("/eventi/{evento_id}", response=DettaglioOut)

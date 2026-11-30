@@ -2655,6 +2655,46 @@ export interface DettaglioEvento extends Evento {
   si_perde?: string[]
   /** The participants' medical forms (DEC-195). */
   puo_stampare_schede?: boolean
+  /** The staff: capi who are not participants, proposed or marked (DEC-452). */
+  staff?: CapoStaff[]
+  /** The other capi of the Co.Ca., to add to the staff when marking attendance. */
+  altri_capi?: CapoBreve[]
+  /** The table of soci and capi with their fees. */
+  puo_tabella?: boolean
+}
+
+export interface CapoBreve {
+  persona_id: number
+  cognome: string
+  nome: string
+}
+
+export interface CapoStaff extends CapoBreve {
+  presenza: StatoPresenza | null
+  /** Staff of a unit involved; the others were added when marking. */
+  proposto: boolean
+}
+
+/** One line of the participants' table (DEC-452). */
+export interface RigaTabellaPartecipanti {
+  persona_id: number
+  cognome: string
+  nome: string
+  unita: string | null
+  capo: boolean
+  /** PAGATA, DA_PAGARE, NON_PAGA; null when the event has no fee. */
+  quota: 'PAGATA' | 'DA_PAGARE' | 'NON_PAGA' | null
+}
+
+export interface TabellaPartecipanti {
+  /** Attendance not marked yet: the invited and the staff proposed. */
+  previsione: boolean
+  con_quota: boolean
+  righe: RigaTabellaPartecipanti[]
+  soci: number
+  capi: number
+  pagano: number | null
+  non_pagano: number | null
 }
 
 /** One turn of a meeting and the patrol or sestiglia that has it (DEC-312). */
@@ -4765,6 +4805,8 @@ export const api = {
     return richiesta<Evento[]>(`/api/v1/eventi?${parametri}`)
   },
   evento: (id: number) => richiesta<DettaglioEvento>(`/api/v1/eventi/${id}`),
+  tabellaPartecipanti: (id: number) =>
+    richiesta<TabellaPartecipanti>(`/api/v1/eventi/${id}/tabella-partecipanti`),
   creaEvento: (dati: EventoIn) =>
     richiesta<Evento>('/api/v1/eventi', { metodo: 'POST', corpo: dati }),
   modificaEvento: (id: number, dati: EventoIn) =>

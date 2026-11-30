@@ -631,21 +631,31 @@ def reinvita(partecipazione: Partecipazione, utente) -> None:
 # --- Attendance (DEC-78) ----------------------------------------------------------------------
 
 
-def segna_presenze(evento: Evento, segni: dict[int, StatoPresenza], utente) -> int:
-    """Upsert one record per member; only people involved in the event."""
+def segna_presenze(evento: Evento, segni: dict[int, StatoPresenza | None], utente) -> int:
+    """Upsert one record per member; only people involved in the event, and the capi of the
+    Co.Ca., who are marked as the staff present (DEC-452). No state takes the mark away
+    (a capo added by mistake)."""
+    from apps.quote.servizi import capi_dell_evento
+
     if evento.annullato_il:
         raise ValidationError("L'evento è annullato.")
     controlla_anno_aperto(evento.inizio)  # DEC-45
-    ammessi = set(evento.partecipazioni.values_list("persona_id", flat=True))
-    estranei = set(segni) - ammessi
+    partecipanti = set(evento.partecipazioni.values_list("persona_id", flat=True))
+    capi = capi_dell_evento(evento)
+    estranei = set(segni) - partecipanti - capi
     if estranei:
         raise ValidationError("Alcune persone non sono tra i partecipanti dell'evento.")
     for persona_id, stato in segni.items():
+        if stato is None:
+            Presenza.objects.filter(evento=evento, persona_id=persona_id).delete()
+            continue
         Presenza.objects.update_or_create(
             evento=evento,
             persona_id=persona_id,
             defaults={"stato": stato, "registrata_da": utente},
         )
+    if set(segni) & (capi - partecipanti):
+        _allinea_quote(evento)  # the capi's fee follows who was there (DEC-452)
     return len(segni)
 
 
@@ -885,6 +895,41 @@ def staff_al_campo(evento: Evento) -> int:
     )
 
 
+def staff_proposto(evento: Evento) -> set[int]:
+    """The capi proposed as the event's staff when attendance is marked (DEC-452): the capi
+    unità and staff of the units involved, as in the budget (DEC-156)."""
+    if evento.livello == Livello.ESTERNO:
+        return set()
+    return set(
+        Incarico.objects.attivi(giorno_evento(evento))
+        .filter(
+            ruolo__in={RuoloIncarico.STAFF, RuoloIncarico.CAPO_UNITA},
+            unita__in=unita_coinvolte(evento),
+        )
+        .values_list("persona_id", flat=True)
+    )
+
+
+def staff_segnato(evento: Evento) -> dict[int, str]:
+    """The capi who are not participants and have a mark: the staff as marked (DEC-452)."""
+    from apps.quote.servizi import capi_dell_evento
+
+    partecipanti = evento.partecipazioni.values("persona_id")
+    return dict(
+        evento.presenze.filter(persona_id__in=capi_dell_evento(evento))
+        .exclude(persona_id__in=partecipanti)
+        .values_list("persona_id", "stato")
+    )
+
+
+def staff_presente(evento: Evento) -> set[int] | None:
+    """The staff present, once marked; None before (DEC-452)."""
+    segnati = staff_segnato(evento)
+    if not segnati:
+        return None
+    return {p for p, stato in segnati.items() if stato == StatoPresenza.PRESENTE}
+
+
 def fissa_budget(
     evento: Evento, quota=None, contributo=None, totale=None, quota_staff=None
 ) -> None:
@@ -921,7 +966,9 @@ def budget(evento: Evento) -> dict | None:
     if [quota, contributo, totale].count(None) != 1:
         return None
     n = numero_partecipanti(evento)
-    staff = staff_al_campo(evento)
+    # The staff present once marked, before that the staff of the units (DEC-452).
+    presente = staff_presente(evento)
+    staff = len(presente) if presente is not None else staff_al_campo(evento)
     dello_staff = evento.budget_quota_staff * staff
     if totale is None:
         totale = quota * n + dello_staff + contributo
@@ -971,4 +1018,102 @@ def rendiconto(evento: Evento) -> dict:
         "quote_dovute": sum((q.dovuto for q in quote), zero),
         "quote_incassate": sum((q.pagato for q in quote), zero),
         "agevolazioni": sum((q.agevolata for q in quote), zero),
+    }
+
+
+# --- The participants' table (DEC-452) ---------------------------------------------------------
+
+
+def _unita_di(persone: set[int], capi: set[int], evento: Evento) -> dict[int, str]:
+    """The unit next to each name: a ragazzo's, a capo's unit of service, those of the event
+    first."""
+    giorno = giorno_evento(evento)
+    coinvolte = set(unita_coinvolte(evento).values_list("pk", flat=True))
+    scelte: dict[int, tuple[bool, str]] = {}
+
+    def proponi(persona_id: int, unita: Unita) -> None:
+        candidata = (unita.pk in coinvolte, str(unita))
+        if persona_id not in scelte or candidata[0] and not scelte[persona_id][0]:
+            scelte[persona_id] = candidata
+
+    for a in (
+        Appartenenza.objects.attive(giorno)
+        .filter(persona_id__in=persone - capi, ruolo=RuoloAppartenenza.RAGAZZO)
+        .select_related("unita")
+    ):
+        proponi(a.persona_id, a.unita)
+    for i in (
+        Incarico.objects.attivi(giorno)
+        .filter(
+            persona_id__in=persone & capi,
+            ruolo__in={RuoloIncarico.STAFF, RuoloIncarico.CAPO_UNITA},
+            unita__isnull=False,
+        )
+        .select_related("unita")
+    ):
+        proponi(i.persona_id, i.unita)
+    return {p: testo for p, (_, testo) in scelte.items()}
+
+
+def tabella_partecipanti(evento: Evento) -> dict:
+    """Who takes part, soci and capi of the staff, with their fee (DEC-452). Before attendance
+    is marked: the invited who did not say no and the staff proposed, as a forecast; after,
+    who is marked present."""
+    from decimal import Decimal
+
+    from apps.quote.models import Quota
+    from apps.quote.servizi import capi_dell_evento
+
+    capi = capi_dell_evento(evento)
+    previsione = not evento.presenze.exists()
+    if previsione:
+        persone = set(
+            evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).values_list(
+                "persona_id", flat=True
+            )
+        ) | (staff_proposto(evento) & capi)
+    else:
+        persone = set(
+            evento.presenze.filter(stato=StatoPresenza.PRESENTE).values_list(
+                "persona_id", flat=True
+            )
+        )
+    tipo = getattr(evento, "quota", None)
+    con_quota = tipo is not None and not tipo.provvisoria
+    dovuto: dict[int, Decimal] = {}
+    residuo: dict[int, Decimal] = {}
+    if con_quota:
+        for q in Quota.objects.valide().filter(tipo=tipo, persona_id__in=persone):
+            dovuto[q.persona_id] = dovuto.get(q.persona_id, Decimal("0")) + q.dovuto
+            residuo[q.persona_id] = residuo.get(q.persona_id, Decimal("0")) + q.residuo
+
+    def quota(persona_id: int) -> str | None:
+        if not con_quota:
+            return None
+        if not dovuto.get(persona_id):
+            return "NON_PAGA"
+        return "DA_PAGARE" if residuo[persona_id] > 0 else "PAGATA"
+
+    unita = _unita_di(persone, capi, evento)
+    righe = [
+        {
+            "persona_id": p.pk,
+            "cognome": p.cognome,
+            "nome": p.nome,
+            "unita": unita.get(p.pk),
+            "capo": p.pk in capi,
+            "quota": quota(p.pk),
+        }
+        for p in Persona.objects.filter(pk__in=persone).order_by("cognome", "nome")
+    ]
+    righe.sort(key=lambda r: r["capo"])  # the soci first, the staff after
+    pagano = sum(1 for r in righe if r["quota"] in ("PAGATA", "DA_PAGARE"))
+    return {
+        "previsione": previsione,
+        "con_quota": con_quota,
+        "righe": righe,
+        "soci": sum(1 for r in righe if not r["capo"]),
+        "capi": sum(1 for r in righe if r["capo"]),
+        "pagano": pagano if con_quota else None,
+        "non_pagano": len(righe) - pagano if con_quota else None,
     }

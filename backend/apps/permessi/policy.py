@@ -2922,3 +2922,24 @@ def puo_gestire_privacy(user, persona: Persona) -> bool:
         return False
     unita = set(_unita_della_persona(persona).values_list("unita_id", flat=True))
     return bool(unita & _unita_servite(user))
+
+
+def compila_privacy(user, persona: Persona) -> bool:
+    """Who fills in and uploads a member's privacy form (DEC-447): the adult member
+    themself; for a minor, any parent with parental responsibility; and who manages it
+    (paper forms brought to the staff)."""
+    if puo_gestire_privacy(user, persona):
+        return True
+    if persona.e_minorenne():
+        return tutelati(user).filter(pk=persona.pk).exists()
+    return persona_di(user) == persona
+
+
+def puo_vedere_modulistica_privacy(user) -> bool:
+    """The blank forms: every capo; changing them, the capigruppo (DEC-447)."""
+    return e_capo(user) and not e_capo_in_attesa(user)
+
+
+def puo_cambiare_moduli_privacy(user) -> bool:
+    """Replacing the AGESCI forms with the group's own, and back (DEC-447)."""
+    return e_capogruppo(user) and not e_capo_in_attesa(user)

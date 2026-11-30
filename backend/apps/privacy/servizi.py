@@ -9,7 +9,9 @@ from django.utils import timezone
 
 from apps.anagrafica.models import Persona
 
-from .models import PrivacyFirmata, StatoFirmata, TipoModulo
+from .models import ModuloPrivacy, PrivacyFirmata, StatoFirmata, TipoModulo
+
+LIMITE = 10 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -64,3 +66,50 @@ def togli_segno(persona: Persona) -> None:
 
 def ultima_firmata(persona: Persona) -> PrivacyFirmata | None:
     return persona.privacy_firmate.filter(tipo=tipo_richiesto(persona)).first()
+
+
+# --- The blank forms (block 2) ---------------------------------------------------------------
+
+
+def _e_pdf(contenuto: bytes) -> bool:
+    return contenuto[:5] == b"%PDF-"
+
+
+def modulo_vuoto(tipo: str) -> bytes:
+    """The group's form, if a capogruppo uploaded one; otherwise the app's own."""
+    from .precompila import FILE
+
+    del_gruppo = ModuloPrivacy.objects.filter(tipo=tipo).first()
+    if del_gruppo is not None:
+        with del_gruppo.file.open("rb") as file:
+            return file.read()
+    return FILE[tipo].read_bytes()
+
+
+def modulo_compilato(tipo: str, persona: Persona) -> bytes:
+    """Filled in only on the app's own form, whose positions are known (DEC-447)."""
+    from .precompila import compila
+
+    if ModuloPrivacy.objects.filter(tipo=tipo).exists():
+        return modulo_vuoto(tipo)
+    return compila(tipo, persona)
+
+
+def carica_modulo(tipo: str, contenuto: bytes, utente) -> ModuloPrivacy:
+    from django.core.files.base import ContentFile
+
+    if not _e_pdf(contenuto):
+        raise ValidationError("Il modulo deve essere un PDF.")
+    if len(contenuto) > LIMITE:
+        raise ValidationError("Il modulo è troppo grande: il massimo è 10 MB.")
+    togli_modulo_del_gruppo(tipo)
+    modulo = ModuloPrivacy(tipo=tipo, caricato_da=utente)
+    modulo.file.save("modulo.pdf", ContentFile(contenuto), save=False)
+    modulo.save()
+    return modulo
+
+
+def togli_modulo_del_gruppo(tipo: str) -> None:
+    for modulo in ModuloPrivacy.objects.filter(tipo=tipo):
+        modulo.file.delete(save=False)
+        modulo.delete()

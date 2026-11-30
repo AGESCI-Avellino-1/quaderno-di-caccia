@@ -2,11 +2,14 @@
 import { onMounted, ref } from 'vue'
 
 import { api, fileModulo, type ModuloVuoto } from '@/api/qdc'
+import ModuliPrivacy from '@/components/ModuliPrivacy.vue'
 import { useErrore } from '@/composables/useErrore'
+import { useSessioneStore } from '@/stores/sessione'
 
 // Blank forms (privacy notice, consents…) the families download, sign and upload with
 // the registration. The capigruppo keep them up to date; PDF only. Online only.
 const { errore, inCorso, esegui } = useErrore()
+const sessione = useSessioneStore()
 const moduli = ref<ModuloVuoto[]>([])
 const titolo = ref('')
 const file = ref<File | null>(null)
@@ -36,6 +39,7 @@ async function attiva(m: ModuloVuoto) {
       I moduli vuoti che le famiglie scaricano con l'iscrizione, firmano a mano e ricaricano.
       Aggiornali a ogni anno; quelli disattivati non si vedono più.
     </p>
+    <ModuliPrivacy :capogruppo="sessione.capogruppo" />
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
     <form class="card card-body row g-3 mb-5 mx-0" @submit.prevent="aggiungi">
       <div class="col-12 md:col-6">

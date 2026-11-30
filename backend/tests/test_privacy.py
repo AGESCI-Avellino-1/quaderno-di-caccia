@@ -95,3 +95,69 @@ def test_chi_segna_la_privacy(capo, capogruppo, csq, ragazza, genitore, estraneo
     ragazza.gestione_digitale = False
     ragazza.save()
     assert _client(capo).post(url).status_code == 400
+
+
+def _testo_del_pdf(contenuto: bytes) -> bytes:
+    """Every stream decoded, to find what was drawn."""
+    import contextlib
+    import io
+
+    import pikepdf
+
+    testo = b""
+    with pikepdf.open(io.BytesIO(contenuto)) as pdf:
+        for oggetto in pdf.objects:
+            if isinstance(oggetto, pikepdf.Stream):
+                # Images in formats pikepdf does not decode are skipped.
+                with contextlib.suppress(pikepdf.PdfError):
+                    testo += oggetto.read_bytes()
+    return testo
+
+
+def test_modulistica_privacy(capo, capogruppo, ragazza, settings, tmp_path):
+    """DEC-447: the app's two forms, replaceable by the group's, and back."""
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": str(tmp_path)},
+        },
+    }
+    assert _client(ragazza).get("/api/v1/privacy/moduli").status_code == 403
+    elenco = _client(capo).get("/api/v1/privacy/moduli").json()
+    assert [(m["tipo"], m["del_gruppo"]) for m in elenco] == [
+        ("MAGGIORENNI", False),
+        ("MINORI", False),
+    ]
+    vuoto = _client(capo).get("/api/v1/privacy/moduli/MINORI/vuoto")
+    assert vuoto.content.startswith(b"%PDF") and len(vuoto.content) > 50_000
+    url = "/api/v1/privacy/moduli/MINORI"
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    def carica(chi, contenuto):
+        return _client(chi).post(url, {"file": SimpleUploadedFile("m.pdf", contenuto)})
+
+    assert carica(capo, b"%PDF-1.4 nostro").status_code == 403
+    assert carica(capogruppo, b"non un pdf").status_code == 400
+    assert carica(capogruppo, b"%PDF-1.4 nostro").json()["del_gruppo"] is True
+    assert _client(capo).get(f"{url}/vuoto").content == b"%PDF-1.4 nostro"
+    assert _client(capogruppo).delete(url).json()["del_gruppo"] is False
+
+
+def test_modulo_precompilato_e_chi_lo_scarica(capo, csq, ragazza, genitore, estraneo):
+    """The parents of a minor, the adult member, the staff; filled in with the app's data."""
+    ragazza.codice_socio = "1234567"
+    ragazza.save()
+    url = f"/api/v1/persone/{ragazza.pk}/privacy/modulo"
+    for chi in (csq, ragazza, estraneo):
+        assert _client(chi).get(url).status_code == 404
+    for chi in (genitore, capo):
+        risposta = _client(chi).get(url)
+        assert risposta.status_code == 200
+        testo = _testo_del_pdf(risposta.content)
+        assert b"Giulia Esploratrice" in testo and b"Mario Genitore" in testo
+    # The adult fills in their own.
+    genitore.codice_socio = "7654321"
+    genitore.save()
+    modulo = _client(genitore).get(f"/api/v1/persone/{genitore.pk}/privacy/modulo")
+    assert modulo.status_code == 200 and b"Mario Genitore" in _testo_del_pdf(modulo.content)

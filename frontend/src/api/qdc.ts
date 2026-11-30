@@ -1606,6 +1606,18 @@ export const esportazioneBuonaStrada = (formato: 'xlsx' | 'pdf') =>
   `/api/v1/iscrizioni-buonastrada.${formato}`
 
 export const fileModulo = (id: number) => `/api/v1/modulistica/${id}/file`
+
+/** AGESCI's privacy forms (DEC-447): the app's own, or one the group uploaded instead. */
+export interface ModuloPrivacy {
+  tipo: 'MAGGIORENNI' | 'MINORI'
+  nome: string
+  del_gruppo: boolean
+  caricato_il: string | null
+}
+export const moduloPrivacyVuoto = (tipo: string) => `/api/v1/privacy/moduli/${tipo}/vuoto`
+/** A member's form, already filled in with what the app knows. */
+export const moduloPrivacyDaCompilare = (persona: number) =>
+  `/api/v1/persone/${persona}/privacy/modulo`
 export const fileModuloFirmato = (id: number) => `/api/v1/moduli-firmati/${id}/file`
 
 /** Documents of the medical form (DEC-290): on the server only until a capo saves them. */
@@ -4289,6 +4301,14 @@ export const api = {
     ),
   modulistica: () =>
     richiesta<{ puo_gestire: boolean; moduli: ModuloVuoto[] }>('/api/v1/modulistica'),
+  moduliPrivacy: () => richiesta<ModuloPrivacy[]>('/api/v1/privacy/moduli'),
+  caricaModuloPrivacy: (tipo: string, file: File) =>
+    richiesta<ModuloPrivacy>(`/api/v1/privacy/moduli/${tipo}`, {
+      metodo: 'POST',
+      corpo: conFile({}, file),
+    }),
+  moduloPrivacyDellApp: (tipo: string) =>
+    richiesta<ModuloPrivacy>(`/api/v1/privacy/moduli/${tipo}`, { metodo: 'DELETE' }),
   caricaModulo: (titolo: string, file: File) =>
     richiesta<ModuloVuoto>('/api/v1/modulistica', {
       metodo: 'POST',

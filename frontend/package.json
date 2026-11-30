@@ -1,6 +1,6 @@
 {
   "name": "qdc-frontend",
-  "version": "1.58.0",
+  "version": "1.59.0",
   "private": true,
   "description": "Quaderno di Caccia (QdC) — PWA",
   "license": "MIT",

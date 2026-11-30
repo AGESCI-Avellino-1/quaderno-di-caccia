@@ -5,6 +5,26 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.59.0 — 30 novembre 2026
+
+### Novità
+
+**Genitori inattivi** ([#122](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/122)): un genitore senza figli in un'unità oggi è inattivo, da solo, in qualunque modo il figlio sia uscito (dall'app, con l'importazione o prima). L'elenco **Genitori** mostra solo gli attivi; con **Tutte le unità** si spunta **Mostra anche gli inattivi**, e nella scheda di un genitore inattivo i capi leggono «inattivo: nessun figlio in un'unità». L'account resta, per i propri dati e le quote da saldare; le email del gruppo già non gli arrivano. Se un figlio rientra, il genitore torna attivo.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.59.0
+```
+
+Nessuna migrazione del database. Se aggiorni dalla 1.56 o precedente, segui anche le istruzioni della 1.57.0.
+
+### Documentazione
+
+La pagina del manuale su soci e genitori spiega i genitori inattivi. Schermate rifatte per l'elenco dei genitori.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.58.0 — 30 novembre 2026
 
 ### Novità

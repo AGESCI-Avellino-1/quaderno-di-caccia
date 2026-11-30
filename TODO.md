@@ -38,7 +38,8 @@ nella 1.60.1; lo script che aggiorna è quello installato, ancora 1.59.0). Aggio
 in `aggiornamenti/log/`; riprovare dalla pagina alla prossima release.
 
 Aggiornamento a mano alla 1.60.1 (30/11): lanciato da `qdc`, che non è nei sudoers, il riavvio
-con sudo era fallito, i contenitori erano rimasti sulla 1.59.0 e lo script aveva scritto «Fatto».
+con sudo era fallito, i contenitori erano rimasti sulla 1.59.0 e lo script aveva scritto «Fatto»
+(poi `compose up -d` a mano: il server è alla 1.60.1, confermato dal maintainer).
 Corretto (in attesa di release): se sudo non riesce riavvia con `compose up -d`, e prima di «Fatto»
 controlla che non girino più i contenitori di prima con un'immagine ricostruita; se restano, torna
 alla versione di prima. Da provare sul server alla prossima release.

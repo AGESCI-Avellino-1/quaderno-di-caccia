@@ -3,14 +3,15 @@
 # systemctl start, stop, restart, status (DEC-292), and the update asked from the page
 # Aggiornamenti (DEC-446): NAME-aggiorna.path sees aggiornamenti/richiesta.json and starts
 # NAME-aggiorna.service, which runs scripts/esegui-aggiornamento.sh as the same user. Run it
-# with sudo by the user who manages the app: the containers keep running as that user.
+# with sudo: the containers keep running as the user who manages the app, the owner of
+# its folder (not who runs sudo, who may be another user with sudo rights).
 #
 #   sudo scripts/installa-servizio.sh            # service "qdc"
 #   sudo scripts/installa-servizio.sh --nome qdc-prova
 #   sudo scripts/installa-servizio.sh --rimuovi  # removes it, the containers keep running
 #
 # --nome     name of the service (default qdc), one per installation on the server
-# --utente   who manages the app (default: who ran sudo)
+# --utente   who manages the app (default: the owner of the app's folder)
 # --rimuovi  disables and removes the service, without stopping the app
 #
 # Uses Docker when installed, otherwise Podman; set COMPOSE to override.
@@ -18,7 +19,7 @@ set -euo pipefail
 
 RADICE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 NOME="qdc"
-UTENTE="${SUDO_USER:-}"
+UTENTE=""
 RIMUOVI=false
 
 uso() { sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -49,10 +50,22 @@ if $RIMUOVI; then
   exit 0
 fi
 
-UTENTE="${UTENTE:-root}"
+# The owner of the app's folder, who reads .env and runs the containers: not who ran sudo,
+# who may be another user with sudo rights (once a service was written for the wrong one).
+PROPRIETARIO="$(stat -c %U "$RADICE" 2>/dev/null || stat -f %Su "$RADICE")"
+UTENTE="${UTENTE:-$PROPRIETARIO}"
 id "$UTENTE" >/dev/null 2>&1 || { echo "Utente sconosciuto: $UTENTE" >&2; exit 1; }
+if [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != "$UTENTE" ]]; then
+  echo "Il servizio girerà come $UTENTE, il proprietario di $RADICE (non come $SUDO_USER, che ha"
+  echo "lanciato sudo). Per un altro utente: --utente NOME."
+fi
 UID_UTENTE="$(id -u "$UTENTE")"
 [[ -f "$RADICE/.env" ]] || { echo "Manca $RADICE/.env: prepara prima l'installazione (scripts/configure-prod.sh)." >&2; exit 1; }
+if ! su -s /bin/sh "$UTENTE" -c "test -r '$RADICE/.env'" 2>/dev/null; then
+  echo "L'utente $UTENTE non può leggere $RADICE/.env: scegli quello che gestisce l'app" >&2
+  echo "con --utente NOME." >&2
+  exit 1
+fi
 
 if [[ -z "${COMPOSE:-}" ]]; then
   if command -v docker >/dev/null 2>&1; then

@@ -167,16 +167,18 @@ l'indirizzo del sito: vedi la pagina di accesso. Se non la vedi, segui i
 ## Il servizio di sistema
 
 Perché l'app parta da sola quando il server si riavvia, e per gestirla con `systemctl`,
-installa il servizio di sistema. Una volta, con l'utente che gestisce l'app (quello che ha
-dato `docker compose up`):
+installa il servizio di sistema. Una volta, da un utente che può usare `sudo`:
 
 ```bash
 cd /srv/qdc
 sudo scripts/installa-servizio.sh
 ```
 
-Lo script capisce se c'è Docker o Podman, scrive `/etc/systemd/system/qdc.service` (i
-container girano con il tuo utente) e lo attiva. Con Podman senza root fa anche in modo che
+Lo script capisce se c'è Docker o Podman, scrive `/etc/systemd/system/qdc.service` e lo
+attiva. I container girano con l'utente che gestisce l'app, cioè il **proprietario della
+cartella** (`/srv/qdc`), anche se `sudo` lo lancia un altro utente: in quel caso lo script te lo
+dice. Per sceglierne un altro: `--utente NOME`. Se quell'utente non può leggere `.env`, lo script
+si ferma senza toccare niente. Con Podman senza root fa anche in modo che
 i container partano senza che nessuno entri nel server (`loginctl enable-linger`): il vecchio
 `podman-restart.service` non serve più.
 

@@ -374,6 +374,29 @@ _TIPI = [
         ),
         facoltativa=True,
     ),
+    # --- Privacy of the members ------------------------------------------------------------
+    TipoEmail(
+        "privacy_da_compilare",
+        "Modulo privacy da compilare",
+        "Al socio maggiorenne, o ai genitori di un minore, quando lo staff o un capogruppo "
+        "manda il promemoria dall'elenco dei soci senza privacy a posto.",
+        "[Nome sito]: modulo privacy di [Persona]",
+        "<p>Ciao,</p><p>per [Persona] manca il modulo privacy di AGESCI. Lo trovi già "
+        "compilato con i dati che abbiamo: scaricalo, controllalo, firmalo e ricaricalo "
+        "(anche con una foto delle pagine).</p><p>[Link]</p><p>Se l'hai già compilato su "
+        "BuonaStrada, avvisa lo staff: non serve farlo di nuovo.</p>",
+        (PERSONA, _link("la pagina del modulo")),
+    ),
+    TipoEmail(
+        "privacy_rifiutata",
+        "Modulo privacy da rifare",
+        "A chi ha caricato un modulo privacy firmato che lo staff o un capogruppo non ha "
+        "accettato, con il motivo.",
+        "[Nome sito]: modulo privacy di [Persona] da rifare",
+        "<p>Ciao,</p><p>il modulo privacy di [Persona] che hai caricato non va bene:</p>"
+        "<p><em>[Motivo]</em></p><p>Correggilo e caricalo di nuovo:<br>[Link]</p>",
+        (PERSONA, MOTIVO, _link("la pagina del modulo")),
+    ),
     # --- Technical administration ----------------------------------------------------------
     TipoEmail(
         "aggiornamento_server",
@@ -859,6 +882,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Maggiore età", ("maggiore_eta_mese_prima", "maggiore_eta", "maggiore_eta_genitori")),
     ("Squadriglie", ("animale_squadriglia",)),
     ("Riepiloghi per i capigruppo", ("correzioni_da_inoltrare", "promemoria_fine_anno")),
+    ("Privacy dei soci", ("privacy_da_compilare", "privacy_rifiutata")),
     ("Amministrazione tecnica", ("aggiornamento_server",)),
     (
         "Babbo Natale segreto",

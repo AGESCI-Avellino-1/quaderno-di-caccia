@@ -55,6 +55,9 @@ SEMPRE = {
     "spesa_da_rimborsare",
     # The outcome of an update of the server, to the technical administrators (DEC-446).
     "aggiornamento_server",
+    # The privacy form of a member (DEC-447): needed by everyone, never switched off.
+    "privacy_da_compilare",
+    "privacy_rifiutata",
     # Everyone gives and receives a gift, without exceptions (DEC-422).
     "babbo_natale_account",
     "babbo_natale_partecipante",

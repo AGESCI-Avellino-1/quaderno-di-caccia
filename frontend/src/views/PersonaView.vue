@@ -182,6 +182,12 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
                     >)</span
                   >
                 </template>
+                <RouterLink
+                  v-if="online && !persona.privacy.a_posto"
+                  :to="{ name: 'privacy-socio', params: { id: persona.id } }"
+                  class="small ms-1"
+                  >Modulo privacy</RouterLink
+                >
                 <template v-if="online && persona.puo_gestire_privacy">
                   <button
                     v-if="persona.privacy.stato === 'SEGNATA'"

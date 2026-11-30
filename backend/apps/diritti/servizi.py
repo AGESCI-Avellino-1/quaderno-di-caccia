@@ -351,6 +351,18 @@ def fascicolo(persona: Persona) -> dict:
             }
             for r in RichiestaIscrizione.objects.filter(persona=persona).select_related("unita")
         ],
+        # The privacy forms (DEC-447): what was checked, the files stay out of the JSON.
+        "privacy": [
+            {
+                "Modulo": f.get_tipo_display(),
+                "Stato": f.get_stato_display(),
+                "Caricato il": _giorno(f.creato_il),
+                "Verificato il": _giorno(f.verificata_il) if f.verificata_il else "",
+                "Consenso foto": f.consenso_foto,
+                "Consenso usi commerciali": f.consenso_commerciale,
+            }
+            for f in persona.privacy_firmate.all()
+        ],
         "eventi_buonacaccia": [_iscrizione_buonacaccia(i) for i in _iscrizioni_bc(persona)],
         **_progressione(persona),
         "campi_di_formazione": [
@@ -681,6 +693,11 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             _cancella_storico([iscrizione])
             elimina(iscrizione)
         _cancella_progressione(persona)
+        firmate = list(persona.privacy_firmate.all())
+        _cancella_storico(firmate)
+        for firmata in firmate:
+            firmata.file.delete(save=False)
+            firmata.delete()
         iscrizioni = list(RichiestaIscrizione.objects.filter(persona=persona))
         for richiesta in iscrizioni:
             allegati = list(richiesta.allegati.all())

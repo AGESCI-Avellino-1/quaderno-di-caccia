@@ -113,3 +113,122 @@ def togli_modulo_del_gruppo(tipo: str) -> None:
     for modulo in ModuloPrivacy.objects.filter(tipo=tipo):
         modulo.file.delete(save=False)
         modulo.delete()
+
+
+# --- The signed forms (block 3) --------------------------------------------------------------
+
+JPEG = b"\xff\xd8\xff"
+PNG = b"\x89PNG\r\n\x1a\n"
+FOTO_MASSIME = 12
+TOTALE = 20 * 1024 * 1024  # the proxies stop at 20 MB
+LATO = 2000  # pixels: a page stays readable, the file small
+
+
+def unisci_foto(immagini: list[bytes]) -> bytes:
+    """The photos of the pages, in order, as one PDF (DEC-447): turned as the phone took
+    them, reduced, without metadata."""
+    import io
+
+    from PIL import Image, ImageOps
+
+    pagine = []
+    for contenuto in immagini:
+        with Image.open(io.BytesIO(contenuto)) as originale:
+            pagina = ImageOps.exif_transpose(originale).convert("RGB")
+            pagina.thumbnail((LATO, LATO))
+            pagine.append(pagina)
+    uscita = io.BytesIO()
+    pagine[0].save(uscita, "PDF", resolution=150, save_all=True, append_images=pagine[1:])
+    return uscita.getvalue()
+
+
+def carica_firmata(persona: Persona, file: list[bytes], utente) -> PrivacyFirmata:
+    """One PDF, or the photos of the pages (JPEG or PNG) joined into one."""
+    from django.core.files.base import ContentFile
+
+    if not file:
+        raise ValidationError("Scegli il modulo firmato: un PDF o le foto delle pagine.")
+    if sum(len(f) for f in file) > TOTALE:
+        raise ValidationError("I file sono troppo grandi: in tutto al massimo 20 MB.")
+    if len(file) == 1 and _e_pdf(file[0]):
+        contenuto = file[0]
+    elif all(f.startswith((JPEG, PNG)) for f in file):
+        if len(file) > FOTO_MASSIME:
+            raise ValidationError(f"Al massimo {FOTO_MASSIME} foto, una per pagina.")
+        try:
+            contenuto = unisci_foto(file)
+        except OSError as errore:
+            raise ValidationError("Non riesco a leggere una delle foto.") from errore
+    else:
+        raise ValidationError("Il modulo firmato va caricato come un PDF o come foto JPEG o PNG.")
+    firmata = PrivacyFirmata(persona=persona, tipo=tipo_richiesto(persona), caricata_da=utente)
+    firmata.file.save("firmata.pdf", ContentFile(contenuto), save=False)
+    firmata.save()
+    return firmata
+
+
+def verifica(
+    firmata: PrivacyFirmata,
+    chi: Persona | None,
+    utente,
+    *,
+    valida: bool,
+    motivo: str = "",
+    consenso_foto: bool | None = None,
+    consenso_commerciale: bool | None = None,
+) -> PrivacyFirmata:
+    """Valid, with the consents of points b and c ticked, which become a correction to
+    forward to BuonaStrada (DEC-31); refused, with a reason emailed to who uploaded it."""
+    from django.db import transaction
+
+    from apps.anagrafica.servizi import correggi_campo
+
+    if firmata.stato != StatoFirmata.DA_VERIFICARE:
+        raise ValidationError("Questo modulo è già stato verificato.")
+    firmata.verificata_da = chi
+    firmata.verificata_il = timezone.now()
+    if not valida:
+        if not motivo.strip():
+            raise ValidationError(
+                "Scrivi perché il modulo non va bene: arriva a chi l'ha caricato."
+            )
+        firmata.stato = StatoFirmata.RIFIUTATA
+        firmata.motivo_rifiuto = motivo.strip()[:300]
+        firmata.save()
+        _avvisa_rifiuto(firmata)
+        return firmata
+    if consenso_foto is None or consenso_commerciale is None:
+        raise ValidationError("Indica i consensi del modulo: foto e usi commerciali.")
+    with transaction.atomic():
+        firmata.stato = StatoFirmata.VALIDA
+        firmata.consenso_foto = consenso_foto
+        firmata.consenso_commerciale = consenso_commerciale
+        firmata.save()
+        persona = firmata.persona
+        for campo, valore in (
+            ("consenso_foto", consenso_foto),
+            ("consenso_commerciale", consenso_commerciale),
+        ):
+            if getattr(persona, campo) != valore:
+                correggi_campo(persona, campo, valore, richiesta_da=utente)
+    return firmata
+
+
+def _avvisa_rifiuto(firmata: PrivacyFirmata) -> None:
+    from django.conf import settings
+
+    from apps.impostazioni.email import invia
+
+    utente = firmata.caricata_da
+    if utente is None or not utente.email:
+        return
+    persona = firmata.persona
+    invia(
+        "privacy_rifiutata",
+        {
+            "Persona": f"{persona.nome} {persona.cognome}",
+            "Motivo": firmata.motivo_rifiuto,
+            "Link": f"{settings.FRONTEND_URL}/persone/{persona.pk}",
+        },
+        [utente.email],
+    )

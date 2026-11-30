@@ -1615,6 +1615,34 @@ export interface ModuloPrivacy {
   caricato_il: string | null
 }
 export const moduloPrivacyVuoto = (tipo: string) => `/api/v1/privacy/moduli/${tipo}/vuoto`
+export const filePrivacyFirmata = (id: number) => `/api/v1/privacy/firmate/${id}/file`
+
+export interface PrivacyFirmata {
+  id: number
+  tipo: 'MAGGIORENNI' | 'MINORI'
+  tipo_nome: string
+  stato: 'DA_VERIFICARE' | 'VALIDA' | 'RIFIUTATA'
+  stato_nome: string
+  caricata_il: string
+  verificata_il: string | null
+  verificata_da: string | null
+  motivo_rifiuto: string
+  consenso_foto: boolean | null
+  consenso_commerciale: boolean | null
+}
+
+/** A member's privacy (DEC-447): its state, the form to fill in, the signed ones. */
+export interface PrivacyPersona {
+  stato: StatoPrivacy['stato']
+  a_posto: boolean
+  testo: string
+  tipo: 'MAGGIORENNI' | 'MINORI'
+  tipo_nome: string
+  /** The app's own form, filled in; false = the group's, blank. */
+  compilato: boolean
+  firmate: PrivacyFirmata[]
+  puo_verificare: boolean
+}
 /** A member's form, already filled in with what the app knows. */
 export const moduloPrivacyDaCompilare = (persona: number) =>
   `/api/v1/persone/${persona}/privacy/modulo`
@@ -4302,6 +4330,29 @@ export const api = {
   modulistica: () =>
     richiesta<{ puo_gestire: boolean; moduli: ModuloVuoto[] }>('/api/v1/modulistica'),
   moduliPrivacy: () => richiesta<ModuloPrivacy[]>('/api/v1/privacy/moduli'),
+  privacyPersona: (persona: number) =>
+    richiesta<PrivacyPersona>(`/api/v1/persone/${persona}/privacy`),
+  caricaPrivacyFirmata: (persona: number, file: File[]) => {
+    const dati = new FormData()
+    for (const f of file) dati.append('file', f)
+    return richiesta<PrivacyPersona>(`/api/v1/persone/${persona}/privacy/firmata`, {
+      metodo: 'POST',
+      corpo: dati,
+    })
+  },
+  verificaPrivacy: (
+    firmata: number,
+    dati: {
+      valida: boolean
+      motivo?: string
+      consenso_foto?: boolean | null
+      consenso_commerciale?: boolean | null
+    },
+  ) =>
+    richiesta<PrivacyPersona>(`/api/v1/privacy/firmate/${firmata}/verifica`, {
+      metodo: 'POST',
+      corpo: dati,
+    }),
   caricaModuloPrivacy: (tipo: string, file: File) =>
     richiesta<ModuloPrivacy>(`/api/v1/privacy/moduli/${tipo}`, {
       metodo: 'POST',

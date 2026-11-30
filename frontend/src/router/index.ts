@@ -94,6 +94,13 @@ const router = createRouter({
       props: (rotta) => ({ id: Number(rotta.params.id) }),
     },
     {
+      // The privacy form of a member (DEC-447).
+      path: '/persone/:id(\\d+)/privacy',
+      name: 'privacy-socio',
+      component: () => import('@/views/PrivacyView.vue'),
+      props: (rotta) => ({ id: Number(rotta.params.id) }),
+    },
+    {
       path: '/persone/:id(\\d+)/sanitarie',
       name: 'sanitarie',
       component: () => import('@/views/SanitarieView.vue'),

@@ -161,3 +161,93 @@ def test_modulo_precompilato_e_chi_lo_scarica(capo, csq, ragazza, genitore, estr
     genitore.save()
     modulo = _client(genitore).get(f"/api/v1/persone/{genitore.pk}/privacy/modulo")
     assert modulo.status_code == 200 and b"Mario Genitore" in _testo_del_pdf(modulo.content)
+
+
+def _png(colore=(200, 0, 0)) -> bytes:
+    import io
+
+    from PIL import Image
+
+    uscita = io.BytesIO()
+    Image.new("RGB", (60, 80), colore).save(uscita, "PNG")
+    return uscita.getvalue()
+
+
+def test_modulo_firmato_caricato_in_pdf_o_foto(capo, csq, ragazza, genitore):
+    """DEC-447: a PDF, or the photos of the pages joined into one PDF."""
+    import io
+
+    import pikepdf
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    ragazza.codice_socio = "1234567"
+    ragazza.save()
+    url = f"/api/v1/persone/{ragazza.pk}/privacy/firmata"
+
+    def carica(chi, *file):
+        return _client(chi).post(url, {"file": [SimpleUploadedFile(n, c) for n, c in file]})
+
+    assert carica(csq, ("m.pdf", b"%PDF-1.4")).status_code == 404
+    assert carica(genitore, ("m.txt", b"ciao")).status_code == 400
+    stato = carica(genitore, ("p1.png", _png()), ("p2.png", _png((0, 0, 200)))).json()
+    assert stato["stato"] == "DA_VERIFICARE" and stato["firmate"][0]["tipo"] == "MINORI"
+    firmata = PrivacyFirmata.objects.get()
+    with firmata.file.open("rb") as file, pikepdf.open(io.BytesIO(file.read())) as pdf:
+        assert len(pdf.pages) == 2  # one page per photo
+    assert firmata.caricata_da == genitore.utente
+    # The parent sees the state, never the file again; the staff opens it, logged.
+    assert not _client(genitore).get(url.replace("/firmata", "")).json()["puo_verificare"]
+    assert _client(genitore).get(f"/api/v1/privacy/firmate/{firmata.pk}/file").status_code == 404
+    from apps.permessi.models import AccessoDatoSensibile
+
+    assert _client(capo).get(f"/api/v1/privacy/firmate/{firmata.pk}/file").status_code == 200
+    assert AccessoDatoSensibile.objects.filter(persona=ragazza, utente=capo.utente).exists()
+
+
+def test_verifica_con_i_consensi_o_rifiuto(capo, ragazza, genitore):
+    """Valid with the consents, which become a correction; refused with a reason emailed."""
+    from django.core import mail
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.anagrafica.models import CorrezioneAnagrafica
+
+    ragazza.codice_socio = "1234567"
+    ragazza.consenso_foto = False
+    ragazza.consenso_commerciale = False
+    ragazza.save()
+    base = f"/api/v1/persone/{ragazza.pk}/privacy"
+    _client(genitore).post(f"{base}/firmata", {"file": [SimpleUploadedFile("m.pdf", b"%PDF-1")]})
+    prima = PrivacyFirmata.objects.get()
+    url = f"/api/v1/privacy/firmate/{prima.pk}/verifica"
+    assert _client(capo).post(url, {"valida": False}, "application/json").status_code == 400
+    rifiuto = {"valida": False, "motivo": "Manca la firma del secondo genitore."}
+    assert _client(capo).post(url, rifiuto, "application/json").json()["stato"] == "MANCANTE"
+    assert mail.outbox[0].to == ["genitore@example.invalid"]
+    assert "Manca la firma" in mail.outbox[0].body
+    assert _client(capo).post(url, rifiuto, "application/json").status_code == 400  # done
+
+    _client(genitore).post(f"{base}/firmata", {"file": [SimpleUploadedFile("m.pdf", b"%PDF-2")]})
+    seconda = PrivacyFirmata.objects.exclude(pk=prima.pk).get()
+    url = f"/api/v1/privacy/firmate/{seconda.pk}/verifica"
+    assert _client(capo).post(url, {"valida": True}, "application/json").status_code == 400
+    valida = {"valida": True, "consenso_foto": True, "consenso_commerciale": False}
+    stato = _client(capo).post(url, valida, "application/json").json()
+    assert stato["a_posto"] and stato["stato"] == "VALIDA"
+    ragazza.refresh_from_db()
+    assert ragazza.consenso_foto is True
+    correzione = CorrezioneAnagrafica.objects.get(persona=ragazza, campo="consenso_foto")
+    assert correzione.richiesta_da == capo.utente
+
+
+def test_privacy_nei_diritti_dell_interessato(ragazza, genitore):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.diritti.servizi import fascicolo
+
+    ragazza.codice_socio = "1234567"
+    ragazza.save()
+    _client(genitore).post(
+        f"/api/v1/persone/{ragazza.pk}/privacy/firmata",
+        {"file": [SimpleUploadedFile("m.pdf", b"%PDF-1")]},
+    )
+    assert fascicolo(ragazza)["privacy"][0]["Stato"] == "Da verificare"

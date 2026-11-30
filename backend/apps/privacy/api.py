@@ -12,9 +12,10 @@ from ninja.responses import Status
 
 from apps.anagrafica.models import Persona
 from apps.permessi import policy
+from apps.permessi.models import Azione, Categoria, registra_accessi
 
 from . import servizi
-from .models import ModuloPrivacy, TipoModulo
+from .models import ModuloPrivacy, PrivacyFirmata, TipoModulo
 
 router = Router(tags=["privacy"])
 
@@ -123,3 +124,133 @@ def modulo_da_compilare(request, persona_id: int):
         raise HttpError(400, "Il modulo privacy è dei soci.")
     tipo = servizi.tipo_richiesto(persona)
     return _pdf(servizi.modulo_compilato(tipo, persona), f"privacy-{persona.cognome.lower()}.pdf")
+
+
+# --- The signed forms (block 3) --------------------------------------------------------------
+
+
+class FirmataOut(Schema):
+    id: int
+    tipo: str
+    tipo_nome: str
+    stato: str
+    stato_nome: str
+    caricata_il: datetime
+    verificata_il: datetime | None
+    verificata_da: str | None
+    motivo_rifiuto: str
+    consenso_foto: bool | None
+    consenso_commerciale: bool | None
+
+
+class PrivacyOut(Schema):
+    stato: str
+    a_posto: bool
+    testo: str
+    tipo: str
+    tipo_nome: str
+    # Whether the form given is filled in (the app's own) or blank (the group's).
+    compilato: bool
+    firmate: list[FirmataOut]
+    puo_verificare: bool
+
+
+class VerificaIn(Schema):
+    valida: bool
+    motivo: str = ""
+    consenso_foto: bool | None = None
+    consenso_commerciale: bool | None = None
+
+
+def _firmata_out(f: PrivacyFirmata) -> dict:
+    return {
+        "id": f.pk,
+        "tipo": f.tipo,
+        "tipo_nome": f.get_tipo_display(),
+        "stato": f.stato,
+        "stato_nome": f.get_stato_display(),
+        "caricata_il": f.creato_il,
+        "verificata_il": f.verificata_il,
+        "verificata_da": str(f.verificata_da) if f.verificata_da else None,
+        "motivo_rifiuto": f.motivo_rifiuto,
+        "consenso_foto": f.consenso_foto,
+        "consenso_commerciale": f.consenso_commerciale,
+    }
+
+
+def _da_compilare(request, persona_id: int) -> Persona:
+    persona = get_object_or_404(Persona, pk=persona_id)
+    if not policy.compila_privacy(request.auth, persona) or not persona.codice_socio:
+        raise HttpError(404, "Persona non trovata.")
+    return persona
+
+
+def _privacy_out(request, persona: Persona) -> dict:
+    stato = servizi.stato(persona)
+    return {
+        "stato": stato.stato,
+        "a_posto": stato.a_posto,
+        "testo": stato.testo,
+        "tipo": stato.tipo,
+        "tipo_nome": TipoModulo(stato.tipo).label,
+        "compilato": not ModuloPrivacy.objects.filter(tipo=stato.tipo).exists(),
+        "firmate": [
+            _firmata_out(f) for f in persona.privacy_firmate.select_related("verificata_da")
+        ],
+        "puo_verificare": policy.puo_gestire_privacy(request.auth, persona),
+    }
+
+
+@router.get("/persone/{persona_id}/privacy", response=PrivacyOut)
+def privacy_persona(request, persona_id: int):
+    """What the member, their parents or the staff need to fill in and check (DEC-447)."""
+    return _privacy_out(request, _da_compilare(request, persona_id))
+
+
+@router.post("/persone/{persona_id}/privacy/firmata", response={201: PrivacyOut})
+def carica_firmata(request, persona_id: int, file: File[list[UploadedFile]]):
+    """The signed form: one PDF, or the photos of the pages joined into one PDF."""
+    persona = _da_compilare(request, persona_id)
+    try:
+        servizi.carica_firmata(persona, [f.read() for f in file], request.auth)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return Status(201, _privacy_out(request, persona))
+
+
+def _firmata(request, firmata_id: int) -> PrivacyFirmata:
+    firmata = get_object_or_404(PrivacyFirmata.objects.select_related("persona"), pk=firmata_id)
+    if not policy.puo_gestire_privacy(request.auth, firmata.persona):
+        raise HttpError(404, "Modulo non trovato.")
+    return firmata
+
+
+@router.get("/privacy/firmate/{firmata_id}/file")
+def file_firmata(request, firmata_id: int):
+    """The signed form, to the unit staff and the capigruppo only; every opening goes in the
+    access log (DEC-101)."""
+    firmata = _firmata(request, firmata_id)
+    registra_accessi(request, [firmata.persona], Categoria.MODULI, Azione.LETTURA)
+    with firmata.file.open("rb") as file:
+        contenuto = file.read()
+    risposta = HttpResponse(contenuto, content_type="application/pdf")
+    risposta["Content-Disposition"] = f'inline; filename="privacy-{firmata.pk}.pdf"'
+    return risposta
+
+
+@router.post("/privacy/firmate/{firmata_id}/verifica", response=PrivacyOut)
+def verifica(request, firmata_id: int, dati: VerificaIn):
+    firmata = _firmata(request, firmata_id)
+    try:
+        servizi.verifica(
+            firmata,
+            policy.persona_di(request.auth),
+            request.auth,
+            valida=dati.valida,
+            motivo=dati.motivo,
+            consenso_foto=dati.consenso_foto,
+            consenso_commerciale=dati.consenso_commerciale,
+        )
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return _privacy_out(request, firmata.persona)

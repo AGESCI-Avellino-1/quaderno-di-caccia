@@ -197,6 +197,10 @@ def prepara(request, persona: Persona) -> bytes:
         for a in AllegatoIscrizione.objects.filter(richiesta__persona=persona):
             with a.file.open("rb") as f:
                 archivio.writestr(f"moduli/{a.pk}-{a.file.name.rsplit('/', 1)[-1]}", f.read())
+        # The signed privacy forms, the proof of the consents (DEC-447).
+        for f in persona.privacy_firmate.all():
+            with f.file.open("rb") as file:
+                archivio.writestr(f"privacy/{f.pk}-{f.tipo.lower()}.pdf", file.read())
         for n, genitore in enumerate(genitori_da_includere(persona), 1):
             archivio.writestr(
                 f"genitori/genitore-{n}.json",

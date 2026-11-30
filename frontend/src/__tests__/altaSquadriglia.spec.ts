@@ -57,6 +57,7 @@ describe("Alta Squadriglia con l'anticamera", () => {
     expect(pagina.find('[data-entrati]').text()).toContain('Verdi Sara')
     expect(pagina.find('[data-entrati]').text()).toContain('04/05/2023')
     expect(pagina.find('[data-anticamera]').text()).toContain('Neri Luca')
+    expect(pagina.find('[data-anticamera]').text()).toContain('in anticamera dal 01/11/2026')
     expect(pagina.find('[data-usciti]').text()).toContain('Bianchi Marco')
     expect(pagina.text()).toContain("La cerimonia d'ingresso")
   })

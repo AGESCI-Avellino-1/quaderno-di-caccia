@@ -10,7 +10,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
-| [#113](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/113) | Alta Squadriglia con un nome, da chiudere e ricreare (DEC-440) | Miglioramento | Medio | Media | VER |
+| [#113](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/113) | Alta Squadriglia con un nome, da chiudere e ricreare (DEC-440); anticamera: «in anticamera dal» invece di «dal» | Miglioramento | Medio | Media | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 

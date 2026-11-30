@@ -226,7 +226,9 @@ const togli = (m: MembroAlta) => aggiorna(() => api.togliDallAlta(props.reparto,
           <span class="flex-grow-1">
             {{ nome(m) }} <span class="small fg-2">{{ m.unita }}</span>
           </span>
-          <span v-if="m.in_anticamera_dal" class="small">dal {{ data(m.in_anticamera_dal) }}</span>
+          <span v-if="m.in_anticamera_dal" class="small"
+            >in anticamera dal {{ data(m.in_anticamera_dal) }}</span
+          >
           <template v-if="alta.puo_scegliere">
             <button
               type="button"

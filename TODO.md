@@ -11,8 +11,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
 | [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione (solo dal browser; DEC-446) | Funzione | Alto | Media | VER |
-| [#121](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/121) | Genitori: inviti solo a chi ha figli attivi; nome dei figli accanto al genitore (DEC-448) | Miglioramento | Basso | Media | VER |
-| [#122](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/122) | Genitori di chi è uscito: inattivi da soli, fuori dall'elenco (DEC-449) | Miglioramento | Medio | Media | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -60,6 +58,8 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 
 | Issue                                                                    | Titolo                                                                                         | Release                                                                                 |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [#122](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/122) | Genitori di chi è uscito: inattivi da soli, fuori dall'elenco (DEC-449) | [v1.59.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.59.0) |
+| [#121](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/121) | Genitori: inviti solo a chi ha figli attivi; nome dei figli accanto al genitore (DEC-448) | [v1.58.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.58.0) |
 | [#120](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/120) | Modulo privacy per maggiorenni e minorenni: precompilato, firmato e caricato; gestione digitale da BuonaStrada (DEC-447) | [v1.57.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.57.0) |
 | [#118](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/118) | PDF delle cerimonie: numero di pagina (Pagina x di y; DEC-445) | [v1.56.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.56.0) |
 | [#117](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/117) | Quota di un evento provvisoria (non ancora pagabile) o tolta finché nessuno ha pagato (DEC-444) | [v1.55.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.55.0) |

@@ -2439,6 +2439,8 @@ export interface QuotaEvento {
   sconto_famiglia: string
   /** What the capi pay, once with the balance (DEC-428); null = nothing. */
   importo_capi?: string | null
+  /** Not defined yet (DEC-444): shown «da confermare», never issued. */
+  provvisoria?: boolean
 }
 
 export interface QuotaPartecipante {
@@ -4683,8 +4685,11 @@ export const api = {
       rate: RataEvento[]
       sconto_famiglia: string
       importo_capi?: string | null
+      provvisoria?: boolean
     },
   ) => richiesta<Evento>(`/api/v1/eventi/${evento}/quota`, { metodo: 'PUT', corpo: dati }),
+  togliQuotaEvento: (evento: number) =>
+    richiesta<Evento>(`/api/v1/eventi/${evento}/quota`, { metodo: 'DELETE' }),
   rendicontoEvento: (evento: number) =>
     richiesta<RendicontoEvento>(`/api/v1/eventi/${evento}/rendiconto`),
   fissaBudget: (

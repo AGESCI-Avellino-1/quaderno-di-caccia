@@ -95,6 +95,9 @@ class TipoQuota(ModelloTracciato):
     # What the capi pay for the event (DEC-428): None = nothing, the usual case; otherwise less
     # than the ragazzi, once, with the last instalment, no family discount.
     importo_capi = _euro(null=True, blank=True, validators=[MinValueValidator(CENTESIMO)])
+    # An event's fee not yet defined (DEC-444): shown on the event as «da confermare», never
+    # issued, so nobody pays it, reports it or is reminded of it.
+    provvisoria = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "tipo di quota"

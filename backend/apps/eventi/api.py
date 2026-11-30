@@ -81,6 +81,8 @@ class QuotaEvento(Schema):
     sconto_famiglia: Decimal
     # What the capi pay (DEC-428); None = nothing.
     importo_capi: Decimal | None = None
+    # Not defined yet (DEC-444): shown «da confermare», never issued.
+    provvisoria: bool = False
 
 
 class LocalitaOut(Schema):
@@ -318,6 +320,7 @@ def _quota_evento(evento: Evento) -> dict | None:
         "totale": tipo.importo,
         "sconto_famiglia": tipo.sconto_famiglia,
         "importo_capi": tipo.importo_capi,
+        "provvisoria": tipo.provvisoria,
     }
 
 
@@ -924,6 +927,9 @@ class QuotaEventoIn(Schema):
     sconto_famiglia: Decimal = Decimal("0")
     # What the capi pay (DEC-428); None or 0 = nothing.
     importo_capi: Decimal | None = None
+    # Not defined yet (DEC-444): never issued; an issued fee comes back to it only when
+    # nobody paid anything.
+    provvisoria: bool = False
 
 
 def _gestore_quote(request, evento: Evento) -> None:
@@ -964,20 +970,42 @@ def fissa_quota(request, evento_id: int, dati: QuotaEventoIn):
     tipo.sconto_famiglia = dati.sconto_famiglia
     importo_capi_prima = tipo.importo_capi
     tipo.importo_capi = dati.importo_capi or None
+    tipo.provvisoria = dati.provvisoria
     try:
         tipo.full_clean()
+        with transaction.atomic():
+            if tipo.provvisoria and tipo.pk:
+                quote.ritira_quote_evento(tipo, request.auth)
+            tipo.save()
+            scadenze = {r.scadenza for r in dati.rate}
+            for tolta in Quota.objects.valide().filter(tipo=tipo).exclude(periodo__in=scadenze):
+                if not tolta.pagato:
+                    quote.annulla_quota(tolta, request.auth, "Rata tolta dall'evento")
+            quote.emetti_evento(tipo)
+            quote.allinea_quote_capi(tipo, request.auth, importo_capi_prima)
+            quote.allinea_quote_evento(evento)
     except ValidationError as errore:
         raise _errore(errore) from errore
-    with transaction.atomic():
-        tipo.save()
-        scadenze = {r.scadenza for r in dati.rate}
-        for tolta in Quota.objects.valide().filter(tipo=tipo).exclude(periodo__in=scadenze):
-            if not tolta.pagato:
-                quote.annulla_quota(tolta, request.auth, "Rata tolta dall'evento")
-        quote.emetti_evento(tipo)
-        quote.allinea_quote_capi(tipo, request.auth, importo_capi_prima)
-        quote.allinea_quote_evento(evento)
     evento.refresh_from_db()
+    return _evento_out(request.auth, evento)
+
+
+@router.delete("/eventi/{evento_id}/quota", response=EventoOut)
+def togli_quota(request, evento_id: int):
+    """The event's fee goes, when nobody paid anything (DEC-444)."""
+    from apps.quote import servizi as quote
+    from apps.quote.models import CategoriaQuota
+
+    evento = _evento(request, evento_id)
+    _gestore_quote(request, evento)
+    tipo = getattr(evento, "quota", None)
+    if tipo is None or tipo.categoria != CategoriaQuota.EVENTO:
+        raise HttpError(404, "L'evento non ha una quota da togliere.")
+    try:
+        quote.togli_quota_evento(tipo, request.auth)
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    evento = Evento.objects.get(pk=evento.pk)
     return _evento_out(request.auth, evento)
 
 

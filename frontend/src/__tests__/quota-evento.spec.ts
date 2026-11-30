@@ -62,6 +62,7 @@ describe('QuotaEvento', () => {
         sconto_famiglia: '0.00',
         importo_capi: null,
         rate: [{ descrizione: '', importo: '25.00', scadenza: '2026-04-01' }],
+        provvisoria: false,
       },
     ])
   })
@@ -92,5 +93,66 @@ describe('QuotaEvento', () => {
     await pannello.get('form').trigger('submit')
     await flushPromises()
     expect(corpi).toMatchObject([{ importo_capi: null }])
+  })
+
+  // DEC-444
+  it('shows a provisional fee as to be confirmed, without sending to Le mie quote', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => risposta(200, [])),
+    )
+    const pannello = mount(QuotaEvento, {
+      props: {
+        evento: 5,
+        quota: { ...quota, provvisoria: true },
+        puoGestire: false,
+        inFamiglia: true,
+      },
+      global: { stubs: { RouterLink: true } },
+    })
+    await flushPromises()
+    expect(pannello.get('[data-provvisoria]').text()).toContain('da confermare')
+    expect(pannello.text()).not.toContain('Le trovi')
+  })
+
+  it('sends the provisional choice and takes the fee away after a confirmation', async () => {
+    const chiamate: { metodo: string; corpo: unknown }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, opzioni?: RequestInit) => {
+        const metodo = opzioni?.method ?? 'GET'
+        if (metodo !== 'GET') {
+          chiamate.push({
+            metodo,
+            corpo: opzioni?.body ? JSON.parse(opzioni.body as string) : null,
+          })
+        }
+        return risposta(200, [])
+      }),
+    )
+    const pannello = mount(QuotaEvento, {
+      props: { evento: 5, quota, puoGestire: true, inFamiglia: false },
+      global: { stubs: { RouterLink: true } },
+    })
+    await flushPromises()
+    await pannello
+      .findAll('button')
+      .find((b) => b.text() === 'Cambia la quota')!
+      .trigger('click')
+    await pannello.get('#quota-provvisoria').setValue(true)
+    await pannello.get('form').trigger('submit')
+    await flushPromises()
+    expect(chiamate[0]).toMatchObject({ metodo: 'PUT', corpo: { provvisoria: true } })
+    await pannello
+      .findAll('button')
+      .find((b) => b.text() === 'Togli la quota…')!
+      .trigger('click')
+    await pannello
+      .findAll('button')
+      .find((b) => b.text() === 'Togli la quota')!
+      .trigger('click')
+    await flushPromises()
+    expect(chiamate[1]).toMatchObject({ metodo: 'DELETE' })
+    expect(pannello.emitted('cambiata')).toHaveLength(2)
   })
 })

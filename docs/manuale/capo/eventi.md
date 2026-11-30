@@ -97,6 +97,14 @@ non ancora pagate si annullano. In **Chi ha pagato**
 vedi a che punto è ognuno e con **Cambia importo** la correggi per una persona (anche fino a
 zero).
 
+Se la quota non è ancora definita, spunta **Provvisoria: non ancora da pagare**: nell'evento si
+vede «Quota provvisoria, da confermare», ma non arriva ai partecipanti, non compare in **Le mie
+quote** e non partono promemoria. Quando la cifra è decisa apri **Cambia la quota**, togli la
+spunta e salva: da quel momento arriva a tutti. Con **Togli la quota…** l'evento resta senza
+quota. Rendere provvisoria una quota già arrivata, o toglierla, si può solo se nessuno ha
+ancora pagato o segnalato un pagamento: altrimenti l'app ti dice chi, e prima vanno annullati
+quei pagamenti.
+
 Per segnare pagate più quote insieme tocca **Segna pagate**, spunta le quote (o tocca
 **Seleziona tutte da pagare**) e per ognuna controlla importo, data, come ha pagato, cassa e chi
 ha versato: chi ha versato parte dal genitore per un minore e dal socio per un adulto, il resto

@@ -528,6 +528,90 @@ def test_quota_a_rate_per_i_partecipanti(uscita, staff, ragazza, csq, genitore):
     assert Quota.objects.valide().filter(persona=ragazza).count() == 3  # the same fees, back
 
 
+def _quota_provvisoria(evento, capo, provvisoria=True):
+    return _client(capo).put(
+        f"/api/v1/eventi/{evento.pk}/quota",
+        {"nome": "Campo estivo", "rate": RATE, "sconto_famiglia": "0", "provvisoria": provvisoria},
+        content_type="application/json",
+    )
+
+
+def test_quota_provvisoria_non_emessa_poi_confermata(uscita, staff, csq):
+    """DEC-444: a fee not defined yet is shown, never issued; confirmed, it is."""
+    from apps.quote.models import Quota
+
+    risposta = _quota_provvisoria(uscita, staff)
+    assert risposta.status_code == 200, risposta.content
+    assert risposta.json()["quota"]["provvisoria"] is True
+    assert not Quota.objects.filter(persona=csq).exists()
+    quote = _client(staff).get(f"/api/v1/eventi/{uscita.pk}/quote").json()
+    assert quote == []
+    assert (
+        _quota_provvisoria(uscita, staff, provvisoria=False).json()["quota"]["provvisoria"] is False
+    )
+    assert Quota.objects.valide().filter(persona=csq).count() == 3
+
+
+def _paga_quota(quota, staff):
+    from decimal import Decimal
+
+    from apps.quote import servizi as quote
+    from apps.quote.models import MetodoPagamento
+
+    return quote.registra_pagamento(
+        data=date(2026, 3, 1),
+        metodo=MetodoPagamento.CONTANTI,
+        versato_da="Sara Csq",
+        righe=[quote.Riga(quota, Decimal("10.00"))],
+        utente=staff.utente,
+    )
+
+
+def test_quota_emessa_torna_provvisoria_solo_se_nessuno_ha_pagato(uscita, staff, csq):
+    """DEC-444: back to provisional, the issued fees are deleted; not after a payment."""
+    from apps.quote import servizi as quote
+    from apps.quote.models import Quota
+
+    assert _quota_campo(uscita, staff, RATE).status_code == 200
+    prima = Quota.objects.filter(persona=csq).first()
+    pagamento = _paga_quota(prima, staff)
+    risposta = _quota_provvisoria(uscita, staff)
+    assert risposta.status_code == 400
+    assert "Sara Csq" in risposta.json()["detail"]
+    assert Quota.objects.valide().filter(persona=csq).count() == 3
+    # The payment cancelled: the fee with its receipt stays, cancelled; the others go.
+    quote.annulla_pagamento(pagamento, staff.utente, "Registrato per errore")
+    assert _quota_provvisoria(uscita, staff).status_code == 200
+    assert list(Quota.objects.filter(persona=csq)) == [prima]
+    prima.refresh_from_db()
+    assert prima.annullata_il is not None
+
+
+def test_togliere_la_quota_di_un_evento(uscita, staff, csq, capo):
+    """DEC-444: only by who sets it, only when nobody paid; the event is left without."""
+    from apps.quote.models import Quota, SegnalazionePagamento, TipoQuota
+
+    assert _quota_campo(uscita, staff, RATE).status_code == 200
+    url = f"/api/v1/eventi/{uscita.pk}/quota"
+    estraneo_al_reparto = crea_capo("Ivo", "Altrove", "altrove@example.invalid")
+    assert _client(estraneo_al_reparto).delete(url).status_code in (403, 404)
+    # A payment the family reported, still to check, counts as paid.
+    segnalazione = SegnalazionePagamento.objects.create(
+        metodo="BONIFICO", importo="50.00", data=date(2026, 3, 1), segnalata_da=csq.utente
+    )
+    segnalazione.quote.set(Quota.objects.filter(persona=csq)[:1])
+    risposta = _client(staff).delete(url)
+    assert risposta.status_code == 400 and "Sara Csq" in risposta.json()["detail"]
+    segnalazione.stato = "RIFIUTATA"
+    segnalazione.save()
+    risposta = _client(staff).delete(url)
+    assert risposta.status_code == 200, risposta.content
+    assert risposta.json()["quota"] is None
+    assert not Quota.objects.filter(persona=csq).exists()
+    assert not TipoQuota.objects.filter(evento=uscita).exists()
+    assert _client(staff).delete(url).status_code == 404
+
+
 def _situazione(evento, chi):
     return {
         r["persona_id"]: r for r in _client(chi).get(f"/api/v1/eventi/{evento.pk}/quote").json()

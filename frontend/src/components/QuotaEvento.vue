@@ -24,6 +24,8 @@ const modulo = reactive({
   sconto_famiglia: '0',
   // What the capi pay (DEC-428): empty = nothing, the usual case.
   importo_capi: '',
+  // Not defined yet (DEC-444): shown on the event, never issued.
+  provvisoria: false,
   rate: [] as RataEvento[],
 })
 const modifica = reactive({ quota: 0, importo: '' })
@@ -43,6 +45,7 @@ function apri() {
     nome: props.quota?.nome ?? '',
     sconto_famiglia: props.quota?.sconto_famiglia ?? '0',
     importo_capi: props.quota?.importo_capi ?? '',
+    provvisoria: props.quota?.provvisoria ?? false,
     rate: props.quota
       ? props.quota.rate.map((r) => ({ ...r }))
       : [{ descrizione: '', importo: '', scadenza: '' }],
@@ -57,9 +60,19 @@ async function salva() {
     sconto_famiglia: Number(modulo.sconto_famiglia || 0).toFixed(2),
     importo_capi: Number(modulo.importo_capi) > 0 ? Number(modulo.importo_capi).toFixed(2) : null,
     rate: modulo.rate.map((r) => ({ ...r, importo: Number(r.importo).toFixed(2) })),
+    provvisoria: modulo.provvisoria,
   }
   if (!(await esegui(() => api.fissaQuotaEvento(props.evento, dati)))) return
   modulo.aperto = false
+  emit('cambiata')
+}
+
+// Taken away when nobody paid anything (DEC-444): the event is left without a fee.
+const togliere = ref(false)
+
+async function togli() {
+  if (!(await esegui(() => api.togliQuotaEvento(props.evento)))) return
+  togliere.value = false
   emit('cambiata')
 }
 
@@ -82,6 +95,9 @@ const pagate = (r: SituazioneQuoteEvento) =>
     <h2 class="h5">Quota</h2>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <template v-if="quota">
+      <p v-if="quota.provvisoria" class="alert theme-warning small mb-3" data-provvisoria>
+        Quota provvisoria, da confermare: non si paga ancora.
+      </p>
       <p class="mb-1">
         <strong>{{ quota.nome }}</strong>: {{ euro(quota.totale) }}
         <template v-if="Number(quota.sconto_famiglia)">
@@ -100,7 +116,7 @@ const pagate = (r: SituazioneQuoteEvento) =>
         </li>
       </ul>
       <p v-else class="small mb-1">Entro il {{ data(quota.rate[0]!.scadenza) }}</p>
-      <p v-if="inFamiglia" class="small mb-0">
+      <p v-if="inFamiglia && !quota.provvisoria" class="small mb-0">
         Le trovi, con quello che resta da pagare, in
         <RouterLink :to="{ name: 'mie-quote' }">Le mie quote</RouterLink>.
       </p>
@@ -108,14 +124,33 @@ const pagate = (r: SituazioneQuoteEvento) =>
     <p v-else class="fg-2 small">Nessuna quota per questo evento.</p>
 
     <template v-if="puoGestire">
-      <button
-        v-if="!modulo.aperto"
-        type="button"
-        class="btn btn-sm btn-outline theme-primary align-self-start mt-3"
-        @click="apri"
-      >
-        {{ quota ? 'Cambia la quota' : 'Fissa una quota' }}
-      </button>
+      <div v-if="!modulo.aperto" class="d-flex flex-wrap align-items-center gap-3 mt-3">
+        <button type="button" class="btn btn-sm btn-outline theme-primary" @click="apri">
+          {{ quota ? 'Cambia la quota' : 'Fissa una quota' }}
+        </button>
+        <template v-if="quota">
+          <button
+            v-if="!togliere"
+            type="button"
+            class="btn btn-sm btn-outline theme-danger"
+            @click="togliere = true"
+          >
+            Togli la quota…
+          </button>
+          <template v-else>
+            <span class="small">Togliere la quota? Si può solo se nessuno ha ancora pagato.</span>
+            <button
+              type="button"
+              class="btn btn-sm btn-solid theme-danger"
+              :disabled="inCorso"
+              @click="togli"
+            >
+              Togli la quota
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @click="togliere = false">No</button>
+          </template>
+        </template>
+      </div>
       <form v-else class="border rounded p-5 mt-3" @submit.prevent="salva">
         <p class="form-text">
           Arriva a tutti i partecipanti, rata per rata; chi non partecipa non la paga. Le quote già
@@ -146,6 +181,21 @@ const pagate = (r: SituazioneQuoteEvento) =>
               placeholder="Nessuna"
             />
           </div>
+        </div>
+        <div class="form-field mb-3">
+          <input
+            id="quota-provvisoria"
+            v-model="modulo.provvisoria"
+            type="checkbox"
+            class="check"
+          />
+          <label for="quota-provvisoria">
+            Provvisoria: non ancora da pagare
+            <span class="fg-2 small d-block"
+              >Si vede nell'evento come «da confermare», ma non arriva ai partecipanti. Una quota
+              già arrivata torna provvisoria solo se nessuno ha ancora pagato.</span
+            >
+          </label>
         </div>
         <div v-for="(r, i) in modulo.rate" :key="i" class="row g-3 mb-3 align-items-end">
           <div class="md:col-5">

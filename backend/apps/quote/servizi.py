@@ -132,6 +132,8 @@ def emetti(tipo: TipoQuota, oggi: date | None = None) -> list[Quota]:
 MOTIVO_ASSENZA = "Non partecipa all'evento"
 # The capi pay their own amount, or nothing (DEC-428).
 MOTIVO_CAPI = "Quota dei capi dell'evento"
+# An event's fee withdrawn when its payments were all cancelled (DEC-444).
+MOTIVO_TOLTA = "Quota tolta dall'evento"
 
 
 def capi_dell_evento(evento) -> set[int]:
@@ -152,6 +154,8 @@ def emetti_evento(tipo: TipoQuota) -> list[Quota]:
     only their own amount, once with the balance, or nothing (DEC-428)."""
     from apps.eventi.models import StatoPartecipazione
 
+    if tipo.provvisoria:
+        return []  # not defined yet: shown on the event only (DEC-444)
     evento = tipo.evento
     partecipanti = Persona.objects.filter(
         partecipazioni__evento=evento, partecipazioni__stato=StatoPartecipazione.INVITATO
@@ -236,6 +240,55 @@ def allinea_quote_evento(evento) -> None:
             quota.annullata_il = timezone.now()
             quota.motivo_annullamento = MOTIVO_ASSENZA
             quota.save()
+
+
+def chi_ha_pagato(tipo: TipoQuota) -> list[str]:
+    """Who paid something on an event's fees, or reported a payment still to check: their
+    fees cannot be withdrawn (DEC-444)."""
+    from .models import SegnalazionePagamento, StatoSegnalazione
+
+    pagate = RipartizionePagamento.objects.filter(
+        quota__tipo=tipo, pagamento__annullato_il__isnull=True
+    ).values("quota__persona_id")
+    segnalate = SegnalazionePagamento.objects.filter(
+        quote__tipo=tipo, stato=StatoSegnalazione.IN_VERIFICA
+    ).values("quote__persona_id")
+    persone = Persona.objects.filter(Q(pk__in=pagate) | Q(pk__in=segnalate))
+    return [f"{p.nome} {p.cognome}" for p in persone.order_by("cognome", "nome")]
+
+
+def ritira_quote_evento(tipo: TipoQuota, utente) -> None:
+    """The fees issued for an event go, when nobody paid anything (DEC-444): deleted, the
+    audit log keeps who and when. A fee whose payments were all cancelled stays,
+    cancelled, so those receipts stay true."""
+    nomi = chi_ha_pagato(tipo)
+    if nomi:
+        raise ValidationError(
+            f"Hanno già pagato o segnalato un pagamento: {', '.join(nomi)}. "
+            "Annulla prima quei pagamenti."
+        )
+    for quota in Quota.objects.filter(tipo=tipo):
+        controlla_anno_aperto(quota.periodo)
+        if quota.pagamenti.exists():
+            if not quota.annullata_il:
+                quota.annullata_il = timezone.now()
+                quota.annullata_da = utente
+                quota.motivo_annullamento = MOTIVO_TOLTA
+                quota.save()
+        else:
+            quota.delete()
+
+
+@transaction.atomic
+def togli_quota_evento(tipo: TipoQuota, utente) -> None:
+    """The event is left without a fee, as if it had never been set (DEC-444)."""
+    ritira_quote_evento(tipo, utente)
+    if Quota.objects.filter(tipo=tipo).exists():
+        # Kept for the cancelled receipts, no longer the event's.
+        tipo.evento = None
+        tipo.save(update_fields=["evento", "aggiornato_il"])
+    else:
+        tipo.delete()
 
 
 def imposta_importo(quota: Quota, importo: Decimal) -> None:

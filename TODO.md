@@ -10,10 +10,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
-| [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione (solo dal browser; DEC-446) | Funzione | Alto | Media | VER |
 | [#123](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/123) | Genitori: account attivato o invito ricevuto, nell'elenco dei capi (DEC-450) | Miglioramento | Basso | Bassa | VER |
-| [#125](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/125) | Inviti ai genitori: mostrare chi è escluso e perché (DEC-451) | Miglioramento | Medio | Bassa | VER |
-| [#126](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/126) | Eventi: capi presenti e tabella dei partecipanti con soci e capi (DEC-452) | Funzione | Medio | Media | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -29,28 +26,6 @@ Primo aggiornamento con lo script della v1.43.0 ([#93](https://github.com/AGESCI
 invece delle tre attese (backend, email, app). Da capire con `docker compose ps -q`,
 `docker inspect --format '{{.Config.Image}} {{.Image}}' $(docker compose ps -q)` e
 `docker images --filter dangling=true` sul server.
-
-### Aggiornamento dall'app (#119), da riprovare
-
-Due tentativi dalla pagina (v1.59.0 → v1.60.0 e → v1.60.1) falliti nella costruzione con
-«docker buildx build requires 1 argument»: `COMPOSE` senza virgolette nell'unità systemd (corretto
-nella 1.60.1; lo script che aggiorna è quello installato, ancora 1.59.0). Aggiornato a mano alla
-1.60.1 il 30/11. Sul server: `sudo scripts/installa-servizio.sh`, poi `grep COMPOSE
-/etc/systemd/system/qdc-aggiorna.service` (deve avere le virgolette) e guardare l'ultimo registro
-in `aggiornamenti/log/`; riprovare dalla pagina alla prossima release.
-
-Aggiornamento a mano alla 1.60.1 (30/11): lanciato da `qdc`, che non è nei sudoers, il riavvio
-con sudo era fallito, i contenitori erano rimasti sulla 1.59.0 e lo script aveva scritto «Fatto»
-(poi `compose up -d` a mano: il server è alla 1.60.1, confermato dal maintainer).
-Corretto (in attesa di release): se sudo non riesce riavvia con `compose up -d`, e prima di «Fatto»
-controlla che non girino più i contenitori di prima con un'immagine ricostruita; se restano, torna
-alla versione di prima. Rilasciato nella 1.60.2; l'aggiornamento alla 1.60.2 (30/11, da terminale)
-è passato ancora dallo script della 1.60.1, stesso errore, completato con `compose up -d` via ssh e
-immagini vecchie tolte a mano. Da provare sul server al prossimo aggiornamento. Unità
-riscritta il 30/11 (`sudo scripts/installa-servizio.sh` da un utente con sudo): `COMPOSE` tra
-virgolette, `qdc-aggiorna.service` non più in errore. **Aggiornamento dalla pagina alla 1.61.0 riuscito**
-(30/11): costruzione, manutenzione, backup, container ricreati, immagini vecchie tolte (3), frontend
-alla 1.61.0. Resta da chiudere #119 con l'ok del maintainer.
 
 ### Da fare su Read the Docs (senza issue)
 
@@ -83,6 +58,9 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 
 | Issue                                                                    | Titolo                                                                                         | Release                                                                                 |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [#126](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/126) | Eventi: capi presenti e tabella dei partecipanti con soci e capi (DEC-452) | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
+| [#125](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/125) | Inviti ai genitori: chi è escluso e perché (DEC-451) | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
+| [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione, solo dal browser (DEC-446); riavvio senza sudo nella 1.60.2 | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
 | [#122](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/122) | Genitori di chi è uscito: inattivi da soli, fuori dall'elenco (DEC-449) | [v1.59.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.59.0) |
 | [#121](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/121) | Genitori: inviti solo a chi ha figli attivi; nome dei figli accanto al genitore (DEC-448) | [v1.58.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.58.0) |
 | [#120](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/120) | Modulo privacy per maggiorenni e minorenni: precompilato, firmato e caricato; gestione digitale da BuonaStrada (DEC-447) | [v1.57.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.57.0) |

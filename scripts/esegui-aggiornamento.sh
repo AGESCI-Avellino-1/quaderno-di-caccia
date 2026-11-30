@@ -90,6 +90,15 @@ if [[ "$ID" == "0" ]]; then
   exit 1
 fi
 
+# A COMPOSE without "compose" (an unquoted Environment= of an old unit keeps only "docker")
+# would run "docker build": the request ends here, with what to do.
+if [[ "${COMPOSE}" != *compose* ]]; then
+  stato_finale "Il server non è pronto per l'aggiornamento dall'app: rilancia sudo scripts/installa-servizio.sh."
+  rm -f "$IN_CORSO"
+  echo "COMPOSE vale \"${COMPOSE}\": rilancia sudo scripts/installa-servizio.sh." >&2
+  exit 1
+fi
+
 LOG="$CARTELLA/log/aggiornamento-${ID}-$(date +%Y%m%d-%H%M%S).log"
 echo "Aggiornamento richiesto dall'app: $VERSIONE (richiesta $ID), registro in $LOG"
 esito=0

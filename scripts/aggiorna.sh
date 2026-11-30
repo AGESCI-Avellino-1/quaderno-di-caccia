@@ -54,6 +54,12 @@ done
 if [[ -z "${COMPOSE:-}" ]]; then
   if command -v docker >/dev/null 2>&1; then COMPOSE="docker compose"; else COMPOSE="podman compose"; fi
 fi
+# A COMPOSE without "compose" (an unquoted Environment= of systemd keeps only "docker") would
+# run "docker build" instead of "docker compose build": stop with a clear message.
+if [[ "${COMPOSE}" != *compose* ]]; then
+  echo "COMPOSE vale \"${COMPOSE}\": deve essere per esempio \"docker compose\"." >&2
+  exit 1
+fi
 # The engine behind compose, for the images: docker or podman.
 MOTORE="${QDC_MOTORE:-}"
 if [[ -z "$MOTORE" ]]; then

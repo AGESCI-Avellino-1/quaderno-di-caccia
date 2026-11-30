@@ -128,9 +128,10 @@ Type=oneshot
 User=$UTENTE
 WorkingDirectory=$RADICE
 $AMBIENTE
-Environment=COMPOSE=$COMPOSE
-Environment=QDC_SERVIZIO=$NOME
-Environment=PATH=/usr/local/bin:/usr/bin:/bin
+# Quoted: systemd splits an unquoted value on spaces, and "docker compose" became "docker".
+Environment="COMPOSE=$COMPOSE"
+Environment="QDC_SERVIZIO=$NOME"
+Environment="PATH=/usr/local/bin:/usr/bin:/bin"
 ExecStart=$RADICE/scripts/esegui-aggiornamento.sh
 TimeoutStartSec=45min
 UNIT

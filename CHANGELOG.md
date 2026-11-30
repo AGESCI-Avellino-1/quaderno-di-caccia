@@ -5,6 +5,36 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.54.0 — 30 novembre 2026
+
+### Novità
+
+**Quote di un evento segnate pagate insieme** ([#115](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/115)): nella scheda dell'evento, sotto **Chi ha pagato**, il pulsante **Segna pagate** elenca le quote ancora da pagare. Spunta quelle pagate, o tocca **Seleziona tutte da pagare**, e per ognuna controlla importo, data, come ha pagato, cassa e chi ha versato; poi tocca **Segna pagato**.
+
+- **Proposte:** chi ha versato parte dal genitore per un minore e dal socio per un adulto; data, modo e cassa da quelli della quota spuntata per ultima.
+- **Ricevute:** le quote della stessa famiglia con gli stessi dati fanno una sola ricevuta, che parte per email come sempre. Se anche una sola quota ha un errore non si registra niente.
+- Le quote che non puoi segnare (per esempio dei ragazzi di un'altra unità) compaiono senza casella.
+
+**Ricevute firmate dai capigruppo, in PDF/A** ([#115](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/115)): ogni ricevuta, anche quelle già emesse, porta in fondo i nomi dei capigruppo in carica il giorno del pagamento, e il file è in PDF/A, il formato pensato per conservare i documenti nel tempo. Un carattere che il font della ricevuta non ha (una lettera cirillica, un'emoji) compare come «?».
+
+**Stili nell'editor di testo** ([#114](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/114)): in tutti i testi formattati (modelli delle email, verbali, ordine del giorno, libro delle cerimonie, progetto del capo…) il menu **Stile** all'inizio della barra cambia il paragrafo in **Titolo 1**, **Titolo 2**, **Titolo 3**, **Paragrafo in risalto**, **Citazione** o **Nota in piccolo**; due pulsanti nuovi per il **barrato** e la **linea di separazione**. Gli stili si vedono nell'app, nelle email e nei PDF. I titoli scritti finora restano Titolo 1 e Titolo 2.
+
+**Anticamera dell'Alta Squadriglia** ([#113](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/113)): accanto a chi è in anticamera c'è scritto «in anticamera dal», per non confonderlo con il giorno d'ingresso.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.54.0
+```
+
+Nessuna migrazione del database. Il server usa tre librerie nuove per le ricevute in PDF/A (pikepdf, lxml, fonttools): la prima build è un po' più lunga. Dopo l'aggiornamento, come prima prova, scarica una ricevuta.
+
+### Documentazione
+
+Le pagine del manuale sugli eventi, sui pagamenti, sull'editor di testo e sul libro delle cerimonie spiegano le novità. Schermate rifatte per la quota di un evento e per l'editor.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.53.0 — 28 novembre 2026
 
 ### Novità

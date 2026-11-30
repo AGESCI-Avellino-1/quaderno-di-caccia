@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import { api, type CandidatoInvito, type EsitoInviti } from '@/api/qdc'
 import Icona from '@/components/Icona.vue'
+import { conFigli } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
 
 // Several invitations at once (DEC-308): who of the list may get one now (parents and
@@ -16,15 +17,19 @@ const { errore, inCorso, esegui } = useErrore()
 const candidati = ref<CandidatoInvito[] | null>(null)
 const scelti = ref(new Set<number>())
 const esito = ref<EsitoInviti | null>(null)
+// Parents: only those with a child in a unit today, unless unticked (DEC-448).
+const soloAttivi = ref(true)
+const leggi = () =>
+  api.candidatiInvito(props.unita, props.tipo, props.tipo === 'genitori' && soloAttivi.value)
 
 async function apri() {
   attivo.value = true
   esito.value = null
-  candidati.value = (await esegui(() => api.candidatiInvito(props.unita, props.tipo))) ?? []
+  candidati.value = (await esegui(leggi)) ?? []
   scelti.value = new Set()
 }
 watch(
-  () => [props.unita, props.tipo],
+  () => [props.unita, props.tipo, soloAttivi.value],
   () => attivo.value && apri(),
 )
 
@@ -44,7 +49,7 @@ async function invia() {
   const risposta = await esegui(() => api.invitaMolti([...scelti.value]))
   if (!risposta) return
   esito.value = risposta
-  candidati.value = (await esegui(() => api.candidatiInvito(props.unita, props.tipo))) ?? []
+  candidati.value = (await esegui(leggi)) ?? []
   scelti.value = new Set()
 }
 </script>
@@ -61,6 +66,10 @@ async function invia() {
         partono un po' alla volta. I soci minorenni si invitano con il link personale, dalla loro
         scheda.
       </p>
+      <div v-if="tipo === 'genitori'" class="form-field mb-3">
+        <input id="inviti-solo-attivi" v-model="soloAttivi" type="checkbox" class="check" />
+        <label for="inviti-solo-attivi">Solo genitori di ragazzi/e attivi (oggi in un'unità)</label>
+      </div>
       <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
       <div v-if="esito" class="alert theme-success small" role="status">
         <div>
@@ -85,7 +94,7 @@ async function invia() {
             :checked="scelti.has(c.id)"
             @change="alterna(c.id)"
           />
-          <span class="me-auto">{{ c.cognome }} {{ c.nome }}</span>
+          <span class="me-auto">{{ conFigli(`${c.cognome} ${c.nome}`, c.figli) }}</span>
           <span class="small fg-2 text-break">{{ c.email }}</span>
         </label>
       </div>

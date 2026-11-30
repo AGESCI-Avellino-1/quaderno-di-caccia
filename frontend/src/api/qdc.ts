@@ -55,6 +55,8 @@ export interface CandidatoInvito {
   nome: string
   cognome: string
   email: string
+  /** A parent's active children (DEC-448). */
+  figli?: string[]
 }
 
 export interface EsitoInviti {
@@ -673,6 +675,8 @@ export interface PersonaElenco extends PersonaBreve {
   codice_socio: string | null
   /** Next to the name where a person is chosen (DEC-395). */
   unita?: string
+  /** A parent's active children, to tell them apart (DEC-448). */
+  figli?: string[]
 }
 
 export interface StatoPrivacy {
@@ -702,6 +706,8 @@ export interface PersonaDettaglio extends PersonaBreve {
   codice_socio_a_mano_il?: string | null
   codice_socio_a_mano_da?: string | null
   puo_scrivere_codice_socio?: boolean
+  /** A parent's active children, for the capi (DEC-448). */
+  figli?: string[]
   /** Whether the privacy is in order (DEC-447); null for who is not a member. */
   privacy?: StatoPrivacy | null
   puo_gestire_privacy?: boolean
@@ -4460,10 +4466,11 @@ export const api = {
       corpo: {},
     }),
   /** `tipo`: members (capi and ragazzi) or parents; `unita`: of that unit. */
-  candidatiInvito: (unita?: number, tipo?: 'soci' | 'genitori') => {
+  candidatiInvito: (unita?: number, tipo?: 'soci' | 'genitori', soloAttivi = false) => {
     const query = new URLSearchParams()
     if (unita) query.set('unita', String(unita))
     if (tipo) query.set('tipo', tipo)
+    if (soloAttivi) query.set('solo_attivi', 'true')
     const testo = query.toString()
     return richiesta<CandidatoInvito[]>(`/api/v1/inviti/candidati${testo ? `?${testo}` : ''}`)
   },

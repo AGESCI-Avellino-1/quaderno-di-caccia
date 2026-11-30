@@ -17,9 +17,18 @@ export function coincide(o: Opzione<number | string>, testo: string): boolean {
     .every((parola) => nome.includes(parola))
 }
 
-/** From the people of an API: «Cognome Nome» and the unit. */
+/** A parent's name with the active children, «Mario Rossi (Giulia, Luca)» (DEC-448). */
+export function conFigli(nome: string, figli?: string[]): string {
+  return figli?.length ? `${nome} (${figli.join(', ')})` : nome
+}
+
+/** From the people of an API: «Cognome Nome», a parent's children (searchable too), the unit. */
 export function opzioniDa(
-  persone: { id: number; nome: string; cognome: string; unita?: string }[],
+  persone: { id: number; nome: string; cognome: string; unita?: string; figli?: string[] }[],
 ): Opzione[] {
-  return persone.map((p) => ({ id: p.id, nome: `${p.cognome} ${p.nome}`, dettaglio: p.unita }))
+  return persone.map((p) => ({
+    id: p.id,
+    nome: conFigli(`${p.cognome} ${p.nome}`, p.figli),
+    dettaglio: p.unita,
+  }))
 }

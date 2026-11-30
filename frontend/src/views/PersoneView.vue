@@ -7,6 +7,7 @@ import Avatar from '@/components/Avatar.vue'
 import BarraRubrica from '@/components/BarraRubrica.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import InvitiMultipli from '@/components/InvitiMultipli.vue'
+import { conFigli } from '@/components/sceltaDaElenco'
 import SceltaChip from '@/components/SceltaChip.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useRubrica } from '@/composables/useRubrica'
@@ -69,7 +70,7 @@ const visibili = computed(() => {
 
 /** «Nome Cognome» when ordered by name, «Cognome Nome» otherwise (DEC-427). */
 const nomeIn = (p: PersonaElenco) =>
-  ordine.value === 'nome' ? `${p.nome} ${p.cognome}` : `${p.cognome} ${p.nome}`
+  conFigli(ordine.value === 'nome' ? `${p.nome} ${p.cognome}` : `${p.cognome} ${p.nome}`, p.figli)
 
 async function caricaPersone() {
   const letto = await esegui(() =>

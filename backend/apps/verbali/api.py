@@ -31,6 +31,8 @@ class PersonaVerbale(Schema):
     cognome: str
     # Next to the name, to tell namesakes apart (DEC-395).
     unita: str = ""
+    # A parent's active children, to tell them apart (DEC-448).
+    figli: list[str] = []
 
 
 class AllegatoOut(Schema):

@@ -27,7 +27,13 @@ describe('InvitiMultipli', () => {
           inviati
             ? []
             : [
-                { id: 1, nome: 'Ada', cognome: 'A', email: 'ada@example.invalid' },
+                {
+                  id: 1,
+                  nome: 'Ada',
+                  cognome: 'A',
+                  email: 'ada@example.invalid',
+                  figli: ['Giulia'],
+                },
                 { id: 2, nome: 'Bea', cognome: 'Bi', email: 'bea@example.invalid' },
               ],
         )
@@ -36,7 +42,9 @@ describe('InvitiMultipli', () => {
     const inviti = mount(InvitiMultipli, { props: { tipo: 'genitori', unita: 7 } })
     await inviti.get('button').trigger('click')
     await flushPromises()
-    expect(chiamate[0]!.url).toBe('/api/v1/inviti/candidati?unita=7&tipo=genitori')
+    expect(chiamate[0]!.url).toBe('/api/v1/inviti/candidati?unita=7&tipo=genitori&solo_attivi=true')
+    // DEC-448: the children next to a parent's name.
+    expect(inviti.text()).toContain('A Ada (Giulia)')
     expect(inviti.text()).toContain('ada@example.invalid')
 
     await inviti

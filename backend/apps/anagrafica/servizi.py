@@ -13,6 +13,7 @@ from .models import (
     ContatoreCodiceProvvisorio,
     CorrezioneAnagrafica,
     Persona,
+    RelazioneTutela,
     RuoloAppartenenza,
     StatoCorrezione,
 )
@@ -353,16 +354,36 @@ def unita_delle_persone(persone) -> dict[int, str]:
     return {pk: ", ".join(nomi) for pk, nomi in trovate.items()}
 
 
+def figli_attivi(ids) -> dict[int, list[str]]:
+    """The first names of the active children (in a unit today) of each parent, to tell
+    parents apart next to their name (DEC-448). One query."""
+    trovati: dict[int, list[str]] = {}
+    relazioni = (
+        RelazioneTutela.objects.filter(tutore_id__in=list(ids))
+        .filter(minore__in=Appartenenza.objects.attive().values("persona_id"))
+        .select_related("minore")
+        .order_by("minore__data_nascita", "minore__nome")
+    )
+    for r in relazioni:
+        elenco = trovati.setdefault(r.tutore_id, [])
+        if r.minore.nome not in elenco:
+            elenco.append(r.minore.nome)
+    return trovati
+
+
 def con_unita(persone, **altri) -> list[dict]:
-    """People for a list to choose from: id, name, surname, unit (DEC-395)."""
+    """People for a list to choose from: id, name, surname, unit (DEC-395) and, for a
+    parent, the active children (DEC-448)."""
     persone = list(persone)
     unita = unita_delle_persone(persone)
+    figli = figli_attivi(p.pk for p in persone)
     return [
         {
             "id": p.pk,
             "nome": p.nome,
             "cognome": p.cognome,
             "unita": unita.get(p.pk, ""),
+            "figli": figli.get(p.pk, []),
             **{campo: getattr(p, campo) for campo in altri.get("campi", ())},
         }
         for p in persone

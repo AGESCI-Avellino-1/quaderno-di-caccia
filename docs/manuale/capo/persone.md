@@ -142,6 +142,13 @@ inviti**. Le email partono un po' alla volta; se qualcuno nel frattempo non si p
 invitare, l'app ti dice chi e perché. I ragazzi/e minorenni non sono nell'elenco: per loro c'è il
 link personale.
 
+Tra i genitori, la casella **Solo genitori di ragazzi/e attivi**, già spuntata, lascia fuori chi ha
+solo figli che non sono più in un'unità: toglila per vederli tutti. Accanto a ogni genitore ci
+sono i nomi dei figli attivi, tra parentesi: dopo **Tutti** puoi togliere a mano, per esempio, i
+genitori di chi non sai se continua. I figli tra parentesi li vedi ovunque compare un genitore:
+nell'elenco, nella sua scheda e quando lo cerchi per sceglierlo (anche scrivendo il nome del
+figlio).
+
 :::{container} schermate
 ![Gli inviti a più genitori sul telefono](../img/capo/inviti-multipli-telefono.png){.telefono width="30%"}
 ![Gli inviti a più genitori sul computer](../img/capo/inviti-multipli-computer.png){.computer width="65%"}

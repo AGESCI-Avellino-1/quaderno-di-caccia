@@ -575,6 +575,8 @@ class CandidatoInvito(Schema):
     nome: str
     cognome: str
     email: str
+    # A parent's active children, to tell them apart (DEC-448).
+    figli: list[str] = []
 
 
 class NuoviInviti(Schema):
@@ -594,15 +596,35 @@ class EsitoInviti(Schema):
 
 
 @router.get("/inviti/candidati", response=list[CandidatoInvito])
-def candidati_invito(request, unita: int | None = None, tipo: str | None = None):
-    """Who of the list (the same as GET /persone) may get an invitation now."""
+def candidati_invito(
+    request, unita: int | None = None, tipo: str | None = None, solo_attivi: bool = False
+):
+    """Who of the list (the same as GET /persone) may get an invitation now. Parents:
+    `solo_attivi` keeps those with a child in a unit today (DEC-448)."""
     from apps.anagrafica.api import persone_visibili_in
+    from apps.anagrafica.models import Appartenenza
+    from apps.anagrafica.servizi import figli_attivi
 
     persone = persone_visibili_in(request, unita=unita, tipo=tipo).filter(utente__isnull=True)
-    return [
+    if tipo == "genitori" and solo_attivi:
+        persone = persone.filter(
+            tutele__minore__in=Appartenenza.objects.attive().values("persona_id")
+        ).distinct()
+    scelte = [
         p
         for p in persone.exclude(email__isnull=True).exclude(email="").prefetch_related("inviti")
         if perche_non_invitabile(request.auth, p) is None
+    ]
+    figli = figli_attivi(p.pk for p in scelte)
+    return [
+        {
+            "id": p.pk,
+            "nome": p.nome,
+            "cognome": p.cognome,
+            "email": p.email,
+            "figli": figli.get(p.pk, []),
+        }
+        for p in scelte
     ]
 
 

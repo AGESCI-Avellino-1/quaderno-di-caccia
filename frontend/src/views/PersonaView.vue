@@ -28,6 +28,7 @@ import Telefono from '@/components/Telefono.vue'
 import TelefonoSquadriglia from '@/components/TelefonoSquadriglia.vue'
 import TotemPersona from '@/components/TotemPersona.vue'
 import UscitaGruppo from '@/components/UscitaGruppo.vue'
+import { conFigli } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
 import { useNomePagina } from '@/composables/useNomePagina'
 import { leggiConCache } from '@/offline/cache'
@@ -109,7 +110,9 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
     <p v-if="inCorso" class="fg-2">Caricamento…</p>
     <template v-if="persona">
-      <h1 class="h4 mb-1">{{ persona.nome }} {{ persona.cognome }}</h1>
+      <h1 class="h4 mb-1">
+        {{ conFigli(`${persona.nome} ${persona.cognome}`, persona.figli) }}
+      </h1>
       <p class="fg-2 small">{{ persona.unita.join(' · ') }}</p>
       <p class="small">
         <RouterLink :to="{ name: 'sentiero', params: { id: persona.id } }">

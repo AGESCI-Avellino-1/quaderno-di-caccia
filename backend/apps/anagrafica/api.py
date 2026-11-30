@@ -41,6 +41,8 @@ class PersonaElenco(Schema):
     codice_socio: str | None
     # Next to the name where a person is chosen (DEC-395).
     unita: str = ""
+    # A parent's active children, to tell them apart (DEC-448).
+    figli: list[str] = []
 
 
 class PersonaDettaglio(Schema):
@@ -64,6 +66,8 @@ class PersonaDettaglio(Schema):
     codice_socio_a_mano_il: datetime | None = None
     codice_socio_a_mano_da: str | None = None
     puo_scrivere_codice_socio: bool = False
+    # A parent's active children, for the capi (DEC-448).
+    figli: list[str] = []
     # The privacy (DEC-447): whether it is in order and why, who may mark or check it.
     privacy: dict | None = None
     puo_gestire_privacy: bool = False
@@ -172,6 +176,8 @@ def dettaglio_persona(request, persona_id: int):
     dati["puo_abilitare_come_censito"] = policy.puo_abilitare_come_censito(request.auth, persona)
     dati["puo_scrivere_codice_socio"] = policy.puo_scrivere_codice_socio(request.auth, persona)
     dati["puo_gestire_privacy"] = policy.puo_gestire_privacy(request.auth, persona)
+    if policy.e_capo(request.auth):
+        dati["figli"] = servizi.figli_attivi([persona.pk]).get(persona.pk, [])
     return dati
 
 

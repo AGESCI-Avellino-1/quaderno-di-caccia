@@ -14,6 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#114](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/114) | Editor di testo: stili predefiniti (titoli, paragrafo in risalto, citazione, nota, linea, barrato; DEC-441) | Miglioramento | Medio | Media | VER |
 | [#115](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/115) | Quote di un evento: segnare pagate più quote insieme; ricevuta firmata dai capigruppo, in PDF/A (DEC-442) | Miglioramento | Medio | Media | VER |
 | [#116](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/116) | Codice socio vero scritto a mano, prima che arrivi da BuonaStrada (DEC-443) | Miglioramento | Medio | Media | VER |
+| [#117](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/117) | Quota di un evento provvisoria (non ancora pagabile) o tolta finché nessuno ha pagato | Miglioramento | Medio | Media | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 

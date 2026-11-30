@@ -65,17 +65,27 @@ def piede(gruppo) -> str:
     )
 
 
-def intestazione(gruppo, larghezza: float) -> Table:
-    """Logo on the left (if any), the group's data on the right."""
+def intestazione(gruppo, larghezza: float, font: str = "Helvetica", filtro=None) -> Table:
+    """Logo on the left (if any), the group's data on the right. `font`: a PDF/A
+    document needs an embedded one, `filtro` replaces what it cannot draw (`core.pdfa`,
+    DEC-442)."""
     logo = ""
     if gruppo is not None and gruppo.logo:
         try:
             logo = Image(gruppo.logo.path, width=22 * mm, height=22 * mm, kind="proportional")
         except OSError:
             logo = ""
-    testo = [Paragraph(riga, DESTRA) for riga in righe_intestazione(gruppo)]
+    stile = (
+        DESTRA if font == DESTRA.fontName else ParagraphStyle("intestazione", DESTRA, fontName=font)
+    )
+    testo = [
+        Paragraph(filtro(riga) if filtro else riga, stile) for riga in righe_intestazione(gruppo)
+    ]
     tabella = Table([[logo, testo]], colWidths=[26 * mm, larghezza - 26 * mm])
-    tabella.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP")]))
+    # The empty logo cell is drawn too, with the table's font.
+    tabella.setStyle(
+        TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("FONTNAME", (0, 0), (-1, -1), font)])
+    )
     return tabella
 
 
@@ -85,7 +95,7 @@ INDACO = "#462d7b"
 ORO = "#ffcc1e"
 
 
-def decora_pagina(gruppo, margine: float = 18 * mm):
+def decora_pagina(gruppo, margine: float = 18 * mm, font: str = "Helvetica", filtro=None):
     """A reportlab page callback: the band on top and the RUNTS line at the foot."""
     from reportlab.lib.colors import HexColor
 
@@ -106,8 +116,8 @@ def decora_pagina(gruppo, margine: float = 18 * mm):
         percorso.close()
         canvas.drawPath(percorso, stroke=0, fill=1)
         canvas.setFillColor(HexColor("#000000"))
-        canvas.setFont("Helvetica", 7)
-        canvas.drawString(margine, 10 * mm, piede(gruppo))
+        canvas.setFont(font, 7)
+        canvas.drawString(margine, 10 * mm, filtro(piede(gruppo)) if filtro else piede(gruppo))
         canvas.drawRightString(larghezza - margine, 10 * mm, f"Pag. {documento.page}")
         canvas.restoreState()
 

@@ -352,6 +352,67 @@ def registra_pagamento(
     return pagamento
 
 
+@dataclass
+class RigaConDati:
+    """A fee of the event's table with its own payment data (DEC-442)."""
+
+    quota: Quota
+    importo: Decimal
+    data: date
+    metodo: MetodoPagamento
+    versato_da: str
+    cassa: object = None
+
+
+def chiave_famiglia(persona: Persona) -> int:
+    """The same number for everyone in one family (`famiglia`)."""
+    return min(famiglia(persona))
+
+
+def versato_da_proposto(persona: Persona) -> str:
+    """Who pays, as the event's table proposes it (DEC-442): a parent with parental
+    responsibility for a minor, the member for an adult."""
+    if persona.e_minorenne():
+        relazione = (
+            persona.tutori.filter(responsabilita_genitoriale=True)
+            .select_related("tutore")
+            .order_by("tutore__cognome", "tutore__nome")
+            .first()
+        )
+        if relazione:
+            return f"{relazione.tutore.nome} {relazione.tutore.cognome}"
+    return f"{persona.nome} {persona.cognome}"
+
+
+def registra_pagamenti(righe: list[RigaConDati], utente) -> list[Pagamento]:
+    """Several fees marked paid together, all or none (DEC-442): one payment, and one
+    receipt, for the fees of one family with the same day, way, cash box and payer."""
+    if not righe:
+        raise ValidationError("Scegli almeno una quota.")
+    gruppi: dict[tuple, list[RigaConDati]] = {}
+    for riga in righe:
+        chiave = (
+            chiave_famiglia(riga.quota.persona),
+            riga.data,
+            riga.metodo,
+            getattr(riga.cassa, "pk", None),
+            riga.versato_da.strip(),
+        )
+        gruppi.setdefault(chiave, []).append(riga)
+    with transaction.atomic():
+        return [
+            registra_pagamento(
+                data=gruppo[0].data,
+                metodo=gruppo[0].metodo,
+                versato_da=gruppo[0].versato_da,
+                righe=[Riga(r.quota, r.importo) for r in gruppo],
+                utente=utente,
+                cassa=gruppo[0].cassa,
+            )
+            for gruppo in gruppi.values()
+        ]
+
+
 def annulla_pagamento(pagamento: Pagamento, utente, motivo: str) -> None:
     """The receipt number stays used, marked cancelled: numbering has no gaps."""
     controlla_anno_aperto(pagamento.data)

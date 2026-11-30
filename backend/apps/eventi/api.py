@@ -996,11 +996,17 @@ class SituazioneQuote(Schema):
     persona_id: int
     persona: str
     quote: list[QuotaPersona]
+    # The event's table of payments (DEC-442): fees of one family with the same data make
+    # one receipt; who pays as proposed; whether this user may record the payment.
+    famiglia: int
+    versato_da: str
+    puo_pagare: bool
 
 
 @router.get("/eventi/{evento_id}/quote", response=list[SituazioneQuote])
 def quote_evento(request, evento_id: int):
     """Who paid what: the event's managers and the Co.Ca. (DEC-92)."""
+    from apps.quote import servizi as quote
     from apps.quote.models import Quota
 
     evento = _evento(request, evento_id)
@@ -1011,14 +1017,16 @@ def quote_evento(request, evento_id: int):
         return []
     righe: dict[int, dict] = {}
     for q in Quota.objects.filter(tipo=tipo).select_related("persona", "tipo", "agevolazione"):
-        riga = righe.setdefault(
-            q.persona_id,
-            {
+        if q.persona_id not in righe:
+            righe[q.persona_id] = {
                 "persona_id": q.persona_id,
                 "persona": f"{q.persona.cognome} {q.persona.nome}",
                 "quote": [],
-            },
-        )
+                "famiglia": quote.chiave_famiglia(q.persona),
+                "versato_da": quote.versato_da_proposto(q.persona),
+                "puo_pagare": policy.puo_registrare_pagamenti(request.auth, q.persona),
+            }
+        riga = righe[q.persona_id]
         riga["quote"].append(
             {
                 "quota_id": q.pk,
@@ -1032,6 +1040,78 @@ def quote_evento(request, evento_id: int):
             }
         )
     return sorted(righe.values(), key=lambda r: r["persona"])
+
+
+class RigaPagamentoIn(Schema):
+    quota_id: int
+    importo: Decimal
+    data: date
+    metodo: str
+    versato_da: str
+    # None: the default box for the method (the unit's cash for cash, else the bank).
+    cassa_id: int | None = None
+
+
+class PagamentiEventoIn(Schema):
+    righe: list[RigaPagamentoIn]
+
+
+class PagamentiEventoOut(Schema):
+    ricevute: list[str]
+
+
+@router.post("/eventi/{evento_id}/pagamenti", response={201: PagamentiEventoOut})
+def paga_quote_evento(request, evento_id: int, dati: PagamentiEventoIn):
+    """Several fees of the event marked paid together, all or none (DEC-442); one receipt
+    per family and data, sent by email as every other one."""
+    from apps.cassa.models import Cassa
+    from apps.quote import servizi as quote
+    from apps.quote.models import MetodoPagamento, Quota
+
+    evento = _evento(request, evento_id)
+    utente = request.auth
+    trovate = {
+        q.pk: q
+        for q in Quota.objects.select_related("persona", "tipo").filter(
+            pk__in=[r.quota_id for r in dati.righe], tipo__evento=evento
+        )
+    }
+    casse = {
+        c.pk: c for c in Cassa.objects.filter(pk__in={r.cassa_id for r in dati.righe if r.cassa_id})
+    }
+    righe = []
+    for r in dati.righe:
+        q = trovate.get(r.quota_id)
+        if q is None:
+            raise HttpError(404, "Quota non trovata.")
+        if not policy.puo_registrare_pagamenti(utente, q.persona):
+            raise HttpError(403, f"Non puoi registrare pagamenti per {q.persona.nome}.")
+        if r.metodo not in MetodoPagamento.values:
+            raise HttpError(400, "Modo di pagamento non valido.")
+        cassa = None
+        if r.cassa_id is not None:
+            cassa = casse.get(r.cassa_id)
+            if cassa is None:
+                raise HttpError(404, "Cassa non trovata.")
+            if not policy.puo_registrare_in_cassa(utente, cassa):
+                raise HttpError(403, "Non puoi registrare incassi in quella cassa.")
+        righe.append(
+            quote.RigaConDati(
+                quota=q,
+                importo=r.importo,
+                data=r.data,
+                metodo=MetodoPagamento(r.metodo),
+                versato_da=r.versato_da,
+                cassa=cassa,
+            )
+        )
+    try:
+        pagamenti = quote.registra_pagamenti(righe, utente)
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    for pagamento in pagamenti:
+        transaction.on_commit(lambda p=pagamento: quote.invia_ricevuta(p))
+    return Status(201, {"ricevute": [p.numero for p in pagamenti]})
 
 
 class ImportoIn(Schema):

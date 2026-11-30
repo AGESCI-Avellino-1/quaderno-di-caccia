@@ -97,6 +97,14 @@ non ancora pagate si annullano. In **Chi ha pagato**
 vedi a che punto è ognuno e con **Cambia importo** la correggi per una persona (anche fino a
 zero).
 
+Per segnare pagate più quote insieme tocca **Segna pagate**, spunta le quote (o tocca
+**Seleziona tutte da pagare**) e per ognuna controlla importo, data, come ha pagato, cassa e chi
+ha versato: chi ha versato parte dal genitore per un minore e dal socio per un adulto, il resto
+dalla quota spuntata per ultima. Tocca **Segna pagato**: le quote della stessa famiglia con gli
+stessi dati fanno una sola ricevuta, che parte per email. Se anche una sola quota ha un errore
+non si registra niente, così puoi correggere e riprovare. Le quote dei ragazzi di un'altra unità
+le vedi senza casella: le segna lo staff della loro unità o il tesoriere.
+
 :::{container} schermate
 ![La quota di un evento sul telefono](../img/capo/quota-evento-telefono.png){.telefono width="30%"}
 ![La quota di un evento sul computer](../img/capo/quota-evento-computer.png){.computer width="65%"}

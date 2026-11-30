@@ -2475,7 +2475,25 @@ export interface SituazioneQuoteEvento {
   persona_id: number
   persona: string
   quote: QuotaPartecipante[]
+  /** The same number for one family: its fees with the same data make one receipt (DEC-442). */
+  famiglia: number
+  /** Who pays, as proposed: a parent for a minor, the member for an adult. */
+  versato_da: string
+  /** Whether this user may record the payment (DEC-148). */
+  puo_pagare: boolean
 }
+
+export interface RigaPagamentoEvento {
+  quota_id: number
+  importo: string
+  data: string
+  metodo: MetodoPagamento
+  versato_da: string
+  cassa_id: number | null
+}
+
+/** Several fees of an event marked paid together, all or none (DEC-442). */
+export const percorsoPagamentiEvento = (evento: number) => `/api/v1/eventi/${evento}/pagamenti`
 
 export interface Partecipante {
   persona_id: number

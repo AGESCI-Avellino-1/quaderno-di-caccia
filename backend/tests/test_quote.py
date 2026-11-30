@@ -316,6 +316,56 @@ def test_ricevuta_ai_genitori_del_minore(quote_famiglia, genitore, genitrice_sen
     assert contenuto.startswith(b"%PDF")
 
 
+def test_ricevuta_in_pdfa_con_i_capigruppo_di_quel_giorno(
+    quote_famiglia, capogruppo, gruppo, staff
+):
+    """DEC-442: PDF/A-2b, signed with the capigruppo in office on the day of the payment,
+    from the history of the roles."""
+    import io
+
+    import pikepdf.pdfa
+
+    from apps.quote import ricevute
+
+    prima = crea_persona("Anna", "Uscente")
+    dopo = crea_persona("Carlo", "Entrante")
+    Incarico.objects.create(
+        persona=prima,
+        ruolo=RuoloIncarico.CAPOGRUPPO,
+        gruppo=gruppo,
+        data_inizio=INIZIO_ANNO,
+        data_fine=date(2026, 1, 1),
+    )
+    Incarico.objects.create(
+        persona=dopo, ruolo=RuoloIncarico.CAPOGRUPPO, gruppo=gruppo, data_inizio=date(2026, 1, 1)
+    )
+    sua, suo = quote_famiglia
+    dicembre = _paga([(sua, "10")], staff.utente, data=date(2025, 12, 1))
+    gennaio = _paga([(suo, "10")], staff.utente)
+    assert ricevute.capigruppo(dicembre) == ["Bruno Gruppo", "Anna Uscente"]
+    assert ricevute.capigruppo(gennaio) == ["Carlo Entrante", "Bruno Gruppo"]
+    rapporto = pikepdf.pdfa.validate_written(io.BytesIO(ricevute.pdf(gennaio)), "2b")
+    assert rapporto.passed
+
+
+def test_ricevuta_con_caratteri_che_il_font_non_ha(quote_famiglia, staff):
+    """DEC-442: what the font cannot draw becomes «?», and the receipt stays PDF/A."""
+    import io
+
+    import pikepdf.pdfa
+
+    from apps.core.pdfa import disegnabile
+    from apps.quote import ricevute
+
+    assert disegnabile("Àurora D’Été – 10 €") == "Àurora D’Été – 10 €"
+    assert disegnabile("Ольга 🙂") == "????? ?"
+    sua, _ = quote_famiglia
+    pagamento = _paga([(sua, "10")], staff.utente, note="Pagato da Ольга 🙂")
+    pagamento.versato_da = "Ольга"
+    rapporto = pikepdf.pdfa.validate_written(io.BytesIO(ricevute.pdf(pagamento)), "2b")
+    assert rapporto.passed
+
+
 def test_ricevuta_del_maggiorenne_e_genitori_scollegati(rover, clan, staff):
     rover.data_nascita = nato_anni_fa(19)
     rover.email = "piero@example.invalid"

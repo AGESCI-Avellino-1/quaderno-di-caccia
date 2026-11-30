@@ -528,6 +528,95 @@ def test_quota_a_rate_per_i_partecipanti(uscita, staff, ragazza, csq, genitore):
     assert Quota.objects.valide().filter(persona=ragazza).count() == 3  # the same fees, back
 
 
+def _situazione(evento, chi):
+    return {
+        r["persona_id"]: r for r in _client(chi).get(f"/api/v1/eventi/{evento.pk}/quote").json()
+    }
+
+
+def test_quote_dell_evento_segnate_pagate_insieme(
+    uscita, staff, ragazza, csq, genitore, django_capture_on_commit_callbacks
+):
+    """DEC-442: one receipt per family and data, all or none, emailed as usual."""
+    from django.core import mail
+
+    from apps.quote.models import Pagamento, Quota
+
+    _post(
+        genitore,
+        f"/api/v1/eventi/{uscita.pk}/partecipanti/{ragazza.pk}/partecipa",
+        {"partecipa": True},
+    )
+    assert _quota_campo(uscita, staff, RATE).status_code == 200
+    situazione = _situazione(uscita, staff)
+    assert situazione[ragazza.pk]["versato_da"] == "Mario Genitore"
+    assert situazione[csq.pk]["versato_da"] == "Sara Csq"
+    assert situazione[ragazza.pk]["famiglia"] != situazione[csq.pk]["famiglia"]
+    assert situazione[ragazza.pk]["puo_pagare"] and situazione[csq.pk]["puo_pagare"]
+
+    sue = list(Quota.objects.filter(persona=ragazza).order_by("periodo"))
+    sua_csq = Quota.objects.filter(persona=csq).order_by("periodo").first()
+    riga = {"data": "2026-03-01", "metodo": "CONTANTI"}
+    url = f"/api/v1/eventi/{uscita.pk}/pagamenti"
+    # Too much on one fee: nothing is recorded.
+    troppo = [
+        {**riga, "quota_id": sue[0].pk, "importo": "50.00", "versato_da": "Mario Genitore"},
+        {**riga, "quota_id": sua_csq.pk, "importo": "99.00", "versato_da": "Sara Csq"},
+    ]
+    assert _post(staff, url, {"righe": troppo}).status_code == 400
+    assert not Pagamento.objects.exists()
+
+    righe = [
+        {**riga, "quota_id": sue[0].pk, "importo": "50.00", "versato_da": "Mario Genitore"},
+        {**riga, "quota_id": sue[1].pk, "importo": "50.00", "versato_da": "Mario Genitore"},
+        {**riga, "quota_id": sua_csq.pk, "importo": "20.00", "versato_da": "Sara Csq"},
+    ]
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _post(staff, url, {"righe": righe})
+    assert risposta.status_code == 201, risposta.content
+    assert len(risposta.json()["ricevute"]) == 2
+    assert sorted(p.importo for p in Pagamento.objects.all()) == [20, 100]
+    assert mail.outbox and all(len(m.attachments) == 1 for m in mail.outbox)
+    assert _situazione(uscita, staff)[csq.pk]["quote"][0]["residuo"] == "30.00"
+
+    # The same family with another payer: a second receipt.
+    altre = [
+        {**riga, "quota_id": sue[2].pk, "importo": "40.00", "versato_da": "Mario Genitore"},
+        {**riga, "quota_id": sua_csq.pk, "importo": "10.00", "versato_da": "Nonna Csq"},
+    ]
+    assert len(_post(staff, url, {"righe": altre}).json()["ricevute"]) == 2
+
+
+def test_quote_dell_evento_solo_chi_registra_pagamenti(uscita, staff, csq, reparto):
+    """DEC-442, DEC-148: a capo of another unit sees the table without a tick."""
+    from apps.quote.models import Pagamento, Quota
+
+    assert _quota_campo(uscita, staff, RATE).status_code == 200
+    altro = crea_capo("Ivo", "Altrove", "altrove@example.invalid")
+    altro_reparto = Unita.objects.create(
+        gruppo=reparto.gruppo,
+        nome="Altro",
+        tipo=TipoUnita.REPARTO,
+        composizione=Composizione.MASCHILE,
+    )
+    Incarico.objects.create(
+        persona=altro, ruolo=RuoloIncarico.STAFF, unita=altro_reparto, data_inizio=INIZIO_ANNO
+    )
+    assert _situazione(uscita, altro)[csq.pk]["puo_pagare"] is False
+    quota = Quota.objects.filter(persona=csq).first()
+    riga = {
+        "quota_id": quota.pk,
+        "importo": "10.00",
+        "data": "2026-03-01",
+        "metodo": "CONTANTI",
+        "versato_da": "Sara Csq",
+    }
+    assert (
+        _post(altro, f"/api/v1/eventi/{uscita.pk}/pagamenti", {"righe": [riga]}).status_code == 403
+    )
+    assert not Pagamento.objects.exists()
+
+
 def test_quota_pagata_in_parte_resta_se_non_partecipa(uscita, staff, csq):
     from decimal import Decimal
 

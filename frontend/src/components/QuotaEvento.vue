@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import { api, euro, type QuotaEvento, type RataEvento, type SituazioneQuoteEvento } from '@/api/qdc'
 import CampoImporto from '@/components/CampoImporto.vue'
+import PagaQuoteEvento from '@/components/PagaQuoteEvento.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // The event's fee (DEC-77): everyone sees the instalments; the event's capi set them
@@ -202,6 +203,12 @@ const pagate = (r: SituazioneQuoteEvento) =>
 
       <template v-if="situazione.length">
         <h3 class="h6 mt-5">Chi ha pagato</h3>
+        <PagaQuoteEvento
+          v-if="situazione.some((r) => r.puo_pagare)"
+          :evento="evento"
+          :situazione="situazione"
+          @pagate="caricaSituazione"
+        />
         <ul class="list-group">
           <li v-for="r in situazione" :key="r.persona_id" class="list-group-item">
             <div class="d-flex flex-wrap align-items-baseline gap-3">

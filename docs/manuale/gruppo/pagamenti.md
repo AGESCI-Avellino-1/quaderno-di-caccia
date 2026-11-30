@@ -27,6 +27,11 @@ Ogni pagamento ha una ricevuta numerata per anno scout (per esempio 2026-27/015)
 fiscale, che parte da sola per email ai genitori (o al socio maggiorenne). Nel riquadro
 **Pagamenti** della scheda: **Scarica** il PDF, **Invia di nuovo** l'email.
 
+In fondo alla ricevuta ci sono i nomi dei capigruppo in carica il giorno del pagamento: anche
+riscaricata dopo un cambio, porta quelli di allora. Il file è in PDF/A, il formato pensato per
+conservare i documenti nel tempo; un carattere che il font della ricevuta non ha (una lettera
+cirillica, un'emoji) compare come «?».
+
 ## Annullare un pagamento
 
 Un pagamento non si modifica: se è sbagliato, tocca **Annulla**, scrivi il motivo e

@@ -45,9 +45,9 @@ Corretto (in attesa di release): se sudo non riesce riavvia con `compose up -d`,
 controlla che non girino più i contenitori di prima con un'immagine ricostruita; se restano, torna
 alla versione di prima. Rilasciato nella 1.60.2; l'aggiornamento alla 1.60.2 (30/11, da terminale)
 è passato ancora dallo script della 1.60.1, stesso errore, completato con `compose up -d` via ssh e
-immagini vecchie tolte a mano. Da provare sul server al prossimo aggiornamento. L'unità
-`qdc-aggiorna.service` ha ancora `COMPOSE` senza virgolette: `sudo scripts/installa-servizio.sh` da
-un utente con sudo (non `qdc`), prima di riprovare dalla pagina.
+immagini vecchie tolte a mano. Da provare sul server al prossimo aggiornamento. Unità
+riscritta il 30/11 (`sudo scripts/installa-servizio.sh` da un utente con sudo): `COMPOSE` tra
+virgolette, `qdc-aggiorna.service` non più in errore. Alla prossima release: aggiornare dalla pagina.
 
 ### Da fare su Read the Docs (senza issue)
 

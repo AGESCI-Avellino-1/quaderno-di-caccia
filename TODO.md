@@ -18,7 +18,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione (solo dal browser; DEC-446) | Funzione | Alto | Media | VER |
 | [#120](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/120) | Modulo privacy per maggiorenni e minorenni: precompilato, firmato e caricato; gestione digitale da BuonaStrada (DEC-447) | Funzione | Medio | Alta | VER |
 | [#121](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/121) | Genitori: inviti solo a chi ha figli attivi; nome dei figli accanto al genitore (DEC-448) | Miglioramento | Basso | Media | VER |
-| [#122](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/122) | Genitori di chi è uscito: inattivarli a mano e in blocco | Miglioramento | Medio | Media | VAL |
+| [#122](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/122) | Genitori di chi è uscito: inattivi da soli, fuori dall'elenco (DEC-449) | Miglioramento | Medio | Media | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 

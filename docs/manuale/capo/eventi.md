@@ -80,12 +80,17 @@ ogni anno.
 
 ### Lo staff presente
 
-Sotto i partecipanti c'è **Staff**: l'app propone già i capi delle unità coinvolte (capo unità e
+Negli eventi (non nelle riunioni), sotto i partecipanti c'è **Staff**: l'app propone già i capi delle unità coinvolte (capo unità e
 staff). Segna anche loro **Presente** o **Assente** e, con **Aggiungi un capo**, scegli dalla
 Comunità Capi chi è venuto a dare una mano; **Togli** lo leva se l'hai aggiunto per errore. Si
 salvano con **Salva le presenze**, anche senza rete. I capi segnati presenti contano nel budget del
 campo (al posto dello staff delle unità), nei totali delle presenze dell'anno e, se l'evento ha
 una quota per i capi, la ricevono loro.
+
+:::{container} schermate
+![Lo staff presente sul telefono](../img/capo/staff-presente-telefono.png){.telefono width="30%"}
+![Lo staff presente sul computer](../img/capo/staff-presente-computer.png){.computer width="65%"}
+:::
 
 ### La tabella dei partecipanti
 
@@ -95,6 +100,11 @@ una quota, se l'ha **pagata**, è **da pagare** o **non paga** (i capi senza quo
 numero dei soci, quello dei capi, e quanti pagano e quanti no. Finché non segni le presenze è una
 previsione (gli invitati che non hanno detto di no e lo staff delle unità); dopo, conta chi è
 segnato presente. La vedono i capi che gestiscono l'evento e i capigruppo, solo con la rete.
+
+:::{container} schermate
+![La tabella dei partecipanti sul telefono](../img/capo/tabella-partecipanti-telefono.png){.telefono width="30%"}
+![La tabella dei partecipanti sul computer](../img/capo/tabella-partecipanti-computer.png){.computer width="65%"}
+:::
 
 ## La quota di un evento
 

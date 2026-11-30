@@ -535,7 +535,8 @@ const SCENE: Scena[] = [
     mostra: "Accesso all'app",
   },
   {
-    // The parents of the reparto who may get an invitation, one ticked; none sent.
+    // The parents of the reparto who may get an invitation, one ticked, and who may not; none
+    // sent.
     nome: 'capo/inviti-multipli',
     chi: 'capoReparto',
     percorso: '/genitori',
@@ -544,6 +545,8 @@ const SCENE: Scena[] = [
       const prima = pagina.locator('.card .list-group-item input.check').first()
       await prima.waitFor()
       await prima.check()
+      // Who cannot be invited, and why (DEC-451).
+      await pagina.getByText(/Non si possono invitare ora/).click()
     },
   },
   {
@@ -822,6 +825,23 @@ const SCENE: Scena[] = [
       await pagina.getByRole('button', { name: 'Presente', exact: true }).first().click()
     },
     mostra: 'Partecipanti',
+  },
+  {
+    // The staff of the reparto proposed among the attendance of an event, not of a meeting
+    // (DEC-452); nothing is saved.
+    nome: 'capo/staff-presente',
+    chi: 'capoReparto',
+    percorso: '/eventi',
+    prepara: apri('Uscita di reparto'),
+    mostra: 'Staff',
+  },
+  {
+    // Soci and capi of an event with their fees (DEC-452).
+    nome: 'capo/tabella-partecipanti',
+    chi: 'capoReparto',
+    percorso: '/eventi',
+    prepara: apri('Uscita di reparto'),
+    mostra: 'Tabella dei partecipanti',
   },
   {
     nome: 'capo/quota-evento',

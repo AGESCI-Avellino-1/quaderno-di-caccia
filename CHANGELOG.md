@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.61.0 — 30 novembre 2026
+
+### Novità
+
+**Lo staff presente agli eventi** ([#126](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/126)): quando segni le presenze di un evento (non delle riunioni), nella sezione **Staff** l'app propone il capo unità e lo staff delle unità coinvolte; li segni presenti o assenti e con **Aggiungi un capo** scegli dalla Comunità Capi chi è venuto a dare una mano (**Togli** se l'hai aggiunto per errore). Si salva con le presenze, anche senza rete. I capi segnati presenti contano nel budget del campo al posto dello staff delle unità, nei totali delle presenze dell'anno e, se l'evento ha una quota per i capi, la ricevono loro.
+
+**Tabella dei partecipanti** ([#126](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/126)): nella pagina dell'evento, per i capi che lo gestiscono e i capigruppo, una tabella con ragazzi/e e capi dello staff: unità, socio o capo e, se c'è una quota, **pagata**, **da pagare** o **non paga**; in alto il numero dei soci, dei capi, di chi paga e di chi no. Prima delle presenze è una previsione, dopo conta chi è presente.
+
+**Chi non si può invitare, e perché** ([#125](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/125)): in **Invita chi non ha un account**, sotto l'elenco, **Non si possono invitare ora** mostra chi manca e il motivo: invito ancora valido, nessuna email, email già di un altro account, o email anche di un'altra persona, dicendo di chi (un figlio o una figlia, l'altro genitore, un'altra scheda con lo stesso nome, spesso un doppione da correggere). Prima il pannello poteva restare vuoto senza spiegazioni.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.61.0
+```
+
+Nessuna migrazione del database.
+
+### Documentazione
+
+Il manuale del capo spiega lo staff presente, la tabella dei partecipanti e chi non si può invitare. Schermate rifatte per presenze e inviti, nuove per lo staff e la tabella.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.60.2 — 30 novembre 2026
 
 ### Correzioni

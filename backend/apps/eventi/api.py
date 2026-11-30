@@ -545,8 +545,8 @@ def _staff(evento: Evento, puo_presenze: bool) -> dict:
     Co.Ca. to add, so it works offline too (DEC-452)."""
     from apps.quote.servizi import capi_dell_evento
 
-    if evento.livello == Livello.ESTERNO:
-        return {}
+    if not servizi.con_staff(evento):
+        return {}  # events only, not meetings (DEC-452)
     capi = capi_dell_evento(evento)
     partecipanti = set(evento.partecipazioni.values_list("persona_id", flat=True))
     proposti = servizi.staff_proposto(evento) & capi

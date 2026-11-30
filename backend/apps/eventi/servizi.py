@@ -641,7 +641,7 @@ def segna_presenze(evento: Evento, segni: dict[int, StatoPresenza | None], utent
         raise ValidationError("L'evento è annullato.")
     controlla_anno_aperto(evento.inizio)  # DEC-45
     partecipanti = set(evento.partecipazioni.values_list("persona_id", flat=True))
-    capi = capi_dell_evento(evento)
+    capi = capi_dell_evento(evento) if con_staff(evento) else set()
     estranei = set(segni) - partecipanti - capi
     if estranei:
         raise ValidationError("Alcune persone non sono tra i partecipanti dell'evento.")
@@ -895,10 +895,16 @@ def staff_al_campo(evento: Evento) -> int:
     )
 
 
+def con_staff(evento: Evento) -> bool:
+    """The staff present and the participants' table are for events only: not meetings
+    (DEC-310), not BuonaCaccia (DEC-452)."""
+    return evento.livello != Livello.ESTERNO and evento.tipo != TipoEvento.RIUNIONE
+
+
 def staff_proposto(evento: Evento) -> set[int]:
     """The capi proposed as the event's staff when attendance is marked (DEC-452): the capi
     unità and staff of the units involved, as in the budget (DEC-156)."""
-    if evento.livello == Livello.ESTERNO:
+    if not con_staff(evento):
         return set()
     return set(
         Incarico.objects.attivi(giorno_evento(evento))

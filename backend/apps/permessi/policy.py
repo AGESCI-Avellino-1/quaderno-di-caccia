@@ -1534,8 +1534,11 @@ def puo_vedere_partecipanti(user, evento) -> bool:
 
 def puo_vedere_tabella_partecipanti(user, evento) -> bool:
     """Soci and capi of the staff with their fees (DEC-452): who manages the event and the
-    capigruppo, as the accounts; not a capo waiting for BuonaStrada, not BuonaCaccia events."""
-    if evento.livello == "ESTERNO" or e_capo_in_attesa(user) or not e_capo(user):
+    capigruppo, as the accounts; not a capo waiting for BuonaStrada; events only, not
+    meetings nor BuonaCaccia events."""
+    if evento.livello == "ESTERNO" or evento.tipo == "RIUNIONE":
+        return False
+    if e_capo_in_attesa(user) or not e_capo(user):
         return False
     return e_capogruppo(user) or puo_gestire_evento(user, evento)
 

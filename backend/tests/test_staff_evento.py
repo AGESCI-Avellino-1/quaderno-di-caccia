@@ -204,3 +204,25 @@ def test_chi_vede_la_tabella(campo, staff, capo, capogruppo, csq, ragazza, genit
     for chi in (altro, csq, ragazza, genitore, estraneo):
         assert not policy.puo_vedere_tabella_partecipanti(chi.utente, campo)
         assert _client(chi).get(url).status_code in (403, 404)
+
+
+def test_nelle_riunioni_niente_staff_ne_tabella(reparto, staff, capo, aiuto, ragazza, csq):
+    """Events only: a unit's meeting keeps its attendance as before (maintainer, 30/11)."""
+    riunione = servizi.crea(
+        Evento(
+            titolo="Riunione di reparto",
+            tipo=TipoEvento.RIUNIONE,
+            livello=Livello.UNITA,
+            inizio=datetime.combine(date(2026, 3, 7), time(16), ROMA),
+            fine=datetime.combine(date(2026, 3, 7), time(18), ROMA),
+        ),
+        [reparto],
+        staff.utente,
+    )
+    dettaglio = _client(staff).get(f"/api/v1/eventi/{riunione.pk}").json()
+    assert dettaglio["staff"] == [] and dettaglio["altri_capi"] == []
+    assert not dettaglio["puo_tabella"]
+    url = f"/api/v1/eventi/{riunione.pk}/tabella-partecipanti"
+    assert _client(capo).get(url).status_code == 403
+    assert _segna(staff, riunione, {aiuto: "PRESENTE"}) == 400
+    assert _segna(staff, riunione, {ragazza: "PRESENTE"}) == 200

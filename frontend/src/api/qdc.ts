@@ -685,6 +685,10 @@ export interface PersonaDettaglio extends PersonaBreve {
   abilitato_come_censito_il?: string | null
   abilitato_come_censito_da?: string | null
   puo_abilitare_come_censito?: boolean
+  /** BuonaStrada's code written by a capogruppo before an export brings it (DEC-443). */
+  codice_socio_a_mano_il?: string | null
+  codice_socio_a_mano_da?: string | null
+  puo_scrivere_codice_socio?: boolean
   email: string | null
   cellulare: string | null
   /** From BuonaStrada; the person and the Co.Ca. only (DEC-296). */
@@ -4326,6 +4330,11 @@ export const api = {
     richiesta<null>(`/api/v1/persone/${persona}/coca`, { metodo: 'POST' }),
   annullaPassaggioInCoca: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/coca`, { metodo: 'DELETE' }),
+  scriviCodiceSocio: (persona: number, codice: string) =>
+    richiesta<null>(`/api/v1/persone/${persona}/codice-socio`, {
+      metodo: 'PUT',
+      corpo: { codice },
+    }),
   abilitaComeCensito: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/censito`, { metodo: 'POST' }),
   togliAbilitazione: (persona: number) =>

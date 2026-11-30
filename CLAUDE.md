@@ -322,6 +322,12 @@ implements them:
   let them in as registered (`Persona.abilitato_come_censito_il`, DEC-400; the import clears it);
   their training level is 1 until BuonaStrada brings one (`anagrafica.servizi.livello_formazione`,
   DEC-399).
+- A capogruppo may write BuonaStrada's real code before an export brings it
+  (`anagrafica.servizi.scrivi_codice_socio`, `PUT /persone/{id}/codice-socio`,
+  `Persona.codice_socio_a_mano_il`, DEC-443): it counts as real everywhere (not provisional, so
+  the capo is no longer «in attesa»); the import confirms it or puts BuonaStrada's with a warning,
+  and a hand-written code that BuonaStrada gives to another codice fiscale is freed
+  (`importazione.servizi._codice_di_un_altro`).
 - Joining from the app (DEC-120…DEC-127): sign-up is open with an
   invitation (DEC-21) **or** a registration code (`apps/iscrizioni`, kept in the
   session until the allauth sign-up, `accounts.adapters`). Approval gives a provisional

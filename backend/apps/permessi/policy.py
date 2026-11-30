@@ -121,6 +121,21 @@ def puo_abilitare_come_censito(user, persona: Persona) -> bool:
     )
 
 
+def puo_scrivere_codice_socio(user, persona: Persona) -> bool:
+    """A capogruppo (or the group's AE), registered themself, writes BuonaStrada's real
+    code of a member who still has a provisional one, and corrects it until the import
+    confirms it (DEC-443)."""
+    from apps.anagrafica.servizi import e_codice_provvisorio
+
+    return (
+        e_capogruppo(user)
+        and not e_capo_in_attesa(user)
+        and (
+            e_codice_provvisorio(persona.codice_socio) or persona.codice_socio_a_mano_il is not None
+        )
+    )
+
+
 def e_capo_censito(user) -> bool:
     """A capo who may see sensitive data: in BuonaStrada."""
     return e_capo(user) and not e_capo_in_attesa(user)

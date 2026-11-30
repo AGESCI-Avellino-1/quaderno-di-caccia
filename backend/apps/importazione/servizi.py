@@ -52,6 +52,7 @@ from apps.anagrafica.models import (
 from apps.anagrafica.servizi import (
     come_testo,
     e_codice_provvisorio,
+    nuovo_codice_provvisorio,
     recepisci_correzione,
     supera_correzione,
 )
@@ -511,6 +512,8 @@ def _persona(
         "data_nomina": riga.data_nomina,
     }
     persona = Persona.objects.filter(codice_socio=riga.codice_socio).first()
+    if persona is not None and _codice_di_un_altro(persona, riga, r):
+        persona = None
     if persona is None and riga.codice_fiscale:
         # A guardian already in the app may become a member (e.g. a parent who joins).
         persona = Persona.objects.filter(codice_fiscale=riga.codice_fiscale).first()
@@ -529,19 +532,75 @@ def _persona(
         if altro_gruppo:
             _nota_altro_gruppo(persona)
         return persona
-    if e_codice_provvisorio(persona.codice_socio):
-        # Joined from the app: BuonaStrada's code replaces the provisional one.
+    a_mano = persona.codice_socio_a_mano_il is not None
+    if e_codice_provvisorio(persona.codice_socio) or a_mano:
+        # Joined from the app: BuonaStrada's code replaces the provisional one, or confirms
+        # the one a capogruppo wrote by hand (DEC-443).
         recepisci(persona)
         r.iscrizioni_recepite.append(f"{persona}: {persona.codice_socio} → {riga.codice_socio}")
         # The real code makes the capogruppo's go-ahead pointless (DEC-400).
         persona.abilitato_come_censito_il = None
         persona.abilitato_come_censito_da = None
+    if a_mano:
+        if persona.codice_socio != riga.codice_socio:
+            # BuonaStrada wins (DEC-122), and whoever imports is told (DEC-443).
+            r.avvisi.append(
+                {
+                    "gravita": "avviso",
+                    "messaggio": (
+                        f"{persona}: il codice socio scritto a mano ({persona.codice_socio}) "
+                        f"è diverso da quello di BuonaStrada ({riga.codice_socio}); vale quello "
+                        "di BuonaStrada."
+                    ),
+                    "riga": riga.numero_riga,
+                    "codice_socio": riga.codice_socio,
+                }
+            )
+        persona.codice_socio_a_mano_il = None
+        persona.codice_socio_a_mano_da = None
     persona.codice_socio = riga.codice_socio
     if _aggiorna_campi(persona, valori, r, riga.codice_socio):
         r.persone_aggiornate.append(str(persona))
     persona.ultima_importazione = adesso
     persona.save()
     return persona
+
+
+def _codice_di_un_altro(persona: Persona, riga: RigaSocio, r: Riepilogo) -> bool:
+    """A code written by hand (DEC-443) that BuonaStrada gives to someone else, with
+    another codice fiscale: a typing error. The person found would be the wrong one, so
+    the code is freed, the person gets a provisional code again and whoever imports is
+    told; their own row, if any, finds them by codice fiscale."""
+    if persona.codice_socio_a_mano_il is None:
+        return False
+    if not (riga.codice_fiscale and persona.codice_fiscale):
+        return False
+    if riga.codice_fiscale == persona.codice_fiscale:
+        return False
+    sbagliato = persona.codice_socio
+    persona.codice_socio = nuovo_codice_provvisorio()
+    persona.codice_socio_a_mano_il = None
+    persona.codice_socio_a_mano_da = None
+    persona.save(
+        update_fields=[
+            "codice_socio",
+            "codice_socio_a_mano_il",
+            "codice_socio_a_mano_da",
+            "aggiornato_il",
+        ]
+    )
+    r.avvisi.append(
+        {
+            "gravita": "avviso",
+            "messaggio": (
+                f"{persona}: il codice socio scritto a mano ({sbagliato}) in BuonaStrada è di "
+                f"un'altra persona; torna un codice provvisorio, da correggere."
+            ),
+            "riga": riga.numero_riga,
+            "codice_socio": sbagliato,
+        }
+    )
+    return True
 
 
 def _nota_altro_gruppo(persona: Persona) -> None:

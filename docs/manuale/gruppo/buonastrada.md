@@ -83,7 +83,9 @@ socio trovi tutti i dati che chiede BuonaStrada. Puoi scaricarli con **Scarica i
 2. Tocca **Segna come inserita**.
 
 Con la prossima importazione il codice socio provvisorio diventa quello vero e l'iscrizione
-si chiude.
+si chiude. Se BuonaStrada ti ha già dato il codice ma il socio non è ancora nell'export, puoi
+scriverlo a mano nella sua scheda (vedi «Scrivere il codice socio vero» nel capitolo sulle
+iscrizioni): l'importazione poi lo conferma, o mette quello di BuonaStrada se è diverso.
 
 ## Modulistica
 

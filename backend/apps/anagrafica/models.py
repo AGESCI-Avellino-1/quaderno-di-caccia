@@ -89,6 +89,13 @@ class Persona(ModelloTracciato):
     abilitato_come_censito_da = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # BuonaStrada's real code written by a capogruppo before an export brings it (DEC-443):
+    # when and by whom. Until the import confirms it, it may be corrected; the import
+    # clears both, keeping BuonaStrada's code.
+    codice_socio_a_mano_il = models.DateTimeField(null=True, blank=True)
+    codice_socio_a_mano_da = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         verbose_name = "persona"

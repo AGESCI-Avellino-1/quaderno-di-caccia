@@ -199,3 +199,29 @@ def test_invita_nel_gruppo(capo, capogruppo, csq, ragazza, genitore, estraneo):
     assert policy.puo_modificare_volantino_attesa(capogruppo.utente)
     for chi in (capo, csq, ragazza, genitore, estraneo):
         assert not policy.puo_modificare_volantino_attesa(chi.utente)
+
+
+def test_chi_scrive_il_codice_socio_vero(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, gruppo
+):
+    """DEC-443: the capigruppo and the group's AE, for whoever still has a provisional code
+    or one written by hand; never once BuonaStrada brought it."""
+    from django.utils import timezone
+
+    ragazza.codice_socio = "9000000042"  # provisional
+    ragazza.save()
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        assert not policy.puo_scrivere_codice_socio(chi.utente, ragazza)
+    assert policy.puo_scrivere_codice_socio(capogruppo.utente, ragazza)
+    ae = crea_capo("Don", "Assistente", "ae@example.invalid")
+    Incarico.objects.create(
+        persona=ae, ruolo=RuoloIncarico.AE_GRUPPO, gruppo=gruppo, data_inizio=INIZIO_ANNO
+    )
+    assert policy.puo_scrivere_codice_socio(ae.utente, ragazza)
+    ragazza.codice_socio = "1234567"  # written by hand: still correctable
+    ragazza.codice_socio_a_mano_il = timezone.now()
+    ragazza.save()
+    assert policy.puo_scrivere_codice_socio(capogruppo.utente, ragazza)
+    ragazza.codice_socio_a_mano_il = None  # confirmed by the import
+    ragazza.save()
+    assert not policy.puo_scrivere_codice_socio(capogruppo.utente, ragazza)

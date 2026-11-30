@@ -60,6 +60,10 @@ class PersonaDettaglio(Schema):
     abilitato_come_censito_il: datetime | None = None
     abilitato_come_censito_da: str | None = None
     puo_abilitare_come_censito: bool = False
+    # BuonaStrada's code written by a capogruppo before an export brings it (DEC-443).
+    codice_socio_a_mano_il: datetime | None = None
+    codice_socio_a_mano_da: str | None = None
+    puo_scrivere_codice_socio: bool = False
     email: str | None = None
     cellulare: str | None = None
     # The person and the Co.Ca. only (DEC-296).
@@ -139,6 +143,10 @@ def dettaglio_persona(request, persona_id: int):
                 else None
             ),
             "consenso_foto": persona.consenso_foto,
+            "codice_socio_a_mano_il": persona.codice_socio_a_mano_il,
+            "codice_socio_a_mano_da": (
+                str(persona.codice_socio_a_mano_da) if persona.codice_socio_a_mano_da else None
+            ),
         }
     if policy.puo_vedere_dati_sensibili(request.auth, persona):
         dati |= {
@@ -158,7 +166,29 @@ def dettaglio_persona(request, persona_id: int):
     dati["vede_registro_accessi"] = policy.puo_vedere_registro_accessi(request.auth)
     dati["fascicolo_capo"] = policy.puo_vedere_fascicolo_capo(request.auth, persona)
     dati["puo_abilitare_come_censito"] = policy.puo_abilitare_come_censito(request.auth, persona)
+    dati["puo_scrivere_codice_socio"] = policy.puo_scrivere_codice_socio(request.auth, persona)
     return dati
+
+
+class CodiceSocioIn(Schema):
+    codice: str
+
+
+@router.put("/persone/{persona_id}/codice-socio", response={204: None})
+def scrivi_codice_socio(request, persona_id: int, dati: CodiceSocioIn):
+    """BuonaStrada's real code before an export brings it (DEC-443)."""
+    persona = get_object_or_404(Persona, pk=persona_id)
+    if not policy.puo_scrivere_codice_socio(request.auth, persona):
+        if policy.livello_accesso(request.auth, persona) == LivelloAccesso.NESSUNO:
+            raise HttpError(404, "Persona non trovata.")
+        raise HttpError(
+            403, "Solo un capogruppo scrive il codice socio di chi ha ancora quello provvisorio."
+        )
+    try:
+        servizi.scrivi_codice_socio(persona, dati.codice, policy.persona_di(request.auth))
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return Status(204, None)
 
 
 def _da_abilitare(request, persona_id: int) -> Persona:

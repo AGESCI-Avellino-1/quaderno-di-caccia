@@ -15,6 +15,7 @@ import CartaSanitaria from '@/components/CartaSanitaria.vue'
 import FotoProfilo from '@/components/FotoProfilo.vue'
 import IncarichiSquadriglia from '@/components/IncarichiSquadriglia.vue'
 import AbilitaCensito from '@/components/AbilitaCensito.vue'
+import CodiceSocioVero from '@/components/CodiceSocioVero.vue'
 import PassaggioInCoca from '@/components/PassaggioInCoca.vue'
 import NotePersona from '@/components/NotePersona.vue'
 import PercorsoScout from '@/components/PercorsoScout.vue'
@@ -137,6 +138,12 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
                 <span v-if="persona.codice_provvisorio" class="badge theme-warning ms-1">
                   provvisorio, in attesa di BuonaStrada
                 </span>
+                <span v-if="persona.codice_socio_a_mano_il" class="badge theme-info ms-1">
+                  scritto a mano il {{ formattaData(persona.codice_socio_a_mano_il)
+                  }}<template v-if="persona.codice_socio_a_mano_da">
+                    da {{ persona.codice_socio_a_mano_da }}</template
+                  >, in attesa della conferma di BuonaStrada
+                </span>
                 <span v-if="persona.abilitato_come_censito_il" class="badge theme-success ms-1">
                   abilitato come censito dal {{ formattaData(persona.abilitato_come_censito_il)
                   }}<template v-if="persona.abilitato_come_censito_da">
@@ -232,6 +239,14 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
             :persona="persona.id"
             :nome="persona.nome"
             :annullabile="!!persona.puo_annullare_coca"
+            @cambiato="carica(persona.id)"
+          />
+          <CodiceSocioVero
+            v-if="online && persona.puo_scrivere_codice_socio"
+            :persona="persona.id"
+            :nome="persona.nome"
+            :a-mano="!!persona.codice_socio_a_mano_il"
+            :codice="persona.codice_socio ?? ''"
             @cambiato="carica(persona.id)"
           />
           <AbilitaCensito

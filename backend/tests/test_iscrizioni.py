@@ -14,6 +14,7 @@ from django.test import Client
 from django.utils import timezone
 
 from apps.accounts.models import User
+from apps.anagrafica import servizi as servizi_anagrafica
 from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela, RuoloAppartenenza
 from apps.anagrafica.servizi import (
     codice_fiscale_valido,
@@ -336,6 +337,102 @@ def test_abilitato_anche_dall_assistente_di_gruppo_e_non_dopo_buonastrada(capo_n
     capo_nuovo.codice_socio = "123987"  # BuonaStrada's code arrived
     capo_nuovo.save()
     assert _post(_client(capo), url).status_code == 403
+
+
+def test_codice_socio_vero_scritto_dal_capogruppo(
+    capo_nuovo, capogruppo, capo, csq, ragazza, genitore, estraneo
+):
+    """DEC-443: a capogruppo writes BuonaStrada's code before an export brings it; the
+    capo is no longer waiting, and the code may be corrected until the import."""
+    capo.codice_socio = "1234567"
+    capo.save()
+    url = f"/api/v1/persone/{capo_nuovo.pk}/codice-socio"
+    for chi in (capo, csq, ragazza, genitore, estraneo, capo_nuovo):
+        assert _put(_client(chi), url, {"codice": "123456"}).status_code in (403, 404)
+    assert (
+        not _client(capo)
+        .get(f"/api/v1/persone/{capo_nuovo.pk}")
+        .json()["puo_scrivere_codice_socio"]
+    )
+    assert not policy.puo_scrivere_codice_socio(capogruppo.utente, capo)  # real code
+    gruppo = _client(capogruppo)
+    assert gruppo.get(f"/api/v1/persone/{capo_nuovo.pk}").json()["puo_scrivere_codice_socio"]
+    for sbagliato in ("12a456", "12345678901", "9000000123", capo.codice_socio):
+        assert _put(gruppo, url, {"codice": sbagliato}).status_code == 400, sbagliato
+    # A real code may start with 9 and be shorter than a provisional one.
+    assert _put(gruppo, url, {"codice": " 9123456 "}).status_code == 204
+    capo_nuovo.refresh_from_db()
+    assert capo_nuovo.codice_socio == "9123456"
+    utente = User.objects.get(pk=capo_nuovo.utente_id)
+    assert not policy.e_capo_in_attesa(utente) and policy.e_capo_censito(utente)
+    dettaglio = gruppo.get(f"/api/v1/persone/{capo_nuovo.pk}").json()
+    assert dettaglio["codice_provvisorio"] is False
+    assert dettaglio["codice_socio_a_mano_da"] == str(capogruppo)
+    assert dettaglio["codice_socio_a_mano_il"]
+    # Corrected until the import confirms it.
+    assert _put(gruppo, url, {"codice": "9123457"}).status_code == 204
+    capo_nuovo.refresh_from_db()
+    assert capo_nuovo.codice_socio == "9123457"
+
+
+def _importa_figlia(codice_socio: str, codice_fiscale: str = CF_FIGLIO, nome: str = "Marta"):
+    from apps.importazione.buonastrada import leggi_ricerca_soci
+    from apps.importazione.servizi import applica
+    from tests.export_sintetico import costruisci_csv, riga
+
+    export = [
+        riga(
+            **{
+                "CODICE SOCIO": codice_socio,
+                "NOME": nome,
+                "COGNOME": "Bianco",
+                "SESSO": "F",
+                "DATA NASCITA": nato_anni_fa(12).strftime("%d/%m/%Y"),
+                "CODICE FISCALE": codice_fiscale,
+                "BRANCA": "Branca E/G",
+                "TIPO UNITA": "REPARTO FEMMINILE",
+                "CUN": "N",
+            }
+        )
+    ]
+    return applica(leggi_ricerca_soci(costruisci_csv(export)))
+
+
+@pytest.mark.parametrize("da_buonastrada", ["9000078", "9000079"])
+def test_l_importazione_conferma_o_corregge_il_codice_scritto(
+    completata, capogruppo, da_buonastrada
+):
+    """DEC-443: the same code confirms it; another one wins, with a warning."""
+    figlia = completata.persona
+    servizi_anagrafica.scrivi_codice_socio(figlia, "9000078", capogruppo)
+    riepilogo = _importa_figlia(da_buonastrada)
+    figlia.refresh_from_db()
+    completata.refresh_from_db()
+    assert figlia.codice_socio == da_buonastrada
+    assert figlia.codice_socio_a_mano_il is None and figlia.codice_socio_a_mano_da is None
+    assert completata.stato == StatoIscrizione.RECEPITA
+    avvisi = [a["messaggio"] for a in riepilogo.avvisi]
+    if da_buonastrada == "9000078":
+        assert not avvisi
+    else:
+        assert avvisi == [
+            "Bianco Marta: il codice socio scritto a mano (9000078) è diverso da quello di "
+            "BuonaStrada (9000079); vale quello di BuonaStrada."
+        ]
+
+
+def test_codice_scritto_che_in_buonastrada_e_di_un_altro(completata, capogruppo):
+    """DEC-443: a mistyped code that is someone else's never makes the import take one
+    person for the other: the code is freed and a provisional one comes back."""
+    figlia = completata.persona
+    servizi_anagrafica.scrivi_codice_socio(figlia, "9000080", capogruppo)
+    riepilogo = _importa_figlia("9000080", codice_fiscale="RSSGLI14A41A509S", nome="Giulia")
+    figlia.refresh_from_db()
+    assert figlia.nome == "Marta" and figlia.codice_socio != "9000080"
+    assert e_codice_provvisorio(figlia.codice_socio)
+    assert figlia.codice_socio_a_mano_il is None
+    assert Persona.objects.get(codice_socio="9000080").codice_fiscale == "RSSGLI14A41A509S"
+    assert "in BuonaStrada è di un'altra persona" in riepilogo.avvisi[0]["messaggio"]
 
 
 def test_un_adulto_con_account_si_iscrive_con_la_sua_email(coca, capogruppo, genitore):

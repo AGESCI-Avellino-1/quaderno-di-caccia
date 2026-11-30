@@ -60,6 +60,36 @@ def livello_formazione(persona: Persona) -> int | None:
     return 1 if e_codice_provvisorio(persona.codice_socio) else None
 
 
+def scrivi_codice_socio(persona: Persona, codice: str, chi: Persona | None) -> None:
+    """BuonaStrada's real code, written by a capogruppo before an export brings it
+    (DEC-443): from now on it counts as the real one everywhere, and a capo is no longer
+    «in attesa». Only digits, at most 10, never a provisional code, nobody else's."""
+    codice = (codice or "").strip()
+    if not codice.isdigit() or len(codice) > 10:
+        raise ValidationError("Il codice socio ha solo cifre, al massimo 10.")
+    if e_codice_provvisorio(codice):
+        raise ValidationError("Questo è un codice provvisorio: scrivi quello di BuonaStrada.")
+    altro = Persona.objects.filter(codice_socio=codice).exclude(pk=persona.pk).first()
+    if altro is not None:
+        raise ValidationError(f"Il codice socio {codice} è già di {altro.nome} {altro.cognome}.")
+    persona.codice_socio = codice
+    persona.codice_socio_a_mano_il = timezone.now()
+    persona.codice_socio_a_mano_da = chi
+    # The real code makes the go-ahead of DEC-400 pointless, as the import does.
+    persona.abilitato_come_censito_il = None
+    persona.abilitato_come_censito_da = None
+    persona.save(
+        update_fields=[
+            "codice_socio",
+            "codice_socio_a_mano_il",
+            "codice_socio_a_mano_da",
+            "abilitato_come_censito_il",
+            "abilitato_come_censito_da",
+            "aggiornato_il",
+        ]
+    )
+
+
 @transaction.atomic
 def nuovo_codice_provvisorio() -> str:
     contatore, _ = ContatoreCodiceProvvisorio.objects.select_for_update().get_or_create(pk=1)

@@ -75,6 +75,16 @@ Quando l'importazione porta il codice vero, l'abilitazione non serve più.
 ![L'abilitazione come censito sul computer](../img/capo/abilita-censito-computer.png){.computer width="65%"}
 :::
 
+### Scrivere il codice socio vero
+
+A volte BuonaStrada dà il codice socio prima che il socio compaia nell'export. Un capogruppo, o
+l'assistente ecclesiastico di gruppo, lo può scrivere a mano: nella scheda, in **Codice socio di
+BuonaStrada**, tocca **Scrivi il codice socio**, scrivilo e tocca **Salva**. Da quel momento
+vale come quello vero in tutta l'app, e un capo non è più in attesa (non serve abilitarlo).
+Accanto al codice c'è scritto da chi e quando è stato scritto; finché un'importazione non lo
+conferma puoi correggerlo con **Correggi il codice socio**. Se BuonaStrada porta un codice
+diverso vale quello di BuonaStrada, e l'anteprima dell'importazione te lo dice.
+
 Se è stato un errore, finché il codice socio è provvisorio tocca **Annulla il passaggio in
 Comunità capi…**: torna solo genitore, e gli incarichi che ha avuto nel frattempo si chiudono.
 Quando l'importazione da BuonaStrada gli dà il codice vero, il passaggio non si annulla più.

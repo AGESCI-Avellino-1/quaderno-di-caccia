@@ -45,3 +45,22 @@ def test_figli_accanto_al_genitore(capo, ragazza, genitore, genitore_di_un_uscit
     assert _client(capo).get(f"/api/v1/persone/{genitore.pk}").json()["figli"] == ["Giulia"]
     # The parent's own page: no parentheses for who is not a capo.
     assert _client(genitore).get(f"/api/v1/persone/{genitore.pk}").json()["figli"] == []
+
+
+def test_genitori_inattivi_fuori_dall_elenco(
+    capo, ragazza, reparto, genitore, genitore_di_un_uscito
+):
+    """DEC-449: a parent with no child in a unit today is out of the list, unless asked;
+    with a unit chosen, only its members' parents."""
+    elenco = "/api/v1/persone?tipo=genitori"
+    attivi = {p["id"] for p in _client(capo).get(elenco).json()}
+    assert genitore.pk in attivi and genitore_di_un_uscito.pk not in attivi
+    tutti = {p["id"] for p in _client(capo).get(f"{elenco}&inattivi=true").json()}
+    assert genitore_di_un_uscito.pk in tutti
+    unita = {
+        p["id"] for p in _client(capo).get(f"{elenco}&unita={reparto.pk}&inattivi=true").json()
+    }
+    assert unita == {genitore.pk}
+    scheda = _client(capo).get(f"/api/v1/persone/{genitore_di_un_uscito.pk}").json()
+    assert scheda["genitore_inattivo"] is True
+    assert _client(capo).get(f"/api/v1/persone/{genitore.pk}").json()["genitore_inattivo"] is False

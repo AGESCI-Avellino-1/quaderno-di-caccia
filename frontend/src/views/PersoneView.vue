@@ -72,11 +72,15 @@ const visibili = computed(() => {
 const nomeIn = (p: PersonaElenco) =>
   conFigli(ordine.value === 'nome' ? `${p.nome} ${p.cognome}` : `${p.cognome} ${p.nome}`, p.figli)
 
+// Parents with no child in a unit today are left out, unless asked (DEC-449); with a unit
+// chosen the list is its members' parents, all active.
+const inattivi = ref(false)
+
 async function caricaPersone() {
+  const conInattivi = props.tipo === 'genitori' && !unitaScelta.value && inattivi.value
+  const chiave = `persone:${props.tipo}:${unitaScelta.value ?? 'tutte'}${conInattivi ? ':inattivi' : ''}`
   const letto = await esegui(() =>
-    leggiConCache(`persone:${props.tipo}:${unitaScelta.value ?? 'tutte'}`, () =>
-      api.persone(unitaScelta.value, props.tipo),
-    ),
+    leggiConCache(chiave, () => api.persone(unitaScelta.value, props.tipo, conInattivi)),
   )
   if (letto) {
     persone.value = letto.dati
@@ -91,7 +95,7 @@ onMounted(async () => {
   }
   await caricaPersone()
 })
-watch(unitaScelta, caricaPersone)
+watch([unitaScelta, inattivi], caricaPersone)
 // The unit, the search and the order stay in the address: back from a person, the list is as
 // it was.
 watch([unitaScelta, filtro, ordine], ([u, testo, o]) => {
@@ -140,6 +144,10 @@ watch(
       </div>
       <div class="col-12">
         <input v-model="filtro" class="form-control" type="search" placeholder="Cerca per nome" />
+      </div>
+      <div v-if="tipo === 'genitori' && !unitaScelta" class="col-12 form-field mb-0">
+        <input id="genitori-inattivi" v-model="inattivi" type="checkbox" class="check" />
+        <label for="genitori-inattivi">Mostra anche gli inattivi (senza figli in un'unità)</label>
       </div>
       <div class="col-12 d-flex align-items-center flex-wrap gap-3" data-ordine>
         <span class="small fg-2">Ordina per</span>

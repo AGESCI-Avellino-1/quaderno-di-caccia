@@ -708,6 +708,8 @@ export interface PersonaDettaglio extends PersonaBreve {
   puo_scrivere_codice_socio?: boolean
   /** A parent's active children, for the capi (DEC-448). */
   figli?: string[]
+  /** A parent with no child in a unit today (DEC-449). */
+  genitore_inattivo?: boolean
   /** Whether the privacy is in order (DEC-447); null for who is not a member. */
   privacy?: StatoPrivacy | null
   puo_gestire_privacy?: boolean
@@ -4476,10 +4478,11 @@ export const api = {
   },
   invitaMolti: (persone: number[]) =>
     richiesta<EsitoInviti>('/api/v1/inviti/molti', { metodo: 'POST', corpo: { persone } }),
-  persone: (unita?: number, tipo?: 'soci' | 'genitori') => {
+  persone: (unita?: number, tipo?: 'soci' | 'genitori', inattivi = false) => {
     const query = new URLSearchParams()
     if (unita) query.set('unita', String(unita))
     if (tipo) query.set('tipo', tipo)
+    if (inattivi) query.set('inattivi', 'true')
     const testo = query.toString()
     return richiesta<PersonaElenco[]>(`/api/v1/persone${testo ? `?${testo}` : ''}`)
   },

@@ -79,3 +79,49 @@ describe('Soci', () => {
     expect(router.currentRoute.value.query.ordine).toBe('codice')
   })
 })
+
+// DEC-449
+describe('Genitori inattivi', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    useSessioneStore().profilo = { capo: true, tutelati: [] } as unknown as Profilo
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('shows the inactive parents only when asked, and only with all the units', async () => {
+    await nuovoDatabase()
+    const chiamate: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        chiamate.push(url)
+        return risposta(200, url.includes('/unita') ? UNITA : SOCI)
+      }),
+    )
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/genitori', name: 'genitori', component: PersoneView },
+        { path: '/persone/:id', name: 'persona', component: { template: '<div />' } },
+      ],
+    })
+    await router.push('/genitori')
+    const pagina = mount(PersoneView, {
+      props: { tipo: 'genitori' },
+      global: { plugins: [router] },
+    })
+    await flushPromises()
+    expect(chiamate.find((u) => u.startsWith('/api/v1/persone'))).toBe(
+      '/api/v1/persone?tipo=genitori',
+    )
+    await pagina.get('#genitori-inattivi').setValue(true)
+    await flushPromises()
+    expect(chiamate).toContain('/api/v1/persone?tipo=genitori&inattivi=true')
+    await pagina
+      .findAll('button')
+      .find((b) => b.text().includes('Hirpinia'))!
+      .trigger('click')
+    await flushPromises()
+    expect(pagina.find('#genitori-inattivi').exists()).toBe(false)
+  })
+})

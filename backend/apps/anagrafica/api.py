@@ -68,6 +68,8 @@ class PersonaDettaglio(Schema):
     puo_scrivere_codice_socio: bool = False
     # A parent's active children, for the capi (DEC-448).
     figli: list[str] = []
+    # A parent with no child in a unit today: out of the Genitori list (DEC-449).
+    genitore_inattivo: bool = False
     # The privacy (DEC-447): whether it is in order and why, who may mark or check it.
     privacy: dict | None = None
     puo_gestire_privacy: bool = False
@@ -95,22 +97,30 @@ class PersonaDettaglio(Schema):
 
 
 @router.get("/persone", response=list[PersonaElenco])
-def elenco_persone(request, unita: int | None = None, tipo: str | None = None):
-    """The people the caller sees, with their unit next to the name (DEC-395)."""
-    return servizi.con_unita(persone_visibili_in(request, unita, tipo), campi=("codice_socio",))
+def elenco_persone(
+    request, unita: int | None = None, tipo: str | None = None, inattivi: bool = False
+):
+    """The people the caller sees, with their unit next to the name (DEC-395). Parents:
+    only the active ones (a child in a unit today), unless `inattivi` (DEC-449)."""
+    persone = persone_visibili_in(request, unita, tipo, inattivi=inattivi)
+    return servizi.con_unita(persone, campi=("codice_socio",))
 
 
-def persone_visibili_in(request, unita: int | None = None, tipo: str | None = None):
+def persone_visibili_in(
+    request, unita: int | None = None, tipo: str | None = None, inattivi: bool = True
+):
     """The people the caller sees. `tipo`: "soci" (members, capi and ragazzi, provisional
     codes included) or "genitori" (who holds parental responsibility for someone); with
-    `unita`, the unit's members or their parents. A capo who is also a parent is in both."""
+    `unita`, the unit's members or their parents. A capo who is also a parent is in both.
+    Without `inattivi`, parents whose children are all out of the units are left out
+    (DEC-449); with a unit, its members' parents are active anyway."""
     persone = policy.persone_visibili(request.auth)
     membri = Appartenenza.objects.attive()
     if unita is not None:
         membri = membri.filter(unita_id=unita)
     if tipo == "genitori":
         tutori = RelazioneTutela.objects.all()
-        if unita is not None:
+        if unita is not None or not inattivi:
             tutori = tutori.filter(minore_id__in=membri.values("persona_id"))
         persone = persone.filter(pk__in=tutori.values("tutore_id"))
     else:
@@ -178,6 +188,8 @@ def dettaglio_persona(request, persona_id: int):
     dati["puo_gestire_privacy"] = policy.puo_gestire_privacy(request.auth, persona)
     if policy.e_capo(request.auth):
         dati["figli"] = servizi.figli_attivi([persona.pk]).get(persona.pk, [])
+        # A parent with no child in a unit today (DEC-449).
+        dati["genitore_inattivo"] = not dati["figli"] and persona.tutele.exists()
     return dati
 
 

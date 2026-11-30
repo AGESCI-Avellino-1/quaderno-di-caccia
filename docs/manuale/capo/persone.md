@@ -7,6 +7,12 @@ tocca una persona per aprire la sua scheda. Un capo che è anche genitore è in 
 In **Ordina per** scegli l'ordine dell'elenco: per **Cognome**, per **Nome** (allora leggi
 «Nome Cognome») o, nei soci, per **Codice socio** (chi non ce l'ha va in fondo).
 
+In **Genitori** ci sono solo quelli con almeno un figlio in un'unità oggi: i genitori di chi ha
+lasciato il gruppo non si vedono (e le email del gruppo non arrivano più loro), ma il loro account
+resta, per i propri dati e le quote da saldare. Con **Tutte le unità** puoi spuntare **Mostra anche
+gli inattivi**; nella scheda di un genitore inattivo c'è scritto «inattivo: nessun figlio in
+un'unità». Se un figlio rientra, il genitore torna attivo da solo.
+
 Anche altrove (organigramma, staff e squadriglie nella pagina dell'unità, «La mia
 squadriglia») il cerchietto con le iniziali accanto a un nome apre la sua scheda: tocca il
 cerchietto, non il nome. Se non puoi vedere quella scheda, il cerchietto non si tocca.

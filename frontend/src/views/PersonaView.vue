@@ -113,6 +113,9 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
       <h1 class="h4 mb-1">
         {{ conFigli(`${persona.nome} ${persona.cognome}`, persona.figli) }}
       </h1>
+      <p v-if="persona.genitore_inattivo" class="mb-1" data-genitore-inattivo>
+        <span class="badge theme-secondary">inattivo: nessun figlio in un'unità</span>
+      </p>
       <p class="fg-2 small">{{ persona.unita.join(' · ') }}</p>
       <p class="small">
         <RouterLink :to="{ name: 'sentiero', params: { id: persona.id } }">

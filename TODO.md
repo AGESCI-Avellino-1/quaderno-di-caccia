@@ -48,7 +48,9 @@ alla versione di prima. Rilasciato nella 1.60.2; l'aggiornamento alla 1.60.2 (30
 è passato ancora dallo script della 1.60.1, stesso errore, completato con `compose up -d` via ssh e
 immagini vecchie tolte a mano. Da provare sul server al prossimo aggiornamento. Unità
 riscritta il 30/11 (`sudo scripts/installa-servizio.sh` da un utente con sudo): `COMPOSE` tra
-virgolette, `qdc-aggiorna.service` non più in errore. Alla prossima release: aggiornare dalla pagina.
+virgolette, `qdc-aggiorna.service` non più in errore. **Aggiornamento dalla pagina alla 1.61.0 riuscito**
+(30/11): costruzione, manutenzione, backup, container ricreati, immagini vecchie tolte (3), frontend
+alla 1.61.0. Resta da chiudere #119 con l'ok del maintainer.
 
 ### Da fare su Read the Docs (senza issue)
 

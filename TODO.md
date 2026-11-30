@@ -10,7 +10,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
-| [#123](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/123) | Genitori: account attivato o invito ricevuto, nell'elenco dei capi (DEC-450) | Miglioramento | Basso | Bassa | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -58,6 +57,7 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 
 | Issue                                                                    | Titolo                                                                                         | Release                                                                                 |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [#123](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/123) | Genitori: account attivato o invito ricevuto, nell'elenco dei capi (DEC-450) | [v1.60.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.60.0) |
 | [#126](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/126) | Eventi: capi presenti e tabella dei partecipanti con soci e capi (DEC-452) | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
 | [#125](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/125) | Inviti ai genitori: chi è escluso e perché (DEC-451) | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
 | [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione, solo dal browser (DEC-446); riavvio senza sudo nella 1.60.2 | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |

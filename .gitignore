@@ -55,3 +55,8 @@ ignored/
 
 # Keys of services (Drive service account): never committed.
 secrets/
+
+# The update asked from the page (DEC-446): requests, progress and logs stay on the server.
+aggiornamenti/*
+!aggiornamenti/.gitkeep
+backend/aggiornamenti/

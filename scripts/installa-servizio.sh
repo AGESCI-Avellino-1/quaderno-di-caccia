@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Installs a system service (systemd) that starts the app at boot and is driven with
-# systemctl start, stop, restart, status (DEC-292). Run it with sudo by the user who
-# manages the app: the containers keep running as that user.
+# systemctl start, stop, restart, status (DEC-292), and the update asked from the page
+# Aggiornamenti (DEC-446): NAME-aggiorna.path sees aggiornamenti/richiesta.json and starts
+# NAME-aggiorna.service, which runs scripts/esegui-aggiornamento.sh as the same user. Run it
+# with sudo by the user who manages the app: the containers keep running as that user.
 #
 #   sudo scripts/installa-servizio.sh            # service "qdc"
 #   sudo scripts/installa-servizio.sh --nome qdc-prova
@@ -35,8 +37,11 @@ done
 command -v systemctl >/dev/null 2>&1 || { echo "Questo server non usa systemd." >&2; exit 1; }
 [[ "$NOME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "Nome del servizio non valido: $NOME" >&2; exit 1; }
 UNITA="/etc/systemd/system/$NOME.service"
+AGGIORNA="/etc/systemd/system/$NOME-aggiorna"
 
 if $RIMUOVI; then
+  systemctl disable --now "$NOME-aggiorna.path" 2>/dev/null || true
+  rm -f "$AGGIORNA.path" "$AGGIORNA.service"
   systemctl disable "$NOME.service" 2>/dev/null || true
   rm -f "$UNITA"
   systemctl daemon-reload
@@ -95,9 +100,46 @@ WantedBy=multi-user.target
 UNIT
 chmod 644 "$UNITA"
 
+# The update from the page (DEC-446). The folder is shared with the container, whose user is
+# not this one: the request it writes must be movable here, the progress readable there.
+install -d -m 0777 -o "$UTENTE" "$RADICE/aggiornamenti"
+install -d -m 0700 -o "$UTENTE" "$RADICE/aggiornamenti/log"
+cat > "$AGGIORNA.service" <<UNIT
+# Written by scripts/installa-servizio.sh (DEC-446): run it again instead of editing.
+[Unit]
+Description=Quaderno di Caccia ($RADICE): aggiornamento chiesto dall'app
+After=$NOME.service
+
+[Service]
+Type=oneshot
+User=$UTENTE
+WorkingDirectory=$RADICE
+$AMBIENTE
+Environment=COMPOSE=$COMPOSE
+Environment=QDC_SERVIZIO=$NOME
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=$RADICE/scripts/esegui-aggiornamento.sh
+TimeoutStartSec=45min
+UNIT
+cat > "$AGGIORNA.path" <<UNIT
+# Written by scripts/installa-servizio.sh (DEC-446): run it again instead of editing.
+[Unit]
+Description=Quaderno di Caccia ($RADICE): richieste di aggiornamento dall'app
+
+[Path]
+PathExists=$RADICE/aggiornamenti/richiesta.json
+Unit=$NOME-aggiorna.service
+
+[Install]
+WantedBy=paths.target
+UNIT
+chmod 644 "$AGGIORNA.service" "$AGGIORNA.path"
+
 systemctl daemon-reload
 systemctl enable --now "$NOME.service"
+systemctl enable --now "$NOME-aggiorna.path"
 echo "Servizio $NOME installato: parte all'avvio del server."
+echo "Aggiornamento dall'app pronto: l'amministratore tecnico lo avvia dalla pagina Aggiornamenti."
 echo "  sudo systemctl status $NOME     # com'è"
 echo "  sudo systemctl restart $NOME    # riavvia l'app"
 echo "  sudo systemctl stop $NOME       # ferma l'app"

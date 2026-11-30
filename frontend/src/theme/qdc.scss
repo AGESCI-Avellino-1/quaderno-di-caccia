@@ -561,3 +561,10 @@ blockquote {
     outline-offset: 1px;
   }
 }
+
+// The log of an update and the release notes on the page Aggiornamenti (DEC-446).
+.qdc-registro {
+  max-height: 24rem;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}

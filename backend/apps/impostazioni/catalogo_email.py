@@ -374,6 +374,28 @@ _TIPI = [
         ),
         facoltativa=True,
     ),
+    # --- Technical administration ----------------------------------------------------------
+    TipoEmail(
+        "aggiornamento_server",
+        "Aggiornamento del server",
+        "Agli amministratori tecnici, alla fine di un aggiornamento avviato dalla pagina "
+        "Aggiornamenti.",
+        "[Nome sito]: aggiornamento a [Versione] [Esito]",
+        "<p>Ciao,</p><p>l'aggiornamento del server alla versione [Versione] è [Esito].</p>"
+        "<p>[Messaggio]</p><p>I dettagli e il registro sono nella pagina Aggiornamenti:<br>"
+        "[Link]</p>",
+        (
+            Segnaposto("Versione", "la versione richiesta", "v1.57.0", True),
+            Segnaposto("Esito", "riuscito o non riuscito", "riuscito", True),
+            Segnaposto(
+                "Messaggio",
+                "com'è andata, scritto dallo script di aggiornamento",
+                "L'app è alla versione v1.57.0.",
+                True,
+            ),
+            _link("la pagina Aggiornamenti"),
+        ),
+    ),
     # --- Fees ------------------------------------------------------------------------------
     TipoEmail(
         "ricevuta",
@@ -837,6 +859,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Maggiore età", ("maggiore_eta_mese_prima", "maggiore_eta", "maggiore_eta_genitori")),
     ("Squadriglie", ("animale_squadriglia",)),
     ("Riepiloghi per i capigruppo", ("correzioni_da_inoltrare", "promemoria_fine_anno")),
+    ("Amministrazione tecnica", ("aggiornamento_server",)),
     (
         "Babbo Natale segreto",
         ("babbo_natale_account", "babbo_natale_partecipante", "babbo_natale_genitori"),

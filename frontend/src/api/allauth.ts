@@ -205,6 +205,10 @@ export const passkey = {
   riautenticaConPassword: (password: string) =>
     richiesta(`${BASE}/auth/reauthenticate`, { metodo: 'POST', corpo: { password } }),
 
+  /** The code of an authenticator app (TOTP) or a recovery code. */
+  riautenticaConCodice: (code: string) =>
+    richiesta(`${BASE}/auth/2fa/reauthenticate`, { metodo: 'POST', corpo: { code } }),
+
   async riautenticaConPasskey(): Promise<void> {
     const percorso = `${BASE}/auth/webauthn/reauthenticate`
     const opzioni = await richiesta<{ data: { request_options: { publicKey: unknown } } }>(percorso)

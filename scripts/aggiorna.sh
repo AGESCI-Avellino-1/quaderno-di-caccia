@@ -10,8 +10,11 @@
 #   scripts/aggiorna.sh v1.5.0     # a given version
 #   scripts/aggiorna.sh --si v1.5.0
 #
-# --si        does not ask for confirmation (for example when .env.example changes)
-# --servizio  name of the systemd service, if installed (default qdc)
+# --si          does not ask for confirmation (for example when .env.example changes)
+# --servizio    name of the systemd service, if installed (default qdc)
+# --stato-file  writes the progress as JSON, for the page Aggiornamenti (DEC-446)
+# --id          the request of the page, written in the progress file
+# --log         the file with the whole output, whose last lines go in the progress file
 #
 # Run it as the user who manages the app; sudo is asked only to restart the service.
 # Uses Docker when installed, otherwise Podman; set COMPOSE to override.
@@ -24,18 +27,24 @@ if [[ -z "${QDC_RADICE:-}" ]]; then
   cp "${BASH_SOURCE[0]}" "$copia"
   QDC_RADICE="$RADICE" QDC_COPIA="$copia" exec bash "$copia" "$@"
 fi
-trap 'rm -f "${QDC_COPIA:-}"' EXIT
 cd "$RADICE"
 SERVIZIO="qdc"
 CONFERMA=true
 VERSIONE=""
+STATO_FILE=""
+ID_RICHIESTA="null"
+LOG_FILE=""
+ESITO_SCRITTO=false
 
-uso() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+uso() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --si) CONFERMA=false; shift ;;
     --servizio) SERVIZIO="${2:-}"; shift 2 ;;
+    --stato-file) STATO_FILE="${2:-}"; shift 2 ;;
+    --id) ID_RICHIESTA="${2:-}"; shift 2 ;;
+    --log) LOG_FILE="${2:-}"; shift 2 ;;
     -h|--help) uso 0 ;;
     -*) echo "Opzione sconosciuta: $1" >&2; uso 1 ;;
     *) VERSIONE="$1"; shift ;;
@@ -50,6 +59,57 @@ MOTORE="${QDC_MOTORE:-}"
 if [[ -z "$MOTORE" ]]; then
   case "$COMPOSE" in podman*) MOTORE=podman ;; *) MOTORE=docker ;; esac
 fi
+
+# The progress for the page Aggiornamenti (DEC-446), atomically, readable by the container:
+# stato <phase> <message> [percentage] [outcome: riuscito | non_riuscito]
+stato() {
+  [[ -n "$STATO_FILE" ]] || return 0
+  STATO_ID="$ID_RICHIESTA" STATO_VERSIONE="$VERSIONE" STATO_FASE="$1" STATO_MESSAGGIO="$2" \
+    STATO_PERCENTUALE="${3:-}" STATO_ESITO="${4:-}" STATO_LOG="$LOG_FILE" \
+    python3 - "$STATO_FILE" <<'PY' || true
+import datetime, json, os, sys, tempfile
+e = os.environ
+righe = []
+if e["STATO_LOG"] and os.path.exists(e["STATO_LOG"]):
+    with open(e["STATO_LOG"], encoding="utf-8", errors="replace") as f:
+        righe = [r.rstrip("\n") for r in f.readlines()[-200:]]
+dati = {
+    "id": None if e["STATO_ID"] == "null" else int(e["STATO_ID"]),
+    "versione": e["STATO_VERSIONE"],
+    "fase": e["STATO_FASE"][:40],
+    "messaggio": e["STATO_MESSAGGIO"][:500],
+    "percentuale": int(e["STATO_PERCENTUALE"]) if e["STATO_PERCENTUALE"] else None,
+    "esito": e["STATO_ESITO"] or None,
+    "aggiornato_il": datetime.datetime.now().astimezone().isoformat(),
+    "log": righe,
+}
+cartella = os.path.dirname(os.path.abspath(sys.argv[1]))
+fd, tmp = tempfile.mkstemp(dir=cartella, prefix=".stato-")
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    json.dump(dati, f, ensure_ascii=False)
+os.chmod(tmp, 0o644)
+os.replace(tmp, sys.argv[1])
+PY
+}
+# The outcome, once: riuscito or non_riuscito.
+fine() {
+  stato fine "$2" 100 "$1"
+  ESITO_SCRITTO=true
+}
+# Whatever way the script ends, the page gets an outcome.
+# shellcheck disable=SC2329  # called by the trap below
+alla_fine() {
+  local codice=$?
+  if [[ -n "$STATO_FILE" ]] && ! $ESITO_SCRITTO; then
+    if [[ "$codice" -eq 0 ]]; then
+      fine riuscito "L'app è alla versione $VERSIONE."
+    else
+      fine non_riuscito "Aggiornamento non riuscito (codice $codice): il registro è sul server."
+    fi
+  fi
+  rm -f "${QDC_COPIA:-}"
+}
+trap alla_fine EXIT
 
 passo() { echo; echo "== $*"; }
 chiedi() {
@@ -168,7 +228,9 @@ pulisci_immagini() {
   fi
 }
 avvia() {
-  if systemctl cat "$SERVIZIO.service" >/dev/null 2>&1; then
+  # From the page there is nobody to type sudo's password: without it, compose restarts the
+  # containers itself, which is what the service does too (DEC-446).
+  if systemctl cat "$SERVIZIO.service" >/dev/null 2>&1 && { $CONFERMA || sudo -n true 2>/dev/null; }; then
     sudo systemctl restart "$SERVIZIO.service"
   else
     $COMPOSE up -d
@@ -190,8 +252,10 @@ git rev-parse -q --verify "refs/tags/$VERSIONE" >/dev/null \
   || { echo "La versione $VERSIONE non esiste. Le versioni: git tag -l 'v*'" >&2; exit 1; }
 PRIMA="$(git rev-parse HEAD)"
 NOME_PRIMA="$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)"
+stato controllo "Controllo della versione $VERSIONE" 5
 if [[ "$(git rev-parse "$VERSIONE^{commit}")" == "$PRIMA" ]]; then
   echo "L'app è già alla versione $VERSIONE."
+  fine riuscito "L'app era già alla versione $VERSIONE."
   exit 0
 fi
 echo "Aggiornamento da $NOME_PRIMA a $VERSIONE."
@@ -220,6 +284,7 @@ chiedi "Aggiornare ora a $VERSIONE?" || exit 1
 # --- The new version, built while the app still runs (DEC-425) ----------------------------
 
 passo "Versione $VERSIONE: costruzione (l'app resta in linea)"
+stato costruzione "Costruzione della versione $VERSIONE (qualche minuto, l'app resta in linea)" 15
 IMMAGINI_PRIMA="$(immagini)"
 if ! metti_da_parte; then
   echo "Non riesco a mettere da parte le immagini in uso: senza, il ritorno indietro non è sicuro." >&2
@@ -232,6 +297,7 @@ if ! $COMPOSE build; then
   echo "La costruzione della versione $VERSIONE non è riuscita: resto alla $NOME_PRIMA." >&2
   git -c advice.detachedHead=false checkout --quiet "$PRIMA"
   ripristina_immagini || true
+  fine non_riuscito "La costruzione della $VERSIONE non è riuscita: l'app è rimasta alla $NOME_PRIMA, senza interruzioni."
   exit 1
 fi
 # Stopping before the start: the old code and its images, so a restart starts the old version.
@@ -243,6 +309,7 @@ torna_indietro_senza_avviare() {
 # --- Maintenance and backup -----------------------------------------------------------------
 
 passo "Manutenzione"
+stato manutenzione "Manutenzione attivata" 50
 GIA_IN_MANUTENZIONE=false
 if [[ "$(gestione manutenzione 2>/dev/null || true)" == "attiva" ]]; then
   GIA_IN_MANUTENZIONE=true
@@ -262,10 +329,12 @@ togli_manutenzione() {
 }
 
 passo "Backup"
+stato backup "Backup del database" 60
 if ! uscita="$(scripts/backup-db.sh)"; then
   echo "Il backup non è riuscito: non aggiorno." >&2
   torna_indietro_senza_avviare
   togli_manutenzione
+  fine non_riuscito "Il backup non è riuscito: l'app è rimasta alla $NOME_PRIMA."
   exit 1
 fi
 echo "$uscita"
@@ -275,18 +344,21 @@ MIGRAZIONI_PRIMA="$(migrazioni)"
 # --- The new version started ----------------------------------------------------------------
 
 passo "Avvio della versione $VERSIONE"
+stato avvio "Avvio della $VERSIONE (con l'aggiornamento del database)" 75
 avvia
 echo "Aspetto che l'app risponda (al massimo 5 minuti: all'avvio aggiorna il database)…"
 if aspetta; then
   togli_manutenzione
   pulisci_immagini
   passo "Fatto: l'app è alla versione $VERSIONE."
+  fine riuscito "L'app è alla versione $VERSIONE."
   exit 0
 fi
 
 # --- It does not answer: back to the previous version ---------------------------------------
 
 passo "L'app non risponde: torno alla versione $NOME_PRIMA"
+stato ritorno "La $VERSIONE non risponde: torno alla $NOME_PRIMA" 90
 $COMPOSE logs --tail 40 web || true
 CAMBIATO=false
 [[ "$(migrazioni)" != "$MIGRAZIONI_PRIMA" ]] && CAMBIATO=true
@@ -295,6 +367,7 @@ git -c advice.detachedHead=false checkout --quiet "$PRIMA"
 if ! ripristina_immagini && ! $COMPOSE build; then
   echo "Non riesco a ricostruire la versione $NOME_PRIMA: segui i controlli della guida di" >&2
   echo "installazione. L'app resta in manutenzione; il backup appena fatto è $BACKUP." >&2
+  fine non_riuscito "Non riesco a ricostruire la $NOME_PRIMA: l'app resta in manutenzione. Backup: $BACKUP."
   exit 1
 fi
 if $CAMBIATO; then
@@ -304,14 +377,17 @@ if $CAMBIATO; then
   echo "($BACKUP e il .media.tar.gz con la stessa data), come spiega la guida di installazione"
   echo "in «Backup e ripristino», poi controlla che l'app risponda e togli la manutenzione."
   echo "L'app resta in manutenzione."
+  fine non_riuscito "La $VERSIONE non risponde e ha già cambiato il database: va ripristinato il backup $BACKUP. L'app resta in manutenzione."
   exit 1
 fi
 avvia
 if aspetta; then
   togli_manutenzione
   echo "L'app è di nuovo alla versione $NOME_PRIMA e risponde. Il database non era cambiato."
+  fine non_riuscito "La $VERSIONE non rispondeva: l'app è tornata alla $NOME_PRIMA (database invariato)."
 else
   echo "Neanche la versione $NOME_PRIMA risponde: segui i controlli della guida di installazione."
   echo "L'app resta in manutenzione; il backup appena fatto è $BACKUP."
+  fine non_riuscito "Né la $VERSIONE né la $NOME_PRIMA rispondono: l'app resta in manutenzione. Backup: $BACKUP."
 fi
 exit 1

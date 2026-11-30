@@ -543,6 +543,12 @@ const router = createRouter({
       props: (rotta) => ({ id: Number(rotta.params.id) }),
     },
     {
+      // Updating the server, for the technical administrator, from a browser only (DEC-446).
+      path: '/aggiornamenti',
+      name: 'aggiornamenti',
+      component: () => import('@/views/AggiornamentiView.vue'),
+    },
+    {
       // Every account, for the technical administrator (DEC-313).
       path: '/amministrazione/account',
       name: 'account',

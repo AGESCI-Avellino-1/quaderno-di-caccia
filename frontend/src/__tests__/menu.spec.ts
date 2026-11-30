@@ -264,12 +264,16 @@ describe('menu', () => {
     it('compare nella scheda del browser', () => {
       installata(false)
       expect(voci(tecnico, 'amministrazione')).toContain('Pannello di amministrazione')
+      // DEC-446
+      expect(voci(tecnico, 'amministrazione')).toContain('Aggiornamenti')
+      expect(voci({ ...BASE, capogruppo: true }, 'amministrazione')).not.toContain('Aggiornamenti')
     })
 
     it("non compare nell'app installata", () => {
       installata(true)
       const elenco = voci(tecnico, 'amministrazione')
       expect(elenco).not.toContain('Pannello di amministrazione')
+      expect(elenco).not.toContain('Aggiornamenti')
       expect(elenco).toContain('Account')
     })
   })

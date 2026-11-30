@@ -135,6 +135,27 @@ note (cosa cambia, se c'è qualcosa da fare sul server) e il PDF del manuale. Le
 prima di aggiornare, e scegli un momento in cui l'app si usa poco: durante l'aggiornamento
 resta in manutenzione per qualche minuto.
 
+### Dall'app
+
+Dal **browser del computer** (non dall'app installata), in **Amministrazione**, apri
+**Aggiornamenti**. Vedi la versione installata; tocca **Controlla ora** per sapere l'ultima
+pubblicata, con le sue novità. Se è più nuova compare **Aggiorna a vX.Y.Z**:
+
+1. toccalo e leggi cosa succede, poi tocca **Sì, aggiorna**;
+2. se l'ultimo accesso non è di pochi minuti fa, conferma che sei tu: con la password, il
+   codice dell'app di autenticazione o la passkey (se entri solo con il codice via email, esci,
+   rientra e torna qui);
+3. la pagina segue l'aggiornamento (fasi, avanzamento, registro), anche mentre l'app per
+   qualche istante non risponde; alla fine si ricarica con la versione nuova.
+
+Finché il server non l'ha cominciato, **Annulla la richiesta** lo ferma. Alla fine tutti gli
+amministratori tecnici ricevono un'email con l'esito; lo **storico** in fondo alla pagina
+elenca gli aggiornamenti fatti dall'app. Se qualcosa va storto valgono le stesse regole di
+quello fatto sul server, qui sotto. La pagina funziona se sul server è installato il servizio
+di sistema (lo spiega la guida di installazione).
+
+### Sul server
+
 Sul server, con l'utente che gestisce l'app:
 
 ```bash

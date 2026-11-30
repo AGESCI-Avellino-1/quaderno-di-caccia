@@ -5,6 +5,32 @@ Le nuove versioni sono nella pagina
 ognuna con le sue note e il PDF del manuale d'uso: leggi le note prima di aggiornare. Le
 novità di tutte le versioni sono anche nel file `CHANGELOG.md` del progetto.
 
+## Dall'app
+
+Dalla 1.57.0 l'amministratore tecnico aggiorna anche dall'app, dal browser: pagina
+**Aggiornamenti** in Amministrazione (il manuale d'uso spiega come). Il container non tocca mai
+Docker: scrive la richiesta nella cartella `aggiornamenti/` dell'installazione, e sul server
+l'unità `qdc-aggiorna.path` di systemd la vede e avvia `qdc-aggiorna.service`, che lancia
+`scripts/esegui-aggiornamento.sh` con il tuo utente; questo chiama `scripts/aggiorna.sh --si`
+e scrive l'avanzamento, che la pagina mostra. I registri restano in `aggiornamenti/log/` (gli
+ultimi 20).
+
+Per prepararlo serve il [servizio di sistema](installazione) installato con la 1.57.0 o
+successiva. **Dopo aver aggiornato alla 1.57.0** (con lo script, qui sotto), una volta:
+
+```bash
+cd /srv/qdc
+sudo scripts/installa-servizio.sh      # con --nome, se l'avevi installato con un altro nome
+```
+
+Lo script, oltre al servizio dell'app, installa le due unità dell'aggiornamento e dà alla
+cartella `aggiornamenti/` i permessi per scambiare i file con il container. Servono anche
+`python3` e `flock` (pacchetto `util-linux`) sul server. Senza questo passo la pagina dice che
+il server non è pronto.
+
+Senza una password di sudo da digitare, l'aggiornamento dall'app riavvia i container con
+`docker compose up -d` invece che con `systemctl restart`: il risultato è lo stesso.
+
 ## Con lo script
 
 Con l'utente che gestisce l'app:

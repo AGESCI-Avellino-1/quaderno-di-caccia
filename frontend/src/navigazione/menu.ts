@@ -463,6 +463,14 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/amministrazione/account',
           descrizione: 'Tutti gli account: accessi, dispositivi, blocchi',
         },
+        // Updating the server (DEC-446): as the admin, only in a browser tab.
+        p.amministratore_tecnico &&
+          !appInstallata() && {
+            nome: 'Aggiornamenti',
+            icona: 'cloud-upload',
+            to: '/aggiornamenti',
+            descrizione: 'La versione del server e il suo aggiornamento',
+          },
         // Only in a browser tab, never in the installed app (DEC-436): the admin is for the
         // technical administrators and delicate accesses, not something done from the app.
         p.amministratore_tecnico &&

@@ -6,6 +6,7 @@ from ninja import NinjaAPI
 from ninja.security import django_auth
 
 from apps.accounts.api import router as accounts_router
+from apps.aggiornamenti.api import router as aggiornamenti_router
 from apps.anagrafica.api import router as anagrafica_router
 from apps.anagrafica.api_uscita import router as uscita_router
 from apps.archivio.api import router as archivio_router
@@ -85,3 +86,4 @@ api.add_router("/", cerimonie_router)
 api.add_router("/", impostazioni_router)
 api.add_router("/", attesa_router)
 api.add_router("/", tribu_router)
+api.add_router("/", aggiornamenti_router)

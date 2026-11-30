@@ -2294,6 +2294,12 @@ def puo_gestire_email_di_prova(user) -> bool:
     return e_amministratore(user)
 
 
+def puo_aggiornare_server(user) -> bool:
+    """The page «Aggiornamenti» and the update of the server: the technical administrator
+    only (DEC-446)."""
+    return e_amministratore(user)
+
+
 def puo_gestire_manutenzione(user) -> bool:
     """Maintenance on and off, and getting in while it lasts: the technical administrator
     only (DEC-268)."""

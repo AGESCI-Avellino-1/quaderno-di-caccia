@@ -2489,6 +2489,53 @@ export interface SituazioneQuoteEvento {
   puo_pagare: boolean
 }
 
+// --- Updating the server from the administration (DEC-446) ----------------------------------
+
+export interface ReleaseServer {
+  versione: string
+  nome: string
+  /** The release notes, in Markdown as GitHub keeps them. */
+  note: string
+  pubblicata_il: string | null
+  url: string
+  controllata_il: string | null
+  errore: string
+}
+
+export type StatoAggiornamento =
+  'IN_ATTESA' | 'IN_CORSO' | 'RIUSCITO' | 'NON_RIUSCITO' | 'ANNULLATO'
+
+export interface RichiestaAggiornamento {
+  id: number
+  versione: string
+  versione_partenza: string
+  richiesta_da: string | null
+  richiesta_il: string
+  stato: StatoAggiornamento
+  stato_nome: string
+  fase: string
+  messaggio: string
+  percentuale: number | null
+  log: string
+  concluso_il: string | null
+  annullabile: boolean
+}
+
+export interface Aggiornamenti {
+  installata: string
+  ultima: ReleaseServer | null
+  disponibile: boolean
+  richiesta: RichiestaAggiornamento | null
+  storico: RichiestaAggiornamento[]
+}
+
+/** A 401 of «Aggiorna»: allauth's ways to confirm one's identity, as in its own answers. */
+export interface RiautenticazioneServer {
+  detail: string
+  riautenticazione_richiesta: true
+  flussi: { id: string; types?: string[] }[]
+}
+
 export interface RigaPagamentoEvento {
   quota_id: number
   importo: string
@@ -4688,6 +4735,16 @@ export const api = {
       provvisoria?: boolean
     },
   ) => richiesta<Evento>(`/api/v1/eventi/${evento}/quota`, { metodo: 'PUT', corpo: dati }),
+  aggiornamenti: () => richiesta<Aggiornamenti>('/api/v1/aggiornamenti'),
+  controllaAggiornamenti: () =>
+    richiesta<Aggiornamenti>('/api/v1/aggiornamenti/controlla', { metodo: 'POST' }),
+  richiediAggiornamento: (versione: string) =>
+    richiesta<RichiestaAggiornamento>('/api/v1/aggiornamenti/richiesta', {
+      metodo: 'POST',
+      corpo: { versione },
+    }),
+  annullaAggiornamento: () =>
+    richiesta<Aggiornamenti>('/api/v1/aggiornamenti/richiesta/annulla', { metodo: 'POST' }),
   togliQuotaEvento: (evento: number) =>
     richiesta<Evento>(`/api/v1/eventi/${evento}/quota`, { metodo: 'DELETE' }),
   rendicontoEvento: (evento: number) =>

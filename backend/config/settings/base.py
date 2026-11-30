@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "apps.tribu",
     "apps.babbonatale",
     "apps.cerimonie",
+    "apps.aggiornamenti",
 ]
 
 MIDDLEWARE = [
@@ -263,6 +264,10 @@ QDC_MAILPIT_URL = env("QDC_MAILPIT_URL", default="http://localhost:8025")
 # REMOTE_ADDR is the client (apps.core.proxy).
 QDC_PROXY_COUNT = env.int("QDC_PROXY_COUNT", default=0)
 QDC_INVITO_VALIDITA_GIORNI = env.int("QDC_INVITO_VALIDITA_GIORNI", default=14)
+# Updating the server from the administration (DEC-446): the folder shared with the host,
+# where an unit of systemd picks the request up, and the repository whose releases count.
+QDC_AGGIORNAMENTI_DIR = env("QDC_AGGIORNAMENTI_DIR", default=str(BASE_DIR / "aggiornamenti"))
+QDC_REPOSITORY = env("QDC_REPOSITORY", default="AGESCI-Avellino-1/quaderno-di-caccia")
 # A device that does not reach the server for this many days deletes its offline data
 # by itself (DEC-97). Camps last up to 12 days (DEC-94).
 QDC_OFFLINE_GIORNI = env.int("QDC_OFFLINE_GIORNI", default=14)

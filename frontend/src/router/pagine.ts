@@ -90,6 +90,7 @@ export const PAGINE: Record<string, Pagina> = {
   modifiche: { titolo: 'Modifiche da inviare' },
   impostazioni: { titolo: 'Impostazioni' },
   account: { titolo: 'Account' },
+  aggiornamenti: { titolo: 'Aggiornamenti' },
   riunioni: { titolo: 'Riunioni' },
   riunione: { titolo: 'Riunione', sopra: 'riunioni' },
   'modelli-email': { titolo: 'Modelli delle email', sopra: 'impostazioni' },

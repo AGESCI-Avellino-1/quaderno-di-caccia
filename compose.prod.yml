@@ -25,9 +25,13 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-qdc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-qdc}
       QDC_MAILPIT_SMTP_HOST: mailpit
       QDC_MAILPIT_URL: http://mailpit:8025
+      QDC_AGGIORNAMENTI_DIR: /data/aggiornamenti
     volumes:
       # Private uploads (BuonaStrada exports, later receipts): never served directly.
       - media:/data/media
+      # The update asked from the page (DEC-446): the request out, the progress in; the host
+      # runs it (scripts/esegui-aggiornamento.sh), the container never touches Docker.
+      - ./aggiornamenti:/data/aggiornamenti
       # Keys kept out of .env, e.g. the Drive service account (QDC_DRIVE_CREDENZIALI).
       - ./secrets:/run/qdc-secrets:ro
     depends_on:

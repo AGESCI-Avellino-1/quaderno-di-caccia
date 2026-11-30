@@ -88,6 +88,17 @@ watch(() => props.id, carica, { immediate: true })
 
 const formattaData = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 
+// «Privacy compilata su BuonaStrada», when the export does not say (DEC-447).
+async function cambiaPrivacy(segna: boolean) {
+  const id = persona.value?.id
+  if (!id) return
+  const fatto = await esegui(async () => {
+    await (segna ? api.segnaPrivacyBuonaStrada(id) : api.togliPrivacyBuonaStrada(id))
+    return true
+  })
+  if (fatto) await carica(id)
+}
+
 // The page in groups (DEC-426): the person's data first. Each group shows only what this user
 // may see: a group whose parts all hide themselves does not show.
 useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'quote', 'gestione'])
@@ -153,6 +164,44 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
                 <span v-if="persona.iscrizione_sospesa" class="badge theme-danger ms-1">
                   iscrizione sospesa: scaduto il termine per completarla
                 </span>
+              </dd>
+            </template>
+            <template v-if="persona.privacy">
+              <dt class="col-5 md:col-3">Privacy</dt>
+              <dd class="col-7 md:col-9" data-privacy>
+                <span
+                  class="badge"
+                  :class="persona.privacy.a_posto ? 'theme-success' : 'theme-warning'"
+                  >{{ persona.privacy.testo }}</span
+                >
+                <template v-if="persona.privacy.segnata_il">
+                  <span class="small fg-2 ms-1"
+                    >(segnata il {{ formattaData(persona.privacy.segnata_il)
+                    }}<template v-if="persona.privacy.segnata_da">
+                      da {{ persona.privacy.segnata_da }}</template
+                    >)</span
+                  >
+                </template>
+                <template v-if="online && persona.puo_gestire_privacy">
+                  <button
+                    v-if="persona.privacy.stato === 'SEGNATA'"
+                    type="button"
+                    class="btn btn-sm btn-link"
+                    @click="cambiaPrivacy(false)"
+                  >
+                    Togli il segno
+                  </button>
+                  <button
+                    v-else-if="
+                      !persona.privacy.a_posto && persona.privacy.gestione_digitale === null
+                    "
+                    type="button"
+                    class="btn btn-sm btn-link"
+                    @click="cambiaPrivacy(true)"
+                  >
+                    Compilata su BuonaStrada
+                  </button>
+                </template>
               </dd>
             </template>
             <template v-if="persona.data_nascita">

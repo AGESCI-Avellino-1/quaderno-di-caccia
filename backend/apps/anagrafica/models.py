@@ -89,6 +89,14 @@ class Persona(ModelloTracciato):
     abilitato_come_censito_da = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # The privacy filled in on BuonaStrada (DEC-447): GESTIONE DIGITALE of the export (None =
+    # the export did not say), or marked by hand by the unit staff or a capogruppo when the
+    # export does not say; a False from an export takes the mark away.
+    gestione_digitale = models.BooleanField(null=True, blank=True)
+    privacy_su_buonastrada_il = models.DateTimeField(null=True, blank=True)
+    privacy_su_buonastrada_da = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     # BuonaStrada's real code written by a capogruppo before an export brings it (DEC-443):
     # when and by whom. Until the import confirms it, it may be corrected; the import
     # clears both, keeping BuonaStrada's code.

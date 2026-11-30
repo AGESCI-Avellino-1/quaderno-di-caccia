@@ -64,6 +64,9 @@ class PersonaDettaglio(Schema):
     codice_socio_a_mano_il: datetime | None = None
     codice_socio_a_mano_da: str | None = None
     puo_scrivere_codice_socio: bool = False
+    # The privacy (DEC-447): whether it is in order and why, who may mark or check it.
+    privacy: dict | None = None
+    puo_gestire_privacy: bool = False
     email: str | None = None
     cellulare: str | None = None
     # The person and the Co.Ca. only (DEC-296).
@@ -143,6 +146,7 @@ def dettaglio_persona(request, persona_id: int):
                 else None
             ),
             "consenso_foto": persona.consenso_foto,
+            "privacy": _privacy(persona),
             "codice_socio_a_mano_il": persona.codice_socio_a_mano_il,
             "codice_socio_a_mano_da": (
                 str(persona.codice_socio_a_mano_da) if persona.codice_socio_a_mano_da else None
@@ -167,7 +171,28 @@ def dettaglio_persona(request, persona_id: int):
     dati["fascicolo_capo"] = policy.puo_vedere_fascicolo_capo(request.auth, persona)
     dati["puo_abilitare_come_censito"] = policy.puo_abilitare_come_censito(request.auth, persona)
     dati["puo_scrivere_codice_socio"] = policy.puo_scrivere_codice_socio(request.auth, persona)
+    dati["puo_gestire_privacy"] = policy.puo_gestire_privacy(request.auth, persona)
     return dati
+
+
+def _privacy(persona: Persona) -> dict | None:
+    """Only for members (with a codice socio): parents and others have no privacy form."""
+    from apps.privacy import servizi as privacy
+
+    if not persona.codice_socio:
+        return None
+    stato = privacy.stato(persona)
+    return {
+        "stato": stato.stato,
+        "a_posto": stato.a_posto,
+        "testo": stato.testo,
+        "tipo": stato.tipo,
+        "gestione_digitale": persona.gestione_digitale,
+        "segnata_il": persona.privacy_su_buonastrada_il,
+        "segnata_da": (
+            str(persona.privacy_su_buonastrada_da) if persona.privacy_su_buonastrada_da else None
+        ),
+    }
 
 
 class CodiceSocioIn(Schema):

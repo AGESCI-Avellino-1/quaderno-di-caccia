@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "apps.babbonatale",
     "apps.cerimonie",
     "apps.aggiornamenti",
+    "apps.privacy",
 ]
 
 MIDDLEWARE = [

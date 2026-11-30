@@ -103,6 +103,8 @@ class RigaSocio:
     consenso_foto: bool | None
     consenso_commerciale: bool | None
     consenso_riviste: bool | None
+    # The privacy filled in on BuonaStrada (DEC-447): None when the export has no such column.
+    gestione_digitale: bool | None
     tipo_unita_testo: str
     tipo_unita: TipoUnita | None
     composizione: Composizione | None
@@ -421,6 +423,9 @@ def _costruisci_riga(
         consenso_foto=_consenso(v.get("CONSENSO 2B", "")),
         consenso_commerciale=_consenso(v.get("CONSENSO 2C", "")),
         consenso_riviste=_consenso(v.get("CONSENSO RIVISTE", "")),
+        gestione_digitale={"TRUE": True, "FALSE": False}.get(
+            v.get("GESTIONE DIGITALE", "").strip().upper()
+        ),
         tipo_unita_testo=v.get("TIPO UNITA", ""),
         tipo_unita=tipo[0] if tipo else None,
         composizione=tipo[1] if tipo else None,

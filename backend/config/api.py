@@ -35,6 +35,7 @@ from apps.notifiche.api import router as notifiche_router
 from apps.organizzazione.api import router as organizzazione_router
 from apps.organizzazione.api_animali import router as animali_router
 from apps.organizzazione.api_riorganizzazione import router as riorganizzazione_router
+from apps.privacy.api import router as privacy_router
 from apps.progressione.api import router as progressione_router
 from apps.quote.api import router as quote_router
 from apps.sanitaria.api import router as sanitaria_router
@@ -87,3 +88,4 @@ api.add_router("/", impostazioni_router)
 api.add_router("/", attesa_router)
 api.add_router("/", tribu_router)
 api.add_router("/", aggiornamenti_router)
+api.add_router("/", privacy_router)

@@ -673,6 +673,17 @@ export interface PersonaElenco extends PersonaBreve {
   unita?: string
 }
 
+export interface StatoPrivacy {
+  stato: 'DIGITALE' | 'SEGNATA' | 'VALIDA' | 'DA_VERIFICARE' | 'MANCANTE'
+  a_posto: boolean
+  testo: string
+  tipo: 'MAGGIORENNI' | 'MINORI'
+  /** GESTIONE DIGITALE of the last export; null = the export did not say. */
+  gestione_digitale: boolean | null
+  segnata_il: string | null
+  segnata_da: string | null
+}
+
 export interface PersonaDettaglio extends PersonaBreve {
   livello_accesso: 'squadriglia' | 'tutore' | 'proprio' | 'completo'
   data_nascita: string | null
@@ -689,6 +700,9 @@ export interface PersonaDettaglio extends PersonaBreve {
   codice_socio_a_mano_il?: string | null
   codice_socio_a_mano_da?: string | null
   puo_scrivere_codice_socio?: boolean
+  /** Whether the privacy is in order (DEC-447); null for who is not a member. */
+  privacy?: StatoPrivacy | null
+  puo_gestire_privacy?: boolean
   email: string | null
   cellulare: string | null
   /** From BuonaStrada; the person and the Co.Ca. only (DEC-296). */
@@ -4379,6 +4393,10 @@ export const api = {
     richiesta<null>(`/api/v1/persone/${persona}/coca`, { metodo: 'POST' }),
   annullaPassaggioInCoca: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/coca`, { metodo: 'DELETE' }),
+  segnaPrivacyBuonaStrada: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/privacy-buonastrada`, { metodo: 'POST' }),
+  togliPrivacyBuonaStrada: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/privacy-buonastrada`, { metodo: 'DELETE' }),
   scriviCodiceSocio: (persona: number, codice: string) =>
     richiesta<null>(`/api/v1/persone/${persona}/codice-socio`, {
       metodo: 'PUT',

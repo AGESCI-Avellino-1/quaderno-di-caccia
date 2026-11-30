@@ -1,0 +1,81 @@
+"""The privacy forms of the members (DEC-447)."""
+
+import uuid
+
+from django.conf import settings
+from django.db import models
+
+from apps.core.models import ModelloTracciato
+
+
+class TipoModulo(models.TextChoices):
+    """AGESCI's two forms: the adult fills in their own, the parents a minor's."""
+
+    MAGGIORENNI = "MAGGIORENNI", "Soci maggiorenni"
+    MINORI = "MINORI", "Soci minorenni"
+
+
+def _percorso_modulo(_istanza, nome: str) -> str:
+    return f"privacy/moduli/{uuid.uuid4().hex}.pdf"
+
+
+def _percorso_firmata(_istanza, nome: str) -> str:
+    # A random name: the file says nothing about whose it is.
+    return f"privacy/firmate/{uuid.uuid4().hex}.pdf"
+
+
+class ModuloPrivacy(ModelloTracciato):
+    """A blank form a capogruppo uploaded instead of the app's own (a newer AGESCI revision
+    out before the release): given blank, the app fills in only its own. None = the app's."""
+
+    tipo = models.CharField(max_length=12, choices=TipoModulo.choices, unique=True)
+    file = models.FileField(upload_to=_percorso_modulo)
+    caricato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "modulo privacy del gruppo"
+        verbose_name_plural = "moduli privacy del gruppo"
+
+    def __str__(self) -> str:
+        return self.get_tipo_display()
+
+
+class StatoFirmata(models.TextChoices):
+    DA_VERIFICARE = "DA_VERIFICARE", "Da verificare"
+    VALIDA = "VALIDA", "Valida"
+    RIFIUTATA = "RIFIUTATA", "Rifiutata"
+
+
+class PrivacyFirmata(ModelloTracciato):
+    """A signed form, as a PDF (photos of the pages are joined into one). Kept while the
+    member is in the group, the replaced ones too; archived with the file (DEC-209)."""
+
+    persona = models.ForeignKey(
+        "anagrafica.Persona", on_delete=models.CASCADE, related_name="privacy_firmate"
+    )
+    tipo = models.CharField(max_length=12, choices=TipoModulo.choices)
+    file = models.FileField(upload_to=_percorso_firmata)
+    caricata_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    stato = models.CharField(
+        max_length=14, choices=StatoFirmata.choices, default=StatoFirmata.DA_VERIFICARE
+    )
+    verificata_da = models.ForeignKey(
+        "anagrafica.Persona", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    verificata_il = models.DateTimeField(null=True, blank=True)
+    motivo_rifiuto = models.CharField(max_length=300, blank=True)
+    # The consents of points b (photos) and c (commercial) ticked at the check.
+    consenso_foto = models.BooleanField(null=True, blank=True)
+    consenso_commerciale = models.BooleanField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "privacy firmata"
+        verbose_name_plural = "privacy firmate"
+        ordering = ["-creato_il", "-pk"]
+
+    def __str__(self) -> str:
+        return f"{self.get_tipo_display()} ({self.get_stato_display()})"

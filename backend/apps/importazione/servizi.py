@@ -526,6 +526,7 @@ def _persona(
                 r.unita_create.append(f"{unita} (ripristinata dall'archivio)")
     if persona is None:
         persona = Persona(codice_socio=riga.codice_socio, **valori)
+        persona.gestione_digitale = riga.gestione_digitale
         persona.ultima_importazione = adesso
         persona.save()
         r.persone_create.append(str(persona))
@@ -559,11 +560,35 @@ def _persona(
         persona.codice_socio_a_mano_il = None
         persona.codice_socio_a_mano_da = None
     persona.codice_socio = riga.codice_socio
+    _gestione_digitale(persona, riga, r)
     if _aggiorna_campi(persona, valori, r, riga.codice_socio):
         r.persone_aggiornate.append(str(persona))
     persona.ultima_importazione = adesso
     persona.save()
     return persona
+
+
+def _gestione_digitale(persona: Persona, riga: RigaSocio, r: Riepilogo) -> None:
+    """GESTIONE DIGITALE (DEC-447): when the export says it, BuonaStrada wins; a False takes
+    away the mark «privacy compilata su BuonaStrada» put by hand, and whoever imports is told
+    that the member needs the form again."""
+    if riga.gestione_digitale is None:
+        return
+    persona.gestione_digitale = riga.gestione_digitale
+    if riga.gestione_digitale is False and persona.privacy_su_buonastrada_il is not None:
+        persona.privacy_su_buonastrada_il = None
+        persona.privacy_su_buonastrada_da = None
+        r.avvisi.append(
+            {
+                "gravita": "avviso",
+                "messaggio": (
+                    f"{persona}: segnato a mano con la privacy compilata su BuonaStrada, ma "
+                    "BuonaStrada dice di no: torna a servire il modulo privacy."
+                ),
+                "riga": riga.numero_riga,
+                "codice_socio": riga.codice_socio,
+            }
+        )
 
 
 def _codice_di_un_altro(persona: Persona, riga: RigaSocio, r: Riepilogo) -> bool:

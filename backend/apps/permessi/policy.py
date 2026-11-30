@@ -2899,3 +2899,26 @@ def vede_babbo_natale(user) -> bool:
     """The menu entry: who may organise, and who takes part (or whose child does) while it
     is shown (DEC-422). The caller checks the feature is on (DEC-421)."""
     return puo_organizzare_scambi(user) or regali_da_fare(user).exists()
+
+
+# --- Privacy of the members (DEC-447) --------------------------------------------------------
+
+
+def _e_capo_attivo(persona: Persona) -> bool:
+    return (
+        Appartenenza.objects.attive().filter(persona=persona, ruolo=RuoloAppartenenza.CAPO).exists()
+    )
+
+
+def puo_gestire_privacy(user, persona: Persona) -> bool:
+    """Marks the privacy filled in on BuonaStrada and checks the signed forms: the staff of
+    the member's unit (linked units too) and the capigruppo; a capo's, the capigruppo only.
+    Never a capo still waiting for BuonaStrada (DEC-123)."""
+    if e_capo_in_attesa(user):
+        return False
+    if e_capogruppo(user):
+        return True
+    if _e_capo_attivo(persona):
+        return False
+    unita = set(_unita_della_persona(persona).values_list("unita_id", flat=True))
+    return bool(unita & _unita_servite(user))

@@ -817,3 +817,30 @@ def test_testi_mai_mentre_si_agisce_per_un_altro():
 
     assert bloccata("GET", "/api/v1/cerimonie/testi")
     assert not bloccata("GET", "/api/v1/cerimonie/3")
+
+
+def test_pdf_con_il_numero_di_pagina_solo_se_piu_di_una():
+    """DEC-445: «Pagina x di y» at the foot of every page, only on a PDF longer than one."""
+    import io
+
+    import pikepdf
+
+    from apps.cerimonie.stampa import pdf_voce
+
+    def testi(contenuto: bytes) -> list[bytes]:
+        with pikepdf.open(io.BytesIO(contenuto)) as pdf:
+            pagine = []
+            for pagina in pdf.pages:
+                flussi = pagina.obj.Contents
+                if isinstance(flussi, pikepdf.Stream):
+                    flussi = [flussi]
+                pagine.append(b"".join(f.read_bytes() for f in flussi))
+            return pagine
+
+    [unica] = testi(pdf_voce("Cerimonia breve", "<p>Poche righe.</p>"))
+    assert b"Pagina" not in unica
+    lunga = "".join(f"<p>Paragrafo {n} della cerimonia, abbastanza lungo.</p>" for n in range(120))
+    pagine = testi(pdf_voce("Cerimonia lunga", lunga))
+    assert len(pagine) > 1
+    for numero, pagina in enumerate(pagine, start=1):
+        assert f"(Pagina {numero} di {len(pagine)})".encode() in pagina

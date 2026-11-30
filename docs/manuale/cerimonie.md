@@ -26,7 +26,8 @@ Alcune cerimonie sono un segreto di chi le ha vissute: custodisci quello che leg
    l'Alta Squadriglia o il Consiglio capi di un reparto, una o più squadriglie, il Consiglio
    degli Anziani.
 2. Tocca una voce per leggerla. **Scarica in PDF** la salva sul telefono o sul computer, per
-   stamparla o leggerla la sera del fuoco.
+   stamparla o leggerla la sera del fuoco; se è lunga più di una pagina, in fondo a ogni pagina
+   c'è «Pagina x di y».
 3. Sotto il testo, in **Allegati**, ci sono i file della voce (il testo di un canto, uno
    schema, una foto): toccane uno per aprirlo. Li legge chi legge la voce.
 

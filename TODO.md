@@ -28,6 +28,15 @@ invece delle tre attese (backend, email, app). Da capire con `docker compose ps 
 `docker inspect --format '{{.Config.Image}} {{.Image}}' $(docker compose ps -q)` e
 `docker images --filter dangling=true` sul server.
 
+### Aggiornamento dall'app (#119), da riprovare
+
+Due tentativi dalla pagina (v1.59.0 → v1.60.0 e → v1.60.1) falliti nella costruzione con
+«docker buildx build requires 1 argument»: `COMPOSE` senza virgolette nell'unità systemd (corretto
+nella 1.60.1; lo script che aggiorna è quello installato, ancora 1.59.0). Aggiornato a mano alla
+1.60.1 il 30/11. Sul server: `sudo scripts/installa-servizio.sh`, poi `grep COMPOSE
+/etc/systemd/system/qdc-aggiorna.service` (deve avere le virgolette) e guardare l'ultimo registro
+in `aggiornamenti/log/`; riprovare dalla pagina alla prossima release.
+
 ### Da fare su Read the Docs (senza issue)
 
 Avviso «GitHub build status report failed» sui tre progetti: Read the Docs compila e pubblica,

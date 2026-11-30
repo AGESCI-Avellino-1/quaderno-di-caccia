@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 
 import { ErroreApi } from '@/api/http'
 import { api, immagineTotem, type TotemPersona } from '@/api/qdc'
+import ImmagineTotem from '@/components/ImmagineTotem.vue'
 import RitaglioFoto from '@/components/RitaglioFoto.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useSessioneStore } from '@/stores/sessione'
@@ -121,12 +122,12 @@ async function togli() {
 
     <template v-else>
       <div class="d-flex flex-wrap align-items-center gap-3">
-        <img
+        <ImmagineTotem
           v-if="totem.id && totem.immagine && !scelta"
           :src="immagineTotem(totem.id, totem.versione)"
           :alt="`Immagine di ${totem.nome}`"
-          width="96"
-          height="96"
+          :width="96"
+          :height="96"
           class="rounded"
         />
         <strong v-if="totem.id" class="h5 mb-0">{{ totem.nome }}</strong>
@@ -163,11 +164,11 @@ async function togli() {
         <div>{{ totem.avviso }}</div>
       </div>
       <div v-if="totem.id && totem.in_attesa && !scelta" class="d-flex gap-3 mt-3">
-        <img
+        <ImmagineTotem
           :src="immagineTotem(totem.id, totem.versione, true)"
           alt="Immagine in attesa di approvazione"
-          width="64"
-          height="64"
+          :width="64"
+          :height="64"
           class="rounded"
         />
         <p class="small fg-2 mb-0">

@@ -9,7 +9,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
-| [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà (DEC-453: sul dispositivo, con controllo e nuovi tentativi) | Correzione | Medio | Bassa | WIP |
+| [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà (DEC-453: sul dispositivo, con controllo e nuovi tentativi) | Correzione | Medio | Bassa | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 

@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import { api, immagineTotem, type TotemTribu, type Tribu } from '@/api/qdc'
 import Icona from '@/components/Icona.vue'
+import ImmagineTotem from '@/components/ImmagineTotem.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useSessioneStore } from '@/stores/sessione'
 
@@ -76,11 +77,11 @@ function rifiuta() {
         <h2 class="h5">Immagini da approvare</h2>
         <div v-for="t in tribu.da_approvare" :key="t.id" class="card card-body mb-3">
           <div class="d-flex flex-wrap align-items-center gap-3">
-            <img
+            <ImmagineTotem
               :src="immagineTotem(t.id, t.versione, true)"
               :alt="`Immagine proposta per ${t.nome}`"
-              width="96"
-              height="96"
+              :width="96"
+              :height="96"
               class="rounded"
             />
             <div>
@@ -135,12 +136,12 @@ function rifiuta() {
         <h2 v-if="i === 1 && tribu.mio && tribu.totem.length" class="h5">La tribù</h2>
         <ul class="list-unstyled totem mb-5">
           <li v-for="t in elenco" :key="t.id" class="card card-body">
-            <img
+            <ImmagineTotem
               v-if="t.immagine"
               :src="immagineTotem(t.id, t.versione)"
               :alt="`Immagine di ${t.nome}`"
-              width="120"
-              height="120"
+              :width="120"
+              :height="120"
               class="rounded mb-3"
             />
             <span v-else class="segnaposto rounded mb-3" aria-hidden="true">

@@ -11,6 +11,7 @@
  */
 import Dexie, { type EntityTable } from 'dexie'
 
+import { svuotaImmaginiTotem } from '@/pwa/totem'
 import type { ChiaveAvvolta, Cifrato } from '@/sicurezza/cripto'
 
 export type StatoOperazione = 'in_attesa' | 'errore'
@@ -82,9 +83,15 @@ export class DatabaseQdc extends Dexie {
 
 export const db = new DatabaseQdc()
 
-/** Logout: forget the data and the vault, keep the device id (same phone, same device). */
+/** Logout: forget the data and the vault, keep the device id (same phone, same device). The
+ * totem images kept on the device go too (DEC-453). */
 export async function svuotaDatiLocali(database: DatabaseQdc = db): Promise<void> {
-  await Promise.all([database.coda.clear(), database.cache.clear(), database.protezione.clear()])
+  await Promise.all([
+    database.coda.clear(),
+    database.cache.clear(),
+    database.protezione.clear(),
+    svuotaImmaginiTotem(),
+  ])
 }
 
 /** Revocation or expiry: nothing of this account must remain. */

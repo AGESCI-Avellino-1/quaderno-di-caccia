@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.60.0 — 30 novembre 2026
+
+### Novità
+
+**Account e inviti dei genitori** ([#123](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/123)): nell'elenco **Genitori** i capi vedono accanto a ognuno se entra nell'app: **account attivo**, **invitato** (con la data fino a cui vale l'invito), **invito scaduto** o **mai invitato** (con «senza email» se non ha un indirizzo). Con **Accesso** filtrano l'elenco: Con account, Invitati, Senza account.
+
+### Correzioni
+
+**Servizio di sistema** ([#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119)): `scripts/installa-servizio.sh` scrive il servizio per il proprietario della cartella dell'app, non per chi lancia `sudo`. Lanciato da un altro utente con `sudo`, prima il servizio non partiva (`.env`: permission denied); ora lo script lo dice e si ferma se quell'utente non può leggere `.env`.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.60.0
+```
+
+Nessuna migrazione del database. Se l'unità dell'aggiornamento dall'app non è ancora installata (lo dice la pagina Aggiornamenti), lancia `sudo scripts/installa-servizio.sh` (con `--nome` se il servizio ha un altro nome). Se aggiorni dalla 1.56 o precedente, segui anche le istruzioni della 1.57.0.
+
+### Documentazione
+
+La pagina del manuale su soci e genitori spiega lo stato dell'account; la guida di installazione dice con quale utente gira il servizio. Schermate rifatte per l'elenco dei genitori.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.59.0 — 30 novembre 2026
 
 ### Novità

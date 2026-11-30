@@ -5,6 +5,46 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.57.0 — 30 novembre 2026
+
+### Novità
+
+**Modulo privacy dei soci** ([#120](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/120)): ogni socio deve avere la privacy a posto, compilata su BuonaStrada oppure con il modulo di AGESCI firmato e verificato.
+
+- **Gestione digitale:** l'importazione legge da BuonaStrada chi ha compilato la privacy lì; se l'export non lo dice ancora, lo staff o un capogruppo lo segna nella scheda del socio.
+- **Modulo già compilato:** i due moduli AGESCI (maggiorenni, e minorenni compilato dai genitori) arrivano con l'app, che li dà già compilati con i dati che conosce; in **Modulistica** un capogruppo può caricare una revisione nuova, data vuota.
+- **Caricarlo firmato:** il socio maggiorenne o un genitore lo carica dalla pagina **Modulo privacy**, in PDF o con una foto per pagina; nella **Home** trova l'avviso se manca.
+- **Verifica:** lo staff dell'unità o un capogruppo lo apre, indica i consensi per le foto e gli usi commerciali (se diversi da BuonaStrada diventano una correzione da riportare) e lo segna valido, oppure lo rifiuta con un motivo che arriva per email.
+- **Privacy dei soci:** in Il mio gruppo, l'elenco dei soci senza privacy a posto, con il promemoria via email.
+- **Iscrizione dall'app:** la privacy è il nuovo modulo, e l'iscrizione è completa solo con il modulo verificato.
+
+**Aggiornare il server dall'app** ([#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119)): l'amministratore tecnico, dal browser del computer, apre **Aggiornamenti** in Amministrazione: vede la versione installata, con **Controlla ora** l'ultima pubblicata, e la installa con **Aggiorna**, dopo aver confermato la sua identità. La pagina segue l'aggiornamento e alla fine gli amministratori tecnici ricevono un'email con l'esito.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.57.0
+```
+
+Tre migrazioni del database, applicate dallo script. Poi, **una volta**:
+
+1. **Importa subito da BuonaStrada.** Fino al primo import l'app non sa chi ha compilato la privacy su BuonaStrada: tutti i soci risulterebbero senza privacy e i genitori vedrebbero l'avviso nella Home.
+2. **Per aggiornare in futuro dall'app**, rilancia il servizio di sistema (serve `sudo`; con `--nome` se l'avevi installato con un altro nome):
+
+   ```bash
+   sudo scripts/installa-servizio.sh
+   ```
+
+   Servono anche `python3` e `flock` (pacchetto `util-linux`) sul server. Senza questo passo la pagina Aggiornamenti dice che il server non è pronto; l'aggiornamento con lo script continua a funzionare come prima.
+
+Le iscrizioni dall'app ancora aperte avranno tra le cose che mancano anche il modulo privacy.
+
+### Documentazione
+
+Il manuale spiega il modulo privacy per genitori, capi e capigruppo, e l'aggiornamento dall'app per l'amministratore tecnico; la guida di installazione ha la sezione «Dall'app» in Aggiornamenti. Schermate rifatte per la scheda di un socio.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.56.0 — 30 novembre 2026
 
 ### Novità

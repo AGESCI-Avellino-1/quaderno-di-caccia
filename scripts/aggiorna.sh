@@ -235,12 +235,29 @@ pulisci_immagini() {
 }
 avvia() {
   # From the page there is nobody to type sudo's password: without it, compose restarts the
-  # containers itself, which is what the service does too (DEC-446).
+  # containers itself, which is what the service does too (DEC-446). The same when sudo
+  # refuses (a user not in the sudoers, a wrong password): with the service left as it was,
+  # the old containers would keep running (manual update to 1.60.1).
   if systemctl cat "$SERVIZIO.service" >/dev/null 2>&1 && { $CONFERMA || sudo -n true 2>/dev/null; }; then
-    sudo systemctl restart "$SERVIZIO.service"
-  else
-    $COMPOSE up -d
-  fi || echo "Il riavvio non è riuscito: controllo comunque se l'app risponde." >&2
+    sudo systemctl restart "$SERVIZIO.service" && return 0
+    echo "Non riesco a riavviare il servizio $SERVIZIO con sudo: riavvio i container direttamente." >&2
+  fi
+  $COMPOSE up -d || echo "Il riavvio non è riuscito: controllo comunque se l'app risponde." >&2
+}
+# The containers still running from before the start although their image was built again:
+# the old version answering in place of the new one. One "container image" per line.
+contenitori_vecchi() {
+  local c nome nome_prima id_prima
+  for c in $($COMPOSE ps -q 2>/dev/null); do
+    grep -qxF "$c" <<<"$CONTENITORI_PRIMA" || continue
+    nome="$($MOTORE inspect --format '{{.Config.Image}}' "$c" 2>/dev/null)" || continue
+    while read -r nome_prima id_prima; do
+      [[ "$nome_prima" == "$nome" ]] || continue
+      if [[ "$($MOTORE image inspect --format '{{.Id}}' "$nome" 2>/dev/null)" != "$id_prima" ]]; then
+        echo "$c $nome"
+      fi
+    done <<<"$IMMAGINI_PRIMA"
+  done
 }
 
 # --- Which version --------------------------------------------------------------------------
@@ -351,9 +368,33 @@ MIGRAZIONI_PRIMA="$(migrazioni)"
 
 passo "Avvio della versione $VERSIONE"
 stato avvio "Avvio della $VERSIONE (con l'aggiornamento del database)" 75
+CONTENITORI_PRIMA="$($COMPOSE ps -q 2>/dev/null || true)"
 avvia
 echo "Aspetto che l'app risponda (al massimo 5 minuti: all'avvio aggiorna il database)…"
+RISPONDE=false
 if aspetta; then
+  RISPONDE=true
+  # Answering is not enough: the old containers answer too when the restart did not happen.
+  vecchi="$(contenitori_vecchi || true)"
+  if [[ -n "$vecchi" ]]; then
+    echo "Rispondono ancora i container della versione $NOME_PRIMA:" >&2
+    echo "$vecchi" >&2
+    echo "Li riavvio con la versione $VERSIONE." >&2
+    $COMPOSE up -d || true
+    vecchi=""
+    if aspetta; then vecchi="$(contenitori_vecchi || true)"; else RISPONDE=false; fi
+  fi
+  if [[ -n "$vecchi" ]]; then
+    # The new version never started, so the database is the one of before: back to the
+    # previous code and images, the running containers stay as they are.
+    echo "La versione $VERSIONE non è partita: l'app è rimasta alla $NOME_PRIMA." >&2
+    torna_indietro_senza_avviare
+    togli_manutenzione
+    fine non_riuscito "La $VERSIONE non è partita (riavvio dei container non riuscito): l'app è rimasta alla $NOME_PRIMA."
+    exit 1
+  fi
+fi
+if $RISPONDE; then
   togli_manutenzione
   pulisci_immagini
   passo "Fatto: l'app è alla versione $VERSIONE."

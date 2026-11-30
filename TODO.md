@@ -37,11 +37,11 @@ nella 1.60.1; lo script che aggiorna è quello installato, ancora 1.59.0). Aggio
 /etc/systemd/system/qdc-aggiorna.service` (deve avere le virgolette) e guardare l'ultimo registro
 in `aggiornamenti/log/`; riprovare dalla pagina alla prossima release.
 
-Aggiornamento a mano alla 1.60.1 (30/11), da sistemare: lanciato da `qdc`, `avvia()` chiede sudo
-(`$CONFERMA` vero), `qdc` non è nei sudoers, il riavvio fallisce e i contenitori restano sulla
-1.59.0; lo script prosegue (l'app «risponde», ma è la vecchia), non riesce a togliere le immagini
-in uso e dice comunque «Fatto: v1.60.1». Da correggere: senza sudo ripiegare su `$COMPOSE up -d`,
-e dopo il riavvio verificare che i contenitori usino le immagini nuove prima di dire «Fatto».
+Aggiornamento a mano alla 1.60.1 (30/11): lanciato da `qdc`, che non è nei sudoers, il riavvio
+con sudo era fallito, i contenitori erano rimasti sulla 1.59.0 e lo script aveva scritto «Fatto».
+Corretto (in attesa di release): se sudo non riesce riavvia con `compose up -d`, e prima di «Fatto»
+controlla che non girino più i contenitori di prima con un'immagine ricostruita; se restano, torna
+alla versione di prima. Da provare sul server alla prossima release.
 
 ### Da fare su Read the Docs (senza issue)
 

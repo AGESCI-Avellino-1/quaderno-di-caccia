@@ -59,9 +59,13 @@ Lo script:
 5. mette l'app in **manutenzione** (se c'era già, la lascia alla fine);
 6. fa il [backup](backup) del database e dei file;
 7. avvia la versione nuova (con `sudo systemctl restart`, se hai installato il
-   [servizio di sistema](installazione), e allora ti chiede la password di sudo);
+   [servizio di sistema](installazione), e allora ti chiede la password di sudo; se sudo non
+   riesce, per esempio perché l'utente non può usarlo, riavvia i container con
+   `docker compose up -d`);
 8. aspetta fino a 5 minuti che l'app risponda: le migrazioni del database si applicano da
-   sole all'avvio;
+   sole all'avvio. Controlla anche che a rispondere siano i container della versione nuova: se
+   sono ancora quelli di prima li riavvia una volta, e se restano quelli torna alla versione di
+   prima e lo dice, invece di dare l'aggiornamento per fatto;
 9. toglie la manutenzione, i nomi di riserva e le **immagini della versione di prima**, per liberare
    spazio: solo quelle dell'app, non quelle di altri programmi sullo stesso server. Con Docker
    toglie anche la cache di costruzione più vecchia di quattro settimane.

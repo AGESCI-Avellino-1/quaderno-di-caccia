@@ -12,7 +12,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà | Correzione | Medio | Da capire | |
 | [#113](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/113) | Alta Squadriglia con un nome, da chiudere e ricreare (DEC-440); anticamera: «in anticamera dal» invece di «dal» | Miglioramento | Medio | Media | VER |
 | [#114](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/114) | Editor di testo: stili predefiniti (titoli, paragrafo in risalto, citazione, nota, linea, barrato; DEC-441) | Miglioramento | Medio | Media | VER |
-| [#115](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/115) | Quote di un evento: segnare pagate più quote insieme; ricevuta firmata dai capigruppo, in PDF/A (DEC-442) | Miglioramento | Medio | Media | VER |
 | [#116](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/116) | Codice socio vero scritto a mano, prima che arrivi da BuonaStrada (DEC-443) | Miglioramento | Medio | Media | VER |
 | [#117](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/117) | Quota di un evento provvisoria (non ancora pagabile) o tolta finché nessuno ha pagato (DEC-444) | Miglioramento | Medio | Media | VER |
 
@@ -43,6 +42,7 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 
 | Issue                                                                    | Titolo                                                                                         | Release                                                                                 |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [#115](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/115) | Quote di un evento: segnare pagate più quote insieme; ricevuta firmata dai capigruppo, in PDF/A (DEC-442) | [v1.54.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.54.0) |
 | [#111](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/111) | Libro delle cerimonie: voci di più unità, dell'Alta Squadriglia, del Consiglio capi o di altre strutture; chi è nella tribù o ha «Modifica totem» acceso ha vissuto la cerimonia del totem (DEC-438); Alta Squadriglia con l'anticamera (DEC-439) | [v1.53.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.53.0) |
 | [#110](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/110) | Libro delle cerimonie e tradizioni (DEC-437) | [v1.51.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.51.0) |
 | [#106](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/106) | Partecipanti selezionati: filtro per unità (DEC-434) | [v1.49.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.49.0) |

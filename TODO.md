@@ -16,6 +16,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#117](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/117) | Quota di un evento provvisoria (non ancora pagabile) o tolta finché nessuno ha pagato (DEC-444) | Miglioramento | Medio | Media | VER |
 | [#118](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/118) | PDF delle cerimonie: numero di pagina (Pagina x di y; DEC-445) | Miglioramento | Basso | Bassa | VER |
 | [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione (solo dal browser; DEC-446) | Funzione | Alto | Media | VAL |
+| [#120](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/120) | Modulo privacy per maggiorenni e minorenni: precompilato, firmato e caricato; gestione digitale da BuonaStrada | Funzione | Medio | Alta | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 

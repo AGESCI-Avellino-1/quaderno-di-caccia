@@ -348,6 +348,47 @@ def test_ricevuta_in_pdfa_con_i_capigruppo_di_quel_giorno(
     assert rapporto.passed
 
 
+@pytest.mark.parametrize("modo", ["originale", "RGBA", "P", "L"])
+def test_ricevuta_in_pdfa_con_il_logo_del_gruppo(
+    quote_famiglia, gruppo, staff, settings, tmp_path, modo
+):
+    """DEC-442: the letterhead's logo keeps the receipt PDF/A, as uploaded (Avellino 1's,
+    from the repository) or with transparency, a palette or in greys."""
+    import io
+    from pathlib import Path
+
+    import pikepdf.pdfa
+    from django.core.files.base import ContentFile
+    from PIL import Image
+
+    from apps.quote import ricevute
+
+    # The letterhead reads the logo from disk, as in production.
+    settings.STORAGES = {
+        **settings.STORAGES,
+        "default": {
+            "BACKEND": "django.core.files.storage.FileSystemStorage",
+            "OPTIONS": {"location": str(tmp_path)},
+        },
+    }
+    originale = Path(__file__).resolve().parents[2] / "resources" / "logo-avellino1.png"
+    contenuto = originale.read_bytes()
+    if modo != "originale":
+        immagine = Image.open(io.BytesIO(contenuto)).convert(modo)
+        if modo == "RGBA":
+            immagine.putalpha(Image.new("L", immagine.size, 128))
+        uscita = io.BytesIO()
+        immagine.save(uscita, "PNG")
+        contenuto = uscita.getvalue()
+    gruppo.logo.save("logo.png", ContentFile(contenuto))
+    sua, _ = quote_famiglia
+    pagamento = _paga([(sua, "10")], staff.utente)
+    contenuto = ricevute.pdf(pagamento)
+    with pikepdf.open(io.BytesIO(contenuto)) as pdf:
+        assert pdf.pages[0].get_images()  # the logo is there, not silently left out
+    assert pikepdf.pdfa.validate_written(io.BytesIO(contenuto), "2b").passed
+
+
 def test_ricevuta_con_caratteri_che_il_font_non_ha(quote_famiglia, staff):
     """DEC-442: what the font cannot draw becomes «?», and the receipt stays PDF/A."""
     import io

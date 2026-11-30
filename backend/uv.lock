@@ -1448,7 +1448,7 @@ wheels = [
 
 [[package]]
 name = "qdc-backend"
-version = "1.60.1"
+version = "1.60.2"
 source = { virtual = "." }
 dependencies = [
     { name = "cryptography" },

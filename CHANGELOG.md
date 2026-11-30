@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.60.2 — 30 novembre 2026
+
+### Correzioni
+
+**Aggiornamento con lo script** ([#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119)): lanciato da un utente che non può usare `sudo`, `scripts/aggiorna.sh` non riusciva a riavviare il servizio, i container della versione di prima continuavano a rispondere e lo script scriveva comunque «Fatto». Ora, se sudo non riesce, riavvia i container con `docker compose up -d`; prima di dire «Fatto» controlla che a rispondere siano i container della versione nuova e, se restano quelli di prima, torna alla versione precedente e lo dice.
+
+### Aggiornare
+
+Se non l'hai ancora fatto dopo la 1.60.1, rilancia una volta, da un utente che può usare `sudo`, `sudo scripts/installa-servizio.sh` e controlla che `grep COMPOSE /etc/systemd/system/qdc-aggiorna.service` mostri le virgolette. Poi aggiorna dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.60.2
+```
+
+Nessuna migrazione del database. Lo script che aggiorna è quello della versione installata: la correzione vale dall'aggiornamento successivo. Se questa volta il riavvio non riesce, `docker compose -f compose.prod.yml up -d` lo completa.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.60.1 — 30 novembre 2026
 
 ### Correzioni

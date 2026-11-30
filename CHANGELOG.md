@@ -5,6 +5,33 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.55.0 — 30 novembre 2026
+
+### Novità
+
+**Quota di un evento provvisoria o tolta** ([#117](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/117)): nel modulo della quota di un evento c'è **Provvisoria: non ancora da pagare**. Finché è spuntata, nell'evento si vede «Quota provvisoria, da confermare» con importo e rate, ma la quota non arriva ai partecipanti: niente in **Le mie quote**, nessun promemoria, nessun pagamento. Quando la cifra è decisa togli la spunta e salva: da quel momento arriva a tutti. Con **Togli la quota…** l'evento resta senza quota.
+
+- Rendere provvisoria una quota già arrivata, o toglierla, si può solo se nessuno ha pagato o segnalato un pagamento; altrimenti l'app dice chi, e prima vanno annullati quei pagamenti.
+
+**Codice socio scritto a mano** ([#116](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/116)): quando BuonaStrada ha già dato il codice socio ma il socio non compare ancora nell'export, un capogruppo lo scrive nella scheda, in **Codice socio di BuonaStrada**. Da subito vale come quello vero in tutta l'app, e un capo non è più in attesa.
+
+- Finché un'importazione non lo conferma si può correggere con **Correggi il codice socio**.
+- Se BuonaStrada porta un codice diverso, vale quello di BuonaStrada e l'anteprima dell'importazione lo segnala; se il codice scritto in BuonaStrada è di un'altra persona, il socio torna al codice provvisorio, senza scambiare le due persone.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.55.0
+```
+
+Due migrazioni del database, applicate dallo script.
+
+### Documentazione
+
+Le pagine del manuale sugli eventi, sulle iscrizioni e su BuonaStrada spiegano le novità. Schermate rifatte per la quota di un evento e per la scheda di un capo con codice provvisorio.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.54.0 — 30 novembre 2026
 
 ### Novità

@@ -2930,6 +2930,14 @@ def compila_privacy(user, persona: Persona) -> bool:
     (paper forms brought to the staff)."""
     if puo_gestire_privacy(user, persona):
         return True
+    from apps.iscrizioni.models import NON_RECEPITE, RichiestaIscrizione
+
+    # Who asked to join from the app, while the request is open: a suspended one too, which
+    # hides the member from the family until it is completed (DEC-127).
+    if RichiestaIscrizione.objects.filter(
+        persona=persona, utente=user, stato__in=NON_RECEPITE
+    ).exists():
+        return True
     if persona.e_minorenne():
         return tutelati(user).filter(pk=persona.pk).exists()
     return persona_di(user) == persona

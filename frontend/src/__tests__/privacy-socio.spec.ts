@@ -84,3 +84,45 @@ describe('Modulo privacy', () => {
     })
   })
 })
+
+describe('Privacy dei soci', () => {
+  it('manda il promemoria a chi deve ancora caricare il modulo', async () => {
+    const { default: PrivacySociView } = await import('@/views/PrivacySociView.vue')
+    vi.spyOn(api, 'senzaPrivacy').mockResolvedValue([
+      {
+        persona_id: 1,
+        nome: 'Giulia',
+        cognome: 'Rossi',
+        unita: 'Reparto (N1)',
+        stato: 'MANCANTE',
+        testo: 'manca il modulo firmato',
+      },
+      {
+        persona_id: 2,
+        nome: 'Luca',
+        cognome: 'Bianchi',
+        unita: 'Reparto (N1)',
+        stato: 'DA_VERIFICARE',
+        testo: 'modulo firmato da verificare',
+      },
+    ])
+    const promemoria = vi
+      .spyOn(api, 'promemoriaPrivacy')
+      .mockResolvedValue({ inviate: 2, senza_indirizzo: [] })
+    const pagina = mount(PrivacySociView, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    // Who uploaded it already is to be checked, not reminded.
+    expect(pagina.findAll('input.check')).toHaveLength(1)
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Seleziona chi deve ancora caricarlo')!
+      .trigger('click')
+    await pagina
+      .findAll('button')
+      .find((b) => b.text().startsWith('Manda il promemoria'))!
+      .trigger('click')
+    await flushPromises()
+    expect(promemoria).toHaveBeenCalledWith([1])
+    expect(pagina.text()).toContain('Promemoria inviati: 2.')
+  })
+})

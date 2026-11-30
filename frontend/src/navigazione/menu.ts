@@ -229,6 +229,14 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/soci',
           descrizione: 'Capi e ragazzi/e censiti',
         },
+        // DEC-447: the staff and the capigruppo follow the members' privacy forms.
+        (p.capogruppo || (p.unita_servizio?.length ?? 0) > 0) &&
+          !p.capo_in_attesa && {
+            nome: 'Privacy dei soci',
+            icona: 'shield-check',
+            to: '/privacy-soci',
+            descrizione: 'Chi non ha ancora il modulo privacy a posto',
+          },
         (decide > 0 || p.capogruppo || (p.unita_servizio?.length ?? 0) > 0) && {
           nome: 'Richieste di iscrizione',
           icona: 'person-plus',

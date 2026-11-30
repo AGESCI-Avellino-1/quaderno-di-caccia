@@ -251,3 +251,29 @@ def test_privacy_nei_diritti_dell_interessato(ragazza, genitore):
         {"file": [SimpleUploadedFile("m.pdf", b"%PDF-1")]},
     )
     assert fascicolo(ragazza)["privacy"][0]["Stato"] == "Da verificare"
+
+
+def test_avviso_nel_profilo_elenco_e_promemoria(capo, capogruppo, ragazza, genitore, csq):
+    """DEC-447: the parent finds the form to fill in; the staff lists who is missing and
+    sends a reminder to whom they choose."""
+    from django.core import mail
+
+    ragazza.codice_socio = "1234567"
+    ragazza.save()
+    csq.codice_socio = "1234568"
+    csq.gestione_digitale = True  # in order on BuonaStrada
+    csq.save()
+    profilo = _client(genitore).get("/api/v1/io").json()
+    assert [p["id"] for p in profilo["privacy_da_compilare"]] == [ragazza.pk]
+    assert _client(capo).get("/api/v1/io").json()["privacy_da_compilare"] == []
+
+    elenco = _client(capo).get("/api/v1/privacy/elenco").json()
+    assert [r["persona_id"] for r in elenco] == [ragazza.pk]  # not the CSQ, in order
+    assert _client(csq).get("/api/v1/privacy/elenco").json() == []
+
+    url = "/api/v1/privacy/promemoria"
+    assert _client(csq).post(url, {"persone": [ragazza.pk]}, "application/json").status_code == 403
+    esito = _client(capo).post(url, {"persone": [ragazza.pk]}, "application/json").json()
+    assert esito == {"inviate": 1, "senza_indirizzo": []}
+    assert mail.outbox[0].to == ["genitore@example.invalid"]
+    assert f"/persone/{ragazza.pk}/privacy" in mail.outbox[0].body

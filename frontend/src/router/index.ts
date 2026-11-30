@@ -94,6 +94,13 @@ const router = createRouter({
       props: (rotta) => ({ id: Number(rotta.params.id) }),
     },
     {
+      // The members without the privacy in order, for the staff and the capigruppo (DEC-447).
+      path: '/privacy-soci',
+      name: 'privacy-soci',
+      component: () => import('@/views/PrivacySociView.vue'),
+      meta: { richiede: 'capo' },
+    },
+    {
       // The privacy form of a member (DEC-447).
       path: '/persone/:id(\\d+)/privacy',
       name: 'privacy-socio',

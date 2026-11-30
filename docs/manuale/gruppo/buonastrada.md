@@ -92,3 +92,12 @@ iscrizioni): l'importazione poi lo conferma, o mette quello di BuonaStrada se è
 In **Amministrazione**, tocca **Modulistica**: qui carichi i moduli vuoti (in PDF) che le
 famiglie scaricano con l'iscrizione, firmano e ricaricano, per esempio «Informativa e consensi
 2026/27». Aggiornali ogni anno; quelli vecchi si **disattivano**.
+
+In alto ci sono i **Moduli privacy** di AGESCI, per i soci maggiorenni e per i minorenni:
+arrivano con l'app, che li dà già compilati con i dati che conosce. Se AGESCI ne pubblica una
+revisione nuova prima che l'app si aggiorni, tocca **Carica una revisione nuova**: si darà
+vuota, da compilare a mano; con **Torna a quello dell'app** torni al modulo dell'app.
+
+L'importazione legge da BuonaStrada la **gestione digitale**: chi ha compilato la privacy su
+BuonaStrada è a posto e non deve caricare il modulo. Se un export dice di no a chi era stato
+segnato a mano come «compilata su BuonaStrada», il segno si toglie e l'anteprima te lo dice.

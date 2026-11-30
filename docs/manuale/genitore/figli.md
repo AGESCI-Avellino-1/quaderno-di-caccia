@@ -63,3 +63,18 @@ Nome, sesso, data e luogo di nascita e codice fiscale non li puoi correggere tu:
 capi dell'unità o ai capigruppo. Quando tuo figlio compie 18 anni non correggi più i suoi
 dati: lo fa lui.
 :::
+
+## Il modulo privacy
+
+Ogni socio deve avere la privacy a posto: compilata su BuonaStrada, oppure con il modulo di
+AGESCI firmato. Per un figlio minorenne lo compilate voi genitori; dai 18 anni lo compila lui.
+Se manca, nella **Home** trovi l'avviso con il suo nome:
+
+1. tocca il nome: si apre **Modulo privacy**;
+2. tocca **Scarica il modulo**: è già compilato con i dati che abbiamo (codice socio, i vostri
+   dati e quelli di tuo figlio); controllali e completa quello che manca;
+3. firmalo dove serve (entrambi i genitori, per foto e usi commerciali);
+4. caricalo: il PDF scansionato oppure una foto per pagina, anche dal telefono.
+
+Lo staff lo controlla: se non va bene ricevi un'email con il motivo, e lo carichi di nuovo.
+Se hai già compilato la privacy su BuonaStrada non serve: avvisa lo staff.

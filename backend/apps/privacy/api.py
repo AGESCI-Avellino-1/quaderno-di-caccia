@@ -254,3 +254,42 @@ def verifica(request, firmata_id: int, dati: VerificaIn):
     except ValidationError as errore:
         raise HttpError(400, " ".join(errore.messages)) from errore
     return _privacy_out(request, firmata.persona)
+
+
+# --- The list for the capi and the reminder (block 4) ---------------------------------------
+
+
+class SenzaPrivacyOut(Schema):
+    persona_id: int
+    nome: str
+    cognome: str
+    unita: str
+    stato: str
+    testo: str
+
+
+class PromemoriaIn(Schema):
+    persone: list[int]
+
+
+class PromemoriaOut(Schema):
+    inviate: int
+    # Who has no address to write to: to ask in person.
+    senza_indirizzo: list[str]
+
+
+@router.get("/privacy/elenco", response=list[SenzaPrivacyOut])
+def senza_privacy(request):
+    """The members without the privacy in order that this user manages (DEC-447)."""
+    return servizi.senza_privacy(request.auth)
+
+
+@router.post("/privacy/promemoria", response=PromemoriaOut)
+def promemoria(request, dati: PromemoriaIn):
+    """An email to the adult member, or the parents of a minor, chosen by the capo."""
+    persone = list(Persona.objects.filter(pk__in=dati.persone))
+    if len(persone) != len(set(dati.persone)) or not all(
+        policy.puo_gestire_privacy(request.auth, p) for p in persone
+    ):
+        raise HttpError(403, "Puoi mandare il promemoria solo ai soci di cui segui la privacy.")
+    return servizi.manda_promemoria(persone)

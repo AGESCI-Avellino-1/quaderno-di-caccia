@@ -78,6 +78,22 @@ onMounted(async () => {
         dati sanitari e gli altri dati delicati dei soci.
       </div>
     </div>
+    <div
+      v-if="sessione.profilo.privacy_da_compilare?.length"
+      class="alert theme-warning small"
+      role="status"
+      data-privacy-da-compilare
+    >
+      <div>
+        Manca il modulo privacy di
+        <template v-for="(p, i) in sessione.profilo.privacy_da_compilare" :key="p.id"
+          >{{ i ? ', ' : ''
+          }}<RouterLink :to="{ name: 'privacy-socio', params: { id: p.id } }"
+            >{{ p.nome }} {{ p.cognome }}</RouterLink
+          ></template
+        >: è già compilato, va solo controllato, firmato e ricaricato.
+      </div>
+    </div>
     <section v-for="g in sempreAperti" :key="g.chiave" class="mb-7">
       <!-- Bacheca and Calendario need no heading. -->
       <VociHome :voci="g.voci" />

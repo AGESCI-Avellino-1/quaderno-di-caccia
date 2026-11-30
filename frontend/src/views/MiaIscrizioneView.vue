@@ -86,6 +86,12 @@ const daCompletare = (r: RichiestaIscrizione) => r.stato === 'APPROVATA' || r.st
         <p v-if="r.mancanti.length" class="small mb-0">Mancano: {{ r.mancanti.join(', ') }}.</p>
         <CompletaIscrizione :id="r.id" @cambiata="aggiornata" />
         <ModuliIscrizione :id="r.id" @cambiata="aggiornata" @aggiorna="ricarica" />
+        <p v-if="r.persona_id" class="small mt-3 mb-0">
+          La privacy è il modulo di AGESCI, già compilato con i vostri dati:
+          <RouterLink :to="{ name: 'privacy-socio', params: { id: r.persona_id } }"
+            >scaricalo, firmalo e ricaricalo</RouterLink
+          >.
+        </p>
       </template>
       <p v-else-if="r.stato === 'RECEPITA'" class="mb-0">
         Iscrizione conclusa: il socio è in BuonaStrada, con il codice socio definitivo.

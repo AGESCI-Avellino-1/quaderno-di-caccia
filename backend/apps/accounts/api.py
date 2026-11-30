@@ -113,6 +113,8 @@ class Profilo(Schema):
     # «La mia tribù» (DEC-416): the capi and who has a totem; for the capi, the images
     # waiting for one of them.
     tribu: bool = False
+    # Whose privacy form this user still has to fill in (DEC-447): oneself, a minor child.
+    privacy_da_compilare: list[PersonaBreve] = []
     immagini_totem_da_approvare: int = 0
     # The features switched on in the settings (DEC-421): their entries show only then.
     funzioni: list[str] = []
@@ -193,8 +195,26 @@ def profilo(request):
         "pulsanti_telefono": _pulsanti_telefono(user),
         "tribu": policy.vede_tribu(user),
         "immagini_totem_da_approvare": _immagini_totem_da_approvare(user),
+        "privacy_da_compilare": _privacy_da_compilare(user, persona),
         **_funzioni(user),
     }
+
+
+def _privacy_da_compilare(user, persona) -> list[dict]:
+    """The members whose form is missing and who fills it in is this user (DEC-447): the
+    adult member themself, the parents of a minor. Not while impersonating someone."""
+    from apps.privacy import servizi as privacy
+
+    candidati = list(policy.tutelati(user).filter(codice_socio__isnull=False))
+    if persona is not None and persona.codice_socio and not persona.e_minorenne():
+        candidati.append(persona)
+    return [
+        {"id": p.pk, "nome": p.nome, "cognome": p.cognome}
+        for p in candidati
+        if p.codice_socio
+        and policy.compila_privacy(user, p)
+        and privacy.stato(p).stato == "MANCANTE"
+    ]
 
 
 def _funzioni(user) -> dict:

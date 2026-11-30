@@ -373,6 +373,14 @@ def mancanti(richiesta: RichiestaIscrizione) -> list[str]:
         voci.append("Moduli firmati da caricare")
     elif richiesta.moduli_verificati_il is None:
         voci.append("Verifica dei moduli da parte dei capi")
+    # The privacy is AGESCI's form, filled in by the app (DEC-447).
+    from apps.privacy.servizi import stato as stato_privacy
+
+    privacy = stato_privacy(socio).stato
+    if privacy == "MANCANTE":
+        voci.append("Modulo privacy firmato da caricare")
+    elif privacy == "DA_VERIFICARE":
+        voci.append("Verifica del modulo privacy da parte dei capi")
     return voci
 
 

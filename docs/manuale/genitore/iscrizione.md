@@ -41,6 +41,9 @@ Se la richiesta è accolta, completa l'iscrizione entro la data indicata:
 2. Completa i dati che servono a BuonaStrada (per esempio la residenza e il luogo di
    nascita).
 3. Scarica i moduli, firmali e caricali come PDF o foto.
+4. Per la **privacy** tocca **scaricalo, firmalo e ricaricalo**: è il modulo di AGESCI, già
+   compilato con i vostri dati. Controllalo, firmalo e caricalo nella stessa pagina (anche con
+   una foto per pagina).
 
 Quando è tutto completo, il gruppo inserisce tuo figlio in BuonaStrada, che gli dà il
 codice socio definitivo.

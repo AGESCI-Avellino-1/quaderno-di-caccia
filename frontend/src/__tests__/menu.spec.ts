@@ -84,6 +84,7 @@ describe('menu', () => {
       'Turni del gruppo',
       'Genitori',
       'Soci',
+      'Privacy dei soci',
       'Richieste di iscrizione',
       "Lista d'attesa",
       'Formazione capi',
@@ -234,6 +235,7 @@ describe('menu', () => {
       'Turni del gruppo',
       'Genitori',
       'Soci',
+      'Privacy dei soci',
       'Richieste di iscrizione',
     ])
     expect(titoli(capo)).not.toContain('BuonaStrada')

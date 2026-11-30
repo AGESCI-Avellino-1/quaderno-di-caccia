@@ -131,5 +131,31 @@ firmati**:
 2. Spunta i consensi firmati (iscrizione, foto, commerciale, riviste).
 3. Tocca **Moduli verificati**.
 
+La privacy è il modulo di AGESCI, che la famiglia carica dalla pagina **Modulo privacy**: lo
+verifichi come quello di ogni socio (qui sotto). Finché non è verificato, l'iscrizione non è
+completa.
+
 Quando tutto è completo, i capigruppo inseriscono il ragazzo/a in BuonaStrada, che gli dà il
 codice socio definitivo.
+
+## La privacy dei soci
+
+Ogni socio deve avere la privacy a posto: compilata su BuonaStrada (la **gestione digitale**,
+che arriva con l'importazione), oppure con il modulo di AGESCI firmato e verificato. Nella
+scheda del socio, in **Dati**, la riga **Privacy** dice com'è. In **Il mio gruppo**, **Privacy
+dei soci** elenca i soci delle tue unità (tutti, per i capigruppo) che non l'hanno a posto;
+la privacy dei capi la seguono i capigruppo.
+
+- **Promemoria:** spunta i soci (o tocca **Seleziona chi deve ancora caricarlo**) e tocca
+  **Manda il promemoria**: l'email arriva al socio maggiorenne o ai genitori del minorenne, con
+  il link al modulo già compilato.
+- **Compilata su BuonaStrada:** se lo sai ma l'export non lo dice ancora, tocca **Compilata su
+  BuonaStrada** nella scheda; se un export dice di no, il segno si toglie da solo.
+- **Verificare il modulo:** apri il socio, poi **Modulo privacy**: tocca **Apri** per vedere il
+  modulo firmato (l'apertura resta nel registro degli accessi), poi **Verifica**. Indica i
+  consensi per le foto e per gli usi commerciali e tocca **Segna valido**: se sono diversi da
+  quelli di BuonaStrada diventano una correzione, che i capigruppo riportano su BuonaStrada.
+  Se il modulo non va bene, spunta **Il modulo non va bene**, scrivi il motivo e tocca
+  **Rifiuta**: chi l'ha caricato riceve un'email.
+- **18 anni:** il consenso dei genitori decade; al socio serve il suo modulo, e torna
+  nell'elenco.

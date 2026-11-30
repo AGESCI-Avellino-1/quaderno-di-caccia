@@ -137,6 +137,8 @@ export interface Profilo {
   tribu?: boolean
   /** The capi: totem images uploaded by ragazzi, waiting for one of them. */
   immagini_totem_da_approvare?: number
+  /** Whose privacy form this user still has to fill in (DEC-447). */
+  privacy_da_compilare?: { id: number; nome: string; cognome: string }[]
   /** The features switched on in the settings (DEC-421). */
   funzioni?: string[]
   /** Babbo Natale segreto (DEC-422): who organises, who takes part or whose child does. */
@@ -1616,6 +1618,16 @@ export interface ModuloPrivacy {
 }
 export const moduloPrivacyVuoto = (tipo: string) => `/api/v1/privacy/moduli/${tipo}/vuoto`
 export const filePrivacyFirmata = (id: number) => `/api/v1/privacy/firmate/${id}/file`
+
+/** A member without the privacy in order, in the list for the capi (DEC-447). */
+export interface SenzaPrivacy {
+  persona_id: number
+  nome: string
+  cognome: string
+  unita: string
+  stato: 'DA_VERIFICARE' | 'MANCANTE'
+  testo: string
+}
 
 export interface PrivacyFirmata {
   id: number
@@ -4330,6 +4342,12 @@ export const api = {
   modulistica: () =>
     richiesta<{ puo_gestire: boolean; moduli: ModuloVuoto[] }>('/api/v1/modulistica'),
   moduliPrivacy: () => richiesta<ModuloPrivacy[]>('/api/v1/privacy/moduli'),
+  senzaPrivacy: () => richiesta<SenzaPrivacy[]>('/api/v1/privacy/elenco'),
+  promemoriaPrivacy: (persone: number[]) =>
+    richiesta<{ inviate: number; senza_indirizzo: string[] }>('/api/v1/privacy/promemoria', {
+      metodo: 'POST',
+      corpo: { persone },
+    }),
   privacyPersona: (persona: number) =>
     richiesta<PrivacyPersona>(`/api/v1/persone/${persona}/privacy`),
   caricaPrivacyFirmata: (persona: number, file: File[]) => {

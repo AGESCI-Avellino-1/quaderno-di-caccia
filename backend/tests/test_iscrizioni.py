@@ -471,8 +471,25 @@ def _carica(client, richiesta, contenuto=PDF, nome="consensi.pdf"):
 
 def _moduli_verificati(richiesta, famiglia, capo):
     assert _carica(_client(famiglia), richiesta).status_code == 200
+    _privacy_verificata(richiesta, famiglia, capo)
     url = f"/api/v1/iscrizioni/{richiesta.pk}/verifica-moduli"
     return _post(_client(capo), url, {"consenso_iscrizione": True, "consenso_foto": False})
+
+
+def _privacy_verificata(richiesta, famiglia, capo):
+    """The privacy is AGESCI's form (DEC-447): uploaded by the family, checked by the capo."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.privacy.models import PrivacyFirmata
+
+    persona = richiesta.persona
+    url = f"/api/v1/persone/{persona.pk}/privacy/firmata"
+    caricata = _client(famiglia).post(url, {"file": [SimpleUploadedFile("p.pdf", b"%PDF-1")]})
+    assert caricata.status_code == 201, caricata.content
+    firmata = PrivacyFirmata.objects.filter(persona=persona).first()
+    valida = {"valida": True, "consenso_foto": False, "consenso_commerciale": False}
+    verifica = _post(_client(capo), f"/api/v1/privacy/firmate/{firmata.pk}/verifica", valida)
+    assert verifica.status_code == 200, verifica.content
 
 
 @pytest.fixture
@@ -512,7 +529,10 @@ def test_la_famiglia_completa_i_dati(approvata, genitore_nuovo):
     assert _put(client, url, {**DATI_COMPLETI, "cap": "831"}).status_code == 400
     completo = _put(client, url, DATI_COMPLETI).json()
     assert completo["provincia"] == "AV"
-    assert completo["richiesta"]["mancanti"] == ["Moduli firmati da caricare"]
+    assert completo["richiesta"]["mancanti"] == [
+        "Moduli firmati da caricare",
+        "Modulo privacy firmato da caricare",
+    ]
     assert Persona.objects.get(codice_fiscale=CF_GENITORE).cellulare == "3471112222"
 
 
@@ -777,7 +797,10 @@ def test_entrambi_i_genitori_servono_i_dati_dell_altro(approvata, genitore_nuovo
     completo = {**altro, "cellulare": "3480000001", "email": "anna.rossi@example.invalid"}
     stato = _put(client, url, {**entrambi, "altro_genitore": completo}).json()
     assert stato["altro_genitore"]["codice_fiscale"] == "RSSNNA82A41A509B"
-    assert stato["richiesta"]["mancanti"] == ["Moduli firmati da caricare"]
+    assert stato["richiesta"]["mancanti"] == [
+        "Moduli firmati da caricare",
+        "Modulo privacy firmato da caricare",
+    ]
     figlia = approvata.persona
     assert sorted(figlia.tutori.values_list("tipo", flat=True)) == [TipoTutela.GENITORE] * 2
 

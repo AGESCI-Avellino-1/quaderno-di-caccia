@@ -27,6 +27,7 @@ export const PAGINE: Record<string, Pagina> = {
   persona: { titolo: 'Scheda', sopra: 'persone' },
   sanitarie: { titolo: 'Scheda sanitaria', sopra: 'persona' },
   'privacy-socio': { titolo: 'Modulo privacy', sopra: 'persona' },
+  'privacy-soci': { titolo: 'Privacy dei soci' },
   fascicolo: { titolo: 'Fascicolo completo', sopra: 'persona' },
   'fascicolo-capo': { titolo: 'Fascicolo del capo', sopra: 'persona' },
   'fascicolo-anno': { titolo: "Fascicolo dell'anno", sopra: 'persona' },

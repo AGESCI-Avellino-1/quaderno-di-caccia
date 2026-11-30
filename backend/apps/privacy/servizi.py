@@ -232,3 +232,84 @@ def _avvisa_rifiuto(firmata: PrivacyFirmata) -> None:
         },
         [utente.email],
     )
+
+
+# --- The list for the capi and the reminder (block 4) ---------------------------------------
+
+
+def senza_privacy(user) -> list[dict]:
+    """Active members (ragazzi/e and capi) this user manages, whose privacy is not in order."""
+    from apps.anagrafica.models import Appartenenza
+    from apps.permessi import policy
+
+    membri = (
+        Appartenenza.objects.attive()
+        .select_related("persona", "unita")
+        .order_by("persona__cognome", "persona__nome")
+    )
+    visti: set[int] = set()
+    righe = []
+    for appartenenza in membri:
+        persona = appartenenza.persona
+        if persona.pk in visti or not persona.codice_socio:
+            continue
+        visti.add(persona.pk)
+        if not policy.puo_gestire_privacy(user, persona):
+            continue
+        situazione = stato(persona)
+        if situazione.a_posto:
+            continue
+        righe.append(
+            {
+                "persona_id": persona.pk,
+                "nome": persona.nome,
+                "cognome": persona.cognome,
+                "unita": str(appartenenza.unita),
+                "stato": situazione.stato,
+                "testo": situazione.testo,
+            }
+        )
+    return righe
+
+
+def destinatari(persona: Persona) -> list[str]:
+    """Who fills the form in: the adult member, or the parents with parental responsibility."""
+    if persona.e_minorenne():
+        chi = [
+            t.tutore
+            for t in persona.tutori.filter(responsabilita_genitoriale=True).select_related(
+                "tutore__utente"
+            )
+        ]
+    else:
+        chi = [persona]
+    indirizzi = []
+    for p in chi:
+        email = p.email or (p.utente.email if p.utente_id else "")
+        if email and email not in indirizzi:
+            indirizzi.append(email)
+    return indirizzi
+
+
+def manda_promemoria(persone: list[Persona]) -> dict:
+    from django.conf import settings
+
+    from apps.impostazioni.email import invia
+
+    inviate, senza = 0, []
+    for persona in persone:
+        if stato(persona).a_posto:
+            continue
+        indirizzi = destinatari(persona)
+        if not indirizzi:
+            senza.append(f"{persona.nome} {persona.cognome}")
+            continue
+        inviate += invia(
+            "privacy_da_compilare",
+            {
+                "Persona": f"{persona.nome} {persona.cognome}",
+                "Link": f"{settings.FRONTEND_URL}/persone/{persona.pk}/privacy",
+            },
+            indirizzi,
+        )
+    return {"inviate": inviate, "senza_indirizzo": senza}

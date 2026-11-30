@@ -5,6 +5,29 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.58.0 — 30 novembre 2026
+
+### Novità
+
+**Genitori: inviti e figli accanto al nome** ([#121](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/121)):
+
+- **Inviti:** in Genitori, **Invita chi non ha un account** ha la casella **Solo genitori di ragazzi/e attivi**, già spuntata: restano fuori i genitori di chi non è più in un'unità. Dopo **Tutti** si tolgono a mano quelli che non servono.
+- **Figli accanto al nome:** per i capi, accanto a ogni genitore compaiono tra parentesi i nomi dei figli attivi, per esempio «Rossi Mario (Giulia, Luca)»: nell'elenco, negli inviti, nella scheda e quando lo si cerca per sceglierlo, anche scrivendo il nome del figlio.
+
+### Aggiornare
+
+```bash
+scripts/aggiorna.sh v1.58.0
+```
+
+Nessuna migrazione del database. Se aggiorni dalla 1.56 o precedente, segui anche le istruzioni della 1.57.0 (importare da BuonaStrada, rilanciare il servizio di sistema).
+
+### Documentazione
+
+La pagina del manuale sulle persone spiega la casella e i figli tra parentesi. Schermate rifatte per gli inviti ai genitori e le schede dei genitori.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.57.0 — 30 novembre 2026
 
 ### Novità

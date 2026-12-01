@@ -170,19 +170,20 @@ media. Valutato il 01/12/2026, da chiarire prima di aprire la issue.
   il metodo non c'è, ed è quello che serve per capire quali sono nella cassa sbagliata. Basta
   aggiungerlo dal pagamento collegato (nessun dato nuovo); il dettaglio della ricevuta, solo a
   chi vede le quote di quei soci (`policy.puo_vedere_pagamento`).
-- Come: i movimenti non si modificano mai (DEC-148, `cassa.servizi.storna`): «sposta» = storno nella
-  cassa sbagliata + lo stesso movimento nella cassa giusta, collegato allo stesso pagamento ed
-  evento, con un motivo; entrambi restano visibili. Per molti insieme: caselle in prima nota e
-  «Sposta in…», tutto o niente. Il pagamento e la ricevuta non cambiano (numero, data, importo).
-- Vincoli: anno associativo aperto; la data non prima del saldo iniziale della cassa di arrivo; una
-  cassa già verificata dopo il movimento cambia saldo (bloccare, o avvisare e chiedere una nuova
-  verifica?).
+- Come (deciso con il maintainer il 01/12/2026): è la correzione di un errore di destinazione, il
+  pagamento non cambia. Si cambia **solo la cassa** del movimento, senza storno né movimento nuovo,
+  anche per molti insieme (caselle in prima nota e «Sposta in…», tutto o niente), con un motivo; il
+  cambio resta nel registro delle modifiche (chi, quando, da quale cassa a quale). Eccezione a
+  DEC-148 (i movimenti non si modificano), da scrivere nell'analisi. Se una delle due casse ha una
+  **verifica dopo il movimento**, l'app non lo sposta e dice quale verifica lo impedisce. Pagamento e
+  ricevuta non cambiano (numero, data, importo).
+- Vincoli: anno associativo aperto; la data non prima del saldo iniziale della cassa di arrivo.
 - Causa da correggere a parte: oggi i contanti vanno nella cassa dell'unità del socio
   (`cassa_per_pagamento`), anche per un evento di gruppo; proposta: per un evento di gruppo, nella
   cassa contanti del gruppo se c'è.
 - Da chiarire: chi sposta (capigruppo e tesoriere di gruppo; anche i tesorieri di unità tra le
   loro casse?); il metodo «carta» non esiste (oggi «Altro»): aggiungerlo? Cambiare anche il metodo
-  di un pagamento sbagliato, o solo la cassa? Cosa si fa con le casse già verificate; se vale anche
+  di un pagamento sbagliato, o solo la cassa? Se vale anche
   per uscite e movimenti scritti a mano o solo per gli incassi.
 
 ### Da verificare sul server (senza issue)

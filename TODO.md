@@ -18,6 +18,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | Pagina «Verbali»: divisi per tipo di riunione, filtro per anno (DEC-460) | Funzione | Medio | Bassa | VER |
 | [#135](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/135) | Verbale dell'assemblea: presidente e segretari nascosti sotto «Rendi definitivo» | Errore | Alto | Bassa | VER |
 | [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VER |
+| [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -158,33 +159,21 @@ difficoltà bassa-media. Valutato e chiarito con il maintainer il 01/12/2026:
 - Come: un endpoint che elenca, per anno, i verbali leggibili e quelli mancanti di chi chiede;
   solo online, come i verbali (DEC-322). Nessun dato nuovo né cambio di policy.
 
-**D7. Spostare quote ed entrate in un'altra cassa, anche molte insieme.** Fattibile, difficoltà
-media. Valutato il 01/12/2026, da chiarire prima di aprire la issue.
-- Cosa chiede: cambiare la cassa di incassi finiti in quella sbagliata (pagati con carta o
-  bonifico ma in contanti perché il conto bancario non c'era; le quote in contanti di un evento di
-  gruppo nella cassa del reparto invece che in quella del gruppo), selezionandone molti insieme; in
-  prima nota il metodo di pagamento accanto al numero di ricevuta e, per capigruppo e tesorieri, i
-  dettagli della ricevuta (chi ha pagato, quali quote). Oggi una riga dice (immagine del
-  maintainer): «30/11/2026 · Quote, ricevuta n. 2026-27/020» e sotto «Entrata · A.2 Quote per
-  attività… · Apertura · ANDREA BRUNO» (tipo, voce del Modello D, evento, chi l'ha registrata):
-  il metodo non c'è, ed è quello che serve per capire quali sono nella cassa sbagliata. Basta
-  aggiungerlo dal pagamento collegato (nessun dato nuovo); il dettaglio della ricevuta, solo a
-  chi vede le quote di quei soci (`policy.puo_vedere_pagamento`).
-- Come (deciso con il maintainer il 01/12/2026): è la correzione di un errore di destinazione, il
-  pagamento non cambia. Si cambia **solo la cassa** del movimento, senza storno né movimento nuovo,
-  anche per molti insieme (caselle in prima nota e «Sposta in…», tutto o niente), con un motivo; il
-  cambio resta nel registro delle modifiche (chi, quando, da quale cassa a quale). Eccezione a
-  DEC-148 (i movimenti non si modificano), da scrivere nell'analisi. Se una delle due casse ha una
-  **verifica dopo il movimento**, l'app non lo sposta e dice quale verifica lo impedisce. Pagamento e
-  ricevuta non cambiano (numero, data, importo).
-- Vincoli: anno associativo aperto; la data non prima del saldo iniziale della cassa di arrivo.
-- Causa da correggere a parte: oggi i contanti vanno nella cassa dell'unità del socio
-  (`cassa_per_pagamento`), anche per un evento di gruppo; proposta: per un evento di gruppo, nella
-  cassa contanti del gruppo se c'è.
-- Da chiarire: chi sposta (capigruppo e tesoriere di gruppo; anche i tesorieri di unità tra le
-  loro casse?); il metodo «carta» non esiste (oggi «Altro»): aggiungerlo? Cambiare anche il metodo
-  di un pagamento sbagliato, o solo la cassa? Se vale anche
-  per uscite e movimenti scritti a mano o solo per gli incassi.
+**D7 → [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137), DEC-462. Spostare quote ed entrate in un'altra cassa, anche molte insieme.** Fattibile,
+difficoltà media. Valutato e chiarito con il maintainer il 01/12/2026 (decisioni nella issue e nel
+DEC). Cose da fare:
+- Backend: `cassa.servizi.sposta(movimenti, cassa, motivo, utente, metodo=None)` in una transazione:
+  controlli (tipo ENTRATA/USCITA, non storno né stornato, anno aperto, saldo iniziale della cassa di
+  arrivo, nessuna `VerificaCassa` delle due casse con data ≥ quella del movimento), i movimenti dello
+  stesso pagamento tutti insieme, `unita` = quella della cassa se contanti; il motivo nel registro
+  (auditlog con `additional_data` o un campo `motivo_spostamento`); il modo del `Pagamento` se
+  indicato. `policy.puo_spostare_movimenti` (= `puo_gestire_quote`). `POST /movimenti/sposta`.
+- `MetodoPagamento.CARTA` (migrazione), `cassa_per_pagamento`: carta → conto bancario; per un
+  evento di livello gruppo i contanti nella cassa contanti senza unità, se c'è.
+- Prima nota: il modo accanto al numero di ricevuta (dal pagamento collegato), il dettaglio della
+  ricevuta a chi vede le quote (`policy.puo_vedere_pagamento`); caselle e «Sposta in…» con cassa,
+  motivo e, per gli incassi delle quote, il modo.
+- Test di ogni caso bloccato e dei ruoli; manuale (prima nota, pagamenti).
 
 ### Da verificare sul server (senza issue)
 

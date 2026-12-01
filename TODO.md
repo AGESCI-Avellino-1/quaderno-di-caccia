@@ -19,7 +19,9 @@ alla 1.61.1 (01/12, uguali): la costruzione dura ~3,5 minuti, quasi tutti nell'i
 `npm ci` ~105 s (rifatto a ogni release perché in `package.json`/`package-lock.json` cambia il numero
 di versione, le librerie no), `vue-tsc` dentro `npm run build` ~76 s (solo controllo, già fatto da CI
 e quality gate), `vite build` + immagini di avvio + PWA ~11 s; `web` e `posta` in parallelo ~40 s
-(24 s ciascuna per salvare l'immagine, che è la stessa). Fatti il 01/12 (in attesa di release; provati sul server: con solo il numero di versione cambiato
+(24 s ciascuna per salvare l'immagine, che è la stessa). Fatti il 01/12, nella v1.61.2: l'aggiornamento dalla pagina alla 1.61.2 è durato ~2 minuti in tutto
+(prima ~5), `npm ci` già in cache, `vite build` 41 s, `web` e `posta` su `qdc-backend`, immagini vecchie
+tolte (3). (Prima della release provati sul server: con solo il numero di versione cambiato
 l'immagine `app` si costruisce in 44 s invece di ~200, `npm ci` dalla cache, `vite build` 38 s), scelti
 dal maintainer:
 1. `npm ci` solo quando cambiano le librerie: nel Dockerfile del frontend azzerare la versione di

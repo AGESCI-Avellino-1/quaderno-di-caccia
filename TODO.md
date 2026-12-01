@@ -17,6 +17,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#133](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/133) | Pagamento PayPal registrato a mano: quota PayPal e trattenuta (DEC-459) | Miglioramento | Medio | Bassa | VER |
 | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | Pagina «Verbali»: divisi per tipo di riunione, filtro per anno (DEC-460) | Funzione | Medio | Bassa | VER |
 | [#135](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/135) | Verbale dell'assemblea: presidente e segretari nascosti sotto «Rendi definitivo» | Errore | Alto | Bassa | VER |
+| [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 

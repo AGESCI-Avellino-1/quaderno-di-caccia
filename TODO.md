@@ -165,7 +165,7 @@ DEC). Cose da fare:
 - Backend: `cassa.servizi.sposta(movimenti, cassa, motivo, utente, metodo=None)` in una transazione:
   controlli (tipo ENTRATA/USCITA, non storno né stornato, anno aperto, saldo iniziale della cassa di
   arrivo, nessuna `VerificaCassa` delle due casse con data ≥ quella del movimento), i movimenti dello
-  stesso pagamento tutti insieme, `unita` = quella della cassa se contanti; il motivo nel registro
+  stesso pagamento tutti insieme, `unita` = quella della cassa se contanti, scelta per banca e PayPal (proposta quella dell'evento, il gruppo per un evento di gruppo), anche cambiando solo l'unità nella stessa cassa; il motivo nel registro
   (auditlog con `additional_data` o un campo `motivo_spostamento`); il modo del `Pagamento` se
   indicato. `policy.puo_spostare_movimenti` (= `puo_gestire_quote`). `POST /movimenti/sposta`.
 - `MetodoPagamento.CARTA` (migrazione), `cassa_per_pagamento`: carta → conto bancario; per un

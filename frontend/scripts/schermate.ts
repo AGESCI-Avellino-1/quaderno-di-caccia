@@ -1304,7 +1304,11 @@ const SCENE: Scena[] = [
     nome: 'tribu/impostazioni',
     chi: 'capogruppo',
     percorso: '/impostazioni',
-    prepara: scorriA('#tribu'),
+    // The section is in a group of the page: waiting for it opens the group, then scroll.
+    prepara: async (pagina) => {
+      await pagina.locator('#tribu').waitFor()
+      await scorriA('#tribu')(pagina)
+    },
     totem: true,
   },
 ]

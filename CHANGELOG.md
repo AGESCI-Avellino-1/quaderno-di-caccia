@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.62.0 — 1 dicembre 2026
+
+### Novità
+
+**«La mia tribù» più familiare** ([#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128)): ogni scheda ha lo sfondo tenue e il bordo del colore della branca di chi ha quel nome di totem (giallo L/C, verde E/G, rosso R/S, viola per i capi). Cosa leggono i ragazzi/e accanto ai totem di cui sanno di chi sono lo scelgono i capigruppo in **Impostazioni**, dove scrivono la descrizione della tribù: **niente** (all'inizio), **solo il nome** o **nome e cognome**. I capi vedono sempre nome e cognome.
+
+**Privacy: censiti a posto e scadenza dell'anno** ([#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129)): chi l'importazione da BuonaStrada porta attivo nell'anno associativo in corso ha la privacy a posto per quell'anno; il modulo nell'app resta per chi non è ancora censito (chi si iscrive dall'app, un nuovo capo, a inizio anno chi non è ancora rinnovato). In **Privacy dei soci** i capigruppo fissano la data entro cui consegnare il modulo: compare nell'avviso della Home, una settimana prima e il giorno stesso parte un'email di promemoria (modello «Modulo privacy in scadenza», modificabile), e dopo la data nell'elenco è segnato «scaduta». Nessun blocco.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.62.0
+```
+
+Con migrazioni del database: a chi oggi risulta attivo da BuonaStrada viene dato l'anno dell'ultima importazione applicata, quindi chi è stato importato quest'anno ha subito la privacy a posto. Per i promemoria della scadenza aggiungi al cron del server la riga di `promemoria_privacy` (`deploy/cron/qdc.crontab`, alle 7:55; la guida di installazione, «Lavori giornalieri»).
+
+### Documentazione
+
+Il manuale spiega i colori e i nomi in «La mia tribù», la privacy dei censiti e la scadenza (genitori, capi, capigruppo). Schermate rifatte per «La mia tribù» e le sue impostazioni.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.61.2 — 1 dicembre 2026
 
 ### Correzioni

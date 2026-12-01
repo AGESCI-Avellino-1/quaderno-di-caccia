@@ -286,9 +286,12 @@ def test_presidente_e_segretari_con_i_dati(capogruppo, capo, estraneo, assemblea
     assert _convocazione(assemblea, capogruppo).status_code == 200
     _segna(assemblea, capo, capogruppo)
     url = _url(assemblea, "/verbale/modello")
+    mancanti = _client(capogruppo).get(url).json()["mancanti"]
+    assert "presidente" in mancanti and "almeno un segretario" in mancanti
     corpo = {"presidente_id": capo.pk, "segretari_ids": [capogruppo.pk]}
     risposta = _put(capogruppo, url, corpo)
     assert risposta.status_code == 200, risposta.content
+    assert "presidente" not in risposta.json()["mancanti"]
     assert risposta.json()["dati"]["presidente_id"] == capo.pk
     assert risposta.json()["dati"]["segretari_ids"] == [capogruppo.pk]
     verbale = Verbale.objects.get(evento=assemblea)

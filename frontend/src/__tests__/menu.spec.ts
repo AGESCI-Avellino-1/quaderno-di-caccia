@@ -175,6 +175,12 @@ describe('menu', () => {
         .find((v) => v.nome === 'Verbali')
     expect(voce({ ...BASE, persona: io })).toBeUndefined()
     expect(voce({ ...BASE, persona: io, verbali: true })?.to).toBe('/verbali')
+    // Not between the Riunioni and their Calendario, which would look like its own entry.
+    const attivita = gruppiMenu({ ...BASE, persona: io, verbali: true }).find(
+      (g) => g.chiave === 'attivita',
+    )!
+    const nomi = attivita.voci.map((v) => v.nome)
+    expect(nomi.indexOf('Calendario')).toBe(nomi.indexOf('Riunioni') + 1)
   })
 
   // DEC-421, DEC-422

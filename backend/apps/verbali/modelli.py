@@ -368,6 +368,11 @@ def mancanti_verbale(verbale: Verbale) -> list[str]:
     for campo, nome in (("ora_apertura", "ora di apertura"), ("ora_chiusura", "ora di chiusura")):
         if not dati.get(campo):
             mancanti.append(nome)
+    # Listed with the rest, not only refused at the definitive (#135).
+    if not dati.get("presidente_id"):
+        mancanti.append("presidente")
+    if not dati.get("segretari_ids"):
+        mancanti.append("almeno un segretario")
     if not dati.get("scrutatori"):
         mancanti.append("almeno uno scrutatore")
     voti = dati.get("voti", {})

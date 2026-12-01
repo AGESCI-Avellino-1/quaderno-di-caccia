@@ -284,19 +284,19 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/riunioni',
           descrizione: 'Le riunioni di unità e di squadriglia',
         },
-        // DEC-460: who reads at least one set of minutes.
-        !!p.verbali && {
-          nome: 'Verbali',
-          icona: 'journal-text',
-          to: '/verbali',
-          descrizione: 'I verbali delle riunioni, per tipo e per anno',
-        },
         membro && {
           nome: 'Calendario',
           icona: 'calendar-week',
           to: '/calendario',
           descrizione: 'I prossimi eventi tuoi e dei tuoi figli, da aggiungere al telefono',
           sottovoce: true,
+        },
+        // DEC-460, after the Riunioni and their Calendario: who reads at least one set of minutes.
+        !!p.verbali && {
+          nome: 'Verbali',
+          icona: 'journal-text',
+          to: '/verbali',
+          descrizione: 'I verbali delle riunioni, per tipo e per anno',
         },
         p.capo && {
           nome: 'Al campo',

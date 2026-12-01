@@ -164,7 +164,12 @@ media. Valutato il 01/12/2026, da chiarire prima di aprire la issue.
   bonifico ma in contanti perché il conto bancario non c'era; le quote in contanti di un evento di
   gruppo nella cassa del reparto invece che in quella del gruppo), selezionandone molti insieme; in
   prima nota il metodo di pagamento accanto al numero di ricevuta e, per capigruppo e tesorieri, i
-  dettagli della ricevuta (chi ha pagato, quali quote).
+  dettagli della ricevuta (chi ha pagato, quali quote). Oggi una riga dice (immagine del
+  maintainer): «30/11/2026 · Quote, ricevuta n. 2026-27/020» e sotto «Entrata · A.2 Quote per
+  attività… · Apertura · ANDREA BRUNO» (tipo, voce del Modello D, evento, chi l'ha registrata):
+  il metodo non c'è, ed è quello che serve per capire quali sono nella cassa sbagliata. Basta
+  aggiungerlo dal pagamento collegato (nessun dato nuovo); il dettaglio della ricevuta, solo a
+  chi vede le quote di quei soci (`policy.puo_vedere_pagamento`).
 - Come: i movimenti non si modificano mai (DEC-148, `cassa.servizi.storna`): «sposta» = storno nella
   cassa sbagliata + lo stesso movimento nella cassa giusta, collegato allo stesso pagamento ed
   evento, con un motivo; entrambi restano visibili. Per molti insieme: caselle in prima nota e

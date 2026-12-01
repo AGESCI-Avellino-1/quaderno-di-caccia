@@ -19,6 +19,10 @@ services:
 
   web:
     build: ./backend
+    # One image for web and posta, built once; named after the project, so two installations
+    # on the same server keep theirs. Never pulled: a registry's image with this name is not ours.
+    image: ${COMPOSE_PROJECT_NAME:-qdc}-backend
+    pull_policy: never
     restart: unless-stopped
     env_file: .env
     environment:
@@ -55,7 +59,8 @@ services:
   # Sends the emails to many a few at a time (DEC-311): the same image as web, no
   # migrations (web does them), the queue looked at every 15 seconds.
   posta:
-    build: ./backend
+    image: ${COMPOSE_PROJECT_NAME:-qdc}-backend
+    pull_policy: never
     restart: unless-stopped
     env_file: .env
     environment:

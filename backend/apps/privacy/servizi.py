@@ -33,6 +33,11 @@ def stato(persona: Persona) -> StatoPrivacy:
     tipo = tipo_richiesto(persona)
     if persona.gestione_digitale:
         return StatoPrivacy("DIGITALE", True, tipo, "a posto: compilata su BuonaStrada")
+    if persona.censimenti.filter(
+        anno=AnnoAssociativo.corrente().anno_fine, modo="DIGITALE", digitale_completata=True
+    ).exists():
+        # Marked in the census table before the export says so (DEC-458).
+        return StatoPrivacy("DIGITALE", True, tipo, "a posto: gestione digitale completata")
     if persona.privacy_su_buonastrada_il is not None:
         return StatoPrivacy("SEGNATA", True, tipo, "a posto: segnata come compilata su BuonaStrada")
     anno = AnnoAssociativo.corrente()

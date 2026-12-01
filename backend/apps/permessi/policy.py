@@ -348,9 +348,20 @@ def puo_scegliere_visibilita_genitori(user, persona: Persona) -> bool:
     return propria is not None and propria.pk == persona.pk and not persona.e_minorenne()
 
 
+def e_delegato_censimenti(user) -> bool:
+    """The census delegate (DEC-458): a capo with that role, not waiting for BuonaStrada."""
+    return _ha_incarico(user, {RuoloIncarico.DELEGATO_CENSIMENTI}) and not e_capo_in_attesa(user)
+
+
+def puo_gestire_censimento(user) -> bool:
+    """The census table (DEC-458): the capigruppo and the census delegate."""
+    return (e_capogruppo(user) and not e_capo_in_attesa(user)) or e_delegato_censimenti(user)
+
+
 def puo_importare(user) -> bool:
-    """BuonaStrada import: a capogruppo or the technical administrator (DEC-27)."""
-    return e_capogruppo(user) or e_amministratore(user)
+    """BuonaStrada import: a capogruppo, the technical administrator (DEC-27), the census
+    delegate (DEC-458)."""
+    return e_capogruppo(user) or e_amministratore(user) or e_delegato_censimenti(user)
 
 
 def puo_invitare(user, persona: Persona) -> bool:
@@ -936,8 +947,9 @@ def puo_nominare(
         RuoloIncarico.A_DISPOSIZIONE,
         RuoloIncarico.AMMINISTRATORE,
         RuoloIncarico.AE_GRUPPO,
+        RuoloIncarico.DELEGATO_CENSIMENTI,
     }:
-        return e_capogruppo(user)  # DEC-165, DEC-166, DEC-281, DEC-293
+        return e_capogruppo(user)  # DEC-165, DEC-166, DEC-281, DEC-293, DEC-458
     if ruolo in {RuoloIncarico.TESORIERE_UNITA, RuoloIncarico.AE_UNITA}:
         return e_capogruppo(user) or (unita is not None and e_capo_unita(user, unita))
     if ruolo == RuoloIncarico.DEFINITO:
@@ -1017,8 +1029,9 @@ def puo_gestire_modulistica(user) -> bool:
 
 def puo_gestire_iscrizioni_buonastrada(user) -> bool:
     """The list of registrations to enter in BuonaStrada, its exports, "inserita": the
-    capigruppo (DEC-127)."""
-    return e_capogruppo(user)
+    capigruppo (DEC-127) and the census delegate, who enters the members on BuonaStrada (DEC-458).
+    """
+    return e_capogruppo(user) or e_delegato_censimenti(user)
 
 
 # --- Fees and payments (DEC-11, DEC-16, DEC-80…DEC-84, DEC-92) ----------------------------

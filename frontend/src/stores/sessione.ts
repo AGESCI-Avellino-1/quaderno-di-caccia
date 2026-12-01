@@ -25,7 +25,11 @@ export const useSessioneStore = defineStore('sessione', () => {
   const capo = computed(() => profilo.value?.capo ?? false)
   const capogruppo = computed(() => profilo.value?.capogruppo ?? false)
   const puoImportare = computed(
-    () => !!profilo.value && (profilo.value.capogruppo || profilo.value.amministratore_tecnico),
+    () =>
+      !!profilo.value &&
+      (profilo.value.capogruppo ||
+        profilo.value.amministratore_tecnico ||
+        !!profilo.value.delegato_censimenti),
   )
 
   async function carica() {

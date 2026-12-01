@@ -46,6 +46,7 @@ RUOLI_ELENCO = (
     RuoloIncarico.TESORIERE_GRUPPO,
     RuoloIncarico.TESORIERE_UNITA,
     RuoloIncarico.AMMINISTRATORE,
+    RuoloIncarico.DELEGATO_CENSIMENTI,
 )
 # The roles that are not educational, for the quick choice in the list (DEC-318): every
 # other one is, the two support services and the old «a disposizione» included.
@@ -54,6 +55,7 @@ NON_EDUCATIVI = frozenset(
         RuoloIncarico.TESORIERE_GRUPPO,
         RuoloIncarico.TESORIERE_UNITA,
         RuoloIncarico.AMMINISTRATORE,
+        RuoloIncarico.DELEGATO_CENSIMENTI,
     }
 )
 # Who leads a section: capo unità in a unit, capogruppo in the Co.Ca. (DEC-319).

@@ -98,3 +98,39 @@ class ScadenzaPrivacy(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"Privacy entro il {self.data:%d/%m/%Y}"
+
+
+class ModoPrivacy(models.TextChoices):
+    """How a member's privacy goes to BuonaStrada in a year (DEC-458)."""
+
+    DIGITALE = "DIGITALE", "Gestione digitale"
+    CARTACEA = "CARTACEA", "Gestione cartacea"
+
+
+class CensimentoSocio(ModelloTracciato):
+    """A member's census of one associative year (DEC-458), as marked in the census table by
+    the capigruppo or the census delegate. The capi have the digital way only."""
+
+    persona = models.ForeignKey(
+        "anagrafica.Persona", on_delete=models.CASCADE, related_name="censimenti"
+    )
+    # The associative year by its end year, as BuonaStrada (2025/26 = 2026).
+    anno = models.PositiveSmallIntegerField()
+    modo = models.CharField(max_length=8, choices=ModoPrivacy.choices, blank=True)
+    # Digital: filled in on BuonaStrada (GESTIONE DIGITALE = True from an export counts too).
+    digitale_completata = models.BooleanField(default=False)
+    # Paper: the form verified in the app, then entered on BuonaStrada.
+    caricato_su_buonastrada = models.BooleanField(default=False)
+    aggiornato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "censimento di un socio"
+        verbose_name_plural = "censimenti dei soci"
+        constraints = [
+            models.UniqueConstraint(fields=["persona", "anno"], name="censimento_unico_per_anno")
+        ]
+
+    def __str__(self) -> str:
+        return f"Censimento {self.anno} di {self.persona}"

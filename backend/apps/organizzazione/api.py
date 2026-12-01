@@ -639,6 +639,7 @@ RUOLI_AGGIUNTIVI_DI_GRUPPO = (
     RuoloIncarico.AE_GRUPPO,
     RuoloIncarico.TESORIERE_GRUPPO,
     RuoloIncarico.AMMINISTRATORE,
+    RuoloIncarico.DELEGATO_CENSIMENTI,
 )
 
 

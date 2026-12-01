@@ -87,6 +87,7 @@ export const PAGINE: Record<string, Pagina> = {
   cassa: { titolo: 'Prima nota' },
   spese: { titolo: 'Le mie spese' },
   'a-chi-rivolgersi': { titolo: 'A chi rivolgersi' },
+  censimento: { titolo: 'Censimento' },
   email: { titolo: 'Privacy e preferenze' },
   importazione: { titolo: 'Importa da BuonaStrada' },
   dispositivi: { titolo: 'Password e sicurezza' },

@@ -261,3 +261,20 @@ def test_scadenza_della_privacy(capo, capogruppo, csq, ragazza, genitore, estran
     assert policy.puo_fissare_scadenza_privacy(capogruppo.utente)
     for chi in (capo, csq, ragazza, genitore, estraneo):
         assert not policy.puo_fissare_scadenza_privacy(chi.utente)
+
+
+def test_censimento_capigruppo_e_delegato(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, gruppo
+):
+    """The census table (DEC-458): the capigruppo and the census delegate, a capo."""
+    delegato = crea_capo("Dario", "Delegato", "delegato@example.invalid")
+    Incarico.objects.create(
+        persona=delegato,
+        ruolo=RuoloIncarico.DELEGATO_CENSIMENTI,
+        gruppo=gruppo,
+        data_inizio=INIZIO_ANNO,
+    )
+    for chi in (capogruppo, delegato):
+        assert policy.puo_gestire_censimento(chi.utente)
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        assert not policy.puo_gestire_censimento(chi.utente)

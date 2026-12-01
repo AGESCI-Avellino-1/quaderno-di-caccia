@@ -11,7 +11,10 @@ Questa parte è per chi ha un incarico di gruppo:
   estratto conto; il **tesoriere di un'unità** e il capo unità registrano i pagamenti e i
   movimenti della loro unità;
 - l'**amministratore tecnico** cura la parte tecnica: impostazioni del sito, modelli delle
-  email, pannello di amministrazione.
+  email, pannello di amministrazione;
+- il **delegato censimenti**, se il gruppo lo nomina, segue con i capigruppo il censimento
+  dell'anno: la tabella **Censimento**, l'importazione da BuonaStrada e le iscrizioni da
+  inserire.
 
 Sei prima di tutto un capo: per il resto vale la [parte dei capi](../capo/index). I
 capigruppo possono anche pubblicare avvisi per tutto il gruppo (vedi

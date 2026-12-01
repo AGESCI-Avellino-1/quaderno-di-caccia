@@ -72,6 +72,25 @@ l'importazione trova il socio uscito; finché BuonaStrada lo dà ancora attivo, 
 mostra tra le differenze e scegli tu se tenerlo fuori o farlo rientrare. Scartarla annulla
 l'uscita.
 
+## Censimento
+
+In **BuonaStrada**, tocca **Censimento**: una riga per ogni socio nel gruppo, ragazzi/e e capi,
+compresi chi non è ancora rinnovato nell'ultimo export e chi ha un codice socio provvisorio. La
+usano i capigruppo e il delegato censimenti. Per ogni socio:
+
+- **Privacy:** scegli **Gestione digitale** (su BuonaStrada) e accendi **Completata** quando il
+  socio l'ha finita, anche prima che l'export lo dica; con l'export che dice gestione digitale
+  è già completata. Oppure **Gestione cartacea**: il modulo firmato si carica e si verifica
+  nell'app (vedi [la privacy dei soci](../capo/iscrizioni)), poi accendi **Caricato su
+  BuonaStrada** quando l'hai inserito lì. I capi hanno solo la gestione digitale. Sotto, in
+  breve, se la privacy è a posto.
+- **Quota:** la quota di censimento dell'anno, pagata o da pagare.
+- **Scheda medica:** compilata nell'app o no, con la data della firma su carta; mai i dati
+  sanitari. Non blocca niente.
+
+Cambia gli interruttori di più soci e tocca **Salva** una volta sola. Con **Unità** e **Solo
+chi è da completare** restringi l'elenco.
+
 ## Iscrizioni da inserire
 
 Le iscrizioni fatte dall'app, quando la famiglia ha completato dati e moduli, vanno inserite a

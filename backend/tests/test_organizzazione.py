@@ -257,6 +257,7 @@ def test_amministratore_nomina_il_primo_capogruppo(amministratore, capo_semplice
         "AE_GRUPPO",
         "TESORIERE_GRUPPO",
         "AMMINISTRATORE",
+        "DELEGATO_CENSIMENTI",
     ]
 
 

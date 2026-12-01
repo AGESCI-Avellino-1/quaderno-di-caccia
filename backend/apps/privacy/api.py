@@ -337,3 +337,76 @@ def promemoria(request, dati: PromemoriaIn):
     ):
         raise HttpError(403, "Puoi mandare il promemoria solo ai soci di cui segui la privacy.")
     return servizi.manda_promemoria(persone)
+
+
+# --- The census table (DEC-458) ---------------------------------------------------------------
+
+
+class SchedaCensimento(Schema):
+    compilata: bool
+    firmata_il: date | None = None
+
+
+class RigaCensimento(Schema):
+    persona_id: int
+    nome: str
+    cognome: str
+    unita: str
+    capo: bool
+    codice_socio: str | None = None
+    provvisorio: bool
+    privacy_a_posto: bool
+    privacy_testo: str
+    # DIGITALE, CARTACEA, or empty when not chosen yet.
+    modo: str
+    digitale_completata: bool
+    # GESTIONE DIGITALE = True from the export: completed, not to be switched off by hand.
+    digitale_da_export: bool
+    # The signed form in the app: VALIDA, DA_VERIFICARE, RIFIUTATA, or None.
+    modulo: str | None = None
+    caricato_su_buonastrada: bool
+    # PAGATA, DA_PAGARE, NESSUNA.
+    quota: str
+    scheda: SchedaCensimento
+    da_completare: bool
+
+
+class CensimentoOut(Schema):
+    anno: str
+    righe: list[RigaCensimento]
+
+
+class ModificaCensimento(Schema):
+    persona_id: int
+    modo: str = ""
+    digitale_completata: bool = False
+    caricato_su_buonastrada: bool = False
+
+
+class CensimentoIn(Schema):
+    righe: list[ModificaCensimento]
+
+
+@router.get("/censimento", response=CensimentoOut)
+def tabella_censimento(request):
+    """The census of the year, member by member (DEC-458): the capigruppo and the delegate."""
+    from . import censimento
+
+    if not policy.puo_gestire_censimento(request.auth):
+        raise HttpError(403, "Il censimento lo seguono i capigruppo e il delegato censimenti.")
+    return censimento.tabella()
+
+
+@router.put("/censimento", response=CensimentoOut)
+def salva_censimento(request, dati: CensimentoIn):
+    from . import censimento
+
+    if not policy.puo_gestire_censimento(request.auth):
+        raise HttpError(403, "Il censimento lo seguono i capigruppo e il delegato censimenti.")
+    if len(dati.righe) > 1000:
+        raise HttpError(400, "Troppe righe insieme.")
+    try:
+        censimento.salva([r.dict() for r in dati.righe], request.auth)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return censimento.tabella()

@@ -259,7 +259,13 @@ const router = createRouter({
       component: () => import('@/views/MiaIscrizioneView.vue'),
     },
     {
-      // Capigruppo: the API decides.
+      // The census table (DEC-458): capigruppo and the census delegate; the API decides.
+      path: '/censimento',
+      name: 'censimento',
+      component: () => import('@/views/CensimentoView.vue'),
+    },
+    {
+      // Capigruppo and the census delegate: the API decides.
       path: '/iscrizioni-buonastrada',
       name: 'iscrizioni-buonastrada',
       component: () => import('@/views/IscrizioniBuonaStradaView.vue'),

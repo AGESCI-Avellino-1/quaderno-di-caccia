@@ -58,7 +58,8 @@ In **Il mio gruppo**, tocca **Organigramma**.
 :::
 
 - **Capigruppo, tesorieri e amministratori**: capogruppo e tesoriere di gruppo (al massimo
-  due ciascuno), amministratore tecnico. Si aggiungono al servizio: lo stesso capo può
+  due ciascuno), amministratore tecnico, delegato censimenti (facoltativo, sempre un capo:
+  segue il censimento, importa da BuonaStrada e vi inserisce i nuovi iscritti). Si aggiungono al servizio: lo stesso capo può
   essere capo unità e tesoriere. Qui si nomina anche l'**Assistente ecclesiastico di
   gruppo**, che nell'app ha gli stessi poteri di un capogruppo.
 - **Servizi di supporto**: i capi della Comunità capi che fanno servizio fuori dalle unità,

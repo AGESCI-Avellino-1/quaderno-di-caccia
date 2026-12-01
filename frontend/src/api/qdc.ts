@@ -90,6 +90,9 @@ export interface Profilo {
   capo: boolean
   capogruppo: boolean
   tesoriere: boolean
+  /** The census table and BuonaStrada (DEC-458): capigruppo and the census delegate. */
+  censimento?: boolean
+  delegato_censimenti?: boolean
   amministratore_tecnico: boolean
   squadriglie_guidate: number[]
   /** The list of the patrol animals: ragazzi and staff of the reparti, capigruppo. */
@@ -1184,6 +1187,38 @@ export interface VersionePeg {
   durata: string
   in_vigore: boolean
 }
+
+/** One member in the census table (DEC-458). */
+export interface RigaCensimento {
+  persona_id: number
+  nome: string
+  cognome: string
+  unita: string
+  capo: boolean
+  codice_socio: string | null
+  provvisorio: boolean
+  privacy_a_posto: boolean
+  privacy_testo: string
+  modo: '' | 'DIGITALE' | 'CARTACEA'
+  digitale_completata: boolean
+  /** GESTIONE DIGITALE = True from the export: completed, not to switch off by hand. */
+  digitale_da_export: boolean
+  modulo: 'VALIDA' | 'DA_VERIFICARE' | 'RIFIUTATA' | null
+  caricato_su_buonastrada: boolean
+  quota: 'PAGATA' | 'DA_PAGARE' | 'NESSUNA'
+  scheda: { compilata: boolean; firmata_il: string | null }
+  da_completare: boolean
+}
+
+export interface Censimento {
+  anno: string
+  righe: RigaCensimento[]
+}
+
+export type ModificaCensimento = Pick<
+  RigaCensimento,
+  'persona_id' | 'modo' | 'digitale_completata' | 'caricato_su_buonastrada'
+>
 
 /** «A chi rivolgersi» (DEC-457, AGESCI policy «Crescere protetti»). */
 export interface ARivolgersi {
@@ -4349,6 +4384,9 @@ export const api = {
     richiesta<ProgettoCapo>(`/api/v1/progetti-capo/${id}`, { metodo: 'DELETE' }),
   download: () => richiesta<Download>('/api/v1/download'),
   aChiRivolgersi: () => richiesta<ARivolgersi>('/api/v1/a-chi-rivolgersi'),
+  censimento: () => richiesta<Censimento>('/api/v1/censimento'),
+  salvaCensimento: (righe: ModificaCensimento[]) =>
+    richiesta<Censimento>('/api/v1/censimento', { metodo: 'PUT', corpo: { righe } }),
   salvaTutela: (testo: string, documento: number | null) =>
     richiesta<Impostazioni>('/api/v1/impostazioni/tutela', {
       metodo: 'PUT',

@@ -62,6 +62,9 @@ class Profilo(Schema):
     capogruppo: bool
     tesoriere: bool
     amministratore_tecnico: bool
+    # The census table and BuonaStrada (DEC-458): capigruppo and the census delegate.
+    censimento: bool = False
+    delegato_censimenti: bool = False
     squadriglie_guidate: list[int]
     # Patrols the user is a member of (shows "La mia squadriglia").
     squadriglie: list[int]
@@ -143,6 +146,8 @@ def profilo(request):
         "capogruppo": policy.e_capogruppo(user),
         "tesoriere": policy.e_tesoriere(user),
         "amministratore_tecnico": policy.e_amministratore(user),
+        "censimento": policy.puo_gestire_censimento(user),
+        "delegato_censimenti": policy.e_delegato_censimenti(user),
         "squadriglie_guidate": list(policy.squadriglie_guidate(user).values_list("id", flat=True)),
         "squadriglie": list(policy.squadriglie_di(user).values_list("id", flat=True)),
         "storia_squadriglie": bool(policy.reparti_storia_squadriglie(user)),

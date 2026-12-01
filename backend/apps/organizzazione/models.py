@@ -413,6 +413,9 @@ class RuoloIncarico(models.TextChoices):
     # Appointed by the capigruppo; the first one is created from the command line
     # (User.amministratore_tecnico). Always a capo (DEC-12, DEC-114, DEC-166).
     AMMINISTRATORE = "AMMINISTRATORE", "Amministratore tecnico"
+    # Follows the yearly census with the capigruppo and imports from BuonaStrada; always a capo,
+    # appointed by the capigruppo (DEC-458).
+    DELEGATO_CENSIMENTI = "DELEGATO_CENSIMENTI", "Delegato censimenti"
     CSQ = "CSQ", "Capo squadriglia"
     VCSQ = "VCSQ", "Vice capo squadriglia"
     # The other patrol roles (DEC-321): several holders, no permissions at all.
@@ -454,6 +457,7 @@ RUOLI_DI_GRUPPO = {
     RuoloIncarico.SUPPORTO_EDUCATIVO,
     RuoloIncarico.A_DISPOSIZIONE,
     RuoloIncarico.AMMINISTRATORE,
+    RuoloIncarico.DELEGATO_CENSIMENTI,
 }
 RUOLI_DI_UNITA = {
     RuoloIncarico.CAPO_UNITA,
@@ -493,6 +497,7 @@ RUOLI_AGGIUNTIVI = {
     RuoloIncarico.TESORIERE_GRUPPO,
     RuoloIncarico.TESORIERE_UNITA,
     RuoloIncarico.AMMINISTRATORE,
+    RuoloIncarico.DELEGATO_CENSIMENTI,
 }
 
 

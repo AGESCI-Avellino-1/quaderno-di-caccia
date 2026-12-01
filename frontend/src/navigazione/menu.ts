@@ -393,13 +393,19 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
       titolo: 'BuonaStrada',
       icona: 'arrow-left-right',
       voci: solo([
-        (p.capogruppo || p.amministratore_tecnico) && {
+        p.censimento && {
+          nome: 'Censimento',
+          icona: 'clipboard-check',
+          to: '/censimento',
+          descrizione: "Privacy, quota di censimento e scheda medica di ogni socio, per l'anno",
+        },
+        (p.capogruppo || p.amministratore_tecnico || p.delegato_censimenti) && {
           nome: 'Importa da BuonaStrada',
           icona: 'upload',
           to: '/importazione',
           descrizione: 'Carica l\'export "Ricerca soci" (CSV)',
         },
-        p.capogruppo && {
+        (p.capogruppo || p.delegato_censimenti) && {
           nome: 'Iscrizioni da inserire',
           icona: 'person-lines-fill',
           to: '/iscrizioni-buonastrada',

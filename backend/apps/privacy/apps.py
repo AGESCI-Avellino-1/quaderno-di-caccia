@@ -17,3 +17,4 @@ class PrivacyConfig(AppConfig):
         auditlog.register(models.ModuloPrivacy)
         auditlog.register(models.PrivacyFirmata, exclude_fields=["file"])
         auditlog.register(models.ScadenzaPrivacy)
+        auditlog.register(models.CensimentoSocio)

@@ -268,4 +268,9 @@ def test_opzioni_dicono_quali_incarichi_sono_educativi(capogruppo):
     opzioni = _client(capogruppo).get("/api/v1/gruppo/incarichi/elenco").json()
     non_educativi = {r["valore"] for r in opzioni["ruoli"] if not r["educativo"]}
     # The support services are educational (DEC-318).
-    assert non_educativi == {"TESORIERE_GRUPPO", "TESORIERE_UNITA", "AMMINISTRATORE"}
+    assert non_educativi == {
+        "TESORIERE_GRUPPO",
+        "TESORIERE_UNITA",
+        "AMMINISTRATORE",
+        "DELEGATO_CENSIMENTI",
+    }

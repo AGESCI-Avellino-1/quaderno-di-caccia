@@ -13,6 +13,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | Privacy: censiti nell'anno a posto, scadenza dell'anno con promemoria (DEC-455) | Miglioramento | Medio | Media | VER |
 | [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | Note sui ragazzi: niente confidenze, testo fuori dal registro delle modifiche (DEC-456) | Miglioramento | Alto | Bassa | VER |
 | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | «A chi rivolgersi»: i riferimenti per la tutela (DEC-457) | Funzione | Medio | Bassa | VER |
+| [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132) | Censimento: tabella di riscontro e delegato censimenti (DEC-458) | Funzione | Alto | Media | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -69,7 +70,7 @@ alta (una funzione nuova a blocchi, come una fase).
   raccolgono in un «ordine cumulativo» con data, se il pagamento si chiede alla conferma o alla
   consegna, se i ragazzi minorenni ordinano tramite i genitori soltanto.
 
-**D4. Riscontro rapido del censimento: privacy, quota di censimento, scheda medica.** Fattibile,
+**D4 → [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132), DEC-458 (chiarito il 01/12). Riscontro rapido del censimento: privacy, quota di censimento, scheda medica.** Fattibile,
 difficoltà media-alta (una pagina nuova e un cambio al modello della privacy). Valutato il
 01/12/2026, da chiarire prima di aprire la issue.
 - Cosa chiede: una tabella per il rinnovo annuale con, per ogni socio, la privacy (firmata o no),

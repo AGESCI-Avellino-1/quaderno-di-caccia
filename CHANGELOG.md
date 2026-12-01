@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.64.0 — 1 dicembre 2026
+
+### Novità
+
+**Pagamenti PayPal registrati a mano** ([#133](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/133)): quando registri un pagamento con PayPal compaiono la **Quota PayPal** pagata in più dalla famiglia (già calcolata con la regola del gruppo) e l'importo **Accreditato da PayPal** (quello netto della mail di PayPal), con la stima di commissione e accreditato da prendere con **Usa questi valori**. Nel conto PayPal entrano da soli «Quota PayPal» e «Trattenuta PayPal», collegati alla ricevuta, così la cassa PayPal coincide con quella reale. Le quote risultano pagate per intero, e chi ha pagato non vede né la commissione né l'accreditato. La commissione di PayPal (all'inizio 3,4 % + 0,35 €, quella dei conti business in Italia) si cambia nelle impostazioni dei pagamenti. In **Chi ha pagato** l'app propone i genitori e i tutori, ma accetta qualsiasi nome.
+
+### Correzioni
+
+**Privacy dei capi** ([#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132)): i capi fanno la privacy sempre online, con la gestione digitale; l'app non chiede più loro il modulo cartaceo (avviso nella Home, promemoria della scadenza). Finché la gestione digitale non è completata, il loro stato dice «gestione digitale da completare».
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.64.0
+```
+
+Con una migrazione del database (la commissione di PayPal del gruppo). Controlla in **Impostazioni → Pagamenti** che la commissione di PayPal sia quella del vostro conto.
+
+### Documentazione
+
+Il manuale spiega i campi PayPal del pagamento, la commissione nelle impostazioni e la privacy dei capi. Schermate rifatte per il pagamento e le impostazioni dei pagamenti.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.63.0 — 1 dicembre 2026
 
 ### Novità

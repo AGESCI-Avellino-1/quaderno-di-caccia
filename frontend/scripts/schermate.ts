@@ -1187,6 +1187,10 @@ const SCENE: Scena[] = [
     prepara: async (pagina) => {
       await apri('Rossi Giulia')(pagina)
       await pagina.getByRole('button', { name: 'Registra un pagamento' }).click()
+      // With PayPal: the extra and PayPal's fee estimated (DEC-459); nothing is saved.
+      await pagina.locator('form input.check').first().check()
+      await pagina.locator('#paga-metodo').selectOption('PAYPAL')
+      await pagina.locator('[data-stima-paypal]').waitFor()
     },
     mostra: 'Pagamento ricevuto',
   },

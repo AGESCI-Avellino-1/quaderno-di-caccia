@@ -15,6 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | «A chi rivolgersi»: i riferimenti per la tutela (DEC-457) | Funzione | Medio | Bassa | VER |
 | [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132) | Censimento: tabella di riscontro e delegato censimenti (DEC-458) | Funzione | Alto | Media | VER |
 | [#133](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/133) | Pagamento PayPal registrato a mano: quota PayPal e trattenuta (DEC-459) | Miglioramento | Medio | Bassa | VER |
+| [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | Pagina «Verbali»: divisi per tipo di riunione, filtro per anno (DEC-460) | Funzione | Medio | Bassa | WIP |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -138,7 +139,7 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
-**D6. Pagina «Verbali»: i verbali divisi per riunione, con il filtro per anno.** Fattibile,
+**D6 → [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134), DEC-460. Pagina «Verbali»: i verbali divisi per riunione, con il filtro per anno.** Fattibile,
 difficoltà bassa-media. Valutato e chiarito con il maintainer il 01/12/2026:
 - Una pagina «Verbali» nel menu laterale per **chi legge almeno un verbale**: capi, ma anche
   ragazzi e genitori (squadriglia, riunioni dei genitori, assemblea); ognuno vede solo quelli che

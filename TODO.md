@@ -16,29 +16,32 @@ Nessuna issue aperta (01/12/2026) e nessuna segnalazione di sicurezza aperta.
 
 Dal file dei desiderata del maintainer, valutati il 01/12/2026.
 
-**D1. «La mia tribù» più familiare: solo il nome, colore dell'unità.** Fattibile, difficoltà bassa.
-- Oggi i soci vedono di chi è un totem solo per i capi, per sé e per chi è nella propria unità
-  (DEC-416), con nome e cognome; i capi sempre. L'ordine è già alfabetico sul nome di totem (il
-  proprio in cima, «il tuo»).
-- Da fare: per i soci (non i capi) solo il nome; un'impostazione del gruppo nella pagina del
-  totem (descrizione e cerimonia) con «niente / solo nome / nome e cognome».
-- Colore dell'unità sulla scheda del totem, schiarito: i colori disponibili sono quelli delle
-  branche del tema (L/C, E/G, R/S, Co.Ca.), quindi due reparti hanno lo stesso colore. Proposta:
-  sfondo tenue (`--ag-*-subtle`) con bordo del colore pieno, da provare su una schermata.
-- Da decidere: il colore dice l'unità anche dei totem di cui il socio non vede la persona (oggi
-  chi è di un'altra unità resta anonimo): va bene, o il colore solo dove si vede anche il nome?
+**D1. «La mia tribù» più familiare: colore della branca, nome nascosto.** Fattibile, difficoltà
+bassa. Chiarito con il maintainer (01/12):
+- L'ordine resta quello di oggi: alfabetico sul nome di totem, il proprio in cima («il tuo»).
+- Accanto ai totem di cui il socio (non il capo) sa di chi sono (DEC-416: i capi, sé stesso, la
+  propria unità) un'impostazione del gruppo, cambiata dai capigruppo dove scrivono la descrizione
+  della tribù: «niente / solo nome / nome e cognome», all'inizio **niente**. I capi vedono sempre
+  nome e cognome.
+- Ogni scheda, **su tutti i totem** (anche quelli anonimi per il socio: si capisce la branca, non
+  la persona), ha lo **sfondo tenue della branca e il bordo del colore pieno** (L/C, E/G, R/S,
+  Co.Ca.; due reparti hanno lo stesso colore).
 
-**D2. Modulo privacy con una scadenza.** Fattibile, difficoltà media; serve chiarire prima.
-- Oggi (DEC-447) la privacy è a posto con la gestione digitale di BuonaStrada, il segno a mano
-  «compilata su BuonaStrada» o un modulo firmato e verificato; chi si iscrive dall'app ha già una
-  scadenza per completare l'iscrizione, fissata dal capo all'approvazione, privacy compresa.
-- Il desiderata dice che chi viene da BuonaStrada ha la privacy firmata per quell'anno (altrimenti
-  non sarebbe censito): cambia DEC-447, dove un socio censito senza gestione digitale deve
-  caricare il modulo. Da chiarire: un socio censito nell'anno è «a posto» per quell'anno, e il
-  modulo nell'app serve solo a chi non è ancora censito?
-- Da chiarire: chi fissa la scadenza (capigruppo, per anno associativo?), cosa succede alla
-  scadenza (solo avviso con la data nella Home e promemoria, o altro?), e per chi si iscrive dopo
-  la data vale la scadenza dell'iscrizione già esistente.
+**D2. Modulo privacy con una scadenza.** Fattibile, difficoltà media. Chiarito con il maintainer
+(01/12), modifica DEC-447:
+- **Censito nell'anno = a posto:** chi l'ultima importazione porta attivo nell'anno associativo in
+  corso ha la privacy a posto per quell'anno, anche senza gestione digitale (non sarebbe censito
+  senza il modulo firmato). Il modulo nell'app serve a chi non è ancora censito: iscritti
+  dall'app, nuovi capi e, nel nuovo anno, chi non è ancora rinnovato. Restano la gestione
+  digitale, il segno a mano e il modulo verificato.
+- **Scadenza:** una per anno associativo, fissata dai capigruppo; vale per chi a quella data deve
+  ancora la privacy. Chi si iscrive dall'app dopo quella data ha la scadenza dell'iscrizione,
+  fissata dal capo all'approvazione (come oggi).
+- **Alla scadenza:** la data nell'avviso della Home; promemoria automatici via email una settimana
+  prima e il giorno stesso a chi deve ancora la privacy (comando giornaliero, cron); dopo la data,
+  nell'elenco dei capi chi è in ritardo è segnato «scaduta». Nessun blocco né sospensione.
+- Da verificare nello sviluppo: che cosa diventa la colonna GESTIONE DIGITALE = False per un
+  censito (oggi toglie il segno a mano e chiede il modulo) e l'anteprima dell'importazione.
 
 **D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Fattibile con riserve, difficoltà
 alta (una funzione nuova a blocchi, come una fase).

@@ -732,6 +732,87 @@ def verbali_mancanti(oggi: date):
     )
 
 
+# --- The «Verbali» page (DEC-460) -----------------------------------------------------------
+
+# Who has minutes expected: a meeting over without them is still to do (DEC-322).
+PREVISTI = {TipoVerbale.COCA, TipoVerbale.GENITORI, TipoVerbale.ASSEMBLEA}
+DA_FARE = "DA_FARE"
+
+
+def _riunioni_dei_verbali(user):
+    """Meetings already started, not cancelled, with minutes begun or expected."""
+    from apps.permessi import policy
+
+    riunioni = Evento.objects.filter(
+        Q(verbale__isnull=False)
+        | Q(verbali_collegati__isnull=False)
+        | Q(livello=Livello.UNITA, cerchia=Cerchia.TUTTI, unita__tipo=TipoUnita.COMUNITA_CAPI)
+        | Q(cerchia__in=(Cerchia.GENITORI, Cerchia.SOCI)),
+        tipo=TipoEvento.RIUNIONE,
+        annullato_il__isnull=True,
+        inizio__lte=timezone.now(),
+    )
+    return policy.riunioni_dei_verbali(user, riunioni).distinct()
+
+
+def anni_dei_verbali(user) -> list[int]:
+    """The associative years with some meeting to look at, the current one always, latest first."""
+    anni = {AnnoAssociativo.corrente().anno_fine}
+    for inizio in _riunioni_dei_verbali(user).values_list("inizio", flat=True):
+        anni.add(AnnoAssociativo.da_data(timezone.localdate(inizio)).anno_fine)
+    return sorted(anni, reverse=True)
+
+
+def elenco_verbali(user, anno: AnnoAssociativo) -> list[dict]:
+    """The minutes of the year the user reads, and the ones they must still get written: the
+    state of each, never the text (DEC-460). Latest meeting first."""
+    from apps.permessi import policy
+
+    riunioni = (
+        _riunioni_dei_verbali(user)
+        .filter(inizio__date__gte=anno.inizio, inizio__date__lte=anno.fine)
+        .select_related("verbale", "squadriglia")
+        .prefetch_related("unita", "verbali_collegati")
+        .order_by("-inizio", "-pk")
+    )
+    adesso = timezone.now()
+    righe = []
+    for evento in riunioni:
+        tipo = tipo_di(evento)
+        if tipo is None:
+            continue
+        verbale = getattr(evento, "verbale", None)
+        stato = None
+        if verbale is not None:
+            if not verbale.non_previsto and policy.puo_leggere_verbale(user, verbale):
+                stato = verbale.stato
+        elif (
+            tipo in PREVISTI
+            and evento.fine < adesso
+            and policy.puo_indicare_redattore(user, evento)
+        ):
+            stato = DA_FARE
+        collegati = [
+            {"tipo": c.tipo, "nome": c.get_tipo_display(), "stato": c.stato}
+            for c in sorted(evento.verbali_collegati.all(), key=lambda c: c.tipo)
+            if policy.puo_leggere_verbale_collegato(user, c)
+        ]
+        if stato is None and not collegati:
+            continue
+        righe.append(
+            {
+                "evento_id": evento.pk,
+                "titolo": evento.titolo,
+                "inizio": evento.inizio,
+                "tipo": tipo,
+                "tipo_nome": TipoVerbale(tipo).label,
+                "stato": stato,
+                "collegati": collegati,
+            }
+        )
+    return righe
+
+
 def pulisci_caricamenti_interrotti(oggi: date) -> int:
     """Uploads never finished: Google's session lasts a week, nobody ever saw them."""
     vecchi = AllegatoVerbale.objects.filter(

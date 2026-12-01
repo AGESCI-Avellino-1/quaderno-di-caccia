@@ -14,6 +14,7 @@ from ninja.errors import HttpError
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.anagrafica.servizi import con_unita
 from apps.archivio import drive
+from apps.core.anno import AnnoAssociativo
 from apps.core.file_caricati import disposizione
 from apps.eventi.models import Evento
 from apps.permessi import policy
@@ -330,6 +331,49 @@ def mancanti(request):
     if not policy.e_capogruppo(request.auth):
         return []
     return list(servizi.verbali_mancanti(timezone.localdate()))
+
+
+class CollegatoInElenco(Schema):
+    tipo: str
+    nome: str
+    stato: str
+
+
+class RigaVerbali(Schema):
+    evento_id: int
+    titolo: str
+    inizio: datetime
+    tipo: str
+    tipo_nome: str
+    # BOZZA, DEFINITIVO, DA_FARE (expected and not begun), None (only linked minutes).
+    stato: str | None
+    collegati: list[CollegatoInElenco]
+
+
+class AnnoVerbali(Schema):
+    anno: int
+    etichetta: str
+
+
+class ElencoVerbali(Schema):
+    anno: int
+    anni: list[AnnoVerbali]
+    righe: list[RigaVerbali]
+
+
+@router.get("/verbali", response=ElencoVerbali)
+def elenco(request, anno: int | None = None):
+    """The «Verbali» page (DEC-460): states only, no text, so nothing for the access log."""
+    if anno is not None and not 2000 <= anno <= 2200:
+        raise HttpError(400, "Anno non valido.")
+    utente = request.auth
+    anni = servizi.anni_dei_verbali(utente)
+    scelto = AnnoAssociativo(anno) if anno else AnnoAssociativo.corrente()
+    return {
+        "anno": scelto.anno_fine,
+        "anni": [{"anno": a, "etichetta": AnnoAssociativo(a).etichetta} for a in anni],
+        "righe": servizi.elenco_verbali(utente, scelto),
+    }
 
 
 class NonPrevistoIn(Schema):

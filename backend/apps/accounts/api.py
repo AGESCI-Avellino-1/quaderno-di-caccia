@@ -127,6 +127,8 @@ class Profilo(Schema):
     babbo_natale: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
     cerimonie: bool = False
+    # The «Verbali» page (DEC-460): who reads at least one set of minutes.
+    verbali: bool = False
     # The buttons next to phone numbers (DEC-301): "chiama", "whatsapp", "sms".
     pulsanti_telefono: list[str] = ["chiama", "whatsapp"]
 
@@ -201,6 +203,7 @@ def profilo(request):
         "vede_lista_attesa": policy.vede_lista_attesa(user),
         "pulsanti_telefono": _pulsanti_telefono(user),
         "tribu": policy.vede_tribu(user),
+        "verbali": policy.vede_verbali(user),
         "immagini_totem_da_approvare": _immagini_totem_da_approvare(user),
         **_privacy(user, persona),
         **_funzioni(user),

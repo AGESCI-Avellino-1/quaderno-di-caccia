@@ -97,6 +97,7 @@ export const PAGINE: Record<string, Pagina> = {
   aggiornamenti: { titolo: 'Aggiornamenti' },
   riunioni: { titolo: 'Riunioni' },
   riunione: { titolo: 'Riunione', sopra: 'riunioni' },
+  verbali: { titolo: 'Verbali' },
   'modelli-email': { titolo: 'Modelli delle email', sopra: 'impostazioni' },
   'modello-email': { titolo: 'Modello di email', sopra: 'modelli-email' },
   'piede-email': { titolo: 'Piè di pagina delle email', sopra: 'modelli-email' },

@@ -161,6 +161,8 @@ export interface Profilo {
   babbo_natale?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
   cerimonie?: boolean
+  /** The «Verbali» page (DEC-460): who reads at least one set of minutes. */
+  verbali?: boolean
 }
 
 /** Someone on the waiting list, as the family writes it (DEC-256). */
@@ -3449,6 +3451,25 @@ export interface SezioneFascicolo {
   vuota: string
 }
 
+/** One meeting on the «Verbali» page (DEC-460): states only, never the text. */
+export interface RigaVerbali {
+  evento_id: number
+  titolo: string
+  inizio: string
+  /** The type of minutes (`TipoVerbale`), and its name. */
+  tipo: string
+  tipo_nome: string
+  /** DA_FARE: expected and not begun; null: only linked minutes to show. */
+  stato: 'BOZZA' | 'DEFINITIVO' | 'DA_FARE' | null
+  collegati: { tipo: string; nome: string; stato: 'BOZZA' | 'DEFINITIVO' }[]
+}
+
+export interface ElencoVerbali {
+  anno: number
+  anni: { anno: number; etichetta: string }[]
+  righe: RigaVerbali[]
+}
+
 export interface FascicoloAnno {
   persona_id: number
   persona: string
@@ -4373,6 +4394,8 @@ export const api = {
       metodo: 'PUT',
       corpo: { presidente_id, segretari_ids },
     }),
+  verbali: (anno?: number) =>
+    richiesta<ElencoVerbali>(`/api/v1/verbali${anno ? `?anno=${anno}` : ''}`),
   verbaliMancanti: () =>
     richiesta<{ id: number; titolo: string; inizio: string }[]>('/api/v1/verbali-mancanti'),
   indicaPresenze: (evento: number, persona_id: number | null) =>

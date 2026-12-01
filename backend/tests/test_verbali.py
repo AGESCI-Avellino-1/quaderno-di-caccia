@@ -592,6 +592,106 @@ def test_comando_quotidiano(capogruppo, coca):
     assert len(mail.outbox) == 1
 
 
+# --- The «Verbali» page (DEC-460) -----------------------------------------------------------
+
+
+def _elenco(chi, anno=None) -> dict:
+    url = "/api/v1/verbali" + (f"?anno={anno}" if anno else "")
+    risposta = _client(chi).get(url)
+    assert risposta.status_code == 200
+    return risposta.json()
+
+
+def _stati(chi, anno=None) -> dict[str, str | None]:
+    return {r["titolo"]: r["stato"] for r in _elenco(chi, anno)["righe"]}
+
+
+def _nel_menu(chi) -> bool:
+    return _client(chi).get("/api/v1/io").json()["verbali"]
+
+
+def test_pagina_verbali_nel_menu(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, di_squadriglia
+):
+    assert _nel_menu(capo) and _nel_menu(capogruppo)
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert not _nel_menu(chi), chi
+    _put(csq, _url(di_squadriglia), {"testo": "<p>Bozza</p>"})
+    # The CSQ writes it; the others read it only once definitive (DEC-323).
+    assert _nel_menu(csq)
+    assert not _nel_menu(ragazza) and not _nel_menu(genitore)
+    assert _post(csq, _url(di_squadriglia, "/definitivo")).status_code == 200
+    for chi in (csq, ragazza, genitore):
+        assert _nel_menu(chi), chi
+    assert not _nel_menu(estraneo)
+
+
+def test_elenco_per_chi_legge(capo, capogruppo, csq, ragazza, genitore, estraneo, di_squadriglia):
+    _put(csq, _url(di_squadriglia), {"testo": "<p>Bozza</p>"})
+    for chi in (capo, capogruppo, csq):
+        assert _stati(chi) == {"Riunione di squadriglia": "BOZZA"}, chi
+    for chi in (ragazza, genitore, estraneo):
+        assert _stati(chi) == {}, chi
+    assert _post(csq, _url(di_squadriglia, "/definitivo")).status_code == 200
+    for chi in (capo, csq, ragazza, genitore):
+        assert _stati(chi) == {"Riunione di squadriglia": "DEFINITIVO"}, chi
+    assert _stati(estraneo) == {}
+    riga = _elenco(ragazza)["righe"][0]
+    assert riga["tipo"] == TipoVerbale.SQUADRIGLIA
+    assert riga["tipo_nome"] == "Squadriglia"
+    assert "testo" not in riga
+
+
+def test_da_fare_solo_se_previsto_e_a_chi_indica(capo, capogruppo, staff, coca, reparto, consiglio):
+    _riunione("Comunità capi", unita=[coca])
+    senza = _riunione("Senza verbale", unita=[coca])
+    _put(capogruppo, _url(senza, "/non-previsto"), {"non_previsto": True})
+    _riunione("Comunità capi futura", giorni_fa=-3, unita=[coca])
+    _riunione("Annullata", unita=[coca], annullato_il=timezone.now())
+    # Only who chooses who writes is asked for it; the Consiglio Capi has optional minutes.
+    assert _stati(capogruppo) == {"Comunità capi": "DA_FARE"}
+    assert _stati(capo) == {}
+    assert _stati(staff) == {}
+    _definitivo(consiglio, staff)
+    assert _stati(staff) == {"Consiglio Capi": "DEFINITIVO"}
+
+
+def test_staff_solo_invitati_e_capigruppo(capo, capogruppo, staff, reparto):
+    evento = _riunione("Staff di reparto", unita=[reparto], cerchia=Cerchia.STAFF)
+    Partecipazione.objects.create(evento=evento, persona=staff)
+    _definitivo(evento, staff)
+    assert _stati(staff) == {"Staff di reparto": "DEFINITIVO"}
+    assert _stati(capogruppo) == {"Staff di reparto": "DEFINITIVO"}
+    altro = crea_capo("Altro", "Capo", "altro-capo-verbali@example.invalid")
+    assert _stati(altro) == {}
+
+
+def test_coca_mai_ai_ragazzi(capogruppo, csq, genitore, di_coca):
+    _definitivo(di_coca, capogruppo)
+    Partecipazione.objects.create(evento=di_coca, persona=csq)
+    assert _stati(capogruppo) == {"Comunità capi": "DEFINITIVO"}
+    assert _stati(csq) == {}
+    assert _stati(genitore) == {}
+    assert not _nel_menu(csq)
+
+
+def test_filtro_per_anno(capogruppo, coca):
+    from apps.core.anno import AnnoAssociativo
+
+    vecchia = _riunione("Comunità capi vecchia", giorni_fa=400, unita=[coca])
+    _definitivo(vecchia, capogruppo)
+    _riunione("Comunità capi", unita=[coca])
+    corrente = AnnoAssociativo.corrente().anno_fine
+    passato = AnnoAssociativo.da_data(timezone.localdate(vecchia.inizio)).anno_fine
+    elenco = _elenco(capogruppo)
+    assert elenco["anno"] == corrente
+    assert [a["anno"] for a in elenco["anni"]] == [corrente, passato]
+    assert elenco["anni"][0]["etichetta"] == AnnoAssociativo(corrente).etichetta
+    assert _stati(capogruppo) == {"Comunità capi": "DA_FARE"}
+    assert _stati(capogruppo, passato) == {"Comunità capi vecchia": "DEFINITIVO"}
+    assert _client(capogruppo).get("/api/v1/verbali?anno=12").status_code == 400
+
+
 # --- Data subjects' rights ----------------------------------------------------------------
 
 

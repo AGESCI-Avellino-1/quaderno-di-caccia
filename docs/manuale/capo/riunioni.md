@@ -204,6 +204,12 @@ Alcune riunioni hanno un verbale: Comunità capi, riunioni dei genitori, squadri
 Consiglio Capi, Con.Ca.Vi. e riunioni di staff. Lo trovi nella pagina della riunione, nel riquadro **Verbale**. Serve la rete: il
 verbale non resta salvato sul telefono.
 
+Tutti i verbali che puoi leggere sono anche nella pagina **Verbali** del menu, divisi per tipo di
+riunione: scegli l'anno associativo (all'inizio è quello in corso). Per ogni riunione vedi se il
+verbale è **Definitivo**, con il suo **PDF**, o in **Bozza**; se tocca a te indicare chi lo scrive,
+trovi anche le riunioni di Comunità capi, dei genitori e l'assemblea già fatte con il verbale **Da
+scrivere**. Tocca il titolo per aprire la riunione.
+
 | Riunione | Chi decide chi lo scrive (e può sempre scriverlo) | Chi lo legge quando è definitivo |
 | --- | --- | --- |
 | Comunità capi | i capigruppo | i capi |

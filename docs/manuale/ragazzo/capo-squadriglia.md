@@ -73,6 +73,8 @@ tocca **Indica**. Puoi anche scriverlo tu con **Scrivi il verbale**. Chi hai ind
 la bozza; quando è pronto, tocchi tu **Rendi definitivo**. Da lì lo leggono la squadriglia, i
 genitori e i capi. Per correggerlo tocca **Riapri il verbale** e scrivi il motivo.
 
+I verbali della squadriglia li ritrovi tutti, anno per anno, nella pagina **Verbali** del menu.
+
 ## Il cammino degli squadriglieri
 
 Tocca il nome di uno squadrigliere: vedi il suo Sentiero (mete, impegni, specialità e

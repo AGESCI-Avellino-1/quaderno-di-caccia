@@ -167,6 +167,16 @@ describe('menu', () => {
     expect(voce(capo)?.contatore).toBe(3)
   })
 
+  // DEC-460
+  it('the Verbali page shows to who reads some minutes', () => {
+    const voce = (p: Profilo) =>
+      gruppiMenu(p)
+        .flatMap((g) => g.voci)
+        .find((v) => v.nome === 'Verbali')
+    expect(voce({ ...BASE, persona: io })).toBeUndefined()
+    expect(voce({ ...BASE, persona: io, verbali: true })?.to).toBe('/verbali')
+  })
+
   // DEC-421, DEC-422
   it('Babbo Natale segreto shows only when the profile allows it', () => {
     const voce = (p: Profilo) =>

@@ -704,6 +704,45 @@ def puo_leggere_verbale_collegato(user, collegato) -> bool:
     return puo_leggere_verbale(user, collegato)
 
 
+def riunioni_dei_verbali(user, riunioni):
+    """Narrow `riunioni` to those whose minutes the user might read, before asking
+    `puo_leggere_verbale` one by one (DEC-460). Every capo may read some minutes of any
+    meeting; anyone else only where they, or a child, were invited or are in the patrol, or
+    where they write or choose who writes."""
+    if e_capo(user) and not e_capo_in_attesa(user):
+        return riunioni
+    persona = persona_di(user)
+    persone = list(tutelati(user).values_list("pk", flat=True))
+    if persona is not None:
+        persone.append(persona.pk)
+    squadriglie = set(
+        AppartenenzaSquadriglia.objects.attive()
+        .filter(persona__in=persone)
+        .values_list("squadriglia_id", flat=True)
+    ) | set(squadriglie_guidate(user).values_list("pk", flat=True))
+    vicine = Q(partecipazioni__persona__in=persone) | Q(squadriglia__in=squadriglie)
+    if persona is not None:
+        vicine |= Q(verbale__redattore=persona)
+    return riunioni.filter(vicine).distinct()
+
+
+def vede_verbali(user) -> bool:
+    """The «Verbali» page in the menu: who reads at least one set of minutes (DEC-460)."""
+    from apps.eventi.models import Evento
+    from apps.verbali.models import Verbale, VerbaleCollegato
+
+    if e_capo(user) and not e_capo_in_attesa(user):
+        return True
+    riunioni = riunioni_dei_verbali(user, Evento.objects.all())
+    verbali = Verbale.objects.filter(evento__in=riunioni, non_previsto=False).select_related(
+        "evento"
+    )
+    if any(puo_leggere_verbale(user, v) for v in verbali):
+        return True
+    collegati = VerbaleCollegato.objects.filter(evento__in=riunioni).select_related("evento")
+    return any(puo_leggere_verbale_collegato(user, c) for c in collegati)
+
+
 def puo_gestire_convocazione(user, evento) -> bool:
     """Send the convocation and add its attachments: who decides on the minutes (DEC-327)."""
     return puo_indicare_redattore(user, evento)

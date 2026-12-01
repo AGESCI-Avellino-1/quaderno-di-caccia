@@ -250,7 +250,15 @@ def dati_verbale(verbale: Verbale) -> dict:
         "varie": "",
         "bilancio_separato": False,
     }
-    return {**predefiniti, **verbale.dati.get("assemblea", {})}
+    cariche = {
+        "presidente_id": verbale.presidente_id,
+        "segretari_ids": (
+            list(verbale.segretari.order_by("cognome", "nome").values_list("pk", flat=True))
+            if verbale.pk
+            else []
+        ),
+    }
+    return {**predefiniti, **verbale.dati.get("assemblea", {}), **cariche}
 
 
 def _numero_presenti(verbale: Verbale) -> int:

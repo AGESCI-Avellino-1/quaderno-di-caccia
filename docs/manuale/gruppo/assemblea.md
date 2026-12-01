@@ -50,9 +50,10 @@ L'assemblea deve avere il verbale: non si può dire che non c'è.
 
 1. Segna le presenze.
 2. Nel riquadro **Verbale** tocca **Compila il verbale**.
-3. Scegli il **Presidente**, un socio maggiorenne o un genitore, e almeno un **Segretario**, tra i
-   presenti, e tocca **Salva presidente e segretari**.
-4. Inserisci ore di apertura e chiusura, scrutatori e, per ogni punto votato, favorevoli e contrari o
+3. Inserisci ore di apertura e chiusura. Scegli tra i presenti il **Presidente**, un socio
+   maggiorenne o un genitore, almeno un **Segretario** e gli **Scrutatori**: scrivi un nome e toccalo
+   nell'elenco; per i segretari e gli scrutatori puoi aggiungerne più di uno.
+4. Per ogni punto votato inserisci favorevoli e contrari o
    **All'unanimità**. Secondo l'ordine del giorno ti chiede il **Risultato di bilancio**, da copiare dal
    Modello D dell'associazione (quello nell'app è solo una bozza), le quote con modalità e termini, le
    varie ed eventuali. Tocca **Salva i dati**: il testo non si scrive a mano.

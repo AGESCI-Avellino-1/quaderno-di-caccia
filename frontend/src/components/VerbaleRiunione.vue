@@ -1,14 +1,7 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, onMounted, ref, watch } from 'vue'
 
-import {
-  api,
-  allegatoVerbale,
-  verbalePdf,
-  verbaleZip,
-  type PersonaBreve,
-  type Verbale,
-} from '@/api/qdc'
+import { api, allegatoVerbale, verbalePdf, verbaleZip, type Verbale } from '@/api/qdc'
 import { caricaAPezzi, misura } from '@/components/allegatiVerbale'
 import VerbaleAssemblea from '@/components/VerbaleAssemblea.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
@@ -21,7 +14,11 @@ import { useErrore } from '@/composables/useErrore'
 // Co.Ca.'s minutes goes to the access log (DEC-329).
 const EditorTesto = defineAsyncComponent(() => import('@/components/EditorTesto.vue'))
 const editor = ref<{ inserisci: (testo: string) => void } | null>(null)
-const props = defineProps<{ evento: number }>()
+const props = defineProps<{
+  evento: number
+  /** Changes when the page sends the attendance: who is present comes again (#135). */
+  presenze?: number
+}>()
 const { errore, inCorso, esegui } = useErrore()
 const verbale = ref<Verbale | null>(null)
 const aperto = ref(false)
@@ -68,6 +65,16 @@ onMounted(async () => {
     verbale.value = null
   }
 })
+
+// Only the candidates: the text being written stays, and no read goes to the access log.
+watch(
+  () => props.presenze,
+  async () => {
+    if (!verbale.value) return
+    const dati = await esegui(() => api.verbale(props.evento))
+    if (dati && verbale.value) verbale.value.candidati_cariche = dati.candidati_cariche
+  },
+)
 
 async function apri() {
   const dati = await esegui(() => api.verbale(props.evento, true))
@@ -164,7 +171,6 @@ const testoApri = computed(() => {
   if (!verbale.value?.puo_scrivere) return 'Leggi il verbale'
   return verbale.value.da_modello ? 'Compila il verbale' : 'Scrivi il verbale'
 })
-const nomeDi = (p: PersonaBreve) => `${p.cognome} ${p.nome}`
 const quando = (iso: string) => new Date(iso).toLocaleString('it-IT')
 </script>
 
@@ -199,6 +205,7 @@ const quando = (iso: string) => new Date(iso).toLocaleString('it-IT')
         v-if="verbale.puo_scrivere && verbale.da_modello"
         :key="giro"
         :evento="evento"
+        :presenze="presenze"
       />
       <form v-if="verbale.puo_scrivere" class="mb-3" @submit.prevent="salva">
         <div v-if="verbale.segnaposto?.length" class="mb-3">
@@ -316,32 +323,36 @@ const quando = (iso: string) => new Date(iso).toLocaleString('it-IT')
       <p v-if="verbale.segretari.length && !verbale.puo_cariche" class="mb-3">
         <strong>Segretari</strong> {{ verbale.segretari.join(', ') }}
       </p>
-      <form v-if="verbale.puo_cariche" class="mb-3" @submit.prevent="salvaCariche">
+      <!-- From the template they are in its form, with the rest of the data (#135). -->
+      <form
+        v-if="verbale.puo_cariche && !verbale.da_modello"
+        class="mb-3"
+        @submit.prevent="salvaCariche"
+      >
         <p v-if="!verbale.candidati_cariche.length" class="small fg-2 mb-1">
           Presidente e segretari si scelgono tra i presenti: segna prima le presenze.
         </p>
         <template v-else>
-          <label class="form-label small" :for="`presidente-${evento}`">Presidente</label>
-          <SceltaDaElenco
-            :id="`presidente-${evento}`"
-            v-model="presidente"
-            class="mb-3"
-            :opzioni="opzioniDa(verbale.candidati_cariche)"
-            vuoto="Nessuno scelto"
-          />
-          <fieldset class="mb-3">
-            <legend class="form-label small">Segretari</legend>
-            <div v-for="p in verbale.candidati_cariche" :key="p.id" class="form-field mb-1">
-              <input
-                :id="`segretario-${evento}-${p.id}`"
-                v-model="segretari"
-                type="checkbox"
-                class="check"
-                :value="p.id"
+          <div class="row g-3 mb-3">
+            <div class="col-12 md:col-6">
+              <label class="form-label small" :for="`presidente-${evento}`">Presidente</label>
+              <SceltaDaElenco
+                :id="`presidente-${evento}`"
+                v-model="presidente"
+                :opzioni="opzioniDa(verbale.candidati_cariche)"
+                vuoto="Nessuno scelto"
               />
-              <label :for="`segretario-${evento}-${p.id}`">{{ nomeDi(p) }}</label>
             </div>
-          </fieldset>
+            <div class="col-12 md:col-6">
+              <label class="form-label small" :for="`segretari-${evento}`">Segretari</label>
+              <SceltaDaElenco
+                :id="`segretari-${evento}`"
+                v-model="segretari"
+                :opzioni="opzioniDa(verbale.candidati_cariche)"
+                multipla
+              />
+            </div>
+          </div>
           <button type="submit" class="btn btn-sm btn-outline theme-primary" :disabled="inCorso">
             Salva presidente e segretari
           </button>

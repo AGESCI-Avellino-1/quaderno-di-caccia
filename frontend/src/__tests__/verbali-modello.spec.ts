@@ -7,6 +7,7 @@ import VerbaleAssemblea from '@/components/VerbaleAssemblea.vue'
 import VerbaliCollegati from '@/components/VerbaliCollegati.vue'
 
 import { risposta } from './aiuti'
+import { scegliPersona } from './aiuti-scelta'
 
 type Chiamata = { url: string; metodo: string; corpo: string }
 
@@ -72,14 +73,62 @@ describe('verbale dell’assemblea dal modello', () => {
       quota_modalita: '',
       varie: '',
       bilancio_separato: false,
+      presidente_id: null,
+      segretari_ids: [],
     },
     punti: ['BILANCIO'],
     delibere: { BILANCIO: 'bilancio' },
     mancanti: [],
     testo: '<p>In data odierna</p>',
-    candidati_scrutatori: [{ id: 7, nome: 'Anna', cognome: 'Bianchi' }],
+    candidati_scrutatori: [
+      { id: 7, nome: 'Anna', cognome: 'Bianchi' },
+      { id: 8, nome: 'Luca', cognome: 'Verdi' },
+    ],
     puo_modificare: true,
   }
+
+  // #135: in the form, with compact choices instead of a check per person present.
+  it('presidente, segretari e scrutatori nel modulo, salvati con i dati', async () => {
+    const chiamate = stub(() => risposta(200, structuredClone(modello)))
+    const w = mount(VerbaleAssemblea, { props: { evento: 1 } })
+    await flushPromises()
+    expect(
+      w
+        .findAll('input[type="checkbox"].check')
+        .filter((c) => c.attributes('id')?.startsWith('scrutatore')),
+    ).toHaveLength(0)
+    await scegliPersona(w, '#presidente-1', 'Anna')
+    await scegliPersona(w, '#segretari-1', 'Luca')
+    await scegliPersona(w, '#scrutatori-1', 'Anna')
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    const inviato = JSON.parse(chiamate.at(-1)!.corpo)
+    expect(inviato.presidente_id).toBe(7)
+    expect(inviato.segretari_ids).toEqual([8])
+    expect(inviato.scrutatori).toEqual([7])
+  })
+
+  it('segnate le presenze sulla pagina, arrivano i presenti senza perdere i dati', async () => {
+    let presenti: VerbaleModello['candidati_scrutatori'] = []
+    stub(() => risposta(200, { ...structuredClone(modello), candidati_scrutatori: presenti }))
+    const w = mount(VerbaleAssemblea, { props: { evento: 1, presenze: 0 } })
+    await flushPromises()
+    expect(w.find('#presidente-1').exists()).toBe(false)
+    await w.find('#apertura-1').setValue('18:05')
+    presenti = modello.candidati_scrutatori
+    await w.setProps({ presenze: 1 })
+    await flushPromises()
+    expect(w.find('#presidente-1').exists()).toBe(true)
+    expect((w.find('#apertura-1').element as HTMLInputElement).value).toBe('18:05')
+  })
+
+  it('senza presenti chiede di segnarle prima', async () => {
+    stub(() => risposta(200, { ...structuredClone(modello), candidati_scrutatori: [] }))
+    const w = mount(VerbaleAssemblea, { props: { evento: 1 } })
+    await flushPromises()
+    expect(w.text()).toContain('segna prima le presenze')
+    expect(w.find('#presidente-1').exists()).toBe(false)
+  })
 
   it('solo i campi dei punti scelti; con l’unanimità niente numeri', async () => {
     const chiamate = stub(() => risposta(200, structuredClone(modello)))

@@ -281,6 +281,31 @@ def test_scrutatori_solo_tra_i_presenti(capogruppo, capo, estraneo, assemblea):
     assert _put(capogruppo, _url(assemblea, "/verbale/modello"), corpo).status_code == 400
 
 
+def test_presidente_e_segretari_con_i_dati(capogruppo, capo, estraneo, assemblea):
+    # In the template's form, saved with the rest (#135).
+    assert _convocazione(assemblea, capogruppo).status_code == 200
+    _segna(assemblea, capo, capogruppo)
+    url = _url(assemblea, "/verbale/modello")
+    corpo = {"presidente_id": capo.pk, "segretari_ids": [capogruppo.pk]}
+    risposta = _put(capogruppo, url, corpo)
+    assert risposta.status_code == 200, risposta.content
+    assert risposta.json()["dati"]["presidente_id"] == capo.pk
+    assert risposta.json()["dati"]["segretari_ids"] == [capogruppo.pk]
+    verbale = Verbale.objects.get(evento=assemblea)
+    assert verbale.presidente == capo
+    assert "presidente_id" not in verbale.dati["assemblea"]
+    # Without them (an older app) nothing changes.
+    assert _put(capogruppo, url, {"varie": "Niente"}).status_code == 200
+    verbale.refresh_from_db()
+    assert verbale.presidente == capo
+    assert list(verbale.segretari.all()) == [capogruppo]
+    # Only among who is marked present, and nothing is saved then.
+    corpo = {"varie": "Altro", "presidente_id": estraneo.pk, "segretari_ids": []}
+    assert _put(capogruppo, url, corpo).status_code == 400
+    verbale.refresh_from_db()
+    assert verbale.dati["assemblea"]["varie"] == "Niente"
+
+
 def test_html_nei_dati_non_passa(capogruppo, capo, assemblea):
     _convocazione(assemblea, capogruppo, punti=("VARIE",))
     _segna(assemblea, capo)

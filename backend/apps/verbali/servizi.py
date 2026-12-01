@@ -377,6 +377,7 @@ def salva_dati_convocazione(verbale: Verbale, dati: dict) -> Verbale:
 
 
 @transaction.atomic
+@transaction.atomic
 def salva_dati_verbale(verbale: Verbale, dati: dict, autore: Persona | None) -> Verbale:
     _in_bozza(verbale)
     if not verbale.da_modello:
@@ -384,10 +385,15 @@ def salva_dati_verbale(verbale: Verbale, dati: dict, autore: Persona | None) -> 
     presenti = set(presenti_segnati(verbale.evento).values_list("pk", flat=True))
     if not set(dati.get("scrutatori", [])) <= presenti:
         raise ValidationError("Gli scrutatori si scelgono tra i presenti segnati.")
+    dati = dict(dati)
+    presidente_id = dati.pop("presidente_id", None)
+    segretari_ids = dati.pop("segretari_ids", None)
     verbale.dati = {**verbale.dati, "assemblea": dati}
     verbale.autore = autore
     verbale.autore_nome = _nome(autore)
     verbale.save()
+    if segretari_ids is not None:
+        salva_cariche(verbale, presidente_id, segretari_ids)
     if dati.get("bilancio_separato"):
         VerbaleCollegato.objects.get_or_create(evento=verbale.evento, tipo=TipoCollegato.BILANCIO)
     else:
@@ -429,7 +435,7 @@ def togli_collegato(collegato: VerbaleCollegato) -> None:
     _collegato_in_bozza(collegato)
     if collegato.tipo == TipoCollegato.BILANCIO:
         verbale = verbale_di(collegato.evento)
-        assemblea = {**modelli.dati_verbale(verbale), "bilancio_separato": False}
+        assemblea = {**verbale.dati.get("assemblea", {}), "bilancio_separato": False}
         verbale.dati = {**verbale.dati, "assemblea": assemblea}
         verbale.save()
     collegato.delete()

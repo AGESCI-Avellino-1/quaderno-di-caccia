@@ -1126,6 +1126,9 @@ export interface DatiVerbaleAssemblea {
   quota_modalita: string
   varie: string
   bilancio_separato: boolean
+  /** Saved with the rest of the form; among who is marked present. */
+  presidente_id: number | null
+  segretari_ids: number[]
 }
 
 export interface VerbaleModello {

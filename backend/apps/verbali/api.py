@@ -655,6 +655,10 @@ class DatiVerbaleAssemblea(Schema):
     quota_modalita: str = ""
     varie: str = ""
     bilancio_separato: bool = False
+    # Saved with the rest of the form (#135). None = unchanged: a request queued by an older
+    # app, without them, does not clear who was chosen.
+    presidente_id: int | None = None
+    segretari_ids: list[int] | None = None
 
 
 class VerbaleModelloOut(Schema):

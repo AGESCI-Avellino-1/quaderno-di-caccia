@@ -229,6 +229,8 @@ function tuttiPresenti() {
   }
 }
 
+const presenzeInviate = ref(0)
+
 async function salvaPresenze() {
   if (!evento.value) return
   const segni = modificate.value.map((p) => ({
@@ -258,6 +260,8 @@ async function salvaPresenze() {
   }
   await salvaInCache(chiave(), copia)
   mostra(copia)
+  // The minutes choose president, secretaries and scrutineers among who is present (#135).
+  if (!risultato.inCoda) presenzeInviate.value++
   esito.value = risultato.inCoda
     ? 'Presenze salvate su questo dispositivo: saranno inviate appena torna la rete.'
     : 'Presenze salvate.'
@@ -564,7 +568,12 @@ useGruppiPagina('evento', () => {
           :key="`convocazione-${evento.id}`"
           :evento="evento.id"
         />
-        <VerbaleRiunione v-if="riunione" :key="evento.id" :evento="evento.id" />
+        <VerbaleRiunione
+          v-if="riunione"
+          :key="evento.id"
+          :evento="evento.id"
+          :presenze="presenzeInviate"
+        />
         <VerbaliCollegati v-if="riunione" :key="`collegati-${evento.id}`" :evento="evento.id" />
       </GruppoPagina>
       <GruppoPagina v-if="evento.livello === 'ESTERNO'" chiave="buonacaccia" titolo="BuonaCaccia">

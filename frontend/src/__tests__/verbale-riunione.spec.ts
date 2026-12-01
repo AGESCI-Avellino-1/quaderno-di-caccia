@@ -225,13 +225,40 @@ describe('VerbaleRiunione', () => {
     await pagina.find('button').trigger('click')
     await flushPromises()
     expect(pagina.text()).toContain('con diritto di voto')
-    await scegliPersona(pagina, 'input[role="combobox"]', 'Alice')
-    await pagina.find('input[value="3"]').setValue(true)
+    await scegliPersona(pagina, '#presidente-5', 'Alice')
+    await scegliPersona(pagina, '#segretari-5', 'Ada')
     const moduli = pagina.findAll('form')
     await moduli.find((m) => m.text().includes('Salva presidente'))!.trigger('submit')
     await flushPromises()
     const inviata = chiamate.find((c) => c.url.endsWith('/cariche'))!
     expect(JSON.parse(inviata.corpo as string)).toEqual({ presidente_id: 2, segretari_ids: [3] })
+  })
+
+  it('dal modello presidente e segretari stanno nel suo modulo, non qui', async () => {
+    stub((url) =>
+      url.includes('/modello')
+        ? risposta(200, {
+            dati: { scrutatori: [], voti: {}, presidente_id: null, segretari_ids: [] },
+            punti: [],
+            delibere: {},
+            mancanti: [],
+            testo: '',
+            candidati_scrutatori: [],
+            puo_modificare: true,
+          })
+        : risposta(200, {
+            ...base,
+            tipo: 'SOCI',
+            da_modello: true,
+            puo_scrivere: true,
+            puo_cariche: true,
+            candidati_cariche: [{ id: 2, nome: 'Alice', cognome: 'Marino' }],
+          }),
+    )
+    const pagina = await monta()
+    await pagina.find('button').trigger('click')
+    await flushPromises()
+    expect(pagina.text()).not.toContain('Salva presidente e segretari')
   })
 
   it('senza presenti chiede di segnarle prima', async () => {

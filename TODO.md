@@ -12,6 +12,56 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 Nessuna issue aperta (01/12/2026) e nessuna segnalazione di sicurezza aperta.
 
+### Desiderata valutati (senza issue: la apre il maintainer se decide di procedere)
+
+Dal file dei desiderata del maintainer, valutati il 01/12/2026.
+
+**D1. «La mia tribù» più familiare: solo il nome, colore dell'unità.** Fattibile, difficoltà bassa.
+- Oggi i soci vedono di chi è un totem solo per i capi, per sé e per chi è nella propria unità
+  (DEC-416), con nome e cognome; i capi sempre. L'ordine è già alfabetico sul nome di totem (il
+  proprio in cima, «il tuo»).
+- Da fare: per i soci (non i capi) solo il nome; un'impostazione del gruppo nella pagina del
+  totem (descrizione e cerimonia) con «niente / solo nome / nome e cognome».
+- Colore dell'unità sulla scheda del totem, schiarito: i colori disponibili sono quelli delle
+  branche del tema (L/C, E/G, R/S, Co.Ca.), quindi due reparti hanno lo stesso colore. Proposta:
+  sfondo tenue (`--ag-*-subtle`) con bordo del colore pieno, da provare su una schermata.
+- Da decidere: il colore dice l'unità anche dei totem di cui il socio non vede la persona (oggi
+  chi è di un'altra unità resta anonimo): va bene, o il colore solo dove si vede anche il nome?
+
+**D2. Modulo privacy con una scadenza.** Fattibile, difficoltà media; serve chiarire prima.
+- Oggi (DEC-447) la privacy è a posto con la gestione digitale di BuonaStrada, il segno a mano
+  «compilata su BuonaStrada» o un modulo firmato e verificato; chi si iscrive dall'app ha già una
+  scadenza per completare l'iscrizione, fissata dal capo all'approvazione, privacy compresa.
+- Il desiderata dice che chi viene da BuonaStrada ha la privacy firmata per quell'anno (altrimenti
+  non sarebbe censito): cambia DEC-447, dove un socio censito senza gestione digitale deve
+  caricare il modulo. Da chiarire: un socio censito nell'anno è «a posto» per quell'anno, e il
+  modulo nell'app serve solo a chi non è ancora censito?
+- Da chiarire: chi fissa la scadenza (capigruppo, per anno associativo?), cosa succede alla
+  scadenza (solo avviso con la data nella Home e promemoria, o altro?), e per chi si iscrive dopo
+  la data vale la scadenza dell'iscrizione già esistente.
+
+**D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Fattibile con riserve, difficoltà
+alta (una funzione nuova a blocchi, come una fase).
+- Catalogo (letto il 01/12): pagine pubbliche delle categorie «Uniforme Scout AGESCI» (3 pagine,
+  18 prodotti l'una) e «Distintivi AGESCI» (almeno 10 pagine); per prodotto nome, prezzo, immagine
+  e indirizzo; molte uniformi hanno varianti (taglie) con prezzi diversi, visibili solo nella
+  pagina del prodotto; alcuni distintivi «Esaurito». Il sito sembra WordPress/WooCommerce ma non
+  lo dichiara; la sua API pubblica non ha risposto (errore 520) e un secondo controllo automatico
+  è stato fermato: l'importazione leggerebbe le pagine HTML, che si rompe se il sito cambia
+  aspetto (va bene con un pulsante a mano, come chiesto, e un'anteprima prima di sostituire).
+- Riserva: il sito dice «Tutti i diritti riservati». Proposta: copiare solo nome, prezzo, varianti
+  e indirizzo, senza immagini né descrizioni (il link al prodotto le mostra); meglio ancora
+  chiedere allo ScoutShop il permesso o un elenco prodotti (CSV).
+- Flusso: catalogo aggiornato da un capo (Amministrazione); il genitore o il socio adulto ordina
+  (prodotto, taglia, quantità); un capo conferma, anche cambiando i prezzi, e nasce una quota
+  (nuova categoria «ordine»); «ordinato sullo ScoutShop»; mancanze o prezzi diversi: quota non
+  pagata corretta, se pagata rimborso parziale (esiste già) o quota aggiuntiva; «arrivato, pronto
+  per il ritiro» (avviso alla famiglia); «consegnato», concluso. In prima nota l'ordine allo
+  ScoutShop è un'uscita del gruppo.
+- Da decidere: quali capi gestiscono gli ordini (tesorieri? un incarico?), se più ordini si
+  raccolgono in un «ordine cumulativo» con data, se il pagamento si chiede alla conferma o alla
+  consegna, se i ragazzi minorenni ordinano tramite i genitori soltanto.
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

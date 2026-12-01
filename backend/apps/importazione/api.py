@@ -63,7 +63,8 @@ def carica_export(request, file: File[UploadedFile], aggiornato_al: Form[date | 
         file=file,
         nome_file=file.name,
         sha256=hashlib.sha256(contenuto).hexdigest(),
-        anno_scout=risultato.righe[0].anno_scout if risultato.righe else None,
+        # The export's latest year: a multi-year export begins with its oldest (DEC-271).
+        anno_scout=max((r.anno_scout for r in risultato.righe), default=None),
         dati_aggiornati_al=aggiornato_al,
         riepilogo=riepilogo.come_dict(),
         caricata_da=request.auth,

@@ -384,3 +384,35 @@ def test_promemoria_una_settimana_prima_e_il_giorno(ragazza, genitore, csq):
     assert f"{giorno:%d/%m/%Y}" in mail.outbox[-1].subject
     assert servizi.promemoria_scadenza(giorno) == 1
     assert servizi.promemoria_scadenza(giorno + timedelta(days=1)) == 0
+
+
+def test_migrazione_rilegge_l_anno_dai_file(settings, tmp_path):
+    """0024: the year of the census again from the imports' files; the import records the
+    export's latest year, not its first row's."""
+    import importlib
+
+    from django.apps import apps
+    from django.core.files.base import ContentFile
+
+    from apps.importazione.models import ImportazioneBuonaStrada
+
+    settings.MEDIA_ROOT = tmp_path
+    righe = righe_standard()
+    vecchie = righe_standard()
+    for riga in vecchie:
+        riga["ANNO SCOUT"] = str(int(riga["ANNO SCOUT"]) - 1)
+    contenuto = costruisci_csv(vecchie + righe)  # the oldest year first, as BuonaStrada
+    _importa(righe)
+    giulia = Persona.objects.get(codice_socio=righe[0]["CODICE SOCIO"])
+    giulia.censito_nel = 1995  # what 0023 wrote on the first installation
+    giulia.save()
+    importazione = ImportazioneBuonaStrada.objects.create(
+        nome_file="RicercaSoci.csv", sha256="x", anno_scout=1995, stato="APPLICATA"
+    )
+    importazione.file.save("RicercaSoci.csv", ContentFile(contenuto))
+    migrazione = importlib.import_module("apps.anagrafica.migrations.0024_censito_nel_dai_file")
+    migrazione.dai_file(apps, None)
+    giulia.refresh_from_db()
+    importazione.refresh_from_db()
+    assert giulia.censito_nel == int(righe[0]["ANNO SCOUT"])
+    assert importazione.anno_scout == int(righe[0]["ANNO SCOUT"])

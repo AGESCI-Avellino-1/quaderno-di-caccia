@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.66.0 — 1 dicembre 2026
+
+### Novità
+
+**Quote di chi non è in anagrafica** ([#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136)): dopo un evento il tesoriere di gruppo e i capigruppo possono aggiungere le quote già incassate da persone che non sono in anagrafica, senza inserirle: nel **Rendiconto** dell'evento, in **Quote di chi non è in anagrafica**, scrivono nome e cognome, importo, data e modo del pagamento. La quota entra in prima nota come quelle dei soci, conta tra le quote incassate e tra i partecipanti dell'evento (anche nel budget di un campo) e ha la sua ricevuta numerata, con il nome e l'evento: non parte per email, si scarica con **Ricevuta** e la inoltri tu. Si annulla come gli altri pagamenti, con il motivo. Nomi e ricevute di queste persone li vedono solo il tesoriere di gruppo e i capigruppo.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.66.0
+```
+
+Con una migrazione del database (il collegamento di un pagamento all'evento).
+
+### Documentazione
+
+Il manuale spiega le quote di chi non è in anagrafica (pagamenti del gruppo, rendiconto dell'evento).
+
+Provata con i test, anche su PostgreSQL, e nel browser. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.65.0 — 1 dicembre 2026
 
 ### Novità

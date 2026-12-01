@@ -14,11 +14,23 @@ Nessuna issue aperta (01/12/2026) e nessuna segnalazione di sicurezza aperta.
 
 ### Da verificare sul server (senza issue)
 
-Tempi della build con `scripts/aggiorna.sh`, passo per passo: dove va il tempo. Sul Mac (04/11) le
-immagini della schermata di avvio prendono circa 2,5 s su 8,4 di `npm run build`. Da guardare: le
-immagini (si possono generare in un passo Docker a parte, rifatto solo se cambiano logo, nome del
-gruppo o `scripts/avvio.ts`), `npm ci` rifatto a ogni versione perché cambia il numero in
-`package.json` e `package-lock.json`, l'immagine del backend.
+Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e
+alla 1.61.1 (01/12, uguali): la costruzione dura ~3,5 minuti, quasi tutti nell'immagine `app`:
+`npm ci` ~105 s (rifatto a ogni release perché in `package.json`/`package-lock.json` cambia il numero
+di versione, le librerie no), `vue-tsc` dentro `npm run build` ~76 s (solo controllo, già fatto da CI
+e quality gate), `vite build` + immagini di avvio + PWA ~11 s; `web` e `posta` in parallelo ~40 s
+(24 s ciascuna per salvare l'immagine, che è la stessa). Da fare, scelti dal maintainer (01/12):
+1. `npm ci` solo quando cambiano le librerie: nel Dockerfile del frontend azzerare la versione di
+   `package.json` e `package-lock.json` prima di copiarli nello strato di `npm ci`, più una cache di
+   npm (`--mount=type=cache,target=/root/.npm`) per quando cambiano (~100 s in meno);
+2. niente `vue-tsc` nell'immagine, solo `vite build` (~75 s in meno);
+3. una sola immagine per `web` e `posta` (stesso Dockerfile, cambia il comando): ~20 s e
+   un'immagine in meno.
+Dimensioni (01/12): `app` 115 MB (nginx 52 MB + 9,5 MB di app); `web`/`posta` 529 MB: python slim
+~170 MB, venv 255 MB (Django 51, fontTools 35 e lxml 13 per pikepdf/PDF/A, cryptography 16,
+allauth 16, Pillow 21, psycopg 20, reportlab 9, aiohttp 9 per pywebpush), bytecode compilato 49 MB
+(serve all'avvio: il venv non è scrivibile da `qdc`). Da guadagnare poco: le traduzioni di Django e
+delle librerie, tutte le lingue, ~13 MB (tenere solo it ed en); il resto serve.
 
 Primo aggiornamento con lo script della v1.43.0 ([#93](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/93), riaperta): «Immagini della versione precedente tolte: 0»,
 invece delle tre attese (backend, email, app). Da capire con `docker compose ps -q`,

@@ -35,6 +35,7 @@ const datiPersona: DatiQuote = {
   puo_registrare: true,
   puo_gestire: false,
   puo_agevolare: false,
+  pagatori: ['Mario Rossi', 'Anna Bianchi'],
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -78,6 +79,10 @@ describe('QuotePersona', () => {
     await pannello.get('#paga-2').setValue(true)
     const importi = pannello.findAll('input[type="number"]')
     await importi[1]!.setValue('10')
+    // The parents proposed in «Chi ha pagato» (DEC-459).
+    expect(pannello.findAll('#paga-chi-proposte option').map((o) => o.attributes('value'))).toEqual(
+      ['Mario Rossi', 'Anna Bianchi'],
+    )
     await pannello.get('#paga-chi').setValue('Mario Rossi')
     await pannello.get('form').trigger('submit')
     await flushPromises()
@@ -92,6 +97,48 @@ describe('QuotePersona', () => {
       ],
     })
     expect(pannello.text()).toContain('la ricevuta è partita per email')
+  })
+
+  // DEC-459: with PayPal, the extra and what PayPal credited, from the estimate if chosen.
+  it('records a PayPal payment with the estimate', async () => {
+    const corpi: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (opzioni?.method === 'POST') {
+          corpi.push(JSON.parse(opzioni.body as string))
+          return risposta(201, {})
+        }
+        if (url.includes('/stima-paypal')) {
+          return risposta(200, {
+            quota_paypal: '2.00',
+            totale: '37.00',
+            commissione: '1.61',
+            accreditato: '35.39',
+          })
+        }
+        if (url.includes('/pagamenti')) return risposta(200, [])
+        return risposta(200, datiPersona)
+      }),
+    )
+    const pannello = mount(QuotePersona, { props: { id: 1 } })
+    await flushPromises()
+    await pannello.get('button.theme-primary').trigger('click')
+    await pannello.get('#paga-1').setValue(true)
+    await pannello.get('#paga-metodo').setValue('PAYPAL')
+    await flushPromises()
+    expect(pannello.get('[data-stima-paypal]').text()).toContain('PayPal trattiene')
+    expect((pannello.get('#paga-quota-paypal').element as HTMLInputElement).value).toBe('2.00')
+    await pannello.get('#paga-usa-stima').setValue(true)
+    await pannello.get('#paga-chi').setValue('Mario Rossi')
+    await pannello.get('form').trigger('submit')
+    await flushPromises()
+    expect(corpi[0]).toMatchObject({
+      metodo: 'PAYPAL',
+      quota_paypal: '2.00',
+      accreditato: '35.39',
+      righe: [{ quota_id: 1, importo: '35.00' }],
+    })
   })
 })
 

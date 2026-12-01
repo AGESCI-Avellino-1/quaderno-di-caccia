@@ -8,7 +8,14 @@ Quando una famiglia ti dà i soldi (o vedi un bonifico):
 2. Spunta le quote che paga e quanto per ognuna (anche solo una parte). Compaiono anche le
    quote di fratelli e genitori: con un pagamento si pagano quelle di tutta la famiglia.
 3. Scegli la **Data**, **Come** (contanti, bonifico, PayPal, altro) e scrivi **Chi ha
-   pagato** (va sulla ricevuta).
+   pagato** (va sulla ricevuta): l'app ti propone i genitori e i tutori, ma puoi scrivere
+   qualsiasi nome.
+   Con **PayPal** compaiono anche la **Quota PayPal** pagata in più dalla famiglia (già
+   calcolata con la regola del gruppo) e l'importo **Accreditato da PayPal**, quello netto
+   della mail di PayPal. Sotto c'è la stima di commissione e accreditato: con **Usa questi
+   valori** li prendi così come sono. La quota PayPal entra in prima nota come «Quota
+   PayPal», la commissione come «Trattenuta PayPal», nel conto PayPal. Le quote risultano
+   comunque pagate per intero, e chi ha pagato non vede né la commissione né l'accreditato.
 4. In **In quale cassa entrano** lascia **Automatica**: i contanti vanno nella cassa
    dell'unità, PayPal nel conto PayPal, il resto nel conto bancario.
 5. Tocca **Registra**.

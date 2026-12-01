@@ -865,3 +865,54 @@ def test_rifiuto_e_annullamento(
     assert _client(staff).delete(f"/api/v1/segnalazioni/{altra}").status_code == 403
     assert _client(genitore).delete(f"/api/v1/segnalazioni/{altra}").status_code == 204
     assert _client(staff).get("/api/v1/segnalazioni").json() == []
+
+
+def test_pagamento_paypal_registrato_a_mano(quote_famiglia, conto_paypal, staff, capo, genitore):
+    """DEC-459: a PayPal payment recorded by hand gets "Quota PayPal" and "Trattenuta PayPal"
+    like a confirmed report; the fee stays paid in full whatever PayPal kept."""
+    from apps.cassa.models import Movimento
+
+    sua, _ = quote_famiglia
+    # The estimate: quota 60, the group's extra 2, PayPal's 3,4 % + 0,35 € on 62.
+    stima = _client(capo).get("/api/v1/quote/stima-paypal?importo=60").json()
+    assert stima == {
+        "quota_paypal": "2.00",
+        "totale": "62.00",
+        "commissione": "2.46",
+        "accreditato": "59.54",
+    }
+    residuo = sua.residuo
+    corpo = {
+        "data": GENNAIO.isoformat(),
+        "metodo": "PAYPAL",
+        "versato_da": "Mario Genitore",
+        "righe": [{"quota_id": sua.pk, "importo": str(residuo)}],
+        "quota_paypal": "2.00",
+        "accreditato": str(residuo + 2 - Decimal("2.46")),
+    }
+    risposta = _post(staff, "/api/v1/pagamenti", corpo)
+    assert risposta.status_code == 201, risposta.content
+    sua.refresh_from_db()
+    assert sua.residuo == 0  # paid in full: the family paid what it was asked
+    movimenti = Movimento.objects.filter(cassa=conto_paypal)
+    assert {(m.voce_nome, m.effetto) for m in movimenti if m.voce_nome.endswith("PayPal")} == {
+        ("Quota PayPal", Decimal("2.00")),
+        ("Trattenuta PayPal", Decimal("-2.46")),
+    }
+    # The PayPal account has what PayPal credited.
+    assert sum(m.effetto for m in movimenti) == residuo + 2 - Decimal("2.46")
+    # The family sees the fee paid, never PayPal's fee nor what it credited.
+    url = f"/api/v1/persone/{sua.persona_id}/pagamenti?anno={GENNAIO.year}"
+    pagamenti = _client(genitore).get(url).json()
+    assert [Decimal(p["importo"]) for p in pagamenti] == [residuo]
+    testo = str(pagamenti)
+    assert "2.46" not in testo and "59.54" not in testo and "accreditato" not in testo
+    negativo = {**corpo, "quota_paypal": "-1"}
+    assert _post(staff, "/api/v1/pagamenti", negativo).status_code == 400
+
+
+def test_chi_paga_propone_genitori_e_tutori(quote_famiglia, staff, genitore, ragazza, csq):
+    """DEC-459: «Chi paga» proposes the parents and guardians; only to who records payments."""
+    url = f"/api/v1/persone/{ragazza.pk}/quote"
+    assert _client(staff).get(url).json()["pagatori"] == ["Mario Genitore"]
+    assert _client(genitore).get(url).json()["pagatori"] == []

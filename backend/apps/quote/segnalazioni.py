@@ -112,6 +112,48 @@ def _nome(utente) -> str:
     return f"{persona.nome} {persona.cognome}" if persona else utente.email
 
 
+def movimenti_paypal(pagamento, quota_paypal: Decimal, accreditato: Decimal | None, utente) -> None:
+    """In the PayPal account, with the payment: the extra the family paid as "Quota PayPal"
+    and, when the amount PayPal credited is given, the difference as "Trattenuta PayPal"
+    (DEC-254, DEC-459). The fees stay paid in full whatever PayPal kept: the family paid
+    what it was asked, the fee is the group's cost."""
+    from apps.cassa.models import TipoMovimento
+    from apps.cassa.servizi import registra
+
+    movimento = pagamento.movimenti.first()
+    if movimento is None:
+        return
+    trattenuta = ZERO
+    if accreditato is not None:
+        differenza = pagamento.importo + quota_paypal - accreditato
+        if differenza > 0:
+            trattenuta = differenza
+        else:
+            quota_paypal -= differenza  # PayPal credited more: it is income too
+    comuni = {
+        "cassa": movimento.cassa,
+        "data": pagamento.data,
+        "utente": utente,
+        "pagamento": pagamento,
+    }
+    if quota_paypal > 0:
+        registra(
+            tipo=TipoMovimento.ENTRATA,
+            importo=quota_paypal,
+            descrizione=f"Quota PayPal, ricevuta n. {pagamento.numero}",
+            voce_id=QUOTA_PAYPAL,
+            **comuni,
+        )
+    if trattenuta > 0:
+        registra(
+            tipo=TipoMovimento.USCITA,
+            importo=trattenuta,
+            descrizione=f"Trattenuta PayPal, ricevuta n. {pagamento.numero}",
+            voce_id=TRATTENUTA_PAYPAL,
+            **comuni,
+        )
+
+
 @transaction.atomic
 def conferma(
     segnalazione: SegnalazionePagamento,
@@ -123,9 +165,6 @@ def conferma(
     """The payment, with its receipt; for PayPal the extra as "Quota PayPal" and, when
     the amount PayPal credited is given, the difference as "Trattenuta PayPal"
     (DEC-254). Fees already paid meanwhile are left out."""
-    from apps.cassa.models import TipoMovimento
-    from apps.cassa.servizi import registra
-
     _aperta(segnalazione)
     righe = [
         servizi.Riga(q, q.residuo)
@@ -141,38 +180,8 @@ def conferma(
         righe=righe,
         utente=utente,
     )
-    movimento = pagamento.movimenti.first()
-    if segnalazione.metodo == MetodoPagamento.PAYPAL and movimento is not None:
-        quota_paypal = segnalazione.maggiorazione
-        trattenuta = ZERO
-        if accreditato is not None:
-            differenza = pagamento.importo + segnalazione.maggiorazione - accreditato
-            if differenza > 0:
-                trattenuta = differenza
-            else:
-                quota_paypal -= differenza  # PayPal credited more: it is income too
-        comuni = {
-            "cassa": movimento.cassa,
-            "data": pagamento.data,
-            "utente": utente,
-            "pagamento": pagamento,
-        }
-        if quota_paypal > 0:
-            registra(
-                tipo=TipoMovimento.ENTRATA,
-                importo=quota_paypal,
-                descrizione=f"Quota PayPal, ricevuta n. {pagamento.numero}",
-                voce_id=QUOTA_PAYPAL,
-                **comuni,
-            )
-        if trattenuta > 0:
-            registra(
-                tipo=TipoMovimento.USCITA,
-                importo=trattenuta,
-                descrizione=f"Trattenuta PayPal, ricevuta n. {pagamento.numero}",
-                voce_id=TRATTENUTA_PAYPAL,
-                **comuni,
-            )
+    if segnalazione.metodo == MetodoPagamento.PAYPAL:
+        movimenti_paypal(pagamento, segnalazione.maggiorazione, accreditato, utente)
     _togli_ricevuta(segnalazione)
     segnalazione.stato = StatoSegnalazione.CONFERMATA
     segnalazione.pagamento = pagamento

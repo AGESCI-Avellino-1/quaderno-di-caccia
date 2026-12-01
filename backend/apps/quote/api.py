@@ -251,6 +251,21 @@ class QuotePersonaOut(Schema):
     puo_registrare: bool
     puo_gestire: bool
     puo_agevolare: bool
+    # Who usually pays, proposed in «Chi paga» (DEC-459): the parents and guardians with
+    # parental responsibility, an adult member themself; any other name may be written.
+    pagatori: list[str] = []
+
+
+def _pagatori(persona: Persona) -> list[str]:
+    nomi = [
+        f"{t.tutore.nome} {t.tutore.cognome}"
+        for t in persona.tutori.filter(responsabilita_genitoriale=True)
+        .select_related("tutore")
+        .order_by("tutore__cognome", "tutore__nome")
+    ]
+    if not persona.e_minorenne():
+        nomi.insert(0, f"{persona.nome} {persona.cognome}")
+    return list(dict.fromkeys(nomi))
 
 
 @router.get("/persone/{persona_id}/quote", response=QuotePersonaOut)
@@ -275,6 +290,7 @@ def quote_persona(request, persona_id: int, anno: int | None = None):
         "puo_registrare": puo_registrare,
         "puo_gestire": policy.puo_gestire_quote(utente),
         "puo_agevolare": policy.puo_registrare_agevolazioni(utente),
+        "pagatori": _pagatori(persona) if puo_registrare else [],
     }
 
 
@@ -402,6 +418,10 @@ class PagamentoIn(Schema):
     # The cash box the money goes to; default: the unit's cash box for cash, else the
     # bank account.
     cassa_id: int | None = None
+    # PayPal only (DEC-459): the extra the family paid on top of the fees, and what PayPal
+    # credited (from its email); with them "Quota PayPal" and "Trattenuta PayPal".
+    quota_paypal: Decimal | None = None
+    accreditato: Decimal | None = None
 
 
 class RigaOut(Schema):
@@ -484,16 +504,26 @@ def registra_pagamento(request, dati: PagamentoIn):
         cassa = get_object_or_404(Cassa, pk=dati.cassa_id)
         if not policy.puo_registrare_in_cassa(utente, cassa):
             raise HttpError(403, "Non puoi registrare incassi in quella cassa.")
+    paypal = dati.metodo == MetodoPagamento.PAYPAL
+    if any(v is not None and v < 0 for v in (dati.quota_paypal, dati.accreditato)):
+        raise HttpError(400, "Quota PayPal e importo accreditato non possono essere negativi.")
     try:
-        pagamento = servizi.registra_pagamento(
-            data=dati.data,
-            metodo=dati.metodo,
-            versato_da=dati.versato_da,
-            note=dati.note,
-            righe=[servizi.Riga(quote[r.quota_id], r.importo) for r in dati.righe],
-            utente=utente,
-            cassa=cassa,
-        )
+        with transaction.atomic():
+            pagamento = servizi.registra_pagamento(
+                data=dati.data,
+                metodo=dati.metodo,
+                versato_da=dati.versato_da,
+                note=dati.note,
+                righe=[servizi.Riga(quote[r.quota_id], r.importo) for r in dati.righe],
+                utente=utente,
+                cassa=cassa,
+            )
+            if paypal and (dati.quota_paypal or dati.accreditato is not None):
+                from .segnalazioni import movimenti_paypal
+
+                movimenti_paypal(
+                    pagamento, dati.quota_paypal or Decimal("0"), dati.accreditato, utente
+                )
     except ValidationError as errore:
         raise HttpError(400, " ".join(errore.messages)) from errore
     transaction.on_commit(lambda: servizi.invia_ricevuta(pagamento))
@@ -506,6 +536,25 @@ def _pagamento_visibile(request, pagamento_id: int) -> Pagamento:
     if not all(policy.puo_vedere_quote(request.auth, p) for p in persone):
         raise HttpError(404, "Pagamento non trovato.")
     return pagamento
+
+
+class StimaPaypalOut(Schema):
+    quota_paypal: Decimal
+    totale: Decimal
+    commissione: Decimal
+    accreditato: Decimal
+
+
+@router.get("/quote/stima-paypal", response=StimaPaypalOut)
+def stima_paypal(request, importo: Decimal):
+    """For a PayPal payment of `importo` in fees (DEC-459): the extra by the group's rule,
+    the total the family pays, PayPal's fee and what it credits; an estimate to confirm."""
+    if not policy.e_capo(request.auth):
+        raise HttpError(403, "La stima la vedono i capi che registrano i pagamenti.")
+    gruppo = Gruppo.objects.first()
+    if gruppo is None or importo < 0:
+        raise HttpError(400, "Importo non valido.")
+    return modi_pagamento.stima_paypal(gruppo, importo)
 
 
 @router.get("/persone/{persona_id}/pagamenti", response=list[PagamentoOut])
@@ -702,6 +751,9 @@ class ImpostazioniQuote(Schema):
     paypal_maggiorazione: str = "NESSUNA"
     paypal_valore: Decimal | None = None
     paypal_fasce: list[FasciaPaypal] = []
+    # PayPal's own fee, to estimate it on a payment recorded by hand (DEC-459).
+    paypal_commissione_percentuale: Decimal = Decimal("3.40")
+    paypal_commissione_fissa: Decimal = Decimal("0.35")
 
 
 CAMPI_PAGAMENTO = list(ImpostazioniQuote.model_fields)

@@ -83,7 +83,10 @@ Come le famiglie possono pagare: accendi i modi che il gruppo accetta.
 - **PayPal**: il link del gruppo (per esempio https://paypal.me/nome: l'app aggiunge in fondo
   l'importo) e la **quota aggiuntiva** per i costi di PayPal: nessuna, fissa, in percentuale
   o a fasce di importo (con quanto si aggiunge **oltre** la fascia più alta). Sotto vedi un
-  esempio di quanto paga una famiglia.
+  esempio di quanto paga una famiglia. Più in basso la **commissione di PayPal**, cioè quanto
+  trattiene PayPal (percentuale più parte fissa; per i conti business in Italia di solito
+  3,4 % + 0,35 €): serve solo a proporre commissione e accreditato quando registri a mano un
+  pagamento PayPal.
 
 :::{container} schermate
 ![I pagamenti nelle impostazioni, sul telefono](../img/gruppo/impostazioni-pagamenti-telefono.png){.telefono width="30%"}

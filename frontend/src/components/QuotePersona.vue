@@ -8,6 +8,7 @@ import {
   ricevutaPdf,
   type Cassa,
   type MetodoPagamento,
+  type StimaPaypal,
   type Pagamento,
   type Quota,
   type QuotePersona,
@@ -40,6 +41,10 @@ const modulo = reactive({
   note: '',
   cassa_id: null as number | null,
   importi: {} as Record<number, string>,
+  // PayPal (DEC-459): the extra the family paid, what PayPal credited, the estimate used.
+  quota_paypal: '',
+  accreditato: '',
+  usa_stima: false,
 })
 const agevolazione = reactive({ quota: 0, importo: '', decisa_il: oggi(), nota: '' })
 const annullamento = reactive({ tipo: '' as '' | 'quota' | 'pagamento', id: 0, motivo: '' })
@@ -81,12 +86,41 @@ const totale = computed(() =>
 const scaduta = (q: Quota) => Number(q.residuo) > 0 && q.scadenza < oggi()
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 
+// PayPal's estimate for the fees chosen (DEC-459), online only: offline the capo writes them.
+const stima = ref<StimaPaypal | null>(null)
+watch(
+  () => [modulo.metodo, totale.value] as const,
+  async ([metodo, importo]) => {
+    stima.value = null
+    modulo.usa_stima = false
+    if (metodo !== 'PAYPAL' || importo <= 0) return
+    try {
+      stima.value = await api.stimaPaypal(importo)
+      modulo.quota_paypal = stima.value.quota_paypal
+    } catch {
+      stima.value = null
+    }
+  },
+)
+watch(
+  () => modulo.usa_stima,
+  (usa) => {
+    if (usa && stima.value) {
+      modulo.quota_paypal = stima.value.quota_paypal
+      modulo.accreditato = stima.value.accreditato
+    }
+  },
+)
+
 function apriPagamento() {
   modulo.aperto = true
   modulo.data = oggi()
   modulo.note = ''
   modulo.cassa_id = null
   modulo.importi = {}
+  modulo.quota_paypal = ''
+  modulo.accreditato = ''
+  modulo.usa_stima = false
   esito.value = ''
 }
 
@@ -110,6 +144,12 @@ async function registra() {
         note: modulo.note,
         righe,
         cassa_id: modulo.cassa_id,
+        ...(modulo.metodo === 'PAYPAL'
+          ? {
+              quota_paypal: modulo.quota_paypal ? Number(modulo.quota_paypal).toFixed(2) : null,
+              accreditato: modulo.accreditato ? Number(modulo.accreditato).toFixed(2) : null,
+            }
+          : {}),
       },
       // Stored in clear in the queue: no names.
       descrizione: `Pagamento di ${euro(totale.value)} (scheda n. ${props.id})`,
@@ -387,13 +427,19 @@ async function reinvia(id: number) {
           </div>
           <div class="md:col-4">
             <label class="form-label small" for="paga-chi">Chi ha pagato</label>
+            <!-- The parents and guardians proposed, any other name may be written (DEC-459). -->
             <input
               id="paga-chi"
               v-model="modulo.versato_da"
               class="form-control form-control-sm"
               placeholder="Nome e cognome, per la ricevuta"
+              list="paga-chi-proposte"
+              autocomplete="off"
               required
             />
+            <datalist id="paga-chi-proposte">
+              <option v-for="nome in dati?.pagatori ?? []" :key="nome" :value="nome" />
+            </datalist>
           </div>
           <div v-if="casse.length" class="col-12">
             <label class="form-label small" for="paga-cassa">In quale cassa entrano</label>
@@ -404,6 +450,53 @@ async function reinvia(id: number) {
               <option v-for="c in casse" :key="c.id" :value="c.id">{{ c.nome }}</option>
             </select>
           </div>
+          <!-- PayPal (DEC-459): the extra and PayPal's fee go to the PayPal account, never on
+               the receipt nor to the family, whose fees stay paid in full. -->
+          <template v-if="modulo.metodo === 'PAYPAL'">
+            <div class="md:col-6">
+              <label class="form-label small" for="paga-quota-paypal">
+                Quota PayPal pagata in più dalla famiglia
+              </label>
+              <input
+                id="paga-quota-paypal"
+                v-model="modulo.quota_paypal"
+                type="number"
+                min="0"
+                step="0.01"
+                class="form-control form-control-sm"
+                :disabled="modulo.usa_stima"
+              />
+            </div>
+            <div class="md:col-6">
+              <label class="form-label small" for="paga-accreditato">
+                Accreditato da PayPal (dalla mail, facoltativo)
+              </label>
+              <input
+                id="paga-accreditato"
+                v-model="modulo.accreditato"
+                type="number"
+                min="0"
+                step="0.01"
+                class="form-control form-control-sm"
+                :disabled="modulo.usa_stima"
+              />
+            </div>
+            <div v-if="stima" class="col-12" data-stima-paypal>
+              <p class="small fg-2 mb-1">
+                Stima: la famiglia paga {{ euro(stima.totale) }}, PayPal trattiene
+                {{ euro(stima.commissione) }} e accredita {{ euro(stima.accreditato) }}.
+              </p>
+              <div class="form-field mb-0">
+                <input
+                  id="paga-usa-stima"
+                  v-model="modulo.usa_stima"
+                  type="checkbox"
+                  class="check"
+                />
+                <label for="paga-usa-stima">Usa questi valori</label>
+              </div>
+            </div>
+          </template>
           <div class="col-12">
             <label class="form-label small" for="paga-note">Note (vanno sulla ricevuta)</label>
             <input id="paga-note" v-model="modulo.note" class="form-control form-control-sm" />

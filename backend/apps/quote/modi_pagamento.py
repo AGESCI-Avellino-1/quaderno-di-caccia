@@ -68,6 +68,11 @@ def problemi(gruppo: Gruppo) -> list[str]:
             errori.append("La percentuale per PayPal non può superare 100.")
     if tipo == "FASCE":
         errori += _problemi_fasce(gruppo.paypal_fasce)
+    percentuale = gruppo.paypal_commissione_percentuale
+    if percentuale is None or not 0 <= percentuale <= 100:
+        errori.append("La commissione di PayPal in percentuale va da 0 a 100.")
+    if gruppo.paypal_commissione_fissa is None or gruppo.paypal_commissione_fissa < 0:
+        errori.append("La parte fissa della commissione di PayPal non può essere negativa.")
     return errori
 
 
@@ -111,6 +116,30 @@ def maggiorazione_paypal(gruppo: Gruppo, importo: Decimal) -> Decimal:
         if fino_a is None or importo <= fino_a:
             return (_decimale(fascia.get("quota")) or Decimal(0)).quantize(CENTESIMO)
     return Decimal("0.00")  # not reached: the last band ("oltre") has no limit
+
+
+def commissione_paypal(gruppo: Gruppo, lordo: Decimal) -> Decimal:
+    """What PayPal keeps on `lordo`, the amount the family paid (DEC-459): an estimate, to
+    confirm against PayPal's email."""
+    if lordo <= 0:
+        return Decimal("0.00")
+    percentuale = gruppo.paypal_commissione_percentuale or Decimal(0)
+    fissa = gruppo.paypal_commissione_fissa or Decimal(0)
+    return (lordo * percentuale / 100 + fissa).quantize(CENTESIMO, rounding=ROUND_HALF_UP)
+
+
+def stima_paypal(gruppo: Gruppo, importo: Decimal) -> dict:
+    """For a payment of `importo` in fees: the extra the family adds, the total it pays,
+    PayPal's fee and what PayPal credits (DEC-459)."""
+    quota_paypal = maggiorazione_paypal(gruppo, importo)
+    totale = importo + quota_paypal
+    commissione = commissione_paypal(gruppo, totale)
+    return {
+        "quota_paypal": quota_paypal,
+        "totale": totale,
+        "commissione": commissione,
+        "accreditato": totale - commissione,
+    }
 
 
 def regola_paypal(gruppo: Gruppo) -> str:

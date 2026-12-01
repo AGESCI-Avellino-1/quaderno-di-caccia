@@ -40,6 +40,8 @@ async function salva() {
   const corpo: ImpostazioniPagamenti = {
     ...d,
     paypal_valore: testo(d.paypal_valore),
+    paypal_commissione_percentuale: testo(d.paypal_commissione_percentuale) ?? '0',
+    paypal_commissione_fissa: testo(d.paypal_commissione_fissa) ?? '0',
     paypal_fasce:
       d.paypal_maggiorazione === 'FASCE'
         ? [
@@ -256,6 +258,34 @@ const esempio = computed(() => {
           </div>
         </div>
         <p v-if="esempio" class="form-text mb-0 mt-3">{{ esempio }}</p>
+        <!-- PayPal's own fee (DEC-459): only to estimate it when a payment is recorded by hand. -->
+        <div class="d-flex flex-wrap align-items-end gap-3 mt-5">
+          <div>
+            <label class="form-label small mb-0" for="paypal-commissione-percentuale"
+              >Commissione di PayPal: percentuale</label
+            >
+            <CampoImporto
+              id="paypal-commissione-percentuale"
+              v-model="dati.paypal_commissione_percentuale"
+              min="0"
+            />
+          </div>
+          <div>
+            <label class="form-label small mb-0" for="paypal-commissione-fissa"
+              >più una parte fissa (euro)</label
+            >
+            <CampoImporto
+              id="paypal-commissione-fissa"
+              v-model="dati.paypal_commissione_fissa"
+              min="0"
+            />
+          </div>
+        </div>
+        <p class="form-text mb-0">
+          Quanto trattiene PayPal su ogni pagamento ricevuto (per i conti business in Italia di
+          solito 3,4 % + 0,35 €): serve solo a proporre commissione e importo accreditato quando
+          registri a mano un pagamento PayPal.
+        </p>
       </template>
 
       <div class="mt-5">

@@ -2219,6 +2219,8 @@ export interface QuotePersona {
   puo_registrare: boolean
   puo_gestire: boolean
   puo_agevolare: boolean
+  /** Proposed in «Chi ha pagato» (DEC-459): parents and guardians, an adult member. */
+  pagatori?: string[]
 }
 
 export interface PagamentoIn {
@@ -2229,6 +2231,17 @@ export interface PagamentoIn {
   righe: { quota_id: number; importo: string }[]
   /** Default: the unit's cash box for cash, else the bank account. */
   cassa_id?: number | null
+  /** PayPal (DEC-459): the extra the family paid, and what PayPal credited. */
+  quota_paypal?: string | null
+  accreditato?: string | null
+}
+
+/** A PayPal payment estimated (DEC-459): to confirm against PayPal's email. */
+export interface StimaPaypal {
+  quota_paypal: string
+  totale: string
+  commissione: string
+  accreditato: string
 }
 
 export interface Pagamento {
@@ -2311,6 +2324,9 @@ export interface ImpostazioniPagamenti {
   paypal_maggiorazione: 'NESSUNA' | 'FISSA' | 'PERCENTUALE' | 'FASCE'
   paypal_valore: string | null
   paypal_fasce: FasciaPaypal[]
+  /** PayPal's own fee (DEC-459), to estimate it on a payment recorded by hand. */
+  paypal_commissione_percentuale?: string
+  paypal_commissione_fissa?: string
   /** Set when enabling PayPal created the PayPal account of the cash book. */
   conto_paypal_creato?: boolean
 }
@@ -4395,6 +4411,8 @@ export const api = {
   download: () => richiesta<Download>('/api/v1/download'),
   aChiRivolgersi: () => richiesta<ARivolgersi>('/api/v1/a-chi-rivolgersi'),
   censimento: () => richiesta<Censimento>('/api/v1/censimento'),
+  stimaPaypal: (importo: number) =>
+    richiesta<StimaPaypal>(`/api/v1/quote/stima-paypal?importo=${importo.toFixed(2)}`),
   salvaCensimento: (righe: ModificaCensimento[]) =>
     richiesta<Censimento>('/api/v1/censimento', { metodo: 'PUT', corpo: { righe } }),
   salvaTutela: (testo: string, documento: number | null) =>

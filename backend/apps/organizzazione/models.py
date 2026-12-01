@@ -2,6 +2,7 @@
 
 import calendar
 from datetime import date
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -102,6 +103,15 @@ class Gruppo(ModelloTracciato):
     )
     paypal_valore = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     paypal_fasce = models.JSONField(default=list, blank=True)
+    # What PayPal itself keeps on a payment received (DEC-459): a percentage of the amount paid
+    # plus a fixed part; at first PayPal's standard rate for business payments in euro from
+    # Italy. Used only to estimate the fee when a payment is recorded by hand.
+    paypal_commissione_percentuale = models.DecimalField(
+        max_digits=5, decimal_places=2, default=Decimal("3.40")
+    )
+    paypal_commissione_fissa = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal("0.35")
+    )
     # Letterhead of every print (the AGESCI forms, receipts), set by the capigruppo
     # (DEC-192).
     sede_indirizzo = models.CharField(max_length=200, blank=True)

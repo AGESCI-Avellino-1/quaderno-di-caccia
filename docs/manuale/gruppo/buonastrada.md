@@ -88,6 +88,11 @@ usano i capigruppo e il delegato censimenti. Per ogni socio:
 - **Scheda medica:** compilata nell'app o no, con la data della firma su carta; mai i dati
   sanitari. Non blocca niente.
 
+:::{container} schermate
+![Il censimento sul telefono](../img/gruppo/censimento-telefono.png){.telefono width="30%"}
+![Il censimento sul computer](../img/gruppo/censimento-computer.png){.computer width="65%"}
+:::
+
 Cambia gli interruttori di più soci e tocca **Salva** una volta sola. Con **Unità** e **Solo
 chi è da completare** restringi l'elenco.
 

@@ -15,6 +15,11 @@ rivolgersi**. La pagina la vedono tutti, ragazzi/e, genitori e capi, e mostra:
   Collegio nazionale di tutela;
 - il link alla policy, se il gruppo l'ha messa a disposizione.
 
+:::{container} schermate
+![A chi rivolgersi sul telefono](img/comune/a-chi-rivolgersi-telefono.png){.telefono width="30%"}
+![A chi rivolgersi sul computer](img/comune/a-chi-rivolgersi-computer.png){.computer width="65%"}
+:::
+
 Le persone vengono dagli incarichi in corso: quando cambia un capo unità o un capogruppo, la
 pagina si aggiorna da sola.
 

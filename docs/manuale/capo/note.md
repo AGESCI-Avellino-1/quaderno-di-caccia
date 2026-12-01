@@ -15,6 +15,11 @@ Il testo delle note non resta nel registro delle modifiche: lì restano solo chi
 cambiato o cancellato una nota e quando.
 :::
 
+:::{container} schermate
+![L'avviso su una nota nuova sul telefono](../img/capo/nota-avviso-telefono.png){.telefono width="30%"}
+![L'avviso su una nota nuova sul computer](../img/capo/nota-avviso-computer.png){.computer width="65%"}
+:::
+
 1. Nel riquadro **Note** tocca **Nuova nota** e scrivi.
 2. La nota la legge sempre la Comunità capi. Se vuoi, spunta chi altro la può leggere:
    **il socio**, **i genitori** e, in reparto, **il capo squadriglia** (mai

@@ -5,6 +5,34 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.63.0 — 1 dicembre 2026
+
+### Novità
+
+**Censimento** ([#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132)): in **BuonaStrada → Censimento** una tabella con ogni socio nel gruppo, compresi chi non è ancora rinnovato e chi ha un codice provvisorio: come va su BuonaStrada la privacy (**gestione digitale**, completata o no, oppure **gestione cartacea**, con il modulo verificato nell'app e poi «caricato su BuonaStrada»), la quota di censimento dell'anno e la scheda medica (compilata o no, mai i dati sanitari). Si cambiano gli interruttori di più soci e si salva una volta sola. Una gestione digitale segnata completata mette la privacy a posto anche prima che l'export lo dica; i capi hanno solo la gestione digitale. Nuovo ruolo di gruppo facoltativo, il **delegato censimenti** (sempre un capo, nominato dai capigruppo): con i capigruppo usa la tabella, importa da BuonaStrada e vede le iscrizioni da inserire.
+
+**A chi rivolgersi** ([#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131)): dalla policy AGESCI *Crescere protetti*, una pagina nel menu del profilo per ragazzi/e, genitori e capi con il capo unità della propria unità, i capigruppo e l'assistente ecclesiastico di gruppo (email e cellulare), il testo del gruppo per la Zona e la Regione e l'indirizzo crescereprotetti@agesci.it. I capigruppo, in **Impostazioni**, scrivono quel testo e scelgono la policy tra i documenti di **Download** (da caricare per genitori e ragazzi/e).
+
+### Correzioni
+
+**Note e confidenze** ([#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130)): il modulo delle note avvisa di non scriverci confidenze o sospetti di abuso, come chiede *Crescere protetti*. Il testo delle note non entra più nel registro delle modifiche, e viene tolto anche dalle voci già registrate: restano chi ha scritto, cambiato o cancellato una nota e quando.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.63.0
+```
+
+Con migrazioni del database (tra cui quella che toglie il testo delle note dal registro delle modifiche). Dopo l'aggiornamento: carica in **Download** la policy *Crescere protetti* per genitori e ragazzi/e e sceglila in **Impostazioni → A chi rivolgersi**; se il gruppo lo vuole, nomina il delegato censimenti tra i ruoli di gruppo.
+
+### Documentazione
+
+Nuovo capitolo «A chi rivolgersi»; il manuale spiega l'avviso nelle note, la tabella del censimento e il delegato censimenti. Schermate nuove per l'avviso nelle note, «A chi rivolgersi» e il censimento.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.62.1 — 1 dicembre 2026
 
 ### Correzioni

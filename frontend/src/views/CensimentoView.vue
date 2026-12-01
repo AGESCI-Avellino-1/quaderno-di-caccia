@@ -149,19 +149,22 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                   <option value="DIGITALE">Gestione digitale</option>
                   <option value="CARTACEA">Gestione cartacea</option>
                 </select>
-                <div v-if="valori(r).modo === 'DIGITALE'" class="switch">
-                  <input
-                    :id="`completata-${r.persona_id}`"
-                    type="checkbox"
-                    role="switch"
-                    :checked="valori(r).digitale_completata"
-                    :disabled="r.digitale_da_export"
-                    @change="
-                      cambia(r, {
-                        digitale_completata: ($event.target as HTMLInputElement).checked,
-                      })
-                    "
-                  />
+                <!-- The theme's switch is a wrapper of the input only; the label comes after. -->
+                <div v-if="valori(r).modo === 'DIGITALE'" class="d-flex align-items-center gap-1">
+                  <div class="switch">
+                    <input
+                      :id="`completata-${r.persona_id}`"
+                      type="checkbox"
+                      role="switch"
+                      :checked="valori(r).digitale_completata"
+                      :disabled="r.digitale_da_export"
+                      @change="
+                        cambia(r, {
+                          digitale_completata: ($event.target as HTMLInputElement).checked,
+                        })
+                      "
+                    />
+                  </div>
                   <label :for="`completata-${r.persona_id}`" class="small">
                     Completata<template v-if="r.digitale_da_export"> (da BuonaStrada)</template>
                   </label>
@@ -171,18 +174,20 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                     MODULO[r.modulo][0]
                   }}</span>
                   <span v-else class="badge theme-secondary">modulo da caricare</span>
-                  <div class="switch mt-1">
-                    <input
-                      :id="`caricato-${r.persona_id}`"
-                      type="checkbox"
-                      role="switch"
-                      :checked="valori(r).caricato_su_buonastrada"
-                      @change="
-                        cambia(r, {
-                          caricato_su_buonastrada: ($event.target as HTMLInputElement).checked,
-                        })
-                      "
-                    />
+                  <div class="d-flex align-items-center gap-1 mt-1">
+                    <div class="switch">
+                      <input
+                        :id="`caricato-${r.persona_id}`"
+                        type="checkbox"
+                        role="switch"
+                        :checked="valori(r).caricato_su_buonastrada"
+                        @change="
+                          cambia(r, {
+                            caricato_su_buonastrada: ($event.target as HTMLInputElement).checked,
+                          })
+                        "
+                      />
+                    </div>
                     <label :for="`caricato-${r.persona_id}`" class="small"
                       >Caricato su BuonaStrada</label
                     >

@@ -210,6 +210,8 @@ const SCENE: Scena[] = [
   },
   { nome: 'comune/privacy', percorso: '/privacy', cookie: true },
   { nome: 'genitore/home', chi: 'genitore', percorso: '/', intera: true },
+  // Whom to turn to (DEC-457), as a parent sees it.
+  { nome: 'comune/a-chi-rivolgersi', chi: 'genitore', percorso: '/a-chi-rivolgersi', intera: true },
   { nome: 'genitore/menu', chi: 'genitore', percorso: '/', prepara: apriMenu },
   {
     nome: 'genitore/figlio',
@@ -511,6 +513,17 @@ const SCENE: Scena[] = [
     chi: 'capoReparto',
     percorso: '/soci',
     prepara: apri('Rossi Luca'),
+    mostra: 'Note',
+  },
+  {
+    // The warning of «Crescere protetti» on a new note (DEC-456); nothing is saved.
+    nome: 'capo/nota-avviso',
+    chi: 'capoReparto',
+    percorso: '/soci',
+    prepara: async (pagina) => {
+      await apri('Rossi Luca')(pagina)
+      await pagina.getByRole('button', { name: 'Nuova nota' }).click()
+    },
     mostra: 'Note',
   },
   {
@@ -1044,6 +1057,8 @@ const SCENE: Scena[] = [
     intera: true,
   },
   { nome: 'gruppo/incarichi', chi: 'capogruppo', percorso: '/gruppo', intera: true },
+  // The census of the year (DEC-458).
+  { nome: 'gruppo/censimento', chi: 'capogruppo', percorso: '/censimento', intera: true },
   {
     nome: 'gruppo/criteri-ammissione',
     chi: 'capogruppo',

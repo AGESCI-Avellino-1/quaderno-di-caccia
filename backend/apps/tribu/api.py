@@ -8,8 +8,9 @@ from ninja import File, Router, Schema
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 
-from apps.anagrafica.models import Persona
+from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.impostazioni.models import Impostazioni
+from apps.organizzazione.models import BRANCA_DEL_TIPO, Branca
 from apps.permessi import policy
 
 from . import servizi, testi
@@ -30,6 +31,7 @@ def _o_errore(funzione, *argomenti):
 class Proprietario(Schema):
     id: int
     nome: str
+    # Empty when the group shows the ragazzi the name only (DEC-454).
     cognome: str
 
 
@@ -43,6 +45,8 @@ class TotemOut(Schema):
     in_attesa: bool = False
     # Changes when an image changes: the PWA asks for it again.
     versione: str
+    # The holder's branch, for the card's colour (DEC-454): lc, eg, rs, capi; None outside units.
+    branca: str | None = None
 
 
 class TribuOut(Schema):
@@ -58,12 +62,51 @@ class TribuOut(Schema):
     scrivi_il_tuo: bool = False
 
 
-def _totem_out(user, totem: Totem, *, attesa: bool = False) -> dict:
+# The theme's names of the branches (`data-branca` in the PWA).
+TEMA_DELLA_BRANCA = {Branca.LC: "lc", Branca.EG: "eg", Branca.RS: "rs", Branca.COCA: "capi"}
+
+
+def branche(persone: list[int]) -> dict[int, str]:
+    """Each holder's branch today (DEC-454): a capo's is the Co.Ca., a ragazzo's that of the
+    unit they are in."""
+    risultato: dict[int, str] = {}
+    for a in Appartenenza.objects.attive().filter(persona_id__in=persone).select_related("unita"):
+        if a.ruolo == RuoloAppartenenza.CAPO:
+            risultato[a.persona_id] = "capi"
+        else:
+            branca = BRANCA_DEL_TIPO.get(a.unita.tipo)
+            if branca and risultato.get(a.persona_id) != "capi":
+                risultato[a.persona_id] = TEMA_DELLA_BRANCA[branca]
+    return risultato
+
+
+def _proprietario(user, persona: Persona, nome_in_tribu: str) -> dict | None:
+    """Whose it is (DEC-416), and how much of the name the ragazzi read (DEC-454)."""
+    if not policy.vede_di_chi_e_totem(user, persona):
+        return None
+    if policy.e_capo(user) or nome_in_tribu == "NOME_COGNOME":
+        return {"id": persona.pk, "nome": persona.nome, "cognome": persona.cognome}
+    if nome_in_tribu == "NOME":
+        return {"id": persona.pk, "nome": persona.nome, "cognome": ""}
+    return None
+
+
+def _totem_out(
+    user,
+    totem: Totem,
+    *,
+    attesa: bool = False,
+    nome_in_tribu: str | None = None,
+    branca: str | None = None,
+) -> dict:
     persona = totem.persona
+    if nome_in_tribu is None:
+        nome_in_tribu = Impostazioni.carica().nome_in_tribu
     return {
         "id": totem.pk,
         "nome": totem.nome,
-        "persona": persona if policy.vede_di_chi_e_totem(user, persona) else None,
+        "branca": branca,
+        "persona": _proprietario(user, persona, nome_in_tribu),
         "immagine": bool(totem.immagine),
         "in_attesa": attesa and bool(totem.immagine_in_attesa),
         "versione": f"{totem.aggiornato_il:%Y%m%d%H%M%S%f}",
@@ -93,16 +136,23 @@ def tribu(request):
     )
     mio = next((t for t in tutti if propria is not None and t.persona_id == propria.pk), None)
     imp = Impostazioni.carica()
+    colori = branche([t.persona_id for t in tutti])
+
+    def uscita(t: Totem, attesa: bool) -> dict:
+        return _totem_out(
+            utente,
+            t,
+            attesa=attesa,
+            nome_in_tribu=imp.nome_in_tribu,
+            branca=colori.get(t.persona_id),
+        )
+
     return {
         "descrizione": testi.descrizione(imp),
         "cerimonia": _cerimonia_del_totem(utente),
-        "mio": _totem_out(utente, mio, attesa=True) if mio else None,
-        "totem": [_totem_out(utente, t, attesa=capo) for t in tutti if t is not mio],
-        "da_approvare": (
-            [_totem_out(utente, t, attesa=True) for t in tutti if t.immagine_in_attesa]
-            if capo
-            else []
-        ),
+        "mio": uscita(mio, True) if mio else None,
+        "totem": [uscita(t, capo) for t in tutti if t is not mio],
+        "da_approvare": ([uscita(t, True) for t in tutti if t.immagine_in_attesa] if capo else []),
     }
 
 

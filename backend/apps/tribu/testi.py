@@ -15,6 +15,10 @@ DESCRIZIONE_BASE = (
 LUNGHEZZA_DESCRIZIONE = 2000
 
 
+# What the ragazzi read next to a totem whose holder they may know (DEC-454).
+NOMI_IN_TRIBU = ("NIENTE", "NOME", "NOME_COGNOME")
+
+
 def descrizione(imp: Impostazioni) -> str:
     return imp.descrizione_tribu or DESCRIZIONE_BASE
 

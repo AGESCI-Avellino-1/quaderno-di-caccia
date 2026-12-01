@@ -30,8 +30,10 @@ attesa di approvazione» e resta quella di prima. Se un capo la rifiuta, o la to
 non è adatta, nel profilo leggi il motivo e puoi caricarne un'altra.
 
 In **Attività** trovi **La mia tribù**: la descrizione della tribù, il tuo nome di totem in
-cima e quelli di tutti gli altri del gruppo. Per i soci della tua unità e per i capi vedi
-anche di chi è il nome; per gli altri solo il nome di totem.
+cima e quelli di tutti gli altri del gruppo, in ordine alfabetico. Il colore di ogni scheda è
+quello della branca di chi ha quel nome (giallo L/C, verde E/G, rosso R/S, viola per i capi).
+Per i soci della tua unità e per i capi, sotto il nome di totem può comparire anche il nome
+della persona, se il gruppo lo ha scelto; per gli altri solo il nome di totem.
 
 :::{container} schermate
 ![La mia tribù sul telefono](img/tribu/ragazzo-telefono.png){.telefono width="30%"}
@@ -41,7 +43,9 @@ anche di chi è il nome; per gli altri solo il nome di totem.
 ## Se sei un capo
 
 Tutti i capi vedono **La mia tribù**, anche senza un nome di totem, e sanno sempre di chi è
-ogni nome. Accanto alla voce un numero dice quante immagini aspettano un capo.
+ogni nome, con nome e cognome. Cosa leggono i ragazzi/e accanto ai nomi di totem di cui sanno
+di chi sono (**niente**, **solo il nome** o **nome e cognome**; all'inizio niente) lo scelgono
+i capigruppo dove scrivono la descrizione della tribù. Accanto alla voce un numero dice quante immagini aspettano un capo.
 
 :::{container} schermate
 ![La mia tribù di un capo sul telefono](img/tribu/capo-telefono.png){.telefono width="30%"}

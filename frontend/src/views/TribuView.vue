@@ -135,7 +135,14 @@ function rifiuta() {
       <template v-for="(elenco, i) in [tribu.mio ? [tribu.mio] : [], tribu.totem]" :key="i">
         <h2 v-if="i === 1 && tribu.mio && tribu.totem.length" class="h5">La tribù</h2>
         <ul class="list-unstyled totem mb-5">
-          <li v-for="t in elenco" :key="t.id" class="card card-body">
+          <!-- The holder's branch colours the card (DEC-454): the theme's own variables. -->
+          <li
+            v-for="t in elenco"
+            :key="t.id"
+            class="card card-body"
+            :class="{ 'con-branca': t.branca }"
+            :data-branca="t.branca ?? undefined"
+          >
             <ImmagineTotem
               v-if="t.immagine"
               :src="immagineTotem(t.id, t.versione)"
@@ -183,6 +190,13 @@ function rifiuta() {
 .totem li {
   align-items: center;
   text-align: center;
+}
+.con-branca {
+  background: var(--ag-primary-subtle);
+  border: 2px solid var(--ag-primary);
+}
+.con-branca .segnaposto {
+  background: var(--bs-bg-body);
 }
 .segnaposto {
   display: flex;

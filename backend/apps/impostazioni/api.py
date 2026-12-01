@@ -162,6 +162,8 @@ class ImpostazioniOut(ImpostazioniSitoIO):
     # «La mia tribù» (DEC-416): the description and the base one, only for who may change them.
     descrizione_tribu: str = ""
     descrizione_tribu_base: str = ""
+    # What the ragazzi read next to a totem (DEC-454): NIENTE, NOME, NOME_COGNOME.
+    nome_in_tribu: str = ""
     puo_modificare_tribu: bool = False
     # The birthday wishes (DEC-435): the group's text and the base one.
     testo_auguri: str = ""
@@ -321,6 +323,7 @@ def _tribu(request, imp: Impostazioni) -> dict:
     return {
         "descrizione_tribu": testi.descrizione(imp),
         "descrizione_tribu_base": testi.DESCRIZIONE_BASE,
+        "nome_in_tribu": imp.nome_in_tribu,
         "puo_modificare_tribu": True,
     }
 
@@ -328,6 +331,8 @@ def _tribu(request, imp: Impostazioni) -> dict:
 class TribuIn(Schema):
     # Empty: back to the base text.
     descrizione: str = ""
+    # None: unchanged (a page of before that does not send it).
+    nome_in_tribu: str | None = None
 
 
 @router.put("/impostazioni/tribu", response=ImpostazioniOut)
@@ -341,10 +346,14 @@ def salva_tribu(request, dati: TribuIn):
     descrizione = testi.in_paragrafi(dati.descrizione)
     if len(descrizione) > testi.LUNGHEZZA_DESCRIZIONE:
         raise HttpError(400, "La descrizione va scritta in breve: al massimo 2000 caratteri.")
+    if dati.nome_in_tribu is not None and dati.nome_in_tribu not in testi.NOMI_IN_TRIBU:
+        raise HttpError(400, "Scegli niente, solo il nome oppure nome e cognome.")
     imp = Impostazioni.carica()
     # The base text saved as it is stays "the base": it follows future versions.
     imp.descrizione_tribu = "" if descrizione == testi.DESCRIZIONE_BASE else descrizione
-    imp.save(update_fields=["descrizione_tribu"])
+    if dati.nome_in_tribu is not None:
+        imp.nome_in_tribu = dati.nome_in_tribu
+    imp.save(update_fields=["descrizione_tribu", "nome_in_tribu"])
     return _impostazioni(request)
 
 

@@ -359,6 +359,8 @@ export interface Impostazioni extends ImpostazioniSito {
   /** «La mia tribù» (DEC-416): only for who may change them, the capigruppo. */
   descrizione_tribu?: string
   descrizione_tribu_base?: string
+  /** What the ragazzi read next to a totem (DEC-454). */
+  nome_in_tribu?: NomeInTribu
   puo_modificare_tribu?: boolean
   /** The birthday wishes (DEC-435): the group's text and the base one. */
   testo_auguri?: string
@@ -441,14 +443,20 @@ export interface ScambioIn {
 }
 
 /** A totem name in «La mia tribù» (DEC-416); `persona` only for who may know whose. */
+/** What the ragazzi read next to a totem whose holder they may know (DEC-454). */
+export type NomeInTribu = 'NIENTE' | 'NOME' | 'NOME_COGNOME'
+
 export interface TotemTribu {
   id: number
   nome: string
+  /** Whose it is; the surname empty when the group shows the ragazzi the name only (DEC-454). */
   persona: { id: number; nome: string; cognome: string } | null
   immagine: boolean
   /** The owner and the capi: an image waiting for a capo. */
   in_attesa: boolean
   versione: string
+  /** The holder's branch, for the card's colour (DEC-454). */
+  branca?: 'lc' | 'eg' | 'rs' | 'capi' | null
 }
 
 /** The book of ceremonies and traditions (DEC-437). */
@@ -3898,10 +3906,10 @@ export const api = {
       metodo: 'PUT',
       corpo: { testo },
     }),
-  salvaTribu: (descrizione: string) =>
+  salvaTribu: (descrizione: string, nomeInTribu?: NomeInTribu) =>
     richiesta<Impostazioni>('/api/v1/impostazioni/tribu', {
       metodo: 'PUT',
-      corpo: { descrizione },
+      corpo: { descrizione, nome_in_tribu: nomeInTribu },
     }),
   salvaTestoAuguri: (testo: string) =>
     richiesta<Impostazioni>('/api/v1/impostazioni/auguri', { metodo: 'PUT', corpo: { testo } }),

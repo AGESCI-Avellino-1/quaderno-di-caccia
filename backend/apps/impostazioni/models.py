@@ -81,6 +81,9 @@ class Impostazioni(ModelloTracciato):
     # «La mia tribù» (DEC-416): its description, empty = the base text in tribu.testi. The
     # totem ceremony is an entry of the book of ceremonies since DEC-437.
     descrizione_tribu = models.TextField(blank=True)
+    # What the ragazzi read next to a totem whose holder they may know (DEC-454): NIENTE, NOME
+    # or NOME_COGNOME (`tribu.testi.NOMI_IN_TRIBU`). The capi always read name and surname.
+    nome_in_tribu = models.CharField(max_length=12, default="NIENTE")
     # The birthday wishes to whoever has the birthday (DEC-435), plain text with [Nome];
     # empty = the base text in anagrafica.compleanni.
     testo_auguri = models.CharField(max_length=200, blank=True)

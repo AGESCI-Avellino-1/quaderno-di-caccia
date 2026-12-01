@@ -121,6 +121,10 @@ def test_la_mia_tribu(capo, capogruppo, csq, ragazza, rover, genitore, estraneo,
         assert not policy.vede_tribu(chi.utente)
         assert _client(chi).get("/api/v1/tribu").status_code == 404
 
+    # Name and surname for the ragazzi too, as before the group's choice (DEC-454).
+    imp = Impostazioni.carica()
+    imp.nome_in_tribu = "NOME_COGNOME"
+    imp.save()
     tribu = _client(ragazza).get("/api/v1/tribu").json()
     assert tribu["descrizione"] == testi.DESCRIZIONE_BASE
     assert tribu["mio"]["nome"] == "Castoro Operoso"
@@ -350,3 +354,54 @@ def test_modifica_totem_si_spegne_dopo_ogni_modifica(capo, ragazza):
     _modifica(capo, ragazza, True)
     servizi.assegna(ragazza, "")
     assert not policy.modifica_totem_attiva(ragazza)
+
+
+def test_nome_e_colore_nella_tribu(capo, capogruppo, csq, ragazza, rover):
+    """DEC-454: the ragazzi read what the group chose, the capi always everything; every card
+    has its holder's branch."""
+    servizi.assegna(ragazza, "Castoro Operoso")
+    servizi.assegna(csq, "Quercia Paziente")
+    servizi.assegna(rover, "Volpe Astuta")
+    servizi.assegna(capo, "Aquila Saggia")
+
+    def letti(chi):
+        tribu = _client(chi).get("/api/v1/tribu").json()
+        tutti = [t for t in [tribu["mio"], *tribu["totem"]] if t]
+        return {t["nome"]: (t["persona"], t["branca"]) for t in tutti}
+
+    # At first nothing: only the totem name and the colour, for every totem.
+    da_ragazza = letti(ragazza)
+    assert {nome: persona for nome, (persona, _) in da_ragazza.items()} == dict.fromkeys(
+        ["Castoro Operoso", "Quercia Paziente", "Volpe Astuta", "Aquila Saggia"]
+    )
+    assert {nome: branca for nome, (_, branca) in da_ragazza.items()} == {
+        "Castoro Operoso": "eg",
+        "Quercia Paziente": "eg",
+        "Volpe Astuta": "rs",
+        "Aquila Saggia": "capi",
+    }
+    # The capi read name and surname whatever the group chose.
+    assert letti(capogruppo)["Quercia Paziente"][0]["cognome"] == csq.cognome
+
+    # The name only, chosen by a capogruppo; who may not change it is refused.
+    corpo = {"descrizione": "", "nome_in_tribu": "NOME"}
+    assert (
+        _client(ragazza)
+        .put("/api/v1/impostazioni/tribu", corpo, content_type="application/json")
+        .status_code
+        == 403
+    )
+    risposta = _client(capogruppo).put(
+        "/api/v1/impostazioni/tribu", corpo, content_type="application/json"
+    )
+    assert risposta.json()["nome_in_tribu"] == "NOME"
+    da_ragazza = letti(ragazza)
+    assert da_ragazza["Quercia Paziente"][0] == {"id": csq.pk, "nome": csq.nome, "cognome": ""}
+    assert da_ragazza["Volpe Astuta"][0] is None  # another unit: still nobody (DEC-416)
+    sbagliato = {"descrizione": "", "nome_in_tribu": "TUTTO"}
+    assert (
+        _client(capogruppo)
+        .put("/api/v1/impostazioni/tribu", sbagliato, content_type="application/json")
+        .status_code
+        == 400
+    )

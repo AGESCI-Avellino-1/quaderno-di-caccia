@@ -138,6 +138,25 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
+**D6. Pagina «Verbali»: i verbali divisi per riunione, con il filtro per anno.** Fattibile,
+difficoltà bassa-media. Valutato il 01/12/2026, da chiarire prima di aprire la issue.
+- Cosa chiede: una pagina «Verbali» che raccolga i verbali delle riunioni, divisi per riunione e con
+  il filtro per anno, all'inizio l'anno corrente.
+- Cosa c'è già: un verbale si raggiunge solo dalla pagina della sua riunione (`EventoView`), che
+  si trova nel calendario o in «Riunioni»; ci sono i verbali collegati (Co.Ca., bilancio,
+  DEC-339), il PDF e lo ZIP con gli allegati, chi legge è deciso da `policy.puo_leggere_verbale`
+  (DEC-323, DEC-401, DEC-430); i capigruppo vedono i verbali mancanti dell'assemblea (DEC-331).
+- Come: un endpoint che elenca i verbali che chi chiede può leggere, per anno, con tipo di
+  riunione, data, stato (bozza o definitivo) e link alla riunione, al PDF e ai verbali collegati;
+  una pagina nel menu laterale solo per chi ne legge almeno uno. Solo online, come i verbali
+  (DEC-322). Nessun dato nuovo: la policy resta quella di oggi.
+- Da chiarire: che cosa vuol dire «divisi per riunione» (per tipo: Co.Ca., staff, squadriglia,
+  genitori, assemblea…? o per serie di riunioni?); «anno» solare o associativo (1/10–30/9, il
+  resto dell'app usa quello); se le bozze compaiono a chi le può leggere (chi scrive, chi indica,
+  i capi) o solo i definitivi; se la pagina è per tutti quelli che leggono un verbale (anche
+  ragazzi e genitori per squadriglia, riunioni dei genitori e assemblea) o solo per i capi; se
+  ci vanno anche le riunioni senza verbale ancora scritto (verbale mancante).
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

@@ -2,16 +2,15 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 30/11/2026 (ultima versione: v1.61.1). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 01/12/2026 (ultima versione: v1.61.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Aperte
 
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
-| [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem caricate a metà (DEC-453: sul dispositivo, con controllo e nuovi tentativi) | Correzione | Medio | Bassa | VER |
 
-Nessuna segnalazione di sicurezza aperta.
+Nessuna issue aperta (01/12/2026) e nessuna segnalazione di sicurezza aperta.
 
 ### Da verificare sul server (senza issue)
 
@@ -58,6 +57,7 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 | Issue                                                                    | Titolo                                                                                         | Release                                                                                 |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | [#123](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/123) | Genitori: account attivato o invito ricevuto, nell'elenco dei capi (DEC-450) | [v1.60.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.60.0) |
+| [#112](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/112) | La mia tribù: immagini dei totem intere anche con poca rete, tenute sul dispositivo (DEC-453) | [v1.61.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.1) |
 | [#126](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/126) | Eventi: capi presenti e tabella dei partecipanti con soci e capi (DEC-452) | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
 | [#125](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/125) | Inviti ai genitori: chi è escluso e perché (DEC-451) | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |
 | [#119](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/119) | Aggiornare il server dall'amministrazione, solo dal browser (DEC-446); riavvio senza sudo nella 1.60.2 | [v1.61.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.61.0) |

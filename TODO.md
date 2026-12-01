@@ -14,6 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | Note sui ragazzi: niente confidenze, testo fuori dal registro delle modifiche (DEC-456) | Miglioramento | Alto | Bassa | VER |
 | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | «A chi rivolgersi»: i riferimenti per la tutela (DEC-457) | Funzione | Medio | Bassa | VER |
 | [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132) | Censimento: tabella di riscontro e delegato censimenti (DEC-458) | Funzione | Alto | Media | VER |
+| [#133](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/133) | Pagamento PayPal registrato a mano: quota PayPal e trattenuta (DEC-459) | Miglioramento | Medio | Bassa | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 

@@ -153,6 +153,7 @@ class PrivacyOut(Schema):
     compilato: bool
     firmate: list[FirmataOut]
     puo_verificare: bool
+    cartacea: bool = True
 
 
 class VerificaIn(Schema):
@@ -198,6 +199,8 @@ def _privacy_out(request, persona: Persona) -> dict:
             _firmata_out(f) for f in persona.privacy_firmate.select_related("verificata_da")
         ],
         "puo_verificare": policy.puo_gestire_privacy(request.auth, persona),
+        # A capo does it online, never on paper (DEC-458).
+        "cartacea": not servizi.e_capo(persona),
     }
 
 

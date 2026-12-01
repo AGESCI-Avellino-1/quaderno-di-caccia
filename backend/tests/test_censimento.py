@@ -134,3 +134,35 @@ def test_quota_e_scheda(capogruppo, ragazza):
     assert _riga(capogruppo, ragazza)["quota"] == "DA_PAGARE"
     InformazioniSanitarie.objects.create(persona=ragazza, firmata_il=date(2026, 10, 15))
     assert _riga(capogruppo, ragazza)["scheda"] == {"compilata": True, "firmata_il": "2026-10-15"}
+
+
+def test_ai_capi_mai_il_modulo_cartaceo(capo, capogruppo):
+    """DEC-458: a capo does the privacy online; until it is completed the state says so, with
+    no notice of the form, no reminder and no upload."""
+    from datetime import timedelta
+
+    from django.core import mail
+
+    capo.codice_socio = "1234569"
+    capo.save()
+    situazione = servizi.stato(capo)
+    assert situazione.stato == "DIGITALE_DA_COMPLETARE" and not situazione.a_posto
+    assert _client(capo).get("/api/v1/io").json()["privacy_da_compilare"] == []
+    # The year's deadline: no reminder to a capo.
+    giorno = AnnoAssociativo.corrente().inizio + timedelta(days=60)
+    servizi.fissa_scadenza(giorno, None)
+    assert servizi.promemoria_scadenza(giorno) == 0
+    assert not mail.outbox
+    # Who manages it reads the page: no form there.
+    pagina = _client(capogruppo).get(f"/api/v1/persone/{capo.pk}/privacy").json()
+    assert pagina["cartacea"] is False
+    with pytest.raises(ValidationError, match="online"):
+        servizi.carica_firmata(capo, [b"%PDF-1.4"], capogruppo.utente)
+    # Digital completed in the census table: in order.
+    risposta = _client(capogruppo).put(
+        URL,
+        {"righe": [{"persona_id": capo.pk, "modo": "DIGITALE", "digitale_completata": True}]},
+        "application/json",
+    )
+    assert risposta.status_code == 200
+    assert servizi.stato(capo).a_posto

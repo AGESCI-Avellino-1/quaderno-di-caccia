@@ -712,7 +712,15 @@ export interface PersonaElenco extends PersonaBreve {
 
 export interface StatoPrivacy {
   /** CENSITO: brought by BuonaStrada for the current year (DEC-455). */
-  stato: 'DIGITALE' | 'SEGNATA' | 'CENSITO' | 'VALIDA' | 'DA_VERIFICARE' | 'MANCANTE'
+  stato:
+    | 'DIGITALE'
+    | 'SEGNATA'
+    | 'CENSITO'
+    | 'VALIDA'
+    | 'DA_VERIFICARE'
+    | 'MANCANTE'
+    /** A capo: online only (DEC-458). */
+    | 'DIGITALE_DA_COMPLETARE'
   a_posto: boolean
   testo: string
   tipo: 'MAGGIORENNI' | 'MINORI'
@@ -1713,7 +1721,7 @@ export interface SenzaPrivacy {
   nome: string
   cognome: string
   unita: string
-  stato: 'DA_VERIFICARE' | 'MANCANTE'
+  stato: 'DA_VERIFICARE' | 'MANCANTE' | 'DIGITALE_DA_COMPLETARE'
   testo: string
   /** Past the year's deadline (DEC-455). */
   scaduta?: boolean
@@ -1752,6 +1760,8 @@ export interface PrivacyPersona {
   compilato: boolean
   firmate: PrivacyFirmata[]
   puo_verificare: boolean
+  /** False for a capo, who does it online only (DEC-458). */
+  cartacea?: boolean
 }
 /** A member's form, already filled in with what the app knows. */
 export const moduloPrivacyDaCompilare = (persona: number) =>

@@ -17,12 +17,21 @@ LIMITE = 10 * 1024 * 1024
 
 @dataclass(frozen=True)
 class StatoPrivacy:
-    # DIGITALE, SEGNATA, CENSITO, VALIDA (in order); DA_VERIFICARE, MANCANTE (not yet).
+    # DIGITALE, SEGNATA, CENSITO, VALIDA (in order); DA_VERIFICARE, MANCANTE, and for a capo
+    # DIGITALE_DA_COMPLETARE (not yet).
     stato: str
     a_posto: bool
     # The form the member needs: the adult's own, or the parents' for a minor.
     tipo: str
     testo: str
+
+
+def e_capo(persona: Persona) -> bool:
+    from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
+
+    return (
+        Appartenenza.objects.attive().filter(persona=persona, ruolo=RuoloAppartenenza.CAPO).exists()
+    )
 
 
 def tipo_richiesto(persona: Persona) -> str:
@@ -47,6 +56,11 @@ def stato(persona: Persona) -> StatoPrivacy:
     firmate = persona.privacy_firmate.filter(tipo=tipo)
     if firmate.filter(stato=StatoFirmata.VALIDA).exists():
         return StatoPrivacy("VALIDA", True, tipo, "a posto: modulo firmato e verificato")
+    if e_capo(persona):
+        # The capi do it online, never on paper (DEC-458); a form verified before still counts.
+        return StatoPrivacy(
+            "DIGITALE_DA_COMPLETARE", False, tipo, "gestione digitale su BuonaStrada da completare"
+        )
     if firmate.filter(stato=StatoFirmata.DA_VERIFICARE).exists():
         return StatoPrivacy("DA_VERIFICARE", False, tipo, "modulo firmato da verificare")
     return StatoPrivacy("MANCANTE", False, tipo, "manca il modulo firmato")
@@ -153,9 +167,12 @@ def unisci_foto(immagini: list[bytes]) -> bytes:
 
 
 def carica_firmata(persona: Persona, file: list[bytes], utente) -> PrivacyFirmata:
-    """One PDF, or the photos of the pages (JPEG or PNG) joined into one."""
+    """One PDF, or the photos of the pages (JPEG or PNG) joined into one. Never for a capo,
+    who does it online (DEC-458)."""
     from django.core.files.base import ContentFile
 
+    if e_capo(persona):
+        raise ValidationError("I capi fanno la privacy online su BuonaStrada: niente modulo.")
     if not file:
         raise ValidationError("Scegli il modulo firmato: un PDF o le foto delle pagine.")
     if sum(len(f) for f in file) > TOTALE:
@@ -365,7 +382,9 @@ def in_iscrizione(persona: Persona) -> bool:
 
 
 def soggetto_a_scadenza(persona: Persona) -> bool:
-    return not stato(persona).a_posto and not in_iscrizione(persona)
+    """Who the year's deadline and its reminders are for: not a capo, who has no form
+    (DEC-458)."""
+    return not stato(persona).a_posto and not in_iscrizione(persona) and not e_capo(persona)
 
 
 def scaduta(persona: Persona, oggi=None) -> bool:

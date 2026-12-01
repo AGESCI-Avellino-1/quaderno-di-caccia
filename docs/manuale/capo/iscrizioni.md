@@ -147,7 +147,9 @@ nell'app serve quindi a chi non è ancora censito: chi si iscrive dall'app, un n
 inizio anno, chi non è ancora rinnovato. Nella
 scheda del socio, in **Dati**, la riga **Privacy** dice com'è. In **Il mio gruppo**, **Privacy
 dei soci** elenca i soci delle tue unità (tutti, per i capigruppo) che non l'hanno a posto;
-la privacy dei capi la seguono i capigruppo.
+la privacy dei capi la seguono i capigruppo. I capi la fanno sempre online su BuonaStrada
+(gestione digitale): a loro l'app non chiede mai il modulo cartaceo, e finché non è completata
+il loro stato dice «gestione digitale da completare».
 
 - **Scadenza dell'anno:** in cima a **Privacy dei soci** i capigruppo fissano la data entro cui
   consegnare il modulo (una per anno associativo; **Togli la scadenza** la toglie). Una

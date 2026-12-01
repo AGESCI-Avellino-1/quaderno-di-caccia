@@ -2961,9 +2961,12 @@ def puo_gestire_privacy(user, persona: Persona) -> bool:
 def compila_privacy(user, persona: Persona) -> bool:
     """Who fills in and uploads a member's privacy form (DEC-447): the adult member
     themself; for a minor, any parent with parental responsibility; and who manages it
-    (paper forms brought to the staff)."""
+    (paper forms brought to the staff). A capo does it online (DEC-458): only who manages it
+    opens their page, to read it."""
     if puo_gestire_privacy(user, persona):
         return True
+    if Appartenenza.objects.attive().filter(persona=persona, ruolo=RuoloAppartenenza.CAPO).exists():
+        return False
     from apps.iscrizioni.models import NON_RECEPITE, RichiestaIscrizione
 
     # Who asked to join from the app, while the request is open: a suspended one too, which

@@ -75,7 +75,11 @@ const sino = (v: boolean | null) => (v === null ? '' : v ? 'sì' : 'no')
         }}</span>
       </p>
 
-      <section v-if="!privacy.a_posto" class="card card-body mb-5" data-da-compilare>
+      <p v-if="!privacy.a_posto && privacy.cartacea === false" class="small" data-solo-digitale>
+        I capi compilano la privacy online su BuonaStrada (gestione digitale): nessun modulo da
+        caricare qui. Quando è fatta, la segnano i capigruppo nel censimento.
+      </p>
+      <section v-else-if="!privacy.a_posto" class="card card-body mb-5" data-da-compilare>
         <h2 class="h5">{{ privacy.tipo_nome }}</h2>
         <ol class="small mb-3">
           <li>

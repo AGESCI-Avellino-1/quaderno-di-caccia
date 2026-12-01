@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.65.0 — 1 dicembre 2026
+
+### Novità
+
+**Pagina «Verbali»** ([#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134)): nel menu **Attività** c'è la pagina **Verbali**, con tutti i verbali che puoi leggere, divisi per tipo di riunione (Comunità capi, squadriglia, Alta Squadriglia, Consiglio Capi, Con.Ca.Vi., riunioni dei genitori, assemblea, staff, persone scelte) e un anno associativo alla volta, all'inizio quello in corso. Per ogni riunione vedi se il verbale è **Definitivo**, con il suo **PDF**, o in **Bozza**; chi indica chi scrive vede anche le riunioni di Comunità capi, dei genitori e l'assemblea già fatte con il verbale **Da scrivere**. La vedono anche ragazzi/e e genitori, quando c'è un verbale che possono leggere: chi legge cosa non cambia.
+
+### Correzioni
+
+**Presidente dell'assemblea** ([#135](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/135)): nel verbale dell'assemblea dei soci la scelta di presidente e segretari non riceveva le presenze segnate dopo aver aperto il verbale, e chiedeva di segnarle anche quando c'erano: il verbale non si poteva rendere definitivo. Ora **Presidente**, **Segretari** e **Scrutatori** stanno nel modulo del verbale, si scelgono scrivendo un nome invece di spuntare una casella per ogni presente e si salvano con **Salva i dati**; salvando le presenze il verbale le riceve subito, senza perdere quello che stai scrivendo. L'elenco di cosa manca per renderlo definitivo nomina anche presidente e segretario.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.65.0
+```
+
+Senza migrazioni del database.
+
+### Documentazione
+
+Il manuale spiega la pagina Verbali (capi, genitori, capo squadriglia) e la scelta di presidente, segretari e scrutatori dell'assemblea. Schermate nuove per la pagina Verbali.
+
+Provata con i test e nel browser (pagina Verbali e modulo del verbale dell'assemblea). Se qualcosa non va, segnalalo con una issue.
+
 ## 1.64.0 — 1 dicembre 2026
 
 ### Novità

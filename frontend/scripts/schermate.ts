@@ -712,6 +712,8 @@ const SCENE: Scena[] = [
     },
     mostra: 'Verbale',
   },
+  // Every set of minutes one reads, by type of meeting and year (DEC-460).
+  { nome: 'capo/verbali', chi: 'capogruppo', percorso: '/verbali' },
   {
     nome: 'capo/verbale-anteprima',
     chi: 'capogruppo',

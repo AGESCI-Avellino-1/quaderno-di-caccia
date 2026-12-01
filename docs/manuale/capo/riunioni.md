@@ -210,6 +210,11 @@ verbale è **Definitivo**, con il suo **PDF**, o in **Bozza**; se tocca a te ind
 trovi anche le riunioni di Comunità capi, dei genitori e l'assemblea già fatte con il verbale **Da
 scrivere**. Tocca il titolo per aprire la riunione.
 
+:::{container} schermate
+![La pagina dei verbali sul telefono](../img/capo/verbali-telefono.png){.telefono width="30%"}
+![La pagina dei verbali sul computer](../img/capo/verbali-computer.png){.computer width="65%"}
+:::
+
 | Riunione | Chi decide chi lo scrive (e può sempre scriverlo) | Chi lo legge quando è definitivo |
 | --- | --- | --- |
 | Comunità capi | i capigruppo | i capi |

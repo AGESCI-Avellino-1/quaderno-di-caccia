@@ -147,5 +147,7 @@ le vedi senza casella: le segna lo staff della loro unità o il tesoriere.
 :::
 
 Sotto c'è il **Rendiconto**: entrate e uscite dell'evento registrate in prima nota, le quote
-incassate e le agevolazioni. Per un campo puoi fissare il **budget**: scegli due valori tra
+incassate e le agevolazioni; le quote di chi non è in anagrafica le aggiungono il tesoriere di
+gruppo e i capigruppo ([come](../gruppo/pagamenti.md#quote-di-chi-non-è-in-anagrafica)). Per un
+campo puoi fissare il **budget**: scegli due valori tra
 quota pro capite, contributo dalla cassa e budget complessivo, e l'app calcola il terzo.

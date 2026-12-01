@@ -1481,6 +1481,9 @@ class RendicontoOut(Schema):
     quote_incassate: Decimal
     agevolazioni: Decimal
     puo_gestire: bool
+    # Fees of people not in the registry (DEC-461): how many, and whether the user adds them.
+    esterni: int = 0
+    puo_quote_esterne: bool = False
 
 
 def _rendiconto(request, evento: Evento) -> dict:
@@ -1488,6 +1491,7 @@ def _rendiconto(request, evento: Evento) -> dict:
         "budget": servizi.budget(evento),
         **servizi.rendiconto(evento),
         "puo_gestire": policy.puo_gestire_evento(request.auth, evento),
+        "puo_quote_esterne": policy.puo_gestire_quote_esterne(request.auth),
     }
 
 

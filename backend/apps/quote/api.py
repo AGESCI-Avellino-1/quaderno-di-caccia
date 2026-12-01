@@ -532,8 +532,7 @@ def registra_pagamento(request, dati: PagamentoIn):
 
 def _pagamento_visibile(request, pagamento_id: int) -> Pagamento:
     pagamento = get_object_or_404(Pagamento, pk=pagamento_id)
-    persone = servizi.persone_del_pagamento(pagamento)
-    if not all(policy.puo_vedere_quote(request.auth, p) for p in persone):
+    if not policy.puo_vedere_pagamento(request.auth, pagamento):
         raise HttpError(404, "Pagamento non trovato.")
     return pagamento
 
@@ -566,6 +565,63 @@ def pagamenti_persona(request, persona_id: int, anno: int | None = None):
     return [_pagamento_out(p, request.auth) for p in pagamenti]
 
 
+class QuotaEsternaIn(Schema):
+    nome: str
+    importo: Decimal
+    data: date
+    metodo: MetodoPagamento
+    # The cash box the money goes to; default as for the members' payments.
+    cassa_id: int | None = None
+
+
+class QuoteEsterneOut(Schema):
+    quote: list[PagamentoOut]
+    puo_gestire: bool
+
+
+def _evento_quote_esterne(request, evento_id: int):
+    from apps.eventi.models import Evento
+
+    if not policy.puo_gestire_quote_esterne(request.auth):
+        raise HttpError(
+            403, "Le quote di chi non è in anagrafica le gestiscono tesorieri e capigruppo."
+        )
+    return get_object_or_404(Evento, pk=evento_id)
+
+
+@router.get("/eventi/{evento_id}/quote-esterne", response=QuoteEsterneOut)
+def quote_esterne(request, evento_id: int):
+    """The fees of people not in the registry, cancelled ones too (DEC-461). Online only."""
+    evento = _evento_quote_esterne(request, evento_id)
+    pagamenti = evento.quote_esterne.order_by("data", "numero_ricevuta")
+    return {"quote": [_pagamento_out(p, request.auth) for p in pagamenti], "puo_gestire": True}
+
+
+@router.post("/eventi/{evento_id}/quote-esterne", response={201: PagamentoOut})
+def aggiungi_quota_esterna(request, evento_id: int, dati: QuotaEsternaIn):
+    evento = _evento_quote_esterne(request, evento_id)
+    cassa = None
+    if dati.cassa_id is not None:
+        from apps.cassa.models import Cassa
+
+        cassa = get_object_or_404(Cassa, pk=dati.cassa_id)
+        if not policy.puo_registrare_in_cassa(request.auth, cassa):
+            raise HttpError(403, "Non puoi registrare incassi in quella cassa.")
+    try:
+        pagamento = servizi.registra_quota_esterna(
+            evento=evento,
+            nome=dati.nome,
+            importo=dati.importo,
+            data=dati.data,
+            metodo=dati.metodo,
+            utente=request.auth,
+            cassa=cassa,
+        )
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return Status(201, _pagamento_out(pagamento, request.auth))
+
+
 @router.get("/pagamenti/{pagamento_id}/ricevuta.pdf")
 def ricevuta(request, pagamento_id: int):
     pagamento = _pagamento_visibile(request, pagamento_id)
@@ -578,6 +634,9 @@ def ricevuta(request, pagamento_id: int):
 @router.post("/pagamenti/{pagamento_id}/invia", response=PagamentoOut)
 def reinvia_ricevuta(request, pagamento_id: int):
     pagamento = _pagamento_visibile(request, pagamento_id)
+    if pagamento.evento_id:
+        # Not in the registry: no address; whoever recorded it forwards it (DEC-461).
+        raise HttpError(400, "Questa ricevuta la scarichi e la inoltri tu.")
     persone = servizi.persone_del_pagamento(pagamento)
     if not all(policy.puo_registrare_pagamenti(request.auth, p) for p in persone):
         raise HttpError(403, "Non puoi inviare questa ricevuta.")

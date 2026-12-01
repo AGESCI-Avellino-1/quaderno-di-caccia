@@ -350,6 +350,15 @@ class Pagamento(ModelloTracciato):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     motivo_annullamento = models.CharField(max_length=300, blank=True)
+    # The fee of someone not in the registry, recorded after the event (DEC-461): no lines,
+    # `versato_da` is their name, the whole amount is the event's.
+    evento = models.ForeignKey(
+        "eventi.Evento",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="quote_esterne",
+    )
 
     class Meta:
         verbose_name = "pagamento"

@@ -51,6 +51,22 @@ Per restituire dei soldi a una famiglia (per esempio una quota pagata due volte)
 pagamento sbagliato; se i soldi sono già usciti, registra un'uscita in prima nota.
 :::
 
+## Quote di chi non è in anagrafica
+
+A un evento a volte partecipa qualcuno che non è in anagrafica e non deve entrarci. Dopo
+l'evento, se sei tesoriere di gruppo o capogruppo, puoi aggiungere la sua quota già incassata:
+
+1. Apri l'evento e scendi al **Rendiconto**.
+2. In **Quote di chi non è in anagrafica** tocca **Aggiungi una quota**.
+3. Scrivi **Nome e cognome**, l'**Importo**, la data in cui ha pagato e **Come**, poi tocca
+   **Registra e fai la ricevuta**.
+
+La quota conta tra le quote incassate e tra i partecipanti dell'evento (anche nel budget di un
+campo) ed entra in prima nota come le quote dei soci. La ricevuta è numerata come le altre ma
+non parte per email: toccando **Ricevuta** scarichi il PDF e lo inoltri tu. Se è sbagliata,
+**Annulla** con il motivo e registrala di nuovo. Nomi e ricevute di queste persone li vedono solo
+il tesoriere di gruppo e i capigruppo.
+
 ## I pagamenti da verificare
 
 Le famiglie possono pagare con PayPal o con un bonifico e segnalarlo dall'app: le quote

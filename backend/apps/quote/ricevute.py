@@ -8,6 +8,7 @@ downloaded again years later still carries them."""
 import io
 from xml.sax.saxutils import escape
 
+from django.utils import timezone
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4
@@ -85,7 +86,25 @@ def pdf(pagamento: Pagamento) -> bytes:
         ),
         Spacer(1, 4 * mm),
     ]
-    righe = [["Socio", "Quota", "Importo"]]
+    righe = [["Partecipante" if pagamento.evento_id else "Socio", "Quota", "Importo"]]
+    if pagamento.evento_id:
+        # Someone not in the registry (DEC-461): one line, the event's fee.
+        evento = pagamento.evento
+        righe.append(
+            [
+                Paragraph(escape(disegnabile(pagamento.versato_da)), TESTO),
+                Paragraph(
+                    escape(
+                        disegnabile(
+                            f"Quota dell'evento «{evento.titolo}» del "
+                            f"{timezone.localdate(evento.inizio):%d/%m/%Y}"
+                        )
+                    ),
+                    TESTO,
+                ),
+                _euro(pagamento.importo),
+            ]
+        )
     for riga in pagamento.righe.select_related("quota__tipo", "quota__persona"):
         persona = riga.quota.persona
         righe.append(

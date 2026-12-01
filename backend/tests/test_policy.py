@@ -278,3 +278,12 @@ def test_censimento_capigruppo_e_delegato(
         assert policy.puo_gestire_censimento(chi.utente)
     for chi in (capo, csq, ragazza, genitore, estraneo):
         assert not policy.puo_gestire_censimento(chi.utente)
+
+
+def test_quote_esterne_solo_tesorieri_e_capigruppo(
+    capogruppo, capo, csq, ragazza, genitore, estraneo
+):
+    # DEC-461: the names of people not in the registry stay with who keeps the group's fees.
+    assert policy.puo_gestire_quote_esterne(capogruppo.utente)
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        assert not policy.puo_gestire_quote_esterne(chi.utente), chi

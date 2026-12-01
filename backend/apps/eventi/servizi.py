@@ -877,7 +877,10 @@ def togli_dall_alta(membro: MembroAltaSquadriglia, giorno: date | None = None) -
 
 
 def numero_partecipanti(evento: Evento) -> int:
-    return evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).count()
+    """Who is invited, and who is not in the registry and paid after the event (DEC-461)."""
+    return evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).count() + (
+        evento.quote_esterne.filter(annullato_il__isnull=True).count()
+    )
 
 
 def staff_al_campo(evento: Evento) -> int:
@@ -1017,13 +1020,18 @@ def rendiconto(evento: Evento) -> dict:
     quote = (
         Quota.objects.valide().filter(tipo__evento=evento).select_related("agevolazione", "tipo")
     )
+    # Fees of people not in the registry: paid in full (DEC-461).
+    esterne = list(
+        evento.quote_esterne.filter(annullato_il__isnull=True).values_list("importo", flat=True)
+    )
     return {
         "entrate": entrate,
         "uscite": uscite,
         "saldo": entrate - uscite,
-        "quote_dovute": sum((q.dovuto for q in quote), zero),
-        "quote_incassate": sum((q.pagato for q in quote), zero),
+        "quote_dovute": sum((q.dovuto for q in quote), zero) + sum(esterne, zero),
+        "quote_incassate": sum((q.pagato for q in quote), zero) + sum(esterne, zero),
         "agevolazioni": sum((q.agevolata for q in quote), zero),
+        "esterni": len(esterne),
     }
 
 

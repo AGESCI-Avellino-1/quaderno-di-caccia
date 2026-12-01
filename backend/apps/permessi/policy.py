@@ -1161,6 +1161,21 @@ def puo_verificare_segnalazione(user, segnalazione) -> bool:
     return all(puo_registrare_pagamenti(user, q.persona) for q in segnalazione.quote.all())
 
 
+def puo_gestire_quote_esterne(user) -> bool:
+    """The fees of people not in the registry, after an event (DEC-461): who keeps the
+    group's fees, the capigruppo and the group treasurer. They alone see the names."""
+    return not e_capo_in_attesa(user) and puo_gestire_quote(user)
+
+
+def puo_vedere_pagamento(user, pagamento) -> bool:
+    """A receipt: who sees the fees of every member it pays; for someone not in the registry
+    who manages those fees (DEC-461), as there is no member to ask about."""
+    if pagamento.evento_id:
+        return puo_gestire_quote_esterne(user)
+    persone = Persona.objects.filter(quote__pagamenti__pagamento=pagamento).distinct()
+    return all(puo_vedere_quote(user, p) for p in persone)
+
+
 def puo_annullare_pagamento(user, pagamento) -> bool:
     """The capigruppo and the group treasurer; who recorded it, until a cash check of
     a box it went into (DEC-148)."""

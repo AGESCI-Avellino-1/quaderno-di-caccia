@@ -2670,6 +2670,17 @@ export interface RendicontoEvento {
   quote_incassate: string
   agevolazioni: string
   puo_gestire: boolean
+  /** Fees of people not in the registry (DEC-461): how many, and whether the user adds them. */
+  esterni?: number
+  puo_quote_esterne?: boolean
+}
+
+/** A fee of someone not in the registry, recorded after the event (DEC-461). */
+export interface QuotaEsternaIn {
+  nome: string
+  importo: string
+  data: string
+  metodo: MetodoPagamento
 }
 
 export interface SituazioneQuoteEvento {
@@ -4832,6 +4843,12 @@ export const api = {
     ),
   reinviaRicevuta: (id: number) =>
     richiesta<Pagamento>(`/api/v1/pagamenti/${id}/invia`, { metodo: 'POST' }),
+  quoteEsterne: (evento: number) =>
+    richiesta<{ quote: Pagamento[]; puo_gestire: boolean }>(
+      `/api/v1/eventi/${evento}/quote-esterne`,
+    ),
+  aggiungiQuotaEsterna: (evento: number, corpo: QuotaEsternaIn) =>
+    richiesta<Pagamento>(`/api/v1/eventi/${evento}/quote-esterne`, { metodo: 'POST', corpo }),
   annullaPagamento: (id: number, motivo: string) =>
     richiesta<Pagamento>(`/api/v1/pagamenti/${id}/annulla`, { metodo: 'POST', corpo: { motivo } }),
   mieQuote: (anno?: number) =>

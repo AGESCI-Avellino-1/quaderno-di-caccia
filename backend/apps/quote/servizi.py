@@ -405,10 +405,7 @@ def registra_pagamento(
                     f"Per {quota.descrizione} di {quota.persona.nome} restano da pagare "
                     f"{euro(quota.residuo)}."
                 )
-        anno = AnnoAssociativo.da_data(data).anno_fine
-        contatore, _ = ContatoreRicevute.objects.select_for_update().get_or_create(anno=anno)
-        contatore.ultimo += 1
-        contatore.save()
+        anno, numero = _nuova_ricevuta(data)
         pagamento = Pagamento(
             data=data,
             importo=sum((r.importo for r in righe), ZERO),
@@ -417,7 +414,7 @@ def registra_pagamento(
             note=note.strip(),
             registrato_da=utente,
             anno_ricevuta=anno,
-            numero_ricevuta=contatore.ultimo,
+            numero_ricevuta=numero,
         )
         pagamento.full_clean()
         pagamento.save()
@@ -429,6 +426,66 @@ def registra_pagamento(
 
         in_prima_nota(pagamento, righe, utente, cassa)
     return pagamento
+
+
+def _nuova_ricevuta(data: date) -> tuple[int, int]:
+    """The next receipt number of the payment's associative year (DEC-84); inside the
+    caller's transaction, which keeps the counter locked."""
+    anno = AnnoAssociativo.da_data(data).anno_fine
+    contatore, _ = ContatoreRicevute.objects.select_for_update().get_or_create(anno=anno)
+    contatore.ultimo += 1
+    contatore.save()
+    return anno, contatore.ultimo
+
+
+def registra_quota_esterna(
+    *,
+    evento,
+    nome: str,
+    importo: Decimal,
+    data: date,
+    metodo: MetodoPagamento,
+    utente,
+    cassa=None,
+) -> Pagamento:
+    """The fee of someone not in the registry, already received, recorded after the event
+    (DEC-461): a receipt in their name, an income in the cash book for the event."""
+    from apps.eventi.models import Livello, TipoEvento
+
+    if evento.tipo == TipoEvento.RIUNIONE or evento.livello == Livello.ESTERNO:
+        raise ValidationError("Le quote di chi non è in anagrafica si aggiungono agli eventi.")
+    if evento.annullato_il:
+        raise ValidationError("L'evento è annullato.")
+    if not nome.strip():
+        raise ValidationError("Scrivi nome e cognome di chi ha pagato.")
+    if importo is None or importo <= ZERO:
+        raise ValidationError("L'importo deve essere maggiore di zero.")
+    if data > date.today():
+        raise ValidationError("La data del pagamento non può essere nel futuro.")
+    controlla_anno_aperto(data)
+    with transaction.atomic():
+        anno, numero = _nuova_ricevuta(data)
+        pagamento = Pagamento(
+            data=data,
+            importo=importo,
+            metodo=metodo,
+            versato_da=nome.strip(),
+            registrato_da=utente,
+            anno_ricevuta=anno,
+            numero_ricevuta=numero,
+            evento=evento,
+        )
+        pagamento.full_clean()
+        pagamento.save()
+        from apps.cassa.servizi import registra_quota_esterna as in_prima_nota
+
+        in_prima_nota(pagamento, utente, cassa)
+    return pagamento
+
+
+def quote_esterne(evento) -> QuerySet[Pagamento]:
+    """The fees of people not in the registry still valid (DEC-461)."""
+    return Pagamento.objects.filter(evento=evento, annullato_il__isnull=True)
 
 
 @dataclass

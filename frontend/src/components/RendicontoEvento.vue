@@ -3,6 +3,7 @@ import { reactive, ref, watch } from 'vue'
 
 import { api, euro, type RendicontoEvento } from '@/api/qdc'
 import CampoImporto from '@/components/CampoImporto.vue'
+import QuoteEsterneEvento from '@/components/QuoteEsterneEvento.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // Budget (DEC-91) and accounts (DEC-90) of an event, for its capi and the Co.Ca.: the
@@ -19,17 +20,14 @@ const modulo = reactive({
   quota_staff: '0',
 })
 
-watch(
-  () => props.evento,
-  async (id) => {
-    try {
-      conti.value = await api.rendicontoEvento(id)
-    } catch {
-      conti.value = null
-    }
-  },
-  { immediate: true },
-)
+async function ricarica(id: number) {
+  try {
+    conti.value = await api.rendicontoEvento(id)
+  } catch {
+    conti.value = null
+  }
+}
+watch(() => props.evento, ricarica, { immediate: true })
 
 function apri() {
   const b = conti.value?.budget
@@ -167,6 +165,15 @@ const ETICHETTE = {
     <p class="form-text mb-0 mt-3">
       Le entrate e le uscite sono i movimenti di prima nota collegati all'evento; gli incassi delle
       quote si collegano da soli.
+      <template v-if="conti.esterni">
+        Tra le quote e i partecipanti ci sono {{ conti.esterni }}
+        {{ conti.esterni === 1 ? 'persona' : 'persone' }} non in anagrafica.
+      </template>
     </p>
+    <QuoteEsterneEvento
+      v-if="conti.puo_quote_esterne"
+      :evento="evento"
+      @cambiate="ricarica(evento)"
+    />
   </section>
 </template>

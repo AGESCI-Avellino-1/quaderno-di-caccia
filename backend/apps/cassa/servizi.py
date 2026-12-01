@@ -240,12 +240,22 @@ def unita_del_socio(persona):
     return appartenenza.unita if appartenenza else None
 
 
+def _unita_dell_evento(evento):
+    """The unit an event's income goes to: its only unit; none (the group) otherwise."""
+    unita = list(evento.unita.all()[:2])
+    return unita[0] if len(unita) == 1 else None
+
+
 def cassa_per_pagamento(pagamento, righe) -> Cassa | None:
-    """Cash goes to the cash box of the first member's unit, PayPal to the PayPal
-    account, everything else to the bank account; None when the group has not set them
-    up yet."""
+    """Cash goes to the cash box of the first member's unit (for someone not in the registry,
+    of the event's unit), PayPal to the PayPal account, everything else to the bank account;
+    None when the group has not set them up yet."""
     if pagamento.metodo == "CONTANTI":
-        unita = unita_del_socio(righe[0].quota.persona)
+        unita = (
+            _unita_dell_evento(pagamento.evento)
+            if pagamento.evento_id
+            else unita_del_socio(righe[0].quota.persona)
+        )
         # The shared box of two linked units (DEC-288) is of one of them.
         cassa = (
             Cassa.objects.filter(
@@ -293,6 +303,28 @@ def registra_pagamento(pagamento, righe, utente, cassa: Cassa | None = None) -> 
     ]
 
 
+def registra_quota_esterna(pagamento, utente, cassa: Cassa | None = None) -> list[Movimento]:
+    """The fee of someone not in the registry (DEC-461): one income for the event, in the
+    line of the event fees, like the members' ones."""
+    cassa = cassa or cassa_per_pagamento(pagamento, [])
+    if cassa is None:
+        return []
+    return [
+        registra(
+            cassa=cassa,
+            tipo=TipoMovimento.ENTRATA,
+            data=pagamento.data,
+            importo=pagamento.importo,
+            descrizione=f"Quote, ricevuta n. {pagamento.numero}",
+            voce_id=voce_quota("EVENTO").id,
+            unita=_unita_dell_evento(pagamento.evento),
+            pagamento=pagamento,
+            evento=pagamento.evento,
+            utente=utente,
+        )
+    ]
+
+
 def pagamenti_fuori_prima_nota():
     """Fee payments recorded before the cash boxes were set up: no movement."""
     from apps.quote.models import Pagamento
@@ -307,6 +339,10 @@ def riporta_in_prima_nota(utente, cassa: Cassa | None = None) -> int:
     go into that box."""
     riportati = 0
     for pagamento in pagamenti_fuori_prima_nota().prefetch_related("righe__quota__tipo"):
+        if pagamento.evento_id:
+            if registra_quota_esterna(pagamento, utente, cassa):
+                riportati += 1
+            continue
         righe = list(pagamento.righe.select_related("quota__tipo", "quota__persona"))
         if registra_pagamento(pagamento, righe, utente, cassa):
             riportati += 1

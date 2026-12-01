@@ -2171,7 +2171,7 @@ export interface Dispositivo {
 
 export type CategoriaQuota = 'CENSIMENTO' | 'GRUPPO' | 'MENSILE'
 export type Destinatari = 'TUTTI' | 'RAGAZZI' | 'CAPI' | 'UNITA'
-export type MetodoPagamento = 'CONTANTI' | 'BONIFICO' | 'PAYPAL' | 'ALTRO'
+export type MetodoPagamento = 'CONTANTI' | 'BONIFICO' | 'PAYPAL' | 'CARTA' | 'ALTRO'
 
 export interface TipoQuotaIn {
   nome: string
@@ -2474,10 +2474,28 @@ export interface Movimento {
   stornato: boolean
   motivo_storno: string
   da_quote: boolean
+  // The fee payment it comes from: receipt number, how it was paid, detail to who sees
+  // those fees (DEC-462).
+  pagamento_id: number | null
+  ricevuta: string | null
+  metodo_nome: string | null
+  puo_vedere_pagamento: boolean
+  motivo_spostamento: string
+  spostabile: boolean
   evento_id: number | null
   evento: string | null
   registrato_da: string | null
   creato_il: string
+}
+
+export interface SpostaMovimenti {
+  movimenti: number[]
+  cassa_id: number
+  motivo: string
+  // In the bank or PayPal account: each its proposed unit, or `unita_id` (null = group).
+  unita_proposta: boolean
+  unita_id: number | null
+  metodo: MetodoPagamento | null
 }
 
 export interface Verifica {
@@ -5243,6 +5261,12 @@ export const api = {
     )
     return richiesta<Movimento[]>(`/api/v1/movimenti?${parametri}`)
   },
+  spostaMovimenti: (corpo: SpostaMovimenti) =>
+    richiesta<{ spostati: number; movimenti: Movimento[] }>('/api/v1/movimenti/sposta', {
+      metodo: 'POST',
+      corpo,
+    }),
+  pagamento: (id: number) => richiesta<Pagamento>(`/api/v1/pagamenti/${id}`),
   storna: (id: number, motivo: string) =>
     richiesta<Movimento>(`/api/v1/movimenti/${id}/storno`, { metodo: 'POST', corpo: { motivo } }),
   aggiungiGiustificativo: (id: number, giustificativo: string) =>

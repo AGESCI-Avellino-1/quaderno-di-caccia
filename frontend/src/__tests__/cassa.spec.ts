@@ -40,6 +40,12 @@ const uscita: Movimento = {
   stornato: false,
   motivo_storno: '',
   da_quote: false,
+  pagamento_id: null,
+  ricevuta: null,
+  metodo_nome: null,
+  puo_vedere_pagamento: false,
+  motivo_spostamento: '',
+  spostabile: false,
   evento_id: null,
   evento: null,
   registrato_da: 'Anna Capo',
@@ -100,5 +106,88 @@ describe('CassaView', () => {
       }),
     ])
     expect(pagina.text()).toContain('Movimento registrato.')
+  })
+
+  it('moves chosen movements to another box with the way the fees were paid', async () => {
+    const banca: Cassa = {
+      ...contanti,
+      id: 4,
+      nome: 'Conto bancario',
+      tipo: 'BANCA',
+      unita_id: null,
+    }
+    const incasso: Movimento = {
+      ...uscita,
+      id: 11,
+      tipo: 'ENTRATA',
+      tipo_nome: 'Entrata',
+      effetto: '40.00',
+      importo: '40.00',
+      descrizione: 'Quote, ricevuta n. 2025-26/001',
+      da_quote: true,
+      senza_giustificativo: false,
+      pagamento_id: 5,
+      ricevuta: '2025-26/001',
+      metodo_nome: 'Contanti',
+      puo_vedere_pagamento: true,
+      spostabile: true,
+    }
+    const corpi: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (url === '/api/v1/movimenti/sposta') {
+          corpi.push(JSON.parse(opzioni!.body as string))
+          return risposta(200, { spostati: 1, movimenti: [] })
+        }
+        if (url === '/api/v1/pagamenti/5')
+          return risposta(200, {
+            id: 5,
+            versato_da: 'Mario Genitore',
+            righe: [
+              { quota_id: 1, persona: 'Lia Rossi', descrizione: 'Censimento', importo: '40.00' },
+            ],
+          })
+        if (url.startsWith('/api/v1/casse/')) return risposta(200, [])
+        if (url.startsWith('/api/v1/casse')) return risposta(200, [contanti, banca])
+        if (url.startsWith('/api/v1/movimenti')) return risposta(200, [incasso, uscita])
+        if (url.startsWith('/api/v1/modello-d')) return risposta(403, {})
+        return risposta(200, [])
+      }),
+    )
+    const pagina = mount(CassaView)
+    await flushPromises()
+    expect(pagina.text()).toContain('Ricevuta n. 2025-26/001 · Contanti')
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Dettaglio')!
+      .trigger('click')
+    await flushPromises()
+    expect(pagina.text()).toContain('Ha pagato Mario Genitore')
+    expect(pagina.text()).toContain('Lia Rossi: Censimento')
+
+    expect(pagina.find('#scegli-9').exists()).toBe(false) // not movable
+    await pagina.get('#scegli-11').setValue(true)
+    await pagina
+      .findAll('button')
+      .find((b) => b.text().startsWith('Sposta in'))!
+      .trigger('click')
+    await pagina.get('#sposta-cassa').setValue(4)
+    await pagina.get('#sposta-unita').setValue('gruppo')
+    await pagina.get('#sposta-metodo').setValue('CARTA')
+    await pagina.get('#sposta-motivo').setValue('Pagato con il POS')
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(corpi).toEqual([
+      {
+        movimenti: [11],
+        cassa_id: 4,
+        motivo: 'Pagato con il POS',
+        unita_proposta: false,
+        unita_id: null,
+        metodo: 'CARTA',
+      },
+    ])
+    expect(pagina.text()).toContain('Movimento spostato.')
   })
 })

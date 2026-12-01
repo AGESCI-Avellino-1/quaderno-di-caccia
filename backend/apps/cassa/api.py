@@ -15,6 +15,7 @@ from apps.anagrafica.models import Persona
 from apps.core.anno import AnnoAssociativo
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
+from apps.quote.models import MetodoPagamento
 
 from . import servizi
 from .catalogo import catalogo
@@ -206,14 +207,37 @@ class MovimentoOut(Schema):
     stornato: bool
     motivo_storno: str
     da_quote: bool
+    # The fee payment it comes from (DEC-462): its receipt number and how it was paid,
+    # the detail to who sees those fees.
+    pagamento_id: int | None = None
+    ricevuta: str | None = None
+    metodo_nome: str | None = None
+    puo_vedere_pagamento: bool = False
+    motivo_spostamento: str = ""
+    spostabile: bool = False
     evento_id: int | None
     evento: str | None
     registrato_da: str | None
     creato_il: datetime
 
 
-def _movimento_out(m: Movimento) -> dict:
+def _movimento_out(m: Movimento, user=None, pagamenti_visibili: dict | None = None) -> dict:
+    pagamento = m.pagamento if m.pagamento_id else None
+    visibile = False
+    if pagamento is not None and user is not None:
+        cache = pagamenti_visibili if pagamenti_visibili is not None else {}
+        if pagamento.pk not in cache:
+            cache[pagamento.pk] = policy.puo_vedere_pagamento(user, pagamento)
+        visibile = cache[pagamento.pk]
     return {
+        "pagamento_id": pagamento.pk if pagamento else None,
+        "ricevuta": pagamento.numero if pagamento else None,
+        "metodo_nome": pagamento.get_metodo_display() if pagamento else None,
+        "puo_vedere_pagamento": visibile,
+        "motivo_spostamento": m.motivo_spostamento,
+        "spostabile": user is not None
+        and policy.puo_spostare_movimenti(user)
+        and servizi.spostabile(m),
         "id": m.pk,
         "cassa_id": m.cassa_id,
         "cassa": m.cassa.nome,
@@ -251,9 +275,10 @@ def movimenti(request, cassa: int | None = None, anno: int | None = None, unita:
         # Two linked units with shared cash: their movements together (DEC-288).
         elenco = elenco.filter(unita_id__in=servizi.coppia(unita))
     elenco = elenco.select_related(
-        "cassa", "cassa_destinazione", "registrato_da__persona", "evento"
+        "cassa", "cassa_destinazione", "registrato_da__persona", "evento", "pagamento", "storno"
     )
-    return [_movimento_out(m) for m in elenco.order_by("-data", "-pk")]
+    visibili: dict[int, bool] = {}
+    return [_movimento_out(m, request.auth, visibili) for m in elenco.order_by("-data", "-pk")]
 
 
 @router.post("/movimenti", response={201: MovimentoOut})
@@ -290,7 +315,7 @@ def registra_movimento(request, dati: MovimentoIn):
         )
     except ValidationError as errore:
         raise _errore(errore) from errore
-    return Status(201, _movimento_out(movimento))
+    return Status(201, _movimento_out(movimento, utente))
 
 
 def _movimento(request, movimento_id: int) -> Movimento:
@@ -310,7 +335,7 @@ def storna(request, movimento_id: int, dati: Motivo):
     if movimento.pagamento_id and not movimento.pagamento.annullato_il:
         raise HttpError(400, "È l'incasso di un pagamento di quote: annulla il pagamento.")
     try:
-        return _movimento_out(servizi.storna(movimento, request.auth, dati.motivo))
+        return _movimento_out(servizi.storna(movimento, request.auth, dati.motivo), request.auth)
     except ValidationError as errore:
         raise _errore(errore) from errore
 
@@ -332,7 +357,47 @@ def aggiungi_giustificativo(request, movimento_id: int, dati: Giustificativo):
     except ValidationError as errore:
         raise _errore(errore) from errore
     movimento.save(update_fields=["giustificativo", "aggiornato_il"])
-    return _movimento_out(movimento)
+    return _movimento_out(movimento, request.auth)
+
+
+class SpostaIn(Schema):
+    movimenti: list[int]
+    cassa_id: int
+    motivo: str
+    # In the bank or PayPal account: each its proposed unit, or `unita_id` (None = the
+    # group) for all. Ignored for a cash box, whose unit it is.
+    unita_proposta: bool = True
+    unita_id: int | None = None
+    # The way the fees were paid, corrected with the move (DEC-462).
+    metodo: MetodoPagamento | None = None
+
+
+class SpostatiOut(Schema):
+    spostati: int
+    movimenti: list[MovimentoOut]
+
+
+@router.post("/movimenti/sposta", response=SpostatiOut)
+def sposta(request, dati: SpostaIn):
+    """To the right cash box or unit, all together or none (DEC-462). Online only."""
+    _guardia(request)
+    if not policy.puo_spostare_movimenti(request.auth):
+        raise HttpError(403, "I movimenti li spostano i capigruppo e il tesoriere di gruppo.")
+    cassa = get_object_or_404(Cassa, pk=dati.cassa_id)
+    scelti = list(_visibili(request.auth).filter(pk__in=set(dati.movimenti)))
+    if len(scelti) != len(set(dati.movimenti)):
+        raise HttpError(404, "Movimento non trovato.")
+    unita = servizi.PROPOSTA
+    if not dati.unita_proposta:
+        unita = get_object_or_404(Unita, pk=dati.unita_id) if dati.unita_id else None
+    try:
+        spostati = servizi.sposta(scelti, cassa, dati.motivo, unita=unita, metodo=dati.metodo)
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    return {
+        "spostati": len(spostati),
+        "movimenti": [_movimento_out(m, request.auth) for m in spostati],
+    }
 
 
 def _file(campo):

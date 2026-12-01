@@ -18,7 +18,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | Pagina «Verbali»: divisi per tipo di riunione, filtro per anno (DEC-460) | Funzione | Medio | Bassa | VER |
 | [#135](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/135) | Verbale dell'assemblea: presidente e segretari nascosti sotto «Rendi definitivo» | Errore | Alto | Bassa | VER |
 | [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VER |
-| [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VAL |
+| [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -174,6 +174,10 @@ DEC). Cose da fare:
   ricevuta a chi vede le quote (`policy.puo_vedere_pagamento`); caselle e «Sposta in…» con cassa,
   motivo e, per gli incassi delle quote, il modo.
 - Test di ogni caso bloccato e dei ruoli; manuale (prima nota, pagamenti).
+- Fatto il 01/12 (non ancora rilasciato): tutto quanto sopra, con il motivo in
+  `Movimento.motivo_spostamento` (nel registro delle modifiche). In più, **da confermare**: lo
+  spostamento fuori da una cassa è bloccato anche per un movimento collegato a una riga
+  dell'estratto conto (la banca dice che è lì). Dettaglio della ricevuta da `GET /pagamenti/{id}`.
 
 ### Da verificare sul server (senza issue)
 

@@ -148,6 +148,7 @@ const giorno = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         <select id="esterna-metodo" v-model="nuova.metodo" class="form-control form-control-sm">
           <option value="CONTANTI">Contanti</option>
           <option value="BONIFICO">Bonifico</option>
+          <option value="CARTA">Carta o POS</option>
           <option value="PAYPAL">PayPal</option>
           <option value="ALTRO">Altro</option>
         </select>

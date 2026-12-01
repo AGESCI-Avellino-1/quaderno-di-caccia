@@ -1235,6 +1235,12 @@ def puo_gestire_casse(user) -> bool:
     return puo_gestire_quote(user)
 
 
+def puo_spostare_movimenti(user) -> bool:
+    """Move movements to the right cash box or unit, on every box (DEC-462): the
+    capigruppo and the group treasurer."""
+    return not e_capo_in_attesa(user) and puo_gestire_quote(user)
+
+
 def puo_registrare_movimenti(user, unita_id: int | None) -> bool:
     """On the movements of a unit (its cash box, or bank movements for it). Movements
     of the group as a whole: the group only."""

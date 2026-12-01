@@ -246,11 +246,31 @@ def _unita_dell_evento(evento):
     return unita[0] if len(unita) == 1 else None
 
 
+def _di_gruppo(evento) -> bool:
+    from apps.eventi.models import Livello
+
+    return evento is not None and evento.livello == Livello.GRUPPO
+
+
+def _cassa_contanti_del_gruppo() -> Cassa | None:
+    return (
+        Cassa.objects.filter(attiva=True, tipo=TipoCassa.CONTANTI, unita__isnull=True)
+        .order_by("pk")
+        .first()
+    )
+
+
 def cassa_per_pagamento(pagamento, righe) -> Cassa | None:
     """Cash goes to the cash box of the first member's unit (for someone not in the registry,
-    of the event's unit), PayPal to the PayPal account, everything else to the bank account;
-    None when the group has not set them up yet."""
+    of the event's unit), PayPal to the PayPal account, everything else (transfers, cards,
+    DEC-462) to the bank account; None when the group has not set them up yet. The cash of
+    a group event goes to the group's cash box, when there is one (DEC-462)."""
     if pagamento.metodo == "CONTANTI":
+        eventi = [pagamento.evento] if pagamento.evento_id else [r.quota.tipo.evento for r in righe]
+        if eventi and all(_di_gruppo(e) for e in eventi):
+            cassa = _cassa_contanti_del_gruppo()
+            if cassa:
+                return cassa
         unita = (
             _unita_dell_evento(pagamento.evento)
             if pagamento.evento_id
@@ -347,6 +367,130 @@ def riporta_in_prima_nota(utente, cassa: Cassa | None = None) -> int:
         if registra_pagamento(pagamento, righe, utente, cassa):
             riportati += 1
     return riportati
+
+
+# --- Moving to the right cash box or unit (DEC-462) ----------------------------------------
+
+SPOSTABILI = (TipoMovimento.ENTRATA, TipoMovimento.USCITA)
+
+
+def spostabile(movimento: Movimento) -> bool:
+    """Incomes and outflows, also recorded by hand; never transfers, adjustments,
+    reversals or reversed movements."""
+    return (
+        movimento.tipo in SPOSTABILI
+        and movimento.storno_di_id is None
+        and not hasattr(movimento, "storno")
+    )
+
+
+def unita_proposta(movimento: Movimento):
+    """The unit proposed in the bank or PayPal account: the linked event's (the group for
+    a group event or an event of several units), otherwise the one it had."""
+    if movimento.evento_id:
+        return None if _di_gruppo(movimento.evento) else _unita_dell_evento(movimento.evento)
+    return movimento.unita
+
+
+def _insieme_al_pagamento(movimenti: list[Movimento]) -> list[Movimento]:
+    """The movements of the same fee payment go together (also "Quota PayPal" and
+    "Trattenuta PayPal", DEC-254): the ones not chosen are added."""
+    scelti = {m.pk: m for m in movimenti}
+    pagamenti = {m.pagamento_id for m in movimenti if m.pagamento_id}
+    if pagamenti:
+        for altro in Movimento.objects.filter(
+            pagamento_id__in=pagamenti, storno_di__isnull=True, storno__isnull=True
+        ).exclude(pk__in=scelti):
+            scelti[altro.pk] = altro
+    return sorted(scelti.values(), key=lambda m: (m.data, m.pk))
+
+
+def _problemi_spostamento(movimento: Movimento, cassa: Cassa, unita) -> list[str]:
+    nome = f"«{movimento.descrizione}» del {movimento.data.strftime('%d/%m/%Y')}"
+    if not spostabile(movimento):
+        return [
+            f"{nome}: si spostano solo entrate e uscite, non giroconti, rettifiche, storni "
+            "o movimenti stornati."
+        ]
+    if movimento.cassa_id == cassa.pk and (
+        cassa.tipo == TipoCassa.CONTANTI or movimento.unita_id == getattr(unita, "pk", None)
+    ):
+        return [f"{nome} è già in «{cassa.nome}»."]
+    problemi = []
+    if movimento.data < cassa.data_saldo_iniziale:
+        problemi.append(
+            f"{nome} è precedente al saldo iniziale di «{cassa.nome}» "
+            f"({cassa.data_saldo_iniziale.strftime('%d/%m/%Y')})."
+        )
+    for verificata in {movimento.cassa, cassa}:
+        dopo = verificata.verifiche.filter(data__gte=movimento.data).order_by("data").first()
+        if dopo is not None:
+            problemi.append(
+                f"{nome}: «{verificata.nome}» ha una verifica di cassa del "
+                f"{dopo.data.strftime('%d/%m/%Y')}, che lo comprende già."
+            )
+    if movimento.cassa_id != cassa.pk and movimento.righe_banca.exists():
+        # [da verificare] Not in DEC-462: a line of the bank statement confirms it is there.
+        problemi.append(
+            f"{nome} è collegato a una riga dell'estratto conto: è davvero in «{movimento.cassa.nome}»."
+        )
+    try:
+        controlla_anno_aperto(movimento.data)
+    except ValidationError as errore:
+        problemi.append(f"{nome}: {' '.join(errore.messages)}")
+    return problemi
+
+
+PROPOSTA = object()  # each movement gets `unita_proposta`
+
+
+@transaction.atomic
+def sposta(
+    movimenti: list[Movimento],
+    cassa: Cassa,
+    motivo: str,
+    *,
+    unita=PROPOSTA,
+    metodo: str | None = None,
+) -> list[Movimento]:
+    """Only the cash box (and the unit) change, all of them or none (DEC-462): a mistake of
+    destination, the payment stays as it is. In a cash box the movement is the box's unit;
+    in the bank or PayPal account `unita`, by default the proposed one. `metodo` corrects
+    the way the fees were paid; the receipt shows it, number, date and amount stay. The
+    change and its reason are in the audit log."""
+    if not motivo.strip():
+        raise ValidationError("Indica il motivo dello spostamento.")
+    if not movimenti:
+        raise ValidationError("Scegli almeno un movimento.")
+    if not cassa.attiva:
+        raise ValidationError("La cassa non è più attiva.")
+    movimenti = _insieme_al_pagamento(movimenti)
+    nuove = {}
+    problemi = []
+    for movimento in movimenti:
+        if cassa.tipo == TipoCassa.CONTANTI:
+            nuove[movimento.pk] = cassa.unita
+        elif unita is PROPOSTA:
+            nuove[movimento.pk] = unita_proposta(movimento)
+        else:
+            nuove[movimento.pk] = unita
+        problemi += _problemi_spostamento(movimento, cassa, nuove[movimento.pk])
+    if problemi:
+        raise ValidationError(problemi)
+    for movimento in movimenti:
+        movimento.cassa = cassa
+        movimento.unita = nuove[movimento.pk]
+        movimento.motivo_spostamento = motivo.strip()[:300]
+        movimento.save(update_fields=["cassa", "unita", "motivo_spostamento", "aggiornato_il"])
+    if metodo:
+        from apps.quote.models import Pagamento
+
+        for pagamento in Pagamento.objects.filter(
+            pk__in={m.pagamento_id for m in movimenti if m.pagamento_id}
+        ).exclude(metodo=metodo):
+            pagamento.metodo = metodo
+            pagamento.save(update_fields=["metodo", "aggiornato_il"])
+    return movimenti
 
 
 def storna_pagamento(pagamento, utente) -> None:

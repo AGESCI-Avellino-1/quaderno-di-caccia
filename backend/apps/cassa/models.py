@@ -5,7 +5,9 @@
 - fee payments enter by themselves (cash in the member's unit box, transfers in the
   bank); cancelling a payment reverses its movements (DEC-152);
 - a movement is never edited: a mistake is reversed (storno) with a reason, and a
-  new one recorded; records made offline never conflict (DEC-96, DEC-153);
+  new one recorded; records made offline never conflict (DEC-96, DEC-153). The one
+  exception is a movement in the wrong cash box or unit: only those change, with a
+  reason kept in the audit log (DEC-462);
 - an initial balance per box, then cash checks: a difference becomes an adjustment
   (DEC-154);
 - a capo records an expense paid out of pocket, which becomes an outflow when the
@@ -123,6 +125,9 @@ class Movimento(ModelloTracciato):
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="storno"
     )
     motivo_storno = models.CharField(max_length=300, blank=True)
+    # Why it was moved to another box or unit (DEC-462); the change itself, with this
+    # reason, is in the audit log.
+    motivo_spostamento = models.CharField(max_length=300, blank=True)
     # The event it belongs to: a fundraising's income and costs (DEC-90), a camp's
     # expenses and fees (DEC-91).
     evento = models.ForeignKey(

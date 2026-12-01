@@ -6,11 +6,14 @@ import {
   api,
   euro,
   giustificativoMovimento,
+  ricevutaPdf,
   nomeUnita,
   PERCORSO_MOVIMENTI,
   type Cassa,
   type Evento,
   type CassaIn,
+  type MetodoPagamento,
+  type Pagamento,
   type ModelloD,
   type Movimento,
   type Unita,
@@ -226,6 +229,83 @@ async function fotoDopo(evento: Event, movimento: Movimento) {
   if (await esegui(() => api.aggiungiGiustificativo(movimento.id, contenuto))) {
     await Promise.all([caricaCasse(), caricaMovimenti()])
   }
+}
+
+// --- Moving to the right box or unit (DEC-462) ------------------------------------------
+// The capigruppo and the group treasurer: online only, all chosen or none.
+
+const scelti = ref<Set<number>>(new Set())
+watch([scelta, anno], () => {
+  scelti.value = new Set()
+  spostamento.aperto = false
+})
+function scegli(id: number, si: boolean) {
+  const nuovi = new Set(scelti.value)
+  if (si) nuovi.add(id)
+  else nuovi.delete(id)
+  scelti.value = nuovi
+}
+const spostabili = computed(() => movimenti.value.filter((m) => m.spostabile))
+const tuttiScelti = computed(
+  () => spostabili.value.length > 0 && spostabili.value.every((m) => scelti.value.has(m.id)),
+)
+function scegliTutti(si: boolean) {
+  scelti.value = new Set(si ? spostabili.value.map((m) => m.id) : [])
+}
+const sceltiConQuote = computed(() =>
+  movimenti.value.some((m) => scelti.value.has(m.id) && m.pagamento_id !== null),
+)
+const spostamento = reactive({
+  aperto: false,
+  cassa_id: null as number | null,
+  unita: 'proposta' as 'proposta' | 'gruppo' | number,
+  metodo: '' as MetodoPagamento | '',
+  motivo: '',
+})
+const cassaArrivo = computed(() => casse.value.find((c) => c.id === spostamento.cassa_id) ?? null)
+function apriSpostamento() {
+  Object.assign(spostamento, {
+    aperto: true,
+    cassa_id: null,
+    unita: 'proposta',
+    metodo: '',
+    motivo: '',
+  })
+  esito.value = ''
+}
+async function sposta() {
+  if (spostamento.cassa_id === null) return
+  const unitaScelta = spostamento.unita
+  const fatto = await esegui(() =>
+    api.spostaMovimenti({
+      movimenti: [...scelti.value],
+      cassa_id: spostamento.cassa_id!,
+      motivo: spostamento.motivo,
+      unita_proposta: unitaScelta === 'proposta',
+      unita_id: typeof unitaScelta === 'number' ? unitaScelta : null,
+      metodo: spostamento.metodo || null,
+    }),
+  )
+  if (!fatto) return
+  spostamento.aperto = false
+  scelti.value = new Set()
+  esito.value =
+    fatto.spostati === 1 ? 'Movimento spostato.' : `${fatto.spostati} movimenti spostati.`
+  await Promise.all([caricaCasse(), caricaMovimenti()])
+}
+
+// The receipt behind a fee income, to who sees those fees.
+const ricevute = ref<Record<number, Pagamento | null>>({})
+const ricevutaAperta = ref<number | null>(null)
+async function mostraRicevuta(id: number) {
+  if (ricevutaAperta.value === id) {
+    ricevutaAperta.value = null
+    return
+  }
+  if (!(id in ricevute.value)) {
+    ricevute.value = { ...ricevute.value, [id]: (await esegui(() => api.pagamento(id))) ?? null }
+  }
+  ricevutaAperta.value = id
 }
 
 // --- Cash check (DEC-11) --------------------------------------------------------------------
@@ -572,11 +652,115 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
         <p v-if="!movimenti.length && !inCorso" class="fg-2">
           Nessun movimento nell'anno {{ etichetta(anno) }}.
         </p>
+        <div v-if="spostabili.length" class="d-flex flex-wrap align-items-center gap-3 mb-3">
+          <div class="form-field mb-0">
+            <input
+              id="sposta-tutti"
+              type="checkbox"
+              class="check"
+              :checked="tuttiScelti"
+              @change="scegliTutti(($event.target as HTMLInputElement).checked)"
+            />
+            <label for="sposta-tutti" class="small">Scegli tutti</label>
+          </div>
+          <button
+            v-if="scelti.size && !spostamento.aperto"
+            type="button"
+            class="btn btn-sm btn-outline theme-primary"
+            @click="apriSpostamento"
+          >
+            Sposta in… ({{ scelti.size }})
+          </button>
+        </div>
+        <form v-if="spostamento.aperto" class="border rounded p-5 mb-5" @submit.prevent="sposta">
+          <p class="form-text">
+            Per un movimento finito nella cassa o nell'unità sbagliata: cambiano solo la cassa e
+            l'unità, importo e data restano. I movimenti di uno stesso pagamento si spostano
+            insieme. Il cambio resta nel registro delle modifiche con il motivo.
+          </p>
+          <div class="row g-3">
+            <div class="md:col-6">
+              <label class="form-label small" for="sposta-cassa">Nella cassa</label>
+              <select
+                id="sposta-cassa"
+                v-model="spostamento.cassa_id"
+                class="form-control form-control-sm"
+                required
+              >
+                <option :value="null" disabled>Scegli…</option>
+                <option v-for="c in casse.filter((x) => x.attiva)" :key="c.id" :value="c.id">
+                  {{ c.nome }}{{ c.id === cassa.id ? " (la stessa: cambia solo l'unità)" : '' }}
+                </option>
+              </select>
+            </div>
+            <div v-if="cassaArrivo && cassaArrivo.tipo !== 'CONTANTI'" class="md:col-6">
+              <label class="form-label small" for="sposta-unita">Per l'unità</label>
+              <select
+                id="sposta-unita"
+                v-model="spostamento.unita"
+                class="form-control form-control-sm"
+              >
+                <option value="proposta">Quella dell'evento o quella che aveva</option>
+                <option value="gruppo">Gruppo</option>
+                <option v-for="u in unita" :key="u.id" :value="u.id">{{ nomeUnita(u) }}</option>
+              </select>
+            </div>
+            <div v-else-if="cassaArrivo" class="md:col-6 small fg-2 align-self-end">
+              In una cassa contanti il movimento è di {{ etichettaUnita(cassaArrivo.unita_id) }}.
+            </div>
+            <div v-if="sceltiConQuote" class="md:col-6">
+              <label class="form-label small" for="sposta-metodo">
+                Come hanno pagato le quote
+              </label>
+              <select
+                id="sposta-metodo"
+                v-model="spostamento.metodo"
+                class="form-control form-control-sm"
+              >
+                <option value="">Lascia com'è</option>
+                <option value="CONTANTI">Contanti</option>
+                <option value="BONIFICO">Bonifico</option>
+                <option value="CARTA">Carta o POS</option>
+                <option value="PAYPAL">PayPal</option>
+                <option value="ALTRO">Altro</option>
+              </select>
+              <div class="form-text">La ricevuta riscaricata riporta il modo corretto.</div>
+            </div>
+            <div class="col-12">
+              <label class="form-label small" for="sposta-motivo">Perché li sposti?</label>
+              <input
+                id="sposta-motivo"
+                v-model="spostamento.motivo"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+          </div>
+          <div class="d-flex gap-3 mt-3">
+            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+              Sposta
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @click="spostamento.aperto = false">
+              Annulla
+            </button>
+          </div>
+        </form>
         <ul class="list-group mb-5">
           <li v-for="m in movimenti" :key="m.id" class="list-group-item">
             <div class="d-flex flex-wrap justify-content-between gap-3">
-              <span :class="{ 'text-decoration-line-through': m.stornato }">
-                {{ data(m.data) }} · {{ m.descrizione }}
+              <span class="d-flex align-items-start gap-3">
+                <input
+                  v-if="m.spostabile"
+                  :id="`scegli-${m.id}`"
+                  type="checkbox"
+                  class="check mt-1"
+                  :aria-label="`Scegli ${m.descrizione} del ${data(m.data)}`"
+                  :checked="scelti.has(m.id)"
+                  @change="scegli(m.id, ($event.target as HTMLInputElement).checked)"
+                />
+                <span :class="{ 'text-decoration-line-through': m.stornato }">
+                  {{ data(m.data) }} · {{ m.descrizione }}
+                </span>
               </span>
               <strong
                 :class="
@@ -600,6 +784,33 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
               >
               <template v-if="m.evento"> · {{ m.evento }}</template>
               <template v-if="m.registrato_da"> · {{ m.registrato_da }}</template>
+            </div>
+            <div v-if="m.ricevuta" class="small">
+              Ricevuta n. {{ m.ricevuta }} · {{ m.metodo_nome }}
+              <button
+                v-if="m.puo_vedere_pagamento"
+                type="button"
+                class="btn btn-sm btn-link"
+                :aria-expanded="ricevutaAperta === m.pagamento_id"
+                @click="mostraRicevuta(m.pagamento_id!)"
+              >
+                {{ ricevutaAperta === m.pagamento_id ? 'Nascondi' : 'Dettaglio' }}
+              </button>
+            </div>
+            <div
+              v-if="ricevutaAperta === m.pagamento_id && m.pagamento_id && ricevute[m.pagamento_id]"
+              class="small border rounded p-3 my-1"
+            >
+              <div>Ha pagato {{ ricevute[m.pagamento_id]!.versato_da }}</div>
+              <ul class="mb-1">
+                <li v-for="r in ricevute[m.pagamento_id]!.righe" :key="r.quota_id">
+                  {{ r.persona }}: {{ r.descrizione }}, {{ euro(r.importo) }}
+                </li>
+              </ul>
+              <a :href="ricevutaPdf(m.pagamento_id)" download>Scarica la ricevuta</a>
+            </div>
+            <div v-if="m.motivo_spostamento" class="small fg-2">
+              Spostato: {{ m.motivo_spostamento }}
             </div>
             <div v-if="m.storno_di" class="small">Storno: {{ m.motivo_storno }}</div>
             <div class="d-flex flex-wrap align-items-center gap-3 small">

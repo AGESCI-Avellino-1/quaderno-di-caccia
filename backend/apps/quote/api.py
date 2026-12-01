@@ -622,6 +622,12 @@ def aggiungi_quota_esterna(request, evento_id: int, dati: QuotaEsternaIn):
     return Status(201, _pagamento_out(pagamento, request.auth))
 
 
+@router.get("/pagamenti/{pagamento_id}", response=PagamentoOut)
+def pagamento(request, pagamento_id: int):
+    """One receipt in detail, e.g. from the cash book (DEC-462): who sees its fees."""
+    return _pagamento_out(_pagamento_visibile(request, pagamento_id), request.auth)
+
+
 @router.get("/pagamenti/{pagamento_id}/ricevuta.pdf")
 def ricevuta(request, pagamento_id: int):
     pagamento = _pagamento_visibile(request, pagamento_id)

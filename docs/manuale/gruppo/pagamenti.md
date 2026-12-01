@@ -7,7 +7,7 @@ Quando una famiglia ti dà i soldi (o vedi un bonifico):
 1. Apri la scheda del socio e, nel riquadro **Quote**, tocca **Registra un pagamento**.
 2. Spunta le quote che paga e quanto per ognuna (anche solo una parte). Compaiono anche le
    quote di fratelli e genitori: con un pagamento si pagano quelle di tutta la famiglia.
-3. Scegli la **Data**, **Come** (contanti, bonifico, PayPal, altro) e scrivi **Chi ha
+3. Scegli la **Data**, **Come** (contanti, bonifico, carta o POS, PayPal, altro) e scrivi **Chi ha
    pagato** (va sulla ricevuta): l'app ti propone i genitori e i tutori, ma puoi scrivere
    qualsiasi nome.
    Con **PayPal** compaiono anche la **Quota PayPal** pagata in più dalla famiglia (già
@@ -17,7 +17,8 @@ Quando una famiglia ti dà i soldi (o vedi un bonifico):
    PayPal», la commissione come «Trattenuta PayPal», nel conto PayPal. Le quote risultano
    comunque pagate per intero, e chi ha pagato non vede né la commissione né l'accreditato.
 4. In **In quale cassa entrano** lascia **Automatica**: i contanti vanno nella cassa
-   dell'unità, PayPal nel conto PayPal, il resto nel conto bancario.
+   dell'unità (quelle di un evento di gruppo nella cassa contanti del gruppo, se c'è),
+   PayPal nel conto PayPal, il resto (bonifico, carta) nel conto bancario.
 5. Tocca **Registra**.
 
 :::{container} schermate

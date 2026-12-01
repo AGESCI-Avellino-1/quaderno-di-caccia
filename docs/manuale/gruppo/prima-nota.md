@@ -34,6 +34,33 @@ Anche senza rete:
 Un movimento non si modifica: se è sbagliato, **Storna** con il motivo e registralo di
 nuovo. Le entrate delle quote non si stornano: si annulla il pagamento.
 
+Accanto alle entrate delle quote ci sono il numero della ricevuta e il modo del pagamento
+(contanti, bonifico, carta…). Se vedi le quote di chi ha pagato, **Dettaglio** mostra chi ha
+pagato, quali quote e il link per scaricare la ricevuta.
+
+## Spostare movimenti nella cassa giusta
+
+Se un'entrata o un'uscita è finita nella cassa sbagliata (in contanti un pagamento fatto con
+la carta, prima che ci fosse il conto bancario; nella cassa del reparto le quote di un evento
+di gruppo), il tesoriere di gruppo e i capigruppo possono spostarla senza stornarla:
+
+1. Spunta i movimenti da spostare (**Scegli tutti** per tutti quelli della cassa).
+2. Tocca **Sposta in…** e scegli la cassa. Scegliendo la stessa cassa cambi solo l'unità.
+3. Nel conto bancario e in PayPal scegli anche l'unità: di solito va bene **Quella
+   dell'evento o quella che aveva** (il gruppo, per un evento di gruppo). In una cassa
+   contanti il movimento è dell'unità della cassa.
+4. Per le entrate delle quote puoi correggere anche **Come hanno pagato le quote**: la
+   ricevuta riscaricata riporta il modo giusto, con lo stesso numero, data e importo.
+5. Scrivi il motivo e tocca **Sposta**.
+
+Cambiano solo la cassa e l'unità; il cambio, con il motivo, resta nel registro delle modifiche
+e sotto il movimento («Spostato: …»). I movimenti di uno stesso pagamento (anche «Quota PayPal»
+e «Trattenuta PayPal») si spostano insieme. Si spostano tutti o nessuno: l'app non sposta
+niente se uno dei movimenti è già compreso in una verifica di cassa (dell'una o dell'altra
+cassa), è di un anno chiuso, è prima del saldo iniziale della cassa di arrivo o è collegato a
+una riga dell'estratto conto, e ti dice quale. Giroconti, storni, movimenti stornati e
+rettifiche non si spostano.
+
 ## La verifica di cassa
 
 Ogni tanto conta i soldi (o guarda l'estratto conto) e tocca **Verifica di cassa**: scrivi

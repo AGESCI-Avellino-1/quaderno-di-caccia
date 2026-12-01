@@ -326,6 +326,8 @@ class MetodoPagamento(models.TextChoices):
     CONTANTI = "CONTANTI", "Contanti"
     BONIFICO = "BONIFICO", "Bonifico"
     PAYPAL = "PAYPAL", "PayPal"
+    # Credit or debit card, POS (DEC-462): collected in the bank account, like a transfer.
+    CARTA = "CARTA", "Carta"
     ALTRO = "ALTRO", "Altro"
 
 

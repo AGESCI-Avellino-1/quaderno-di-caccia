@@ -191,6 +191,7 @@ async function registra() {
               >
                 <option value="CONTANTI">Contanti</option>
                 <option value="BONIFICO">Bonifico</option>
+                <option value="CARTA">Carta o POS</option>
                 <option value="PAYPAL">PayPal</option>
                 <option value="ALTRO">Altro</option>
               </select>

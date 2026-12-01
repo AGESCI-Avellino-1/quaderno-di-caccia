@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.61.2 — 1 dicembre 2026
+
+### Correzioni
+
+**Aggiornamenti più veloci**: la costruzione della nuova versione, che durante l'aggiornamento avviene con l'app ancora in linea, passa da circa 3 minuti e mezzo a meno di un minuto nella maggior parte delle release. Le librerie del frontend si reinstallano solo quando cambiano (prima a ogni versione), il controllo dei tipi TypeScript non si ripete sul server (lo fanno già i controlli prima di ogni release), e `web` e `posta` usano una sola immagine, `qdc-backend` (prima due identiche, `qdc-web` e `qdc-posta`).
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.61.2
+```
+
+Nessuna migrazione del database. Il guadagno si vede dall'aggiornamento successivo: questa volta Docker riempie la cache. Le immagini `qdc-web` e `qdc-posta` della versione precedente vengono tolte dallo script; se ne restano, si tolgono con `docker image rm qdc-web qdc-posta`.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.61.1 — 30 novembre 2026
 
 ### Correzioni

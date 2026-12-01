@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.67.0 — 1 dicembre 2026
+
+### Novità
+
+**Spostare i movimenti nella cassa giusta** ([#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137)): in **Prima nota** il tesoriere di gruppo e i capigruppo spuntano le entrate e le uscite finite nella cassa sbagliata (per esempio pagamenti con la carta registrati in contanti prima che ci fosse il conto bancario, o le quote di un evento di gruppo nella cassa del reparto), toccano **Sposta in…**, scelgono la cassa e scrivono il motivo. Cambiano solo la cassa e l'unità, senza storni: nel conto bancario e in PayPal si sceglie anche l'unità, e scegliendo la stessa cassa si cambia solo quella. Per le quote si corregge anche il modo del pagamento, e la ricevuta riscaricata lo riporta. I movimenti di uno stesso pagamento si spostano insieme; l'app non sposta niente se un movimento è già compreso in una verifica di cassa, è di un anno chiuso, è prima del saldo iniziale della cassa o è collegato all'estratto conto, e dice quale. Il cambio, con il motivo, resta nel registro delle modifiche.
+
+**Ricevuta e modo in prima nota**: accanto alle entrate delle quote ci sono il numero della ricevuta e il modo del pagamento; chi vede quelle quote apre il **Dettaglio** (chi ha pagato, quali quote, la ricevuta da scaricare).
+
+**Pagamento con carta o POS**: un nuovo modo di pagamento, che entra nel conto bancario come il bonifico. Le quote in contanti di un evento di gruppo entrano nella cassa contanti del gruppo, se c'è.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.67.0
+```
+
+Con due migrazioni del database (il motivo dello spostamento e il nuovo modo di pagamento).
+
+### Documentazione
+
+Il manuale spiega come spostare i movimenti e il dettaglio della ricevuta (prima nota) e il pagamento con carta (pagamenti); nuova schermata della prima nota.
+
+Provata con i test, anche su PostgreSQL, e nel browser. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.66.0 — 1 dicembre 2026
 
 ### Novità

@@ -91,6 +91,46 @@ difficoltà media-alta (una pagina nuova e un cambio al modello della privacy). 
   la gestione digitale tranne uno in passaggio da un altro gruppo. Da segnare con la tabella,
   quando c'è (oppure prima, con il segno a mano esistente, se il maintainer vuole).
 
+**D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
+vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno
+dopo il Consiglio generale 2027: niente è obbligatorio oggi, ma alcune cose conviene prepararle.
+Proposte, dalla più urgente; nessuna è decisa:
+1. **Note e confidenze (urgente, difficoltà bassa).** Il capitolo 6 chiede che una confidenza su un
+   sospetto abuso resti riservata: chi la raccoglie la fissa in appunti segreti e personali e la
+   porta nei canali previsti (capi unità, capigruppo e AE, poi Zona e Regione,
+   crescereprotetti@agesci.it), senza indagare. Nell'app una nota sul ragazzo (DEC-197) la leggono
+   altri capi o il CSQ secondo le spunte, e il suo testo entra nel registro delle modifiche
+   (auditlog, che l'amministratore tecnico vede dal pannello di amministrazione) e vi resta anche
+   dopo averla cancellata. Proposta: un avviso nel modulo delle note e nel manuale («non scrivere qui
+   confidenze o sospetti di abuso: segui la policy Crescere protetti») e il testo delle note fuori
+   dal registro delle modifiche, come i verbali (DEC-329): resta chi l'ha scritta e quando.
+2. **«A chi rivolgersi» (difficoltà bassa).** Capitoli 3 e 6: ragazzi, genitori e capi devono sapere a
+   chi rivolgersi. Una pagina (o un riquadro nella Home e nel profilo) con il capo unità della
+   propria unità, i capigruppo e l'AE di gruppo (presi dagli incarichi), un testo del gruppo per la
+   Zona e l'indirizzo crescereprotetti@agesci.it; la policy in **Download** (DEC-341).
+3. **Adempimenti annuali dei capi (difficoltà media, da fare dopo il CG 2027).** Capitolo 7 e
+   allegati: ogni anno, prima delle attività, ogni capo sottoscrive la policy e rende
+   l'autodichiarazione sull'assenza di condanne (telematica, verosimilmente su BuonaStrada). L'app
+   potrebbe tenere per anno solo la data o un sì/no («policy sottoscritta», «autodichiarazione resa
+   su BuonaStrada»), **mai il contenuto** (sono dati giudiziari, art. 10 GDPR), con un elenco per
+   i capigruppo e un avviso quando un capo senza adempimenti è nello staff di un'unità o di un
+   evento. Si aggancia al riscontro del censimento (D4).
+4. **Formazione iniziale (difficoltà bassa, da valutare).** Capitolo 2: all'ingresso in Co.Ca., prima del
+   servizio, i capigruppo danno un momento formativo su Patto associativo, policy e «Relazioni
+   etiche, sane, di cura». Nel fascicolo del capo (DEC-206…DEC-208) si potrebbe segnare la data, e
+   ricordarlo ai capigruppo per chi entra in Co.Ca. (anche col passaggio in Co.Ca., DEC-307).
+5. **Assemblea di gruppo (difficoltà bassa, da valutare).** Capitolo 3: nell'assemblea annuale si
+   indica che capi unità, capigruppo e AE sono i riferimenti per la tutela. Si può aggiungere un
+   punto fisso alla convocazione o al verbale dell'assemblea (DEC-325…DEC-327, DEC-336), ma i testi
+   sono quelli dei modelli AGESCI: da decidere se toccarli.
+6. **Contatti diretti capo–minore (da discutere).** Il codice di condotta chiede di evitare segreti o
+   dinamiche che isolino il ragazzo. L'app mostra ai capi il cellulare dei minori con i pulsanti
+   WhatsApp/SMS (DEC-301): si potrebbe, per i minori, mettere in evidenza i genitori o avvisare
+   di preferire i canali di gruppo. Scelta educativa del gruppo, non tecnica.
+Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il minore solo ai capi,
+con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
+riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

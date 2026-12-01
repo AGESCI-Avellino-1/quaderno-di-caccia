@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { api, percorsoNota, percorsoNote, type Nota, type NotaIn, type NoteSchede } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
@@ -111,6 +112,17 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
     </div>
 
     <form v-if="aperta" class="mb-3" @submit.prevent="salva">
+      <!-- Crescere protetti (DEC-456): a confidence never goes in a note others read. -->
+      <div class="alert theme-warning small" role="note" data-avviso-confidenze>
+        <div>
+          Non scrivere qui confidenze o sospetti di abuso: altri capi leggono le note. Segui la
+          policy AGESCI <em>Crescere protetti</em>: ascolta senza indagare, tieni appunti solo tuoi
+          e parlane con i capigruppo e l'assistente ecclesiastico (<RouterLink
+            :to="{ name: 'a-chi-rivolgersi' }"
+            >A chi rivolgersi</RouterLink
+          >).
+        </div>
+      </div>
       <label class="form-label small" for="nota-testo">Nota</label>
       <textarea
         id="nota-testo"

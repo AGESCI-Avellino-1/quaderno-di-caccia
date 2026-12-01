@@ -2577,6 +2577,11 @@ def puo_moderare_immagini_totem(user) -> bool:
     return e_capo(user)
 
 
+def puo_modificare_tutela(user) -> bool:
+    """The text and the policy of «A chi rivolgersi» (DEC-457): the capigruppo."""
+    return e_capogruppo(user) and not e_capo_in_attesa(user)
+
+
 def puo_modificare_tribu(user) -> bool:
     """The description of the tribe, in the settings: the capigruppo (the ceremony is in the
     book of ceremonies since DEC-437)."""

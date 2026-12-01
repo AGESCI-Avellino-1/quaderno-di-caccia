@@ -10,5 +10,7 @@ class NoteConfig(AppConfig):
 
         from . import models
 
-        auditlog.register(models.Nota)
+        # The text stays out of the audit log (DEC-456): a note must never hold a confidence, and
+        # if one slipped in, it must not survive the note in the history. Who and when stay.
+        auditlog.register(models.Nota, exclude_fields=["testo"])
         auditlog.register(models.RegoleRapporto)

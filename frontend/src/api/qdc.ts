@@ -364,6 +364,11 @@ export interface Impostazioni extends ImpostazioniSito {
   /** What the ragazzi read next to a totem (DEC-454). */
   nome_in_tribu?: NomeInTribu
   puo_modificare_tribu?: boolean
+  /** «A chi rivolgersi» (DEC-457): the group's text, the base one, the policy in Download. */
+  testo_tutela?: string
+  testo_tutela_base?: string
+  documento_tutela?: number | null
+  puo_modificare_tutela?: boolean
   /** The birthday wishes (DEC-435): the group's text and the base one. */
   testo_auguri?: string
   testo_auguri_base?: string
@@ -1178,6 +1183,22 @@ export interface VersionePeg {
   approvato_il: string
   durata: string
   in_vigore: boolean
+}
+
+/** «A chi rivolgersi» (DEC-457, AGESCI policy «Crescere protetti»). */
+export interface ARivolgersi {
+  riferimenti: {
+    persona_id: number
+    nome: string
+    cognome: string
+    ruolo: string
+    unita: string | null
+    email: string | null
+    cellulare: string | null
+  }[]
+  testo: string
+  indirizzo_nazionale: string
+  documento: { id: number; titolo: string } | null
 }
 
 export interface Download {
@@ -4327,6 +4348,12 @@ export const api = {
   togliProgettoCapo: (id: number) =>
     richiesta<ProgettoCapo>(`/api/v1/progetti-capo/${id}`, { metodo: 'DELETE' }),
   download: () => richiesta<Download>('/api/v1/download'),
+  aChiRivolgersi: () => richiesta<ARivolgersi>('/api/v1/a-chi-rivolgersi'),
+  salvaTutela: (testo: string, documento: number | null) =>
+    richiesta<Impostazioni>('/api/v1/impostazioni/tutela', {
+      metodo: 'PUT',
+      corpo: { testo, documento },
+    }),
   caricaDocumento: (corpo: FormData) =>
     richiesta<DocumentoDownload>('/api/v1/documenti', { metodo: 'POST', corpo }),
   modificaDocumento: (id: number, corpo: FormData) =>

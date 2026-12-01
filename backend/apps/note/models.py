@@ -42,6 +42,9 @@ class Nota(ModelloTracciato):
     visibile_csq = models.BooleanField(default=False)
     # Imported from another group's QdC: its name (DEC-46, DEC-213).
     provenienza = models.CharField(max_length=120, blank=True)
+    # The text is out of the audit log (DEC-456): this date is in it, so who changed the text
+    # and when stay.
+    testo_modificato_il = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "nota"

@@ -1671,3 +1671,53 @@ def togli_logo(request):
     if gruppo.logo:
         gruppo.logo.delete(save=True)
     return _intestazione(request)
+
+
+# --- «A chi rivolgersi» (DEC-457) -------------------------------------------------------------
+
+
+class Riferimento(Schema):
+    persona_id: int
+    nome: str
+    cognome: str
+    ruolo: str
+    unita: str | None = None
+    email: str | None = None
+    cellulare: str | None = None
+
+
+class DocumentoTutela(Schema):
+    id: int
+    titolo: str
+
+
+class ARivolgersiOut(Schema):
+    riferimenti: list[Riferimento]
+    # The group's text for the next steps (Zona, Regione).
+    testo: str
+    indirizzo_nazionale: str
+    # The policy in Download, when the capigruppo chose it and this user may read it.
+    documento: DocumentoTutela | None = None
+
+
+@router.get("/a-chi-rivolgersi", response=ARivolgersiOut)
+def a_chi_rivolgersi(request):
+    """Whom to turn to about the protection of minors (AGESCI «Crescere protetti»): for
+    everyone with an account, ragazzi/e, parents and capi alike."""
+    from apps.impostazioni.models import Impostazioni
+
+    from . import tutela
+
+    imp = Impostazioni.carica()
+    documento = imp.documento_tutela
+    if (
+        documento is not None
+        and not policy.documenti_visibili(request.auth).filter(pk=documento.pk).exists()
+    ):
+        documento = None
+    return {
+        "riferimenti": tutela.riferimenti(request.auth),
+        "testo": tutela.testo(imp),
+        "indirizzo_nazionale": tutela.INDIRIZZO_NAZIONALE,
+        "documento": {"id": documento.pk, "titolo": documento.titolo} if documento else None,
+    }

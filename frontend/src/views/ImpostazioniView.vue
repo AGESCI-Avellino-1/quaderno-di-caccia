@@ -16,6 +16,7 @@ import ServerPosta from '@/components/ServerPosta.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import TestiSchedaSanitaria from '@/components/TestiSchedaSanitaria.vue'
 import TestiTribu from '@/components/TestiTribu.vue'
+import TestiTutela from '@/components/TestiTutela.vue'
 import TestoAuguri from '@/components/TestoAuguri.vue'
 import TestoVolantino from '@/components/TestoVolantino.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -317,6 +318,11 @@ useGruppiPagina('impostazioni', () =>
           />
           <TestiTribu
             v-if="dati.puo_modificare_tribu"
+            :impostazioni="dati"
+            @aggiornate="dati = $event"
+          />
+          <TestiTutela
+            v-if="dati.puo_modificare_tutela"
             :impostazioni="dati"
             @aggiornate="dati = $event"
           />

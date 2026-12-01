@@ -7,6 +7,14 @@ ricordare: come è andata un'uscita, un progresso, una difficoltà.
 
 Le note le scrivono lo staff dell'unità del socio e i capigruppo.
 
+:::{important}
+**Mai confidenze o sospetti di abuso in una nota.** La leggono altri capi. La policy AGESCI
+*Crescere protetti* chiede di ascoltare senza indagare, di tenere appunti solo tuoi e di parlarne
+con i capigruppo e l'assistente ecclesiastico (vedi [A chi rivolgersi](../a-chi-rivolgersi.md)).
+Il testo delle note non resta nel registro delle modifiche: lì restano solo chi ha scritto,
+cambiato o cancellato una nota e quando.
+:::
+
 1. Nel riquadro **Note** tocca **Nuova nota** e scrivi.
 2. La nota la legge sempre la Comunità capi. Se vuoi, spunta chi altro la può leggere:
    **il socio**, **i genitori** e, in reparto, **il capo squadriglia** (mai

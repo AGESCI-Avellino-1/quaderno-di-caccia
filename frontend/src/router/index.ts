@@ -521,6 +521,12 @@ const router = createRouter({
       meta: { richiede: 'capo' },
     },
     {
+      // Whom to turn to about the protection of minors (DEC-457): everyone with an account.
+      path: '/a-chi-rivolgersi',
+      name: 'a-chi-rivolgersi',
+      component: () => import('@/views/ARivolgersiView.vue'),
+    },
+    {
       path: '/email',
       name: 'email',
       component: () => import('@/views/EmailView.vue'),

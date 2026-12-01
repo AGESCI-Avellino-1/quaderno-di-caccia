@@ -22,6 +22,7 @@ genitore/index
 ragazzo/index
 capo/index
 gruppo/index
+a-chi-rivolgersi
 tribu
 cerimonie
 babbo-natale

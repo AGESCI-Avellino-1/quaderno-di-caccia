@@ -11,8 +11,8 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | La mia tribù: colore della branca, nome di chi ha il totem a scelta del gruppo (DEC-454) | Miglioramento | Basso | Bassa | VER |
 | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | Privacy: censiti nell'anno a posto, scadenza dell'anno con promemoria (DEC-455) | Miglioramento | Medio | Media | VER |
-| [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | Note sui ragazzi: niente confidenze, testo fuori dal registro delle modifiche (DEC-456) | Miglioramento | Alto | Bassa | WIP |
-| [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | «A chi rivolgersi»: i riferimenti per la tutela (DEC-457) | Funzione | Medio | Bassa | WIP |
+| [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | Note sui ragazzi: niente confidenze, testo fuori dal registro delle modifiche (DEC-456) | Miglioramento | Alto | Bassa | VER |
+| [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | «A chi rivolgersi»: i riferimenti per la tutela (DEC-457) | Funzione | Medio | Bassa | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 

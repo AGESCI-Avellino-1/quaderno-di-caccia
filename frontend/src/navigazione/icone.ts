@@ -43,6 +43,7 @@ import incognito from 'bootstrap-icons/icons/incognito.svg?raw'
 import journalText from 'bootstrap-icons/icons/journal-text.svg?raw'
 import key from 'bootstrap-icons/icons/key.svg?raw'
 import layoutSidebarInset from 'bootstrap-icons/icons/layout-sidebar-inset.svg?raw'
+import lifePreserver from 'bootstrap-icons/icons/life-preserver.svg?raw'
 import link45deg from 'bootstrap-icons/icons/link-45deg.svg?raw'
 import listOl from 'bootstrap-icons/icons/list-ol.svg?raw'
 import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
@@ -141,6 +142,7 @@ export const ICONE = {
   'journal-text': journalText,
   key: key,
   'layout-sidebar-inset': layoutSidebarInset,
+  'life-preserver': lifePreserver,
   'link-45deg': link45deg,
   list: list,
   'list-ol': listOl,

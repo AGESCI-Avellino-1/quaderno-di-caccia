@@ -165,6 +165,11 @@ class ImpostazioniOut(ImpostazioniSitoIO):
     # What the ragazzi read next to a totem (DEC-454): NIENTE, NOME, NOME_COGNOME.
     nome_in_tribu: str = ""
     puo_modificare_tribu: bool = False
+    # «A chi rivolgersi» (DEC-457): the group's text, the base one, the policy in Download.
+    testo_tutela: str = ""
+    testo_tutela_base: str = ""
+    documento_tutela: int | None = None
+    puo_modificare_tutela: bool = False
     # The birthday wishes (DEC-435): the group's text and the base one.
     testo_auguri: str = ""
     testo_auguri_base: str = ""
@@ -202,6 +207,7 @@ def _impostazioni(request) -> dict:
         **_testi_scheda(request, imp),
         **_volantino(request, imp),
         **_tribu(request, imp),
+        **_tutela(request, imp),
         **_auguri(request, imp),
         "funzioni": _funzioni(request),
     }
@@ -354,6 +360,46 @@ def salva_tribu(request, dati: TribuIn):
     if dati.nome_in_tribu is not None:
         imp.nome_in_tribu = dati.nome_in_tribu
     imp.save(update_fields=["descrizione_tribu", "nome_in_tribu"])
+    return _impostazioni(request)
+
+
+def _tutela(request, imp: Impostazioni) -> dict:
+    from apps.organizzazione import tutela
+
+    if not policy.puo_modificare_tutela(request.auth):
+        return {}
+    return {
+        "testo_tutela": tutela.testo(imp),
+        "testo_tutela_base": tutela.TESTO_BASE,
+        "documento_tutela": imp.documento_tutela_id,
+        "puo_modificare_tutela": True,
+    }
+
+
+class TutelaIn(Schema):
+    # Empty: back to the base text.
+    testo: str = ""
+    # The policy among the documents in Download; None: no link.
+    documento: int | None = None
+
+
+@router.put("/impostazioni/tutela", response=ImpostazioniOut)
+def salva_tutela(request, dati: TutelaIn):
+    """«A chi rivolgersi» (DEC-457): the capigruppo."""
+    from apps.documenti.models import Documento
+    from apps.organizzazione import tutela
+
+    if not policy.puo_modificare_tutela(request.auth):
+        raise HttpError(403, "La pagina «A chi rivolgersi» la cambiano i capigruppo.")
+    testo = dati.testo.strip()
+    if len(testo) > tutela.MASSIMO_TESTO:
+        raise HttpError(400, "Il testo va scritto in breve: al massimo 2000 caratteri.")
+    if dati.documento is not None and not Documento.objects.filter(pk=dati.documento).exists():
+        raise HttpError(400, "Il documento scelto non c'è più in Download.")
+    imp = Impostazioni.carica()
+    imp.testo_tutela = "" if testo == tutela.TESTO_BASE else testo
+    imp.documento_tutela_id = dati.documento
+    imp.save(update_fields=["testo_tutela", "documento_tutela"])
     return _impostazioni(request)
 
 

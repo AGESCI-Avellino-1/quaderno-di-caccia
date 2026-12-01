@@ -149,3 +149,30 @@ def test_fascicolo_e_cancellazione(capo, capogruppo, ragazza):
     url = f"/api/v1/persone/{ragazza.pk}/cancellazione"
     _client(capogruppo).post(url, {"cognome": "Esploratrice"}, "application/json")
     assert not (Nota.objects.exists() or RegoleRapporto.objects.exists())
+
+
+def test_testo_fuori_dal_registro_delle_modifiche(capo, ragazza):
+    """DEC-456: who wrote, changed or removed a note and when stay in the audit log, never
+    what it said; the migration takes the texts out of the entries already there."""
+    import importlib
+
+    from auditlog.models import LogEntry
+    from django.apps import apps
+    from django.contrib.contenttypes.models import ContentType
+
+    nota = _post(capo, f"/api/v1/persone/{ragazza.pk}/note", {"testo": "Segreto"}).json()["note"][0]
+    _put(capo, f"/api/v1/note/{nota['id']}", {"testo": "Altro segreto"})
+    _client(capo).delete(f"/api/v1/note/{nota['id']}")
+    voci = LogEntry.objects.filter(content_type=ContentType.objects.get_for_model(Nota))
+    assert voci.count() == 3  # created, changed, removed
+    assert all("testo" not in (v.changes or {}) for v in voci)
+    assert not any("segreto" in str(v.changes).lower() for v in voci)
+
+    # An entry of before DEC-456, with the text in it.
+    vecchia = voci.first()
+    vecchia.changes = {"testo": ["", "Una confidenza"], "visibile_csq": ["False", "True"]}
+    vecchia.save()
+    migrazione = importlib.import_module("apps.note.migrations.0003_testo_fuori_dal_registro")
+    migrazione.togli_i_testi(apps, None)
+    vecchia.refresh_from_db()
+    assert vecchia.changes == {"visibile_csq": ["False", "True"]}

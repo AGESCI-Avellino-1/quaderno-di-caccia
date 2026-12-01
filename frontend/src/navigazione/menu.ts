@@ -506,6 +506,12 @@ export function vociProfilo(p: Profilo): Voce[] {
       descrizione: 'La tua scheda',
     },
     {
+      nome: 'A chi rivolgersi',
+      icona: 'life-preserver',
+      to: { name: 'a-chi-rivolgersi' },
+      descrizione: 'Chi ascolta per la tutela di ragazzi e ragazze: capi unità, capigruppo, AE',
+    },
+    {
       nome: 'Privacy e preferenze',
       icona: 'shield-check',
       to: '/email',

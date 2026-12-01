@@ -57,7 +57,10 @@ afterEach(() => vi.unstubAllGlobals())
 describe('NotePersona', () => {
   it('marks what goes beyond the Co.Ca.', async () => {
     stubFetch(schede())
-    const vista = mount(NotePersona, { props: { persona: 7 } })
+    const vista = mount(NotePersona, {
+      props: { persona: 7 },
+      global: { stubs: { RouterLink: true } },
+    })
     await flushPromises()
     expect(vista.text()).toContain('solo la Co.Ca.')
     expect(vista.text()).toContain('la leggono anche i genitori')
@@ -66,12 +69,17 @@ describe('NotePersona', () => {
   it('writes a note with who reads it', async () => {
     const chiamate: Chiamata[] = []
     stubFetch(schede(), chiamate)
-    const vista = mount(NotePersona, { props: { persona: 7 } })
+    const vista = mount(NotePersona, {
+      props: { persona: 7 },
+      global: { stubs: { RouterLink: true } },
+    })
     await flushPromises()
     await vista
       .findAll('button')
       .find((b) => b.text() === 'Nuova nota')!
       .trigger('click')
+    // Crescere protetti (DEC-456): never a confidence in a note.
+    expect(vista.find('[data-avviso-confidenze]').text()).toContain('Non scrivere qui confidenze')
     await vista.find('#nota-testo').setValue('Ha guidato bene la squadriglia')
     await vista.find('#nota-csq').setValue(true)
     await vista.find('form').trigger('submit')
@@ -85,7 +93,10 @@ describe('NotePersona', () => {
 
   it('hides the choice of the CSQ outside E/G', async () => {
     stubFetch(schede({ csq_possibile: false }))
-    const vista = mount(NotePersona, { props: { persona: 7 } })
+    const vista = mount(NotePersona, {
+      props: { persona: 7 },
+      global: { stubs: { RouterLink: true } },
+    })
     await flushPromises()
     await vista
       .findAll('button')

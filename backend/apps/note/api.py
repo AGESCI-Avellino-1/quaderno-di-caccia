@@ -7,6 +7,7 @@ from datetime import datetime
 
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
 
@@ -178,7 +179,10 @@ def modifica_nota(request, nota_id: int, dati: NotaIn):
     nota = _nota(request, nota_id)
     user = request.auth
     if policy.puo_modificare_nota(user, nota):
-        nota.testo = dati.testo.strip()
+        testo = dati.testo.strip()
+        if testo != nota.testo:
+            nota.testo = testo
+            nota.testo_modificato_il = timezone.now()
     elif not policy.puo_cambiare_visibilita_nota(user, nota):
         raise HttpError(403, "La nota la modifica chi l'ha scritta.")
     nota.visibile_ragazzo = dati.visibile_ragazzo
@@ -190,7 +194,8 @@ def modifica_nota(request, nota_id: int, dati: NotaIn):
 
 @router.delete("/note/{nota_id}", response=NoteOut)
 def cancella_nota(request, nota_id: int):
-    """Removed by the author (DEC-198); the audit log keeps it."""
+    """Removed by the author (DEC-198); the audit log keeps who and when, never the text
+    (DEC-456)."""
     nota = Nota.objects.select_related("persona").filter(pk=nota_id).first()
     if nota is None:
         raise HttpError(404, "Nota non trovata.")

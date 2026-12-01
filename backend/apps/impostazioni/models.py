@@ -84,6 +84,13 @@ class Impostazioni(ModelloTracciato):
     # What the ragazzi read next to a totem whose holder they may know (DEC-454): NIENTE, NOME
     # or NOME_COGNOME (`tribu.testi.NOMI_IN_TRIBU`). The capi always read name and surname.
     nome_in_tribu = models.CharField(max_length=12, default="NIENTE")
+    # «A chi rivolgersi» (DEC-457): the group's text for the next steps (Zona, Regione), empty =
+    # the base text in organizzazione.tutela; the policy «Crescere protetti» chosen among the
+    # documents in Download.
+    testo_tutela = models.TextField(blank=True)
+    documento_tutela = models.ForeignKey(
+        "documenti.Documento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     # The birthday wishes to whoever has the birthday (DEC-435), plain text with [Nome];
     # empty = the base text in anagrafica.compleanni.
     testo_auguri = models.CharField(max_length=200, blank=True)

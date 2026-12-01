@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.62.1 — 1 dicembre 2026
+
+### Correzioni
+
+**Privacy dei censiti** ([#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129)): aggiornando alla 1.62.0, l'anno del censimento dato ai soci già importati era quello più vecchio dell'export (per esempio 1995) invece dell'ultimo, e nessuno risultava censito per l'anno in corso. Ora l'anno si ricalcola rileggendo i file delle importazioni già fatte: ogni socio ha l'ultimo anno in cui BuonaStrada lo porta attivo (nuovo, rinnovato o trasferito). Chi nell'ultimo export è ancora «S» (non rinnovato) per l'anno in corso continua a dover consegnare il modulo, finché un'importazione non lo porta rinnovato. L'importazione registra anche l'anno più recente dell'export, non quello della prima riga.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.62.1
+```
+
+Con una migrazione del database, che ricalcola l'anno del censimento dai file delle importazioni.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.62.0 — 1 dicembre 2026
 
 ### Novità

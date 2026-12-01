@@ -11,6 +11,8 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | La mia tribù: colore della branca, nome di chi ha il totem a scelta del gruppo (DEC-454) | Miglioramento | Basso | Bassa | VER |
 | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | Privacy: censiti nell'anno a posto, scadenza dell'anno con promemoria (DEC-455) | Miglioramento | Medio | Media | VER |
+| [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | Note sui ragazzi: niente confidenze, testo fuori dal registro delle modifiche (DEC-456) | Miglioramento | Alto | Bassa | WIP |
+| [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | «A chi rivolgersi»: i riferimenti per la tutela (DEC-457) | Funzione | Medio | Bassa | WIP |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -91,7 +93,10 @@ difficoltà media-alta (una pagina nuova e un cambio al modello della privacy). 
   la gestione digitale tranne uno in passaggio da un altro gruppo. Da segnare con la tabella,
   quando c'è (oppure prima, con il segno a mano esistente, se il maintainer vuole).
 
-**D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
+**D5. L'app e la policy AGESCI «Crescere protetti» 2026** — decisi dal maintainer il 01/12: punto 1 →
+[#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) (DEC-456), punto 2 → [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) (DEC-457); punti 3, 4 e 5 in attesa di cosa
+decide l'associazione (il 3 forse in una futura versione di BuonaStrada); punto 6 no: è una scelta
+educativa, già discussa in Co.Ca. e con i genitori. (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno
 dopo il Consiglio generale 2027: niente è obbligatorio oggi, ma alcune cose conviene prepararle.
 Proposte, dalla più urgente; nessuna è decisa:

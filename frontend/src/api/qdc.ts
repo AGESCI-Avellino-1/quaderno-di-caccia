@@ -150,6 +150,8 @@ export interface Profilo {
   immagini_totem_da_approvare?: number
   /** Whose privacy form this user still has to fill in (DEC-447). */
   privacy_da_compilare?: { id: number; nome: string; cognome: string }[]
+  /** By when, when the capigruppo set the year's deadline (DEC-455), ISO date. */
+  scadenza_privacy?: string | null
   /** The features switched on in the settings (DEC-421). */
   funzioni?: string[]
   /** Babbo Natale segreto (DEC-422): who organises, who takes part or whose child does. */
@@ -701,7 +703,8 @@ export interface PersonaElenco extends PersonaBreve {
 }
 
 export interface StatoPrivacy {
-  stato: 'DIGITALE' | 'SEGNATA' | 'VALIDA' | 'DA_VERIFICARE' | 'MANCANTE'
+  /** CENSITO: brought by BuonaStrada for the current year (DEC-455). */
+  stato: 'DIGITALE' | 'SEGNATA' | 'CENSITO' | 'VALIDA' | 'DA_VERIFICARE' | 'MANCANTE'
   a_posto: boolean
   testo: string
   tipo: 'MAGGIORENNI' | 'MINORI'
@@ -1656,6 +1659,16 @@ export interface SenzaPrivacy {
   unita: string
   stato: 'DA_VERIFICARE' | 'MANCANTE'
   testo: string
+  /** Past the year's deadline (DEC-455). */
+  scaduta?: boolean
+}
+
+/** The year's privacy deadline (DEC-455). */
+export interface ScadenzaPrivacy {
+  /** The associative year, e.g. 2025/26. */
+  anno: string
+  data: string | null
+  puo_fissare: boolean
 }
 
 export interface PrivacyFirmata {
@@ -4422,6 +4435,9 @@ export const api = {
     richiesta<{ puo_gestire: boolean; moduli: ModuloVuoto[] }>('/api/v1/modulistica'),
   moduliPrivacy: () => richiesta<ModuloPrivacy[]>('/api/v1/privacy/moduli'),
   senzaPrivacy: () => richiesta<SenzaPrivacy[]>('/api/v1/privacy/elenco'),
+  scadenzaPrivacy: () => richiesta<ScadenzaPrivacy>('/api/v1/privacy/scadenza'),
+  fissaScadenzaPrivacy: (data: string | null) =>
+    richiesta<ScadenzaPrivacy>('/api/v1/privacy/scadenza', { metodo: 'PUT', corpo: { data } }),
   promemoriaPrivacy: (persone: number[]) =>
     richiesta<{ inviate: number; senza_indirizzo: string[] }>('/api/v1/privacy/promemoria', {
       metodo: 'POST',

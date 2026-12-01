@@ -67,6 +67,9 @@ onMounted(async () => {
   const p = sessione.profilo
   if (p) await navigazione.caricaContatori(p.capogruppo || p.amministratore_tecnico)
 })
+
+// An ISO day as 30/11/2026 (the privacy deadline, DEC-455).
+const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
 </script>
 
 <template>
@@ -91,7 +94,11 @@ onMounted(async () => {
           }}<RouterLink :to="{ name: 'privacy-socio', params: { id: p.id } }"
             >{{ p.nome }} {{ p.cognome }}</RouterLink
           ></template
-        >: è già compilato, va solo controllato, firmato e ricaricato.
+        >: è già compilato, va solo controllato, firmato e ricaricato<template
+          v-if="sessione.profilo.scadenza_privacy"
+        >
+          entro il <strong>{{ dataBreve(sessione.profilo.scadenza_privacy) }}</strong></template
+        >.
       </div>
     </div>
     <section v-for="g in sempreAperti" :key="g.chiave" class="mb-7">

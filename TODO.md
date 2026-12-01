@@ -10,7 +10,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | La mia tribù: colore della branca, nome di chi ha il totem a scelta del gruppo (DEC-454) | Miglioramento | Basso | Bassa | VER |
-| [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | Privacy: censiti nell'anno a posto, scadenza dell'anno con promemoria (DEC-455) | Miglioramento | Medio | Media | WIP |
+| [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | Privacy: censiti nell'anno a posto, scadenza dell'anno con promemoria (DEC-455) | Miglioramento | Medio | Media | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 

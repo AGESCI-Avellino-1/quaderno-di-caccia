@@ -277,3 +277,110 @@ def test_avviso_nel_profilo_elenco_e_promemoria(capo, capogruppo, ragazza, genit
     assert esito == {"inviate": 1, "senza_indirizzo": []}
     assert mail.outbox[0].to == ["genitore@example.invalid"]
     assert f"/persone/{ragazza.pk}/privacy" in mail.outbox[0].body
+
+
+# --- Censito in the year and the year's deadline (DEC-455) ------------------------------------
+
+
+def _anno():
+    from apps.core.anno import AnnoAssociativo
+
+    return AnnoAssociativo.corrente()
+
+
+def test_censito_nell_anno_ha_la_privacy_a_posto(ragazza):
+    ragazza.codice_socio = "1234567"
+    ragazza.censito_nel = _anno().anno_fine - 1  # last year's census only
+    ragazza.save()
+    assert servizi.stato(ragazza).stato == "MANCANTE"
+    ragazza.censito_nel = _anno().anno_fine
+    ragazza.save()
+    situazione = servizi.stato(ragazza)
+    assert situazione.a_posto and situazione.stato == "CENSITO"
+    assert _anno().etichetta in situazione.testo
+
+
+def test_l_importazione_scrive_l_anno_del_censimento():
+    righe = righe_standard()
+    righe[0]["GESTIONE DIGITALE"] = "False"
+    _importa(righe)
+    giulia = Persona.objects.get(codice_socio=righe[0]["CODICE SOCIO"])
+    assert giulia.censito_nel == int(righe[0]["ANNO SCOUT"])
+    # A later import of an older year never takes it back.
+    vecchie = righe_standard()
+    for riga in vecchie:
+        riga["ANNO SCOUT"] = str(int(riga["ANNO SCOUT"]) - 1)
+    _importa(vecchie)
+    giulia.refresh_from_db()
+    assert giulia.censito_nel == int(righe[0]["ANNO SCOUT"])
+
+
+def test_chi_fissa_la_scadenza(capo, capogruppo, csq, ragazza, genitore, estraneo):
+    url = "/api/v1/privacy/scadenza"
+    anno = _anno()
+    giorno = anno.inizio.replace(month=11, day=30)
+    assert _client(capo).get(url).json() == {
+        "anno": anno.etichetta,
+        "data": None,
+        "puo_fissare": False,
+    }
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert _client(chi).get(url).status_code == 403
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        corpo = {"data": giorno.isoformat()}
+        assert _client(chi).put(url, corpo, "application/json").status_code == 403
+    fissata = _client(capogruppo).put(url, {"data": giorno.isoformat()}, "application/json")
+    assert fissata.json() == {
+        "anno": anno.etichetta,
+        "data": giorno.isoformat(),
+        "puo_fissare": True,
+    }
+    fuori = anno.fine.replace(year=anno.fine.year + 1)
+    assert (
+        _client(capogruppo).put(url, {"data": fuori.isoformat()}, "application/json").status_code
+        == 400
+    )
+    assert _client(capogruppo).put(url, {"data": None}, "application/json").json()["data"] is None
+
+
+def test_scaduta_nell_elenco_e_data_nel_profilo(capo, capogruppo, ragazza, genitore, csq):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    ragazza.codice_socio = "1234567"
+    ragazza.save()
+    ieri = timezone.localdate() - timedelta(days=1)
+    if ieri < _anno().inizio:  # the first day of the year: no yesterday in it
+        ieri = _anno().inizio
+    servizi.fissa_scadenza(ieri, None)
+    elenco = _client(capo).get("/api/v1/privacy/elenco").json()
+    assert [(r["persona_id"], r["scaduta"]) for r in elenco] == [
+        (ragazza.pk, ieri < timezone.localdate())
+    ]
+    assert _client(genitore).get("/api/v1/io").json()["scadenza_privacy"] == ieri.isoformat()
+    # Censito: in order, out of the list and of the reminders.
+    ragazza.censito_nel = _anno().anno_fine
+    ragazza.save()
+    assert _client(capo).get("/api/v1/privacy/elenco").json() == []
+    assert _client(genitore).get("/api/v1/io").json()["scadenza_privacy"] is None
+
+
+def test_promemoria_una_settimana_prima_e_il_giorno(ragazza, genitore, csq):
+    from datetime import timedelta
+
+    from django.core import mail
+
+    ragazza.codice_socio = "1234567"
+    ragazza.save()
+    csq.codice_socio = "1234568"
+    csq.censito_nel = _anno().anno_fine  # in order: no reminder
+    csq.save()
+    giorno = _anno().inizio + timedelta(days=60)
+    servizi.fissa_scadenza(giorno, None)
+    assert servizi.promemoria_scadenza(giorno - timedelta(days=8)) == 0
+    assert servizi.promemoria_scadenza(giorno - timedelta(days=7)) == 1
+    assert mail.outbox[-1].to == ["genitore@example.invalid"]
+    assert f"{giorno:%d/%m/%Y}" in mail.outbox[-1].subject
+    assert servizi.promemoria_scadenza(giorno) == 1
+    assert servizi.promemoria_scadenza(giorno + timedelta(days=1)) == 0

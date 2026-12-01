@@ -57,6 +57,7 @@ SEMPRE = {
     "aggiornamento_server",
     # The privacy form of a member (DEC-447): needed by everyone, never switched off.
     "privacy_da_compilare",
+    "privacy_in_scadenza",
     "privacy_rifiutata",
     # Everyone gives and receives a gift, without exceptions (DEC-422).
     "babbo_natale_account",

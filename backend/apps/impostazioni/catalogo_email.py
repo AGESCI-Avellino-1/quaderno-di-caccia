@@ -388,6 +388,18 @@ _TIPI = [
         (PERSONA, _link("la pagina del modulo")),
     ),
     TipoEmail(
+        "privacy_in_scadenza",
+        "Modulo privacy in scadenza",
+        "Al socio maggiorenne, o ai genitori di un minore, che deve ancora la privacy: una "
+        "settimana prima della scadenza fissata dai capigruppo per l'anno e il giorno stesso.",
+        "[Nome sito]: modulo privacy di [Persona] entro il [Scadenza]",
+        "<p>Ciao,</p><p>per [Persona] manca ancora il modulo privacy di AGESCI, da consegnare "
+        "entro il [Scadenza]. Lo trovi già compilato con i dati che abbiamo: scaricalo, "
+        "controllalo, firmalo e ricaricalo (anche con una foto delle pagine).</p><p>[Link]</p>"
+        "<p>Se l'hai già compilato su BuonaStrada, avvisa lo staff: non serve farlo di nuovo.</p>",
+        (PERSONA, _scadenza("il giorno entro cui consegnarlo"), _link("la pagina del modulo")),
+    ),
+    TipoEmail(
         "privacy_rifiutata",
         "Modulo privacy da rifare",
         "A chi ha caricato un modulo privacy firmato che lo staff o un capogruppo non ha "
@@ -882,7 +894,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Maggiore età", ("maggiore_eta_mese_prima", "maggiore_eta", "maggiore_eta_genitori")),
     ("Squadriglie", ("animale_squadriglia",)),
     ("Riepiloghi per i capigruppo", ("correzioni_da_inoltrare", "promemoria_fine_anno")),
-    ("Privacy dei soci", ("privacy_da_compilare", "privacy_rifiutata")),
+    ("Privacy dei soci", ("privacy_da_compilare", "privacy_in_scadenza", "privacy_rifiutata")),
     ("Amministrazione tecnica", ("aggiornamento_server",)),
     (
         "Babbo Natale segreto",

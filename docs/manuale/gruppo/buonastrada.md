@@ -98,6 +98,8 @@ arrivano con l'app, che li dà già compilati con i dati che conosce. Se AGESCI 
 revisione nuova prima che l'app si aggiorni, tocca **Carica una revisione nuova**: si darà
 vuota, da compilare a mano; con **Torna a quello dell'app** torni al modulo dell'app.
 
-L'importazione legge da BuonaStrada la **gestione digitale**: chi ha compilato la privacy su
-BuonaStrada è a posto e non deve caricare il modulo. Se un export dice di no a chi era stato
+Chi l'importazione porta attivo nell'anno associativo in corso ha la privacy a posto per
+quell'anno: non sarebbe censito senza il modulo firmato. L'importazione legge anche la
+**gestione digitale**: chi ha compilato la privacy su BuonaStrada è a posto e non deve caricare
+il modulo. Se un export dice di no a chi era stato
 segnato a mano come «compilata su BuonaStrada», il segno si toglie e l'anteprima te lo dice.

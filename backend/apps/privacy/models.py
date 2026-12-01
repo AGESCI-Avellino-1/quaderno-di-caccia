@@ -79,3 +79,22 @@ class PrivacyFirmata(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"{self.get_tipo_display()} ({self.get_stato_display()})"
+
+
+class ScadenzaPrivacy(ModelloTracciato):
+    """The day by which the privacy is due, one per associative year (DEC-455), set by the
+    capigruppo: for who on that day still needs it; reminders a week before and on the day."""
+
+    # The associative year by its end year, as BuonaStrada (2025/26 = 2026).
+    anno = models.PositiveSmallIntegerField(unique=True)
+    data = models.DateField()
+    fissata_da = models.ForeignKey(
+        "anagrafica.Persona", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "scadenza della privacy"
+        verbose_name_plural = "scadenze della privacy"
+
+    def __str__(self) -> str:
+        return f"Privacy entro il {self.data:%d/%m/%Y}"

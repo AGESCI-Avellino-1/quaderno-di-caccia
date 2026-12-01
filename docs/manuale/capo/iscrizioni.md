@@ -140,12 +140,20 @@ codice socio definitivo.
 
 ## La privacy dei soci
 
-Ogni socio deve avere la privacy a posto: compilata su BuonaStrada (la **gestione digitale**,
-che arriva con l'importazione), oppure con il modulo di AGESCI firmato e verificato. Nella
+Ogni socio deve avere la privacy a posto: **censito su BuonaStrada per l'anno in corso** (non si
+censisce senza il modulo firmato), compilata su BuonaStrada (la **gestione digitale**, che
+arriva con l'importazione), oppure con il modulo di AGESCI firmato e verificato. Il modulo
+nell'app serve quindi a chi non è ancora censito: chi si iscrive dall'app, un nuovo capo e, a
+inizio anno, chi non è ancora rinnovato. Nella
 scheda del socio, in **Dati**, la riga **Privacy** dice com'è. In **Il mio gruppo**, **Privacy
 dei soci** elenca i soci delle tue unità (tutti, per i capigruppo) che non l'hanno a posto;
 la privacy dei capi la seguono i capigruppo.
 
+- **Scadenza dell'anno:** in cima a **Privacy dei soci** i capigruppo fissano la data entro cui
+  consegnare il modulo (una per anno associativo; **Togli la scadenza** la toglie). Una
+  settimana prima e il giorno stesso chi lo deve ancora riceve un promemoria via email, da solo;
+  dopo la data, nell'elenco è segnato **scaduta**. Non blocca nessuno. Chi si è iscritto
+  dall'app e non ha ancora completato l'iscrizione segue la scadenza dell'iscrizione.
 - **Promemoria:** spunta i soci (o tocca **Seleziona chi deve ancora caricarlo**) e tocca
   **Manda il promemoria**: l'email arriva al socio maggiorenne o ai genitori del minorenne, con
   il link al modulo già compilato.

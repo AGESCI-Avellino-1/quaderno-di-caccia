@@ -115,6 +115,8 @@ class Profilo(Schema):
     tribu: bool = False
     # Whose privacy form this user still has to fill in (DEC-447): oneself, a minor child.
     privacy_da_compilare: list[PersonaBreve] = []
+    # By when, when the capigruppo set the year's deadline (DEC-455).
+    scadenza_privacy: date | None = None
     immagini_totem_da_approvare: int = 0
     # The features switched on in the settings (DEC-421): their entries show only then.
     funzioni: list[str] = []
@@ -195,8 +197,23 @@ def profilo(request):
         "pulsanti_telefono": _pulsanti_telefono(user),
         "tribu": policy.vede_tribu(user),
         "immagini_totem_da_approvare": _immagini_totem_da_approvare(user),
-        "privacy_da_compilare": _privacy_da_compilare(user, persona),
+        **_privacy(user, persona),
         **_funzioni(user),
+    }
+
+
+def _privacy(user, persona) -> dict:
+    """The forms to fill in and, for those the year's deadline applies to, its day."""
+    from apps.privacy import servizi as privacy
+
+    da_compilare = _privacy_da_compilare(user, persona)
+    termine = privacy.scadenza() if da_compilare else None
+    soggetti = termine is not None and any(
+        not privacy.in_iscrizione(Persona.objects.get(pk=p["id"])) for p in da_compilare
+    )
+    return {
+        "privacy_da_compilare": da_compilare,
+        "scadenza_privacy": termine.data if soggetti else None,
     }
 
 

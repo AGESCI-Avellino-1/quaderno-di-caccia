@@ -66,9 +66,12 @@ dati: lo fa lui.
 
 ## Il modulo privacy
 
-Ogni socio deve avere la privacy a posto: compilata su BuonaStrada, oppure con il modulo di
-AGESCI firmato. Per un figlio minorenne lo compilate voi genitori; dai 18 anni lo compila lui.
-Se manca, nella **Home** trovi l'avviso con il suo nome:
+Ogni socio deve avere la privacy a posto: chi è già censito su BuonaStrada per l'anno lo è,
+altrimenti serve il modulo di AGESCI firmato (per esempio per chi si è appena iscritto, o a
+inizio anno prima del rinnovo). Per un figlio minorenne lo compilate voi genitori; dai 18 anni
+lo compila lui. Se manca, nella **Home** trovi l'avviso con il suo nome e, se il gruppo l'ha
+fissata, la data entro cui consegnarlo (una settimana prima e quel giorno ti arriva anche
+un'email di promemoria):
 
 1. tocca il nome: si apre **Modulo privacy**;
 2. tocca **Scarica il modulo**: è già compilato con i dati che abbiamo (codice socio, i vostri

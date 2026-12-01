@@ -254,3 +254,10 @@ def test_tabella_partecipanti_di_un_evento(
     assert policy.puo_vedere_tabella_partecipanti(capogruppo.utente, evento)
     for chi in (altrove, csq, ragazza, genitore, estraneo):
         assert not policy.puo_vedere_tabella_partecipanti(chi.utente, evento)
+
+
+def test_scadenza_della_privacy(capo, capogruppo, csq, ragazza, genitore, estraneo):
+    """The year's privacy deadline (DEC-455): the capigruppo only."""
+    assert policy.puo_fissare_scadenza_privacy(capogruppo.utente)
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        assert not policy.puo_fissare_scadenza_privacy(chi.utente)

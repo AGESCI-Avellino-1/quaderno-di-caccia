@@ -526,6 +526,7 @@ def _persona(
                 r.unita_create.append(f"{unita} (ripristinata dall'archivio)")
     if persona is None:
         persona = Persona(codice_socio=riga.codice_socio, **valori)
+        _censito(persona, riga, stato)
         persona.gestione_digitale = riga.gestione_digitale
         persona.ultima_importazione = adesso
         persona.save()
@@ -560,12 +561,20 @@ def _persona(
         persona.codice_socio_a_mano_il = None
         persona.codice_socio_a_mano_da = None
     persona.codice_socio = riga.codice_socio
+    _censito(persona, riga, stato)
     _gestione_digitale(persona, riga, r)
     if _aggiorna_campi(persona, valori, r, riga.codice_socio):
         r.persone_aggiornate.append(str(persona))
     persona.ultima_importazione = adesso
     persona.save()
     return persona
+
+
+def _censito(persona: Persona, riga: RigaSocio, stato: str | None) -> None:
+    """The latest year BuonaStrada brings the member as active (DEC-455): never back to an
+    older one, nor from a row the import keeps only as history (`stato` given)."""
+    if stato is None and riga.stato in STATI_ATTIVI and riga.anno_scout:
+        persona.censito_nel = max(persona.censito_nel or 0, riga.anno_scout)
 
 
 def _gestione_digitale(persona: Persona, riga: RigaSocio, r: Riepilogo) -> None:
@@ -575,7 +584,12 @@ def _gestione_digitale(persona: Persona, riga: RigaSocio, r: Riepilogo) -> None:
     if riga.gestione_digitale is None:
         return
     persona.gestione_digitale = riga.gestione_digitale
-    if riga.gestione_digitale is False and persona.privacy_su_buonastrada_il is not None:
+    corrente = AnnoAssociativo.corrente().anno_fine
+    if (
+        riga.gestione_digitale is False
+        and persona.privacy_su_buonastrada_il is not None
+        and persona.censito_nel != corrente
+    ):
         persona.privacy_su_buonastrada_il = None
         persona.privacy_su_buonastrada_da = None
         r.avvisi.append(

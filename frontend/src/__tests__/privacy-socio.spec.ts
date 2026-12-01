@@ -106,6 +106,11 @@ describe('Privacy dei soci', () => {
         testo: 'modulo firmato da verificare',
       },
     ])
+    vi.spyOn(api, 'scadenzaPrivacy').mockResolvedValue({
+      anno: '2026/27',
+      data: null,
+      puo_fissare: false,
+    })
     const promemoria = vi
       .spyOn(api, 'promemoriaPrivacy')
       .mockResolvedValue({ inviate: 2, senza_indirizzo: [] })
@@ -124,5 +129,41 @@ describe('Privacy dei soci', () => {
     await flushPromises()
     expect(promemoria).toHaveBeenCalledWith([1])
     expect(pagina.text()).toContain('Promemoria inviati: 2.')
+  })
+
+  // DEC-455.
+  it('i capigruppo fissano la scadenza; chi è in ritardo è segnato', async () => {
+    const { default: PrivacySociView } = await import('@/views/PrivacySociView.vue')
+    vi.spyOn(api, 'senzaPrivacy').mockResolvedValue([
+      {
+        persona_id: 1,
+        nome: 'Giulia',
+        cognome: 'Rossi',
+        unita: 'Reparto (N1)',
+        stato: 'MANCANTE',
+        testo: 'manca il modulo firmato',
+        scaduta: true,
+      },
+    ])
+    const letta = vi.spyOn(api, 'scadenzaPrivacy').mockResolvedValue({
+      anno: '2026/27',
+      data: null,
+      puo_fissare: true,
+    })
+    const fissa = vi.spyOn(api, 'fissaScadenzaPrivacy').mockResolvedValue({
+      anno: '2026/27',
+      data: '2026-11-30',
+      puo_fissare: true,
+    })
+    const pagina = mount(PrivacySociView, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(pagina.text()).toContain("Nessuna scadenza per l'anno 2026/27.")
+    expect(pagina.find('.badge.theme-danger').text()).toBe('scaduta')
+    letta.mockResolvedValue({ anno: '2026/27', data: '2026-11-30', puo_fissare: true })
+    await pagina.get('#scadenza-privacy').setValue('2026-11-30')
+    await pagina.get('[data-scadenza-privacy] form').trigger('submit')
+    await flushPromises()
+    expect(fissa).toHaveBeenCalledWith('2026-11-30')
+    expect(pagina.text()).toContain("Scadenza per l'anno 2026/27: 30/11/2026.")
   })
 })

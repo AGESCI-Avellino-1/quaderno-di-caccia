@@ -97,6 +97,9 @@ class Persona(ModelloTracciato):
     privacy_su_buonastrada_da = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # The last associative year (its end year, as BuonaStrada's ANNO SCOUT) an import brought
+    # this person as an active member: censito that year, the privacy is in order (DEC-455).
+    censito_nel = models.PositiveSmallIntegerField(null=True, blank=True)
     # BuonaStrada's real code written by a capogruppo before an export brings it (DEC-443):
     # when and by whom. Until the import confirms it, it may be corrected; the import
     # clears both, keeping BuonaStrada's code.

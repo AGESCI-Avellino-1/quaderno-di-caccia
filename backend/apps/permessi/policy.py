@@ -2921,6 +2921,11 @@ def _e_capo_attivo(persona: Persona) -> bool:
     )
 
 
+def puo_fissare_scadenza_privacy(user) -> bool:
+    """The deadline of the year for the privacy (DEC-455): the capigruppo."""
+    return e_capogruppo(user) and not e_capo_in_attesa(user)
+
+
 def puo_gestire_privacy(user, persona: Persona) -> bool:
     """Marks the privacy filled in on BuonaStrada and checks the signed forms: the staff of
     the member's unit (linked units too) and the capigruppo; a capo's, the capigruppo only.

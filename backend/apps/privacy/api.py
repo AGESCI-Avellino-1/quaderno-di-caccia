@@ -1,6 +1,6 @@
 """The privacy of the members (DEC-447)."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
@@ -266,6 +266,50 @@ class SenzaPrivacyOut(Schema):
     unita: str
     stato: str
     testo: str
+    # Past the year's deadline (DEC-455).
+    scaduta: bool = False
+
+
+class ScadenzaOut(Schema):
+    # The associative year, e.g. 2025/26.
+    anno: str
+    data: date | None
+    puo_fissare: bool
+
+
+class ScadenzaIn(Schema):
+    # None takes the deadline away.
+    data: date | None = None
+
+
+def _scadenza_out(request) -> dict:
+    from apps.core.anno import AnnoAssociativo
+
+    s = servizi.scadenza()
+    return {
+        "anno": AnnoAssociativo.corrente().etichetta,
+        "data": s.data if s else None,
+        "puo_fissare": policy.puo_fissare_scadenza_privacy(request.auth),
+    }
+
+
+@router.get("/privacy/scadenza", response=ScadenzaOut)
+def scadenza(request):
+    """The day by which the privacy of the current year is due (DEC-455): for the capi."""
+    if not policy.e_capo(request.auth):
+        raise HttpError(403, "La scadenza della privacy la vedono i capi.")
+    return _scadenza_out(request)
+
+
+@router.put("/privacy/scadenza", response=ScadenzaOut)
+def fissa_scadenza(request, dati: ScadenzaIn):
+    if not policy.puo_fissare_scadenza_privacy(request.auth):
+        raise HttpError(403, "La scadenza della privacy la fissano i capigruppo.")
+    try:
+        servizi.fissa_scadenza(dati.data, policy.persona_di(request.auth))
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return _scadenza_out(request)
 
 
 class PromemoriaIn(Schema):

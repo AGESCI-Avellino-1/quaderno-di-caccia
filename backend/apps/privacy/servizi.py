@@ -8,15 +8,16 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 
 from apps.anagrafica.models import Persona
+from apps.core.anno import AnnoAssociativo
 
-from .models import ModuloPrivacy, PrivacyFirmata, StatoFirmata, TipoModulo
+from .models import ModuloPrivacy, PrivacyFirmata, ScadenzaPrivacy, StatoFirmata, TipoModulo
 
 LIMITE = 10 * 1024 * 1024
 
 
 @dataclass(frozen=True)
 class StatoPrivacy:
-    # DIGITALE, SEGNATA, VALIDA (in order); DA_VERIFICARE, MANCANTE (not yet).
+    # DIGITALE, SEGNATA, CENSITO, VALIDA (in order); DA_VERIFICARE, MANCANTE (not yet).
     stato: str
     a_posto: bool
     # The form the member needs: the adult's own, or the parents' for a minor.
@@ -34,6 +35,10 @@ def stato(persona: Persona) -> StatoPrivacy:
         return StatoPrivacy("DIGITALE", True, tipo, "a posto: compilata su BuonaStrada")
     if persona.privacy_su_buonastrada_il is not None:
         return StatoPrivacy("SEGNATA", True, tipo, "a posto: segnata come compilata su BuonaStrada")
+    anno = AnnoAssociativo.corrente()
+    if persona.censito_nel == anno.anno_fine:
+        # Not censito without the signed form (DEC-455).
+        return StatoPrivacy("CENSITO", True, tipo, f"a posto: censito per il {anno.etichetta}")
     firmate = persona.privacy_firmate.filter(tipo=tipo)
     if firmate.filter(stato=StatoFirmata.VALIDA).exists():
         return StatoPrivacy("VALIDA", True, tipo, "a posto: modulo firmato e verificato")
@@ -249,6 +254,8 @@ def senza_privacy(user) -> list[dict]:
     )
     visti: set[int] = set()
     righe = []
+    termine = scadenza()
+    oggi = timezone.localdate()
     for appartenenza in membri:
         persona = appartenenza.persona
         if persona.pk in visti or not persona.codice_socio:
@@ -267,6 +274,10 @@ def senza_privacy(user) -> list[dict]:
                 "unita": str(appartenenza.unita),
                 "stato": situazione.stato,
                 "testo": situazione.testo,
+                # Past the year's deadline (DEC-455); a joining has its own.
+                "scaduta": termine is not None
+                and oggi > termine.data
+                and not in_iscrizione(persona),
             }
         )
     return righe
@@ -313,3 +324,84 @@ def manda_promemoria(persone: list[Persona]) -> dict:
             indirizzi,
         )
     return {"inviate": inviate, "senza_indirizzo": senza}
+
+
+# --- The deadline of the year (DEC-455) -------------------------------------------------------
+
+
+def scadenza(anno: AnnoAssociativo | None = None) -> ScadenzaPrivacy | None:
+    anno = anno or AnnoAssociativo.corrente()
+    return ScadenzaPrivacy.objects.filter(anno=anno.anno_fine).first()
+
+
+def fissa_scadenza(data, chi: Persona | None) -> ScadenzaPrivacy | None:
+    """The deadline of the current associative year; None takes it away."""
+    anno = AnnoAssociativo.corrente()
+    if data is None:
+        ScadenzaPrivacy.objects.filter(anno=anno.anno_fine).delete()
+        return None
+    if not anno.inizio <= data <= anno.fine:
+        raise ValidationError(
+            f"La scadenza va nell'anno associativo {anno.etichetta}: "
+            f"dal {anno.inizio:%d/%m/%Y} al {anno.fine:%d/%m/%Y}."
+        )
+    oggetto, _ = ScadenzaPrivacy.objects.update_or_create(
+        anno=anno.anno_fine, defaults={"data": data, "fissata_da": chi}
+    )
+    return oggetto
+
+
+def in_iscrizione(persona: Persona) -> bool:
+    """Joined from the app and still completing it: the joining's own deadline counts
+    (DEC-125), not the year's."""
+    from apps.iscrizioni.models import DA_COMPLETARE
+
+    return persona.iscrizioni.filter(stato__in=DA_COMPLETARE).exists()
+
+
+def soggetto_a_scadenza(persona: Persona) -> bool:
+    return not stato(persona).a_posto and not in_iscrizione(persona)
+
+
+def scaduta(persona: Persona, oggi=None) -> bool:
+    """Past the year's deadline and still without the privacy (DEC-455)."""
+    s = scadenza()
+    oggi = oggi or timezone.localdate()
+    return s is not None and oggi > s.data and soggetto_a_scadenza(persona)
+
+
+def promemoria_scadenza(oggi=None) -> int:
+    """A week before the year's deadline and on the day (DEC-455): an email to the adult
+    member, or the parents of a minor, of every active member who still needs the privacy.
+    Run daily (`manage.py promemoria_privacy`)."""
+    from datetime import timedelta
+
+    from django.conf import settings
+
+    from apps.anagrafica.models import Appartenenza
+    from apps.impostazioni.email import invia
+
+    oggi = oggi or timezone.localdate()
+    termine = scadenza(AnnoAssociativo.da_data(oggi))
+    if termine is None or oggi not in (termine.data - timedelta(days=7), termine.data):
+        return 0
+    inviate = 0
+    persone = Persona.objects.filter(
+        pk__in=Appartenenza.objects.attive(oggi).values("persona_id"), codice_socio__isnull=False
+    ).distinct()
+    for persona in persone:
+        if not persona.codice_socio or not soggetto_a_scadenza(persona):
+            continue
+        indirizzi = destinatari(persona)
+        if not indirizzi:
+            continue
+        inviate += invia(
+            "privacy_in_scadenza",
+            {
+                "Persona": f"{persona.nome} {persona.cognome}",
+                "Scadenza": f"{termine.data:%d/%m/%Y}",
+                "Link": f"{settings.FRONTEND_URL}/persone/{persona.pk}/privacy",
+            },
+            indirizzi,
+        )
+    return inviate

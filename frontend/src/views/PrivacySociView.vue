@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import { api, type SenzaPrivacy } from '@/api/qdc'
+import { api, type ScadenzaPrivacy, type SenzaPrivacy } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
 
 // The members without the privacy in order that this capo follows (DEC-447): the unit
 // staff their unit's, the capigruppo everyone; a reminder by email to whom they choose
-// (the adult member, or the parents of a minor).
+// (the adult member, or the parents of a minor). The year's deadline (DEC-455): set by the
+// capigruppo; who is past it is marked «scaduta», the reminders go by themselves.
 const { errore, inCorso, esegui } = useErrore()
 const elenco = ref<SenzaPrivacy[]>([])
+const scadenza = ref<ScadenzaPrivacy | null>(null)
+const nuovaData = ref('')
+const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
 const scelti = ref<number[]>([])
 const esito = ref('')
 
 async function carica() {
   elenco.value = (await esegui(() => api.senzaPrivacy())) ?? elenco.value
+  scadenza.value = (await esegui(() => api.scadenzaPrivacy())) ?? scadenza.value
+  nuovaData.value = scadenza.value?.data ?? ''
   scelti.value = scelti.value.filter((id) => elenco.value.some((r) => r.persona_id === id))
 }
 onMounted(carica)
@@ -22,6 +28,13 @@ const mancanti = computed(() => elenco.value.filter((r) => r.stato === 'MANCANTE
 
 function tutti() {
   scelti.value = mancanti.value.map((r) => r.persona_id)
+}
+
+async function fissa(data: string | null) {
+  const fatto = await esegui(() => api.fissaScadenzaPrivacy(data))
+  if (!fatto) return
+  esito.value = data ? 'Scadenza salvata.' : 'Scadenza tolta.'
+  await carica()
 }
 
 async function promemoria() {
@@ -39,11 +52,50 @@ async function promemoria() {
   <section>
     <h1 class="h4 mb-1">Privacy dei soci</h1>
     <p class="fg-2 small">
-      I soci delle tue unità senza la privacy a posto: né compilata su BuonaStrada, né con il modulo
-      firmato e verificato. Apri un socio per verificare il modulo o per segnare che l'ha compilata
-      su BuonaStrada.
+      I soci delle tue unità senza la privacy a posto: né censiti su BuonaStrada per l'anno, né con
+      il modulo firmato e verificato. Apri un socio per verificare il modulo o per segnare che l'ha
+      compilata su BuonaStrada.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
+    <div v-if="scadenza" class="card card-body mb-5" data-scadenza-privacy>
+      <p class="mb-3">
+        <template v-if="scadenza.data">
+          Scadenza per l'anno {{ scadenza.anno }}: <strong>{{ dataBreve(scadenza.data) }}</strong>.
+          Una settimana prima e il giorno stesso chi deve ancora il modulo riceve un promemoria via
+          email; dopo, nell'elenco è segnato «scaduta».
+        </template>
+        <template v-else>Nessuna scadenza per l'anno {{ scadenza.anno }}.</template>
+        Chi è censito su BuonaStrada per l'anno ha la privacy a posto.
+      </p>
+      <form
+        v-if="scadenza.puo_fissare"
+        class="d-flex flex-wrap align-items-end gap-3"
+        @submit.prevent="fissa(nuovaData || null)"
+      >
+        <div>
+          <label class="form-label small" for="scadenza-privacy">Entro il</label>
+          <input
+            id="scadenza-privacy"
+            v-model="nuovaData"
+            type="date"
+            class="form-control form-control-sm"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+          Salva la scadenza
+        </button>
+        <button
+          v-if="scadenza.data"
+          type="button"
+          class="btn btn-sm btn-link"
+          :disabled="inCorso"
+          @click="fissa(null)"
+        >
+          Togli la scadenza
+        </button>
+      </form>
+    </div>
     <p v-if="esito" class="alert theme-success small" role="status">{{ esito }}</p>
     <p v-if="!inCorso && !elenco.length" class="fg-2">Tutti i soci hanno la privacy a posto.</p>
     <template v-else>
@@ -87,6 +139,7 @@ async function promemoria() {
             <span class="badge" :class="r.stato === 'MANCANTE' ? 'theme-warning' : 'theme-info'">{{
               r.testo
             }}</span>
+            <span v-if="r.scaduta" class="badge theme-danger">scaduta</span>
           </div>
         </li>
       </ul>

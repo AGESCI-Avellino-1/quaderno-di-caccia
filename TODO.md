@@ -175,9 +175,9 @@ DEC). Cose da fare:
   motivo e, per gli incassi delle quote, il modo.
 - Test di ogni caso bloccato e dei ruoli; manuale (prima nota, pagamenti).
 - Fatto il 01/12 (non ancora rilasciato): tutto quanto sopra, con il motivo in
-  `Movimento.motivo_spostamento` (nel registro delle modifiche). In più, **da confermare**: lo
-  spostamento fuori da una cassa è bloccato anche per un movimento collegato a una riga
-  dell'estratto conto (la banca dice che è lì). Dettaglio della ricevuta da `GET /pagamenti/{id}`.
+  `Movimento.motivo_spostamento` (nel registro delle modifiche). Bloccato anche lo spostamento fuori
+  dalla cassa di un movimento collegato a una riga dell'estratto conto (confermato dal
+  maintainer il 01/12, nella DEC-462). Dettaglio della ricevuta da `GET /pagamenti/{id}`.
 
 ### Da verificare sul server (senza issue)
 

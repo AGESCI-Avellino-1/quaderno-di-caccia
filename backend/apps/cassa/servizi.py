@@ -430,7 +430,7 @@ def _problemi_spostamento(movimento: Movimento, cassa: Cassa, unita) -> list[str
                 f"{dopo.data.strftime('%d/%m/%Y')}, che lo comprende già."
             )
     if movimento.cassa_id != cassa.pk and movimento.righe_banca.exists():
-        # [da verificare] Not in DEC-462: a line of the bank statement confirms it is there.
+        # A line of the bank statement says it is there (DEC-462).
         problemi.append(
             f"{nome} è collegato a una riga dell'estratto conto: è davvero in «{movimento.cassa.nome}»."
         )

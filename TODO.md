@@ -10,13 +10,16 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                    | Titolo                                                                          | Tipo          | Impatto | Difficoltà | Status |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ------------- | ------- | ---------- | ------ |
 
-Nessuna issue aperta (01/12/2026) e nessuna segnalazione di sicurezza aperta.
+| [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | La mia tribù: colore della branca, nome di chi ha il totem a scelta del gruppo (DEC-454) | Miglioramento | Basso | Bassa | WIP |
+| [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | Privacy: censiti nell'anno a posto, scadenza dell'anno con promemoria (DEC-455) | Miglioramento | Medio | Media | WIP |
+
+Nessuna segnalazione di sicurezza aperta.
 
 ### Desiderata valutati (senza issue: la apre il maintainer se decide di procedere)
 
 Dal file dei desiderata del maintainer, valutati il 01/12/2026.
 
-**D1. «La mia tribù» più familiare: colore della branca, nome nascosto.** Fattibile, difficoltà
+**D1 → [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128), DEC-454. «La mia tribù» più familiare: colore della branca, nome nascosto.** Fattibile, difficoltà
 bassa. Chiarito con il maintainer (01/12):
 - L'ordine resta quello di oggi: alfabetico sul nome di totem, il proprio in cima («il tuo»).
 - Accanto ai totem di cui il socio (non il capo) sa di chi sono (DEC-416: i capi, sé stesso, la
@@ -27,7 +30,7 @@ bassa. Chiarito con il maintainer (01/12):
   la persona), ha lo **sfondo tenue della branca e il bordo del colore pieno** (L/C, E/G, R/S,
   Co.Ca.; due reparti hanno lo stesso colore).
 
-**D2. Modulo privacy con una scadenza.** Fattibile, difficoltà media. Chiarito con il maintainer
+**D2 → [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129), DEC-455. Modulo privacy con una scadenza.** Fattibile, difficoltà media. Chiarito con il maintainer
 (01/12), modifica DEC-447:
 - **Censito nell'anno = a posto:** chi l'ultima importazione porta attivo nell'anno associativo in
   corso ha la privacy a posto per quell'anno, anche senza gestione digitale (non sarebbe censito

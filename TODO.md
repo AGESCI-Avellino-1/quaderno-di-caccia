@@ -158,6 +158,28 @@ difficoltà bassa-media. Valutato e chiarito con il maintainer il 01/12/2026:
 - Come: un endpoint che elenca, per anno, i verbali leggibili e quelli mancanti di chi chiede;
   solo online, come i verbali (DEC-322). Nessun dato nuovo né cambio di policy.
 
+**D7. Spostare quote ed entrate in un'altra cassa, anche molte insieme.** Fattibile, difficoltà
+media. Valutato il 01/12/2026, da chiarire prima di aprire la issue.
+- Cosa chiede: cambiare la cassa di incassi finiti in quella sbagliata (pagati con carta o
+  bonifico ma in contanti perché il conto bancario non c'era; le quote in contanti di un evento di
+  gruppo nella cassa del reparto invece che in quella del gruppo), selezionandone molti insieme; in
+  prima nota il metodo di pagamento accanto al numero di ricevuta e, per capigruppo e tesorieri, i
+  dettagli della ricevuta (chi ha pagato, quali quote).
+- Come: i movimenti non si modificano mai (DEC-148, `cassa.servizi.storna`): «sposta» = storno nella
+  cassa sbagliata + lo stesso movimento nella cassa giusta, collegato allo stesso pagamento ed
+  evento, con un motivo; entrambi restano visibili. Per molti insieme: caselle in prima nota e
+  «Sposta in…», tutto o niente. Il pagamento e la ricevuta non cambiano (numero, data, importo).
+- Vincoli: anno associativo aperto; la data non prima del saldo iniziale della cassa di arrivo; una
+  cassa già verificata dopo il movimento cambia saldo (bloccare, o avvisare e chiedere una nuova
+  verifica?).
+- Causa da correggere a parte: oggi i contanti vanno nella cassa dell'unità del socio
+  (`cassa_per_pagamento`), anche per un evento di gruppo; proposta: per un evento di gruppo, nella
+  cassa contanti del gruppo se c'è.
+- Da chiarire: chi sposta (capigruppo e tesoriere di gruppo; anche i tesorieri di unità tra le
+  loro casse?); il metodo «carta» non esiste (oggi «Altro»): aggiungerlo? Cambiare anche il metodo
+  di un pagamento sbagliato, o solo la cassa? Cosa si fa con le casse già verificate; se vale anche
+  per uscite e movimenti scritti a mano o solo per gli incassi.
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

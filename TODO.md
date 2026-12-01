@@ -67,6 +67,30 @@ alta (una funzione nuova a blocchi, come una fase).
   raccolgono in un «ordine cumulativo» con data, se il pagamento si chiede alla conferma o alla
   consegna, se i ragazzi minorenni ordinano tramite i genitori soltanto.
 
+**D4. Riscontro rapido del censimento: privacy, quota di censimento, scheda medica.** Fattibile,
+difficoltà media-alta (una pagina nuova e un cambio al modello della privacy). Valutato il
+01/12/2026, da chiarire prima di aprire la issue.
+- Cosa chiede: una tabella per il rinnovo annuale con, per ogni socio, la privacy (firmata o no),
+  la quota di censimento (pagata o no) e la scheda medica (compilata o no; non vincolante per
+  ora); interruttori modificabili in tabella e un salvataggio unico.
+- Privacy in due modi: **gestione digitale** su BuonaStrada, con «completata» sì/no (i capi solo
+  questa), e **gestione cartacea**, con il modulo firmato nell'app e il segno «Caricato su
+  BuonaStrada». Gestione digitale completata = privacy a posto. Il capogruppo la segna a mano
+  prima che arrivi l'export; quando l'export porta GESTIONE DIGITALE = True è completata da sola.
+- Cosa c'è già: GESTIONE DIGITALE dall'export e il segno a mano «compilata su BuonaStrada»
+  (DEC-447, oggi per staff dell'unità e capigruppo, solo finché l'export non lo dice), il modulo
+  firmato e verificato, «censito nell'anno = a posto» (DEC-455), l'elenco «Privacy dei soci»;
+  la quota di categoria CENSIMENTO (pagata o no per l'anno); la scheda medica nell'app
+  (`InformazioniSanitarie`, con la data della firma su carta).
+- Da chiarire: il nuovo stato «digitale in corso» e il segno «caricato su BuonaStrada» per il
+  cartaceo cambiano DEC-447/DEC-455 (il segno a mano oggi vale «a posto»); chi usa la tabella
+  (solo capigruppo o anche lo staff per la sua unità); «scheda medica compilata» = scheda presente
+  nell'app, o firmata e verificata?; quota: solo quella di censimento dell'anno in corso; la
+  tabella riguarda i soci attivi dell'anno o anche chi è «S» (non ancora rinnovato) nell'export.
+- Dati di produzione (dal desiderata): tutti i soci sono ancora da completare, i capi hanno fatto
+  la gestione digitale tranne uno in passaggio da un altro gruppo. Da segnare con la tabella,
+  quando c'è (oppure prima, con il segno a mano esistente, se il maintainer vuole).
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

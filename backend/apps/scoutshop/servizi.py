@@ -25,7 +25,9 @@ from .models import ArticoloShop, OrdineShop, QuandoPagare, RichiestaShop, Stato
 
 GIORNI_PROMEMORIA = 7  # requests waiting for the staff longer than this (DEC-487)
 APERTE = (StatoRichiesta.INVIATA, StatoRichiesta.CONFERMATA)
-LINK = "/scoutshop"
+# The pages of the ScoutShop menu (DEC-496): the family's requests, the staff's.
+LINK = "/scoutshop/richieste"
+LINK_STAFF = "/scoutshop/gestione"
 
 
 # --- Who is told -------------------------------------------------------------------------------
@@ -66,7 +68,7 @@ def _indirizzi(persone: list[Persona]) -> list[str]:
     return indirizzi
 
 
-def _valori(richiesta: RichiestaShop) -> dict[str, str]:
+def _valori(richiesta: RichiestaShop, link: str = LINK) -> dict[str, str]:
     articolo = f"{richiesta.nome_articolo} {richiesta.taglia}".strip()
     if richiesta.quantita > 1:
         articolo += f" ({richiesta.quantita} pezzi)"
@@ -74,7 +76,7 @@ def _valori(richiesta: RichiestaShop) -> dict[str, str]:
         "Persona": f"{richiesta.persona.nome} {richiesta.persona.cognome}",
         "Articolo": articolo,
         "Importo": euro(richiesta.totale),
-        "Link": f"{settings.FRONTEND_URL}{LINK}",
+        "Link": f"{settings.FRONTEND_URL}{link}",
     }
 
 
@@ -86,8 +88,8 @@ def _alla_famiglia(richiesta: RichiestaShop, tipo: str, titolo: str, **altri: st
 
 def _allo_staff(richiesta: RichiestaShop, tipo: str, titolo: str) -> None:
     persone = staff_da_avvisare(richiesta.unita_id)
-    notifica("riepiloghi", persone, titolo, LINK)
-    invia(tipo, _valori(richiesta), _indirizzi(persone))
+    notifica("riepiloghi", persone, titolo, LINK_STAFF)
+    invia(tipo, _valori(richiesta, LINK_STAFF), _indirizzi(persone))
 
 
 # --- Requests ----------------------------------------------------------------------------------
@@ -109,6 +111,7 @@ def chiedi(
     utente,
     dallo_staff: bool = False,
     note: str = "",
+    avvisa: bool = True,
 ) -> RichiestaShop:
     """A request for one member (DEC-485); the staff of their unit is told."""
     if not articolo.attivo:
@@ -140,11 +143,36 @@ def chiedi(
         dallo_staff=dallo_staff,
         note=note.strip()[:300],
     )
-    if not dallo_staff:
+    if avvisa and not dallo_staff:
         transaction.on_commit(
             lambda: _allo_staff(richiesta, "scoutshop_nuova", "Nuova richiesta allo ScoutShop")
         )
     return richiesta
+
+
+@transaction.atomic
+def chiedi_carrello(righe: list[dict], utente) -> list[RichiestaShop]:
+    """The family's cart (DEC-496): one request per line, all or none. The staff of each
+    member's unit gets one message for that member, with every item."""
+    richieste = [chiedi(**riga, utente=utente, avvisa=False) for riga in righe]
+    per_persona: dict[int, list[RichiestaShop]] = {}
+    for r in richieste:
+        per_persona.setdefault(r.persona_id, []).append(r)
+    for gruppo in per_persona.values():
+        transaction.on_commit(lambda gruppo=gruppo: _carrello_allo_staff(gruppo))
+    return richieste
+
+
+def _carrello_allo_staff(richieste: list[RichiestaShop]) -> None:
+    prima = richieste[0]
+    persone = staff_da_avvisare(prima.unita_id)
+    notifica("riepiloghi", persone, "Nuova richiesta allo ScoutShop", LINK_STAFF)
+    valori = {
+        **_valori(prima, LINK_STAFF),
+        "Articolo": "; ".join(_valori(r)["Articolo"] for r in richieste),
+        "Importo": euro(sum((r.totale for r in richieste), Decimal("0"))),
+    }
+    invia("scoutshop_nuova", valori, _indirizzi(persone))
 
 
 def annulla_dalla_famiglia(richiesta: RichiestaShop) -> None:

@@ -86,19 +86,19 @@ segreto).
   quote, incassata in A.3 «Rimborso ordini ScoutShop»; all'invio dell'ordine lo staff scrive
   l'importo pagato davvero (proposta la somma dei prezzi), data, cassa e, se vuole, la foto della
   fattura: uscita A.1 «Acquisti per ordini ScoutShop».
-- **Da correggere** (segnalato dal maintainer in verifica, 02/12): l'anteprima di «Aggiorna dal
+- **Corretto il 02/12 (DEC-496)** (segnalato dal maintainer in verifica, 02/12): l'anteprima di «Aggiorna dal
   sito» al primo caricamento è incomprensibile. Il catalogo è vuoto, quindi tutti i circa 210
   articoli finiscono in una sola riga «Nuovi: …» separata da virgole
   (`CatalogoShop.vue`, `scoutshop/sito.anteprima`). Proposta: al primo caricamento solo i conteggi
   per categoria (uniformi, distintivi) con l'elenco apribile in tabella (nome, taglie, prezzo); negli
   aggiornamenti successivi una sezione apribile per tipo di cambiamento (nuovi, prezzi, esauriti,
   tolti) con il numero nel titolo e una riga per articolo.
-- **Da correggere** (segnalato dal maintainer in verifica, 02/12): nel catalogo taglie e prezzi non
+- **Corretto il 02/12 (DEC-496)** (segnalato dal maintainer in verifica, 02/12): nel catalogo taglie e prezzi non
   si leggono («42 37,80 € · 44 37,80 €…», taglie nell'ordine del sito: 62, 58, 60, 64, 42…).
   Proposta: taglie in ordine (numeri crescenti, poi le altre), raggruppate quando hanno lo stesso
   prezzo: «taglie 42–48: 37,80 € · 50–54: 38,50 € (52 esaurita)»; un prezzo unico senza taglie
   resta com'è.
-- **Da rifare** (maintainer in verifica, 02/12): la richiesta della famiglia («Uniformi e
+- **Rifatto il 02/12 (DEC-496)** (maintainer in verifica, 02/12): la richiesta della famiglia («Uniformi e
   distintivi») va fatta come un negozio. Card per prodotto (anche senza immagini), si sceglie la
   taglia, si aggiunge al carrello, poi si invia la richiesta. Oggi è un modulo con tre menu a
   tendina (per chi, cosa, articolo) e un articolo per volta. Deciso dal maintainer (02/12):
@@ -108,7 +108,10 @@ segreto).
     filtro per branca (L/C, E/G, R/S, ricavata dal nome), di base quella del figlio/a; ciò che è
     solo di una branca che il gruppo non ha (nessuna unità attiva) non compare;
   - **il carrello vive nella pagina**: chiudendo prima di inviare si perde; nulla sul telefono
-    né sul server finché non si invia.
+    né sul server finché non si invia;
+  - **un gruppo «ScoutShop» nel menu principale** (maintainer, 02/12): Negozio, Le mie richieste,
+    Richieste da gestire e Catalogo (questi due per staff e capigruppo); tolte le voci nel menu
+    del profilo e in Gestione economica.
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

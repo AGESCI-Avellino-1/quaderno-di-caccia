@@ -3,6 +3,7 @@ import { computed, reactive } from 'vue'
 
 import { api, euro, type ArticoloShop } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
+import { ordinaTaglie } from '@/scoutshop/taglie'
 
 // A request to the ScoutShop (DEC-485): a parent for a minor child, an adult member for
 // themself, the staff for a family. Article, size, quantity; the price is the catalog's,
@@ -103,7 +104,7 @@ async function invia() {
           class="form-control form-control-sm"
           required
         >
-          <option v-for="t in articolo.taglie" :key="t.taglia" :value="t.taglia">
+          <option v-for="t in ordinaTaglie(articolo.taglie)" :key="t.taglia" :value="t.taglia">
             {{ t.taglia }} · {{ euro(t.prezzo) }}{{ t.disponibile ? '' : ' · esaurita' }}
           </option>
         </select>

@@ -1,29 +1,35 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { api, euro, type ArticoloShop, type MieRichiesteShop } from '@/api/qdc'
 import CatalogoShop from '@/components/CatalogoShop.vue'
 import GestioneShop from '@/components/GestioneShop.vue'
-import NuovaRichiestaShop from '@/components/NuovaRichiestaShop.vue'
+import NegozioShop from '@/components/NegozioShop.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // Uniforms and lost badges from the ScoutShop Campania (DEC-483…DEC-489): the family asks
 // and follows its requests; the staff and the capigruppo handle them and keep the catalog.
-// The first badges are the group's, outside the app. Online only.
+// The first badges are the group's, outside the app. Online only. Four views, one per entry
+// of the ScoutShop menu (DEC-496).
+const props = defineProps<{ vista: 'negozio' | 'mie' | 'gestione' | 'catalogo' }>()
 const { errore, inCorso, esegui } = useErrore()
 const mie = ref<MieRichiesteShop | null>(null)
 const catalogo = ref<ArticoloShop[]>([])
-const vista = ref<'mie' | 'gestione' | 'catalogo'>('mie')
 const esito = ref('')
+const TITOLI = {
+  negozio: 'Uniformi e distintivi',
+  mie: 'Le mie richieste',
+  gestione: 'Richieste da gestire',
+  catalogo: 'Catalogo dello ScoutShop',
+}
 
 async function carica() {
   mie.value = (await esegui(() => api.mieRichiesteShop())) ?? null
-  catalogo.value = (await esegui(() => api.catalogoShop())) ?? []
-  if (mie.value?.gestisce && !mie.value.richieste.length && !mie.value.per_chi.length)
-    vista.value = 'gestione'
+  if (props.vista !== 'mie') catalogo.value = (await esegui(() => api.catalogoShop())) ?? []
 }
 onMounted(carica)
+watch(() => props.vista, carica)
 
 async function annulla(id: number) {
   esito.value = ''
@@ -37,37 +43,21 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 
 <template>
   <section style="max-width: 60rem">
-    <h1 class="h4 mb-1">Uniformi e distintivi</h1>
-    <p class="fg-2 small">
+    <h1 class="h4 mb-1">{{ TITOLI[vista] }}</h1>
+    <p v-if="vista === 'negozio'" class="fg-2 small">
       Un capo dell'uniforme o un distintivo perso da ricomprare, dal catalogo dello ScoutShop
-      Campania: lo staff raccoglie le richieste, le ordina e te le consegna; tu rimborsi il costo
-      con una quota. I distintivi della prima consegna li dà il gruppo.
+      Campania: scegli, metti nel carrello e invia la richiesta. Lo staff la raccoglie, ordina e te
+      la consegna; tu rimborsi il costo con una quota. I distintivi della prima consegna li dà il
+      gruppo.
     </p>
-    <nav v-if="mie?.gestisce" class="d-flex flex-wrap gap-3 mb-5" aria-label="Sezioni">
-      <button
-        v-for="[chiave, titolo] in [
-          ['mie', 'Le mie richieste'],
-          ['gestione', 'Richieste da gestire'],
-          ['catalogo', 'Catalogo'],
-        ]"
-        :key="chiave"
-        type="button"
-        class="btn btn-sm"
-        :class="vista === chiave ? 'btn-solid theme-primary' : 'btn-outline theme-primary'"
-        @click="vista = chiave as typeof vista"
-      >
-        {{ titolo }}
-      </button>
-    </nav>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
     </div>
 
-    <template v-if="vista === 'mie' && mie">
-      <NuovaRichiestaShop
+    <template v-if="vista === 'negozio' && mie">
+      <NegozioShop
         v-if="mie.per_chi.length && catalogo.length"
-        :key="mie.richieste.length"
         :per-chi="mie.per_chi"
         :catalogo="catalogo"
         @inviata="carica"
@@ -75,6 +65,15 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       <p v-else-if="mie.per_chi.length && !inCorso" class="small fg-2">
         Il catalogo non è ancora pronto: lo prepara lo staff.
       </p>
+      <p v-else-if="!inCorso" class="small fg-2">
+        Chiedono i genitori per i figli minorenni e i soci adulti per sé.
+      </p>
+      <RouterLink v-if="mie.richieste.length" :to="{ name: 'scoutshop-richieste' }" class="small">
+        Le mie richieste ({{ mie.richieste.length }})
+      </RouterLink>
+    </template>
+
+    <template v-if="vista === 'mie' && mie">
       <h2 class="h6">Le richieste</h2>
       <p v-if="!mie.richieste.length" class="small fg-2">Nessuna richiesta.</p>
       <ul class="list-group">
@@ -118,6 +117,9 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       </ul>
     </template>
 
+    <template v-if="vista === 'mie' && mie && !mie.richieste.length && mie.per_chi.length">
+      <RouterLink :to="{ name: 'scoutshop' }" class="small">Vai al negozio</RouterLink>
+    </template>
     <GestioneShop v-if="vista === 'gestione'" :catalogo="catalogo" />
     <CatalogoShop v-if="vista === 'catalogo'" @cambiato="carica" />
   </section>

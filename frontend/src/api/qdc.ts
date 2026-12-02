@@ -2687,8 +2687,16 @@ export interface ArticoloShop {
   taglie: TagliaShop[]
   attivo: boolean
   corretto_a_mano: boolean
+  /** The one branch the item is for, from its name; null = every branch (DEC-496). */
+  branca?: 'LC' | 'EG' | 'RS' | null
 }
-export type ArticoloShopIn = Omit<ArticoloShop, 'id' | 'link' | 'corretto_a_mano'>
+export type ArticoloShopIn = Omit<ArticoloShop, 'id' | 'link' | 'corretto_a_mano' | 'branca'>
+/** Who a family may ask for, with the branch of their unit (null for the Co.Ca.). */
+export interface PerChiShop {
+  id: number
+  nome: string
+  branca: 'LC' | 'EG' | 'RS' | null
+}
 export type StatoRichiestaShop =
   'INVIATA' | 'CONFERMATA' | 'ORDINATA' | 'PRONTA' | 'CONSEGNATA' | 'ANNULLATA'
 export interface RichiestaShop {
@@ -2719,7 +2727,7 @@ export interface RichiestaShop {
 }
 export interface MieRichiesteShop {
   richieste: RichiestaShop[]
-  per_chi: { id: number; nome: string }[]
+  per_chi: PerChiShop[]
   gestisce: boolean
 }
 export interface GestioneShop {
@@ -2734,7 +2742,14 @@ export interface AggiornamentoShop {
   finito: boolean
   errore: string
   applicato: boolean
-  nuovi: string[]
+  /** The first reading of the site: the catalog was empty (DEC-496). */
+  primo: boolean
+  nuovi: {
+    nome: string
+    categoria: 'UNIFORME' | 'DISTINTIVI'
+    prezzo: string | null
+    taglie: TagliaShop[]
+  }[]
   prezzi: { nome: string; prima: string; dopo: string }[]
   esauriti: string[]
   tolti: string[]
@@ -5633,6 +5648,20 @@ export const api = {
     quantita: number
     note: string
   }) => richiesta<RichiestaShop>('/api/v1/scoutshop/richieste', { metodo: 'POST', corpo: dati }),
+  /** The family's cart: one request per line, all or none (DEC-496). */
+  inviaCarrelloShop: (
+    righe: {
+      persona_id: number
+      articolo_id: number
+      taglia: string
+      quantita: number
+      note: string
+    }[],
+  ) =>
+    richiesta<RichiestaShop[]>('/api/v1/scoutshop/carrello', {
+      metodo: 'POST',
+      corpo: { righe },
+    }),
   annullaMiaShop: (id: number) =>
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}`, { metodo: 'DELETE' }),
   gestioneShop: (ancheChiuse = false) =>

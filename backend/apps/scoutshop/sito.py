@@ -149,7 +149,9 @@ def _esauriti(dati: dict) -> set[str]:
 
 
 def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
-    """New products, changed prices, sold out and gone, against the catalog loaded."""
+    """New products, changed prices, sold out and gone, against the catalog loaded. The
+    first reading (no item from the site yet) is said as such: the page shows how many per
+    category, and the list only on request (DEC-496)."""
     attuali = {a.codice_sito: a for a in ArticoloShop.objects.filter(codice_sito__isnull=False)}
     nuovi, prezzi, esauriti = [], [], []
     visti = set()
@@ -157,7 +159,14 @@ def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
         visti.add(dati["codice_sito"])
         articolo = attuali.get(dati["codice_sito"])
         if articolo is None or not articolo.attivo:
-            nuovi.append(dati["nome"])
+            nuovi.append(
+                {
+                    "nome": dati["nome"],
+                    "categoria": dati["categoria"],
+                    "prezzo": dati.get("prezzo"),
+                    "taglie": dati.get("taglie") or [],
+                }
+            )
             continue
         vecchio = {
             "taglie": articolo.taglie,
@@ -172,7 +181,13 @@ def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
         for taglia in sorted(_esauriti(dati) - _esauriti(vecchio)):
             esauriti.append(f"{dati['nome']} {taglia}".strip())
     tolti = [a.nome for c, a in attuali.items() if c not in visti and a.attivo]
-    return {"nuovi": nuovi, "prezzi": prezzi, "esauriti": esauriti, "tolti": tolti}
+    return {
+        "primo": not attuali,
+        "nuovi": nuovi,
+        "prezzi": prezzi,
+        "esauriti": esauriti,
+        "tolti": tolti,
+    }
 
 
 @transaction.atomic

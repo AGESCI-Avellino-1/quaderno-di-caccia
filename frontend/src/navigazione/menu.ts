@@ -387,18 +387,44 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/cassa',
           descrizione: 'Casse, movimenti, rimborsi e rendiconto',
         },
-        // DEC-483, only while the group keeps it switched on (DEC-421).
-        !!p.scoutshop_gestisce && {
-          nome: 'Ordini ScoutShop',
-          icona: 'bag',
-          to: '/scoutshop',
-          descrizione: 'Uniformi e distintivi chiesti dalle famiglie, ordini e consegne',
-        },
         p.gestisce_quote && {
           nome: 'Estratto conto',
           icona: 'bank',
           to: '/banca',
           descrizione: 'I movimenti della banca, da abbinare a quote e versamenti',
+        },
+      ]),
+    },
+    {
+      // DEC-483, a group of its own (DEC-496), only while the group keeps it on (DEC-421).
+      chiave: 'scoutshop',
+      titolo: 'ScoutShop',
+      icona: 'bag',
+      voci: solo([
+        !!p.scoutshop && {
+          nome: 'Negozio',
+          icona: 'bag',
+          to: '/scoutshop',
+          descrizione:
+            "Un capo dell'uniforme o un distintivo da ricomprare, da chiedere allo staff",
+        },
+        !!p.scoutshop && {
+          nome: 'Le mie richieste',
+          icona: 'list-check',
+          to: '/scoutshop/richieste',
+          descrizione: 'Cosa hai chiesto, a che punto è e cosa resta da pagare',
+        },
+        !!p.scoutshop_gestisce && {
+          nome: 'Richieste da gestire',
+          icona: 'inbox',
+          to: '/scoutshop/gestione',
+          descrizione: 'Le richieste delle famiglie, gli ordini e le consegne',
+        },
+        !!p.scoutshop_gestisce && {
+          nome: 'Catalogo',
+          icona: 'card-list',
+          to: '/scoutshop/catalogo',
+          descrizione: 'Gli articoli dal sito dello ScoutShop, aggiornati e corretti',
         },
       ]),
     },
@@ -548,12 +574,6 @@ export function vociProfilo(p: Profilo): Voce[] {
       icona: 'wallet2',
       to: '/mie-quote',
       descrizione: 'Quote da pagare, pagamenti e ricevute',
-    },
-    !!p.scoutshop && {
-      nome: 'Uniformi e distintivi',
-      icona: 'bag',
-      to: '/scoutshop',
-      descrizione: "Chiedi allo staff un capo dell'uniforme o un distintivo da ricomprare",
     },
     p.capo &&
       !p.capo_in_attesa && {

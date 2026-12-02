@@ -130,7 +130,8 @@ def test_lettura_anteprima_e_applica(monkeypatch, camicia, capo, ragazza):
     assert risposta.status_code == 202, risposta.content
     dati = _json(capo, "get", "/api/v1/scoutshop/aggiornamento").json()
     assert dati["finito"] and not dati["errore"]
-    assert set(dati["nuovi"]) == {"Calze – Scout Tech", "Distintivo di Promessa"}
+    assert not dati["primo"]  # the shirt was already loaded from the site
+    assert {n["nome"] for n in dati["nuovi"]} == {"Calze – Scout Tech", "Distintivo di Promessa"}
     assert dati["tolti"] == ["Camicia uniforme"]
     risposta = _json(capo, "post", f"/api/v1/scoutshop/aggiornamento/{dati['id']}/applica")
     assert risposta.status_code == 200
@@ -334,3 +335,80 @@ def test_errore_imprevisto_chiude_la_lettura(monkeypatch, capo):
     monkeypatch.setattr(sito, "leggi", rotto)
     _json(capo, "post", "/api/v1/scoutshop/aggiornamento")
     assert "interrotta" in AggiornamentoCatalogo.objects.get().errore
+
+
+def test_primo_caricamento(monkeypatch, capo):
+    """With an empty catalog the preview says it is the first reading (DEC-496)."""
+    monkeypatch.setattr(sito, "SINCRONO", True)
+    monkeypatch.setattr(sito, "_get", _get_finto)
+    _json(capo, "post", "/api/v1/scoutshop/aggiornamento")
+    dati = _json(capo, "get", "/api/v1/scoutshop/aggiornamento").json()
+    assert dati["primo"]
+    calze = next(n for n in dati["nuovi"] if n["categoria"] == "UNIFORME")
+    assert calze["taglie"][0]["taglia"] == "35/38"
+
+
+# --- The shop with its cart (DEC-496) ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("nome", "branca"),
+    [
+        ("Specialità L/C Cuoco", "LC"),
+        ("Specialità e/g fotografo", "EG"),
+        ("Distintivo brevetto di competenza EG Maestro dei nodi", "EG"),
+        ("Distintivo di sestiglia Rossi lupetti", "LC"),
+        ("Barretta Capo Squadriglia", "EG"),
+        ("Distintivo di progressione personale prima tappa", "EG"),
+        ("Barretta Capo Clan/Fuoco", "RS"),
+        ("Bandiera Italia", None),
+        ("Promessa Scout ricamata", None),
+        ("Camicia Junior Uniforme Scout Agesci", None),
+    ],
+)
+def test_branca_dal_nome(nome, branca):
+    from apps.scoutshop.branche import branca_articolo
+
+    assert branca_articolo(nome) == branca
+
+
+def test_catalogo_senza_le_branche_che_il_gruppo_non_ha(camicia, genitore, ragazza, capo):
+    """The group has a reparto and no branco: the L/C items are not offered."""
+    for nome in ("Specialità L/C Cuoco", "Specialità E/G Cuoco"):
+        ArticoloShop.objects.create(categoria=CategoriaShop.DISTINTIVI, nome=nome, prezzo="1.60")
+    nomi = {a["nome"] for a in _json(genitore, "get", "/api/v1/scoutshop/catalogo").json()}
+    assert nomi == {"Camicia uniforme", "Specialità E/G Cuoco"}
+    tutti = _json(capo, "get", "/api/v1/scoutshop/catalogo?tutti=true").json()
+    assert {a["nome"]: a["branca"] for a in tutti}["Specialità L/C Cuoco"] == "LC"
+    mie = _json(genitore, "get", "/api/v1/scoutshop/mie").json()
+    assert mie["per_chi"] == [{"id": ragazza.pk, "nome": "Giulia Esploratrice", "branca": "EG"}]
+
+
+def _carrello(chi, righe):
+    return _json(chi, "post", "/api/v1/scoutshop/carrello", {"righe": righe})
+
+
+def test_carrello(camicia, genitore, ragazza, capo, estraneo, django_capture_on_commit_callbacks):
+    promessa = ArticoloShop.objects.create(
+        categoria=CategoriaShop.DISTINTIVI, nome="Promessa Scout ricamata", prezzo="2.50"
+    )
+    righe = [
+        {"persona_id": ragazza.pk, "articolo_id": camicia.pk, "taglia": "S", "quantita": 1},
+        {"persona_id": ragazza.pk, "articolo_id": promessa.pk, "quantita": 2, "note": "Persa"},
+    ]
+    assert _carrello(ragazza, righe).status_code == 403  # a minor never
+    assert _carrello(estraneo, righe).status_code == 403
+    # All or none: a wrong size refuses the whole cart.
+    sbagliata = [{**righe[0], "taglia": "XXL"}, righe[1]]
+    assert _carrello(genitore, sbagliata).status_code == 400
+    assert not RichiestaShop.objects.exists()
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _carrello(genitore, righe)
+    assert risposta.status_code == 201, risposta.content
+    assert [r["totale"] for r in risposta.json()] == ["26.90", "5.00"]
+    assert RichiestaShop.objects.count() == 2
+    # One message to the staff for the member, with both items and the total.
+    [messaggio] = [m for m in mail.outbox if "nuova richiesta" in m.subject]
+    assert messaggio.to == [capo.utente.email]
+    assert "Camicia uniforme S" in messaggio.body and "31,90" in messaggio.body
+    assert "/scoutshop/gestione" in messaggio.body

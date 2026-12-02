@@ -16,6 +16,7 @@ import cake2 from 'bootstrap-icons/icons/cake2.svg?raw'
 import calendarEvent from 'bootstrap-icons/icons/calendar-event.svg?raw'
 import calendarWeek from 'bootstrap-icons/icons/calendar-week.svg?raw'
 import calendar3 from 'bootstrap-icons/icons/calendar3.svg?raw'
+import cardList from 'bootstrap-icons/icons/card-list.svg?raw'
 import cashCoin from 'bootstrap-icons/icons/cash-coin.svg?raw'
 import cash from 'bootstrap-icons/icons/cash.svg?raw'
 import chatText from 'bootstrap-icons/icons/chat-text.svg?raw'
@@ -40,12 +41,14 @@ import gear from 'bootstrap-icons/icons/gear.svg?raw'
 import hourglassSplit from 'bootstrap-icons/icons/hourglass-split.svg?raw'
 import hr from 'bootstrap-icons/icons/hr.svg?raw'
 import image from 'bootstrap-icons/icons/image.svg?raw'
+import inbox from 'bootstrap-icons/icons/inbox.svg?raw'
 import incognito from 'bootstrap-icons/icons/incognito.svg?raw'
 import journalText from 'bootstrap-icons/icons/journal-text.svg?raw'
 import key from 'bootstrap-icons/icons/key.svg?raw'
 import layoutSidebarInset from 'bootstrap-icons/icons/layout-sidebar-inset.svg?raw'
 import lifePreserver from 'bootstrap-icons/icons/life-preserver.svg?raw'
 import link45deg from 'bootstrap-icons/icons/link-45deg.svg?raw'
+import listCheck from 'bootstrap-icons/icons/list-check.svg?raw'
 import listOl from 'bootstrap-icons/icons/list-ol.svg?raw'
 import listUl from 'bootstrap-icons/icons/list-ul.svg?raw'
 import list from 'bootstrap-icons/icons/list.svg?raw'
@@ -127,6 +130,7 @@ export const ICONE = {
   'code-slash': codeSlash,
   collection: collection,
   compass: compass,
+  'card-list': cardList,
   'credit-card': creditCard,
   'diagram-3': diagram3,
   download: download,
@@ -142,6 +146,7 @@ export const ICONE = {
   gear: gear,
   'hourglass-split': hourglassSplit,
   image: image,
+  inbox: inbox,
   incognito: incognito,
   'journal-text': journalText,
   key: key,
@@ -149,6 +154,7 @@ export const ICONE = {
   'life-preserver': lifePreserver,
   'link-45deg': link45deg,
   list: list,
+  'list-check': listCheck,
   'list-ol': listOl,
   'list-ul': listUl,
   lock: lock,

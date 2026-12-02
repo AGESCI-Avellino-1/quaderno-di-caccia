@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import {
   api,
@@ -7,8 +7,11 @@ import {
   type AggiornamentoShop,
   type ArticoloShop,
   type ArticoloShopIn,
+  type TagliaShop,
 } from '@/api/qdc'
+import SezioneApribile from '@/components/SezioneApribile.vue'
 import { useErrore } from '@/composables/useErrore'
+import { descriviTaglie } from '@/scoutshop/taglie'
 
 // The group's one catalog (DEC-484): read from the ScoutShop Campania's site in the
 // background (a pause between requests), previewed, applied after a confirmation; any item
@@ -40,6 +43,20 @@ async function applica() {
   await carica()
   emit('cambiato')
 }
+
+// The preview, readable (DEC-496): counts in the titles, one line per item.
+const prezzoDi = (a: { prezzo: string | null; taglie: TagliaShop[] }) =>
+  a.taglie.length ? descriviTaglie(a.taglie) : euro(a.prezzo ?? '0')
+const nuoviDi = (categoria: 'UNIFORME' | 'DISTINTIVI') =>
+  lettura.value?.nuovi.filter((n) => n.categoria === categoria) ?? []
+const niente = computed(
+  () =>
+    !!lettura.value &&
+    !lettura.value.nuovi.length &&
+    !lettura.value.prezzi.length &&
+    !lettura.value.esauriti.length &&
+    !lettura.value.tolti.length,
+)
 
 // --- By hand: sizes as «XS: 25,90; S: 26,90» -----------------------------------------------
 const modifica = ref<(ArticoloShopIn & { id: number | null; testoTaglie: string }) | null>(null)
@@ -120,25 +137,78 @@ async function salva() {
       <div>{{ lettura.errore }} Il catalogo resta quello di prima.</div>
     </div>
     <div v-else-if="lettura && !lettura.applicato" class="card card-body mb-5">
-      <h2 class="h6">Cosa cambia</h2>
-      <ul class="small mb-3">
-        <li v-if="lettura.nuovi.length">Nuovi: {{ lettura.nuovi.join(', ') }}</li>
-        <li v-for="p in lettura.prezzi" :key="p.nome">
-          {{ p.nome }}: da {{ euro(p.prima) }} a {{ euro(p.dopo) }}
-        </li>
-        <li v-if="lettura.esauriti.length">Esauriti: {{ lettura.esauriti.join(', ') }}</li>
-        <li v-if="lettura.tolti.length">Non più sul sito: {{ lettura.tolti.join(', ') }}</li>
-        <li
-          v-if="
-            !lettura.nuovi.length &&
-            !lettura.prezzi.length &&
-            !lettura.esauriti.length &&
-            !lettura.tolti.length
-          "
+      <template v-if="lettura.primo">
+        <h2 class="h6">Primo caricamento dal sito</h2>
+        <p class="small mb-3">
+          Il catalogo è vuoto: applicando entrano {{ nuoviDi('UNIFORME').length }} articoli
+          dell'uniforme e {{ nuoviDi('DISTINTIVI').length }} distintivi.
+        </p>
+        <SezioneApribile
+          v-for="[categoria, titolo] in [
+            ['UNIFORME', 'Uniforme'],
+            ['DISTINTIVI', 'Distintivi'],
+          ] as const"
+          :key="categoria"
+          :titolo="`${titolo} (${nuoviDi(categoria).length})`"
+          class="mb-1"
         >
-          Nulla: il catalogo è già come il sito.
-        </li>
-      </ul>
+          <table class="table table-sm small mb-0">
+            <tbody>
+              <tr v-for="(n, k) in nuoviDi(categoria)" :key="k">
+                <td>{{ n.nome }}</td>
+                <td>{{ prezzoDi(n) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </SezioneApribile>
+      </template>
+      <template v-else>
+        <h2 class="h6">Cosa cambia</h2>
+        <p v-if="niente" class="small">Nulla: il catalogo è già come il sito.</p>
+        <SezioneApribile
+          v-if="lettura.nuovi.length"
+          :titolo="`Articoli nuovi (${lettura.nuovi.length})`"
+          class="mb-1"
+        >
+          <table class="table table-sm small mb-0">
+            <tbody>
+              <tr v-for="(n, k) in lettura.nuovi" :key="k">
+                <td>{{ n.nome }}</td>
+                <td>{{ prezzoDi(n) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </SezioneApribile>
+        <SezioneApribile
+          v-if="lettura.prezzi.length"
+          :titolo="`Prezzi cambiati (${lettura.prezzi.length})`"
+          class="mb-1"
+        >
+          <ul class="small mb-0">
+            <li v-for="p in lettura.prezzi" :key="p.nome">
+              {{ p.nome }}: da {{ euro(p.prima) }} a {{ euro(p.dopo) }}
+            </li>
+          </ul>
+        </SezioneApribile>
+        <SezioneApribile
+          v-if="lettura.esauriti.length"
+          :titolo="`Esauriti (${lettura.esauriti.length})`"
+          class="mb-1"
+        >
+          <ul class="small mb-0">
+            <li v-for="e in lettura.esauriti" :key="e">{{ e }}</li>
+          </ul>
+        </SezioneApribile>
+        <SezioneApribile
+          v-if="lettura.tolti.length"
+          :titolo="`Non più sul sito (${lettura.tolti.length})`"
+          class="mb-1"
+        >
+          <ul class="small mb-0">
+            <li v-for="t in lettura.tolti" :key="t">{{ t }}</li>
+          </ul>
+        </SezioneApribile>
+      </template>
       <p class="form-text">
         Applicando, le correzioni fatte a mano agli articoli del sito si perdono.
       </p>
@@ -237,15 +307,7 @@ async function salva() {
         }}</span>
         <a v-if="a.link" :href="a.link" target="_blank" rel="noopener">{{ a.nome }}</a>
         <span v-else>{{ a.nome }}</span>
-        <span>
-          {{
-            a.taglie.length
-              ? a.taglie
-                  .map((t) => `${t.taglia} ${euro(t.prezzo)}${t.disponibile ? '' : ' (esaurita)'}`)
-                  .join(' · ')
-              : euro(a.prezzo ?? '0')
-          }}
-        </span>
+        <span>{{ a.taglie.length ? `Taglie ${prezzoDi(a)}` : prezzoDi(a) }}</span>
         <span v-if="!a.attivo" class="badge theme-warning">fuori catalogo</span>
         <span v-if="a.corretto_a_mano" class="badge theme-info">corretto a mano</span>
         <button type="button" class="btn btn-sm btn-link py-0 ms-auto" @click="apri(a)">

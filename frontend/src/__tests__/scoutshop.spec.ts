@@ -6,7 +6,8 @@ import ScoutShopView from '@/views/ScoutShopView.vue'
 
 import { risposta } from './aiuti'
 
-// ScoutShop orders (DEC-483…DEC-489): the family asks and sees its requests.
+// ScoutShop orders (DEC-483…DEC-489, DEC-496): the family's shop with its cart, and its
+// requests.
 type Chiamata = { url: string; metodo: string; corpo: unknown }
 
 const CAMICIA = {
@@ -59,10 +60,10 @@ function stubFetch(): Chiamata[] {
       if (url === '/api/v1/scoutshop/mie')
         return risposta(200, {
           richieste: [RICHIESTA],
-          per_chi: [{ id: 9, nome: 'Giulia Rossi' }],
+          per_chi: [{ id: 9, nome: 'Giulia Rossi', branca: 'EG' }],
           gestisce: false,
         })
-      return risposta(201, RICHIESTA)
+      return risposta(201, url.endsWith('/carrello') ? [RICHIESTA] : RICHIESTA)
     }),
   )
   return chiamate
@@ -72,21 +73,44 @@ beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ScoutShopView', () => {
-  it('shows the requests and sends a new one', async () => {
-    const chiamate = stubFetch()
-    const vista = mount(ScoutShopView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+  it('shows the requests', async () => {
+    stubFetch()
+    const vista = mount(ScoutShopView, {
+      props: { vista: 'mie' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
     await flushPromises()
     expect(vista.text()).toContain('Camicia uniforme S')
     expect(vista.text()).toContain('Annulla la richiesta')
-    expect(vista.find('nav').exists()).toBe(false) // not the staff
-    await vista.get('#shop-articolo').setValue(7)
-    await vista.get('#shop-taglia').setValue('XS')
-    await vista.get('form').trigger('submit')
+  })
+
+  it('puts an item in the cart and sends it', async () => {
+    const chiamate = stubFetch()
+    const vista = mount(ScoutShopView, {
+      props: { vista: 'negozio' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    expect(vista.text()).toContain('Camicia uniforme')
+    expect(vista.text()).toContain('25,90 €')
+    const scegli = vista.findAll('button').find((b) => b.text() === 'Scegli')!
+    await scegli.trigger('click')
+    await vista.get('#taglia-7').setValue('XS')
+    await vista.get('#quantita-7').setValue(2)
+    await vista.get('article form').trigger('submit')
+    expect(vista.text()).toContain('Il carrello')
+    expect(vista.text()).toContain('51,80 €')
+    expect(chiamate).toEqual([]) // nothing sent until the cart is
+    const invia = vista.findAll('button').find((b) => b.text() === 'Invia la richiesta')!
+    await invia.trigger('click')
     await flushPromises()
     expect(chiamate[0]).toEqual({
-      url: '/api/v1/scoutshop/richieste',
+      url: '/api/v1/scoutshop/carrello',
       metodo: 'POST',
-      corpo: { persona_id: 9, articolo_id: 7, taglia: 'XS', quantita: 1, note: '' },
+      corpo: {
+        righe: [{ persona_id: 9, articolo_id: 7, taglia: 'XS', quantita: 2, note: '' }],
+      },
     })
+    expect(vista.text()).toContain('Richiesta inviata')
   })
 })

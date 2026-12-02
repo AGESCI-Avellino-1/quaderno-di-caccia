@@ -10,15 +10,21 @@ dà il gruppo, fuori dall'app.
 
 ## Se chiedi (genitore o socio adulto)
 
-I genitori chiedono per i figli minorenni, i soci adulti (rover, scolte, capi) per sé. Nel menu
-del profilo tocca **Uniformi e distintivi**:
+I genitori chiedono per i figli minorenni, i soci adulti (rover, scolte, capi) per sé. Nel menu,
+in **ScoutShop**, tocca **Negozio**:
 
-1. In **Nuova richiesta** scegli per chi, **Uniforme** o **Distintivi**, l'articolo (con
-   **Vedi sul sito dello ScoutShop** trovi la sua pagina), la taglia e la quantità; se vuoi
-   scrivi una nota per lo staff.
-2. Tocca **Invia la richiesta**: lo staff dell'unità riceve un avviso.
+1. Scegli **Uniforme** o **Distintivi**. Puoi cercare per nome e, per i distintivi, scegliere
+   la branca (di base quella di tuo figlio/a). Con **Vedi sul sito dello ScoutShop** trovi la
+   pagina dell'articolo.
+2. Su un articolo tocca **Scegli**, poi la taglia, per chi (se in famiglia sono più di uno) e
+   la quantità, e tocca **Aggiungi al carrello**. Puoi aggiungere altri articoli, anche per
+   altri figli.
+3. Nel **carrello**, in alto, controlli cosa hai scelto e il totale; se vuoi scrivi una nota per
+   lo staff. Tocca **Invia la richiesta**: lo staff dell'unità riceve un avviso.
 
-Sotto trovi le tue richieste con il prezzo e lo stato: **Inviata**, **Confermata**,
+Il carrello non si salva: se chiudi l'app prima di inviarlo, si perde.
+
+In **ScoutShop**, **Le mie richieste** mostra le tue richieste con il prezzo e lo stato: **Inviata**, **Confermata**,
 **Ordinata**, **Pronta per il ritiro**, **Consegnata** o **Annullata**. Finché lo staff non la
 conferma puoi toccare **Annulla la richiesta**; dopo, chiedi allo staff.
 
@@ -29,7 +35,7 @@ richiesta o ne cambia il prezzo (per esempio perché è esaurito o costa di più
 
 ## Se fai parte dello staff
 
-Nel menu, in **Gestione economica**, tocca **Ordini ScoutShop**. Vedi le richieste dei ragazzi/e
+Nel menu, in **ScoutShop**, tocca **Richieste da gestire**. Vedi le richieste dei ragazzi/e
 e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per stato.
 
 - **Conferma…**: controlla il prezzo (puoi correggerlo), scegli se la famiglia paga **Prima
@@ -53,13 +59,18 @@ o per telefono.
 
 ## Il catalogo
 
-Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, nella scheda
+Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in **ScoutShop**,
 **Catalogo**:
 
 - **Aggiorna dal sito** legge dal sito dello ScoutShop le uniformi e i distintivi (nome, taglie,
-  prezzi, disponibilità, link). Ci vuole qualche minuto; poi l'app mostra cosa cambia: articoli
-  nuovi, prezzi cambiati, esauriti, non più sul sito. Tocca **Applica** per aggiornare. Se il sito
-  non risponde, il catalogo resta com'era.
+  prezzi, disponibilità, link). Ci vuole qualche minuto; poi l'app mostra cosa cambia. La prima
+  volta dice solo quanti articoli entrano, con l'elenco da aprire; le volte dopo, una sezione da
+  aprire per gli articoli nuovi, i prezzi cambiati, gli esauriti e quelli non più sul sito. Tocca
+  **Applica** per aggiornare. Se il sito non risponde, il catalogo resta com'era.
+- Taglie e prezzi si leggono in ordine, raggruppati quando costano uguale: «42–48: 37,80 € ·
+  50–54: 38,50 €».
+- Gli articoli di una sola branca (per esempio le specialità L/C) le famiglie non li vedono se il
+  gruppo non ha unità di quella branca.
 - **Correggi** cambia un articolo a mano; **Aggiungi a mano** ne aggiunge uno. Le taglie si
   scrivono così: `XS: 25,90; S: 26,90`.
 

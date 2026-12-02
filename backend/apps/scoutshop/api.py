@@ -13,9 +13,11 @@ from ninja.errors import HttpError
 
 from apps.anagrafica.models import Persona
 from apps.impostazioni import funzioni
+from apps.organizzazione.models import Branca, Unita
 from apps.permessi import policy
 
 from . import servizi, sito
+from .branche import branca_articolo
 from .models import (
     AggiornamentoCatalogo,
     ArticoloShop,
@@ -58,6 +60,8 @@ class ArticoloOut(Schema):
     taglie: list[Taglia]
     attivo: bool
     corretto_a_mano: bool
+    # The one branch the item is for, from its name; None = every branch (DEC-496).
+    branca: str | None = None
 
 
 def _articolo_out(a: ArticoloShop) -> dict:
@@ -71,17 +75,26 @@ def _articolo_out(a: ArticoloShop) -> dict:
         "taglie": a.taglie,
         "attivo": a.attivo,
         "corretto_a_mano": a.corretto_a_mano_il is not None,
+        "branca": branca_articolo(a.nome),
     }
+
+
+def branche_del_gruppo() -> set[str]:
+    """The branches with at least one active unit."""
+    return {u.branca.value for u in Unita.objects.filter(attiva=True)}
 
 
 @router.get("/scoutshop/catalogo", response=list[ArticoloOut])
 def catalogo(request, tutti: bool = False):
-    """The active items for who may ask; also the inactive ones for who keeps the catalog."""
+    """The active items for who may ask, without those of a branch the group has none of
+    (DEC-496); also the inactive ones, and every branch, for who keeps the catalog."""
     _attiva()
     articoli = ArticoloShop.objects.all()
-    if not (tutti and policy.puo_aggiornare_catalogo_shop(request.auth)):
-        articoli = articoli.filter(attivo=True)
-    return [_articolo_out(a) for a in articoli]
+    if tutti and policy.puo_aggiornare_catalogo_shop(request.auth):
+        return [_articolo_out(a) for a in articoli]
+    presenti = branche_del_gruppo()
+    uscita = [_articolo_out(a) for a in articoli.filter(attivo=True)]
+    return [a for a in uscita if a["branca"] is None or a["branca"] in presenti]
 
 
 class ArticoloIn(Schema):
@@ -138,13 +151,22 @@ class PrezzoCambiato(Schema):
     dopo: str
 
 
+class NuovoArticolo(Schema):
+    nome: str
+    categoria: CategoriaShop
+    prezzo: Decimal | None = None
+    taglie: list[Taglia] = []
+
+
 class AggiornamentoOut(Schema):
     id: int
     avviato_il: datetime
     finito: bool
     errore: str
     applicato: bool
-    nuovi: list[str] = []
+    # The first reading of the site: the catalog was empty (DEC-496).
+    primo: bool = False
+    nuovi: list[NuovoArticolo] = []
     prezzi: list[PrezzoCambiato] = []
     esauriti: list[str] = []
     tolti: list[str] = []
@@ -251,6 +273,8 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
 class PerChi(Schema):
     id: int
     nome: str
+    # The branch of their unit, for the catalog's filter; None for the Co.Ca. (DEC-496).
+    branca: str | None = None
 
 
 class MieRichiesteOut(Schema):
@@ -273,6 +297,16 @@ def _per_chi(user) -> list[Persona]:
     ]
 
 
+def _per_chi_out(p: Persona) -> dict:
+    unita = servizi._unita_di(p)
+    branca = unita.branca if unita is not None else None
+    return {
+        "id": p.pk,
+        "nome": f"{p.nome} {p.cognome}",
+        "branca": branca.value if branca and branca != Branca.COCA else None,
+    }
+
+
 @router.get("/scoutshop/mie", response=MieRichiesteOut)
 def mie_richieste(request):
     """The family's page: its requests with state, price and fee (DEC-485)."""
@@ -287,7 +321,7 @@ def mie_richieste(request):
     )
     return {
         "richieste": [_richiesta_out(r, per_la_famiglia=True) for r in richieste],
-        "per_chi": [{"id": p.pk, "nome": f"{p.nome} {p.cognome}"} for p in _per_chi(user)],
+        "per_chi": [_per_chi_out(p) for p in _per_chi(user)],
         "gestisce": policy.unita_shop(user) != set(),
     }
 
@@ -323,6 +357,40 @@ def nuova_richiesta(request, dati: RichiestaIn):
         note=dati.note,
     )
     return Status(201, _richiesta_out(richiesta, per_la_famiglia=famiglia))
+
+
+class CarrelloIn(Schema):
+    righe: list[RichiestaIn]
+
+
+@router.post("/scoutshop/carrello", response={201: list[RichiestaOut]})
+def invia_carrello(request, dati: CarrelloIn):
+    """The family's cart (DEC-496): one request per line, all or none, for the family's
+    members only; the staff is told once per member."""
+    _attiva()
+    if not dati.righe:
+        raise HttpError(400, "Il carrello è vuoto.")
+    if len(dati.righe) > 30:
+        raise HttpError(400, "Troppi articoli in una volta: al massimo 30.")
+    righe = []
+    for riga in dati.righe:
+        persona = get_object_or_404(Persona, pk=riga.persona_id)
+        if not policy.puo_chiedere_shop(request.auth, persona):
+            raise HttpError(
+                403, "Chiedono i genitori per i figli minorenni e i soci adulti per sé."
+            )
+        articolo = get_object_or_404(ArticoloShop, pk=riga.articolo_id)
+        righe.append(
+            {
+                "persona": persona,
+                "articolo": articolo,
+                "taglia": riga.taglia,
+                "quantita": riga.quantita,
+                "note": riga.note,
+            }
+        )
+    richieste = _esegui(servizi.chiedi_carrello, righe, request.auth)
+    return Status(201, [_richiesta_out(r, per_la_famiglia=True) for r in richieste])
 
 
 @router.delete("/scoutshop/richieste/{richiesta_id}", response=RichiestaOut)

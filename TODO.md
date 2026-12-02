@@ -69,8 +69,8 @@ segreto).
   o quota in più.
 - **Prima nota** (maintainer, 02/12): è il rimborso al costo di quanto anticipato dal gruppo, senza
   guadagno (spesso ci si rimette in commissioni), non una vendita: l'acquisto allo ScoutShop è
-  un'uscita A.1 «Materie prime… merci», il rimborso delle famiglie un'entrata A.2 «Entrate dagli
-  associati per attività mutuali», con la ricevuta dell'app.
+  un'uscita A.1 «Materie prime… merci», il rimborso delle famiglie un'entrata A.3 «Entrate per
+  prestazioni e cessioni ad associati e fondatori» (maintainer, 02/12), con la ricevuta dell'app.
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

@@ -136,10 +136,29 @@ const futura = (iso: string) => iso > oggi()
           <legend class="small fw-bold">Numero massimo di ragazzi/e per unità</legend>
           <p class="form-text">
             Vuoto vuol dire nessun limite. Compaiono in una tabella in fondo al PDF. Oltre il
-            massimo chi accoglie una richiesta riceve un avviso, ma può accoglierla lo stesso.
+            massimo chi accoglie una richiesta riceve un avviso, ma può accoglierla lo stesso. Il
+            massimo dipende dai capi in servizio e dalla loro formazione: sotto ogni unità trovi
+            quelli di oggi (livello di formazione da BuonaStrada).
           </p>
           <div v-for="u in dati.unita" :key="u.id" class="row g-3 align-items-center mb-1">
-            <label :for="`massimo-${u.id}`" class="col-8 small mb-0">{{ u.nome }}</label>
+            <label :for="`massimo-${u.id}`" class="col-8 small mb-0">
+              {{ u.nome }}
+              <span class="d-block fg-2">
+                {{ u.soci_giovani ?? 0 }} ragazzi/e oggi ·
+                <template v-if="u.staff?.length">
+                  staff:
+                  {{
+                    u.staff
+                      .map(
+                        (c) =>
+                          `${c.nome}${c.livello_formazione !== null ? ` (livello ${c.livello_formazione})` : ''}`,
+                      )
+                      .join(', ')
+                  }}
+                </template>
+                <template v-else>nessun capo in staff</template>
+              </span>
+            </label>
             <div class="col-4">
               <input
                 :id="`massimo-${u.id}`"

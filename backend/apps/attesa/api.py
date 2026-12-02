@@ -47,6 +47,8 @@ class DatiAttesaIn(Schema):
     comune: str
     provincia: str
     cap: str
+    # «Conosce già qualcuno nel gruppo?», optional (DEC-479).
+    conosce: str = ""
 
 
 class IscrizioneListaIn(DatiAttesaIn):
@@ -165,6 +167,13 @@ class VoceOut(DatiAttesaIn):
     inserito_da_un_capo: bool
     possibile_doppione: bool
     conferma_chiesta_il: date | None
+    # The order the guidelines propose, 1 = first, and why (DEC-479).
+    ordine_proposto: int
+    anni_di_ciclo: int
+    fratelli: list[str]
+    unita_proposta: UnitaBreve | None
+    maschi: int
+    femmine: int
 
 
 class ListaOut(Schema):
@@ -195,10 +204,15 @@ def lista(request):
         raise HttpError(403, "La lista d'attesa la vedono i capi.")
     anno = AnnoAssociativo.corrente()
     prossimo = anno.successivo()
-    voci = list(InAttesa.objects.select_related("contattato_per", "contattato_da"))
-    chiavi = [(v.nome.casefold(), v.cognome.casefold(), v.data_nascita) for v in voci]
+    voci = list(
+        InAttesa.objects.select_related("contattato_per", "contattato_da").order_by("creato_il")
+    )
+    chiavi = {v.pk: (v.nome.casefold(), v.cognome.casefold(), v.data_nascita) for v in voci}
+    tutte = list(chiavi.values())
     uscita = []
-    for voce, chiave in zip(voci, chiavi, strict=True):
+    # Who joins next year: the year the cycle is counted from (DEC-479).
+    for posizione, (voce, p) in enumerate(servizi.ordine_proposto(voci, prossimo), start=1):
+        chiave = chiavi[voce.pk]
         uscita.append(
             {
                 "id": voce.pk,
@@ -213,8 +227,14 @@ def lista(request):
                 "contattato_da": _nome(voce.contattato_da),
                 "inserito_il": voce.creato_il,
                 "inserito_da_un_capo": voce.inserito_da_id is not None,
-                "possibile_doppione": chiavi.count(chiave) > 1,
+                "possibile_doppione": tutte.count(chiave) > 1,
                 "conferma_chiesta_il": voce.conferma_chiesta_il,
+                "ordine_proposto": posizione,
+                "anni_di_ciclo": p.anni_di_ciclo,
+                "fratelli": p.fratelli,
+                "unita_proposta": _unita(p.unita) if p.unita else None,
+                "maschi": p.maschi,
+                "femmine": p.femmine,
             }
         )
     return {

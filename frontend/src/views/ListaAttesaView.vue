@@ -32,6 +32,7 @@ const vuoti = (): DatiAttesa => ({
   comune: '',
   provincia: '',
   cap: '',
+  conosce: '',
 })
 const dati = ref<DatiAttesa>(vuoti())
 const privacy = ref(false)

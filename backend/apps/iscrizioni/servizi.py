@@ -174,9 +174,68 @@ def _da_lista_attesa(socio: Persona, proposti: dict, *, sua_email: bool) -> None
     _completa(socio, valori)
 
 
-def approva(richiesta: RichiestaIscrizione, utente, scadenza: date) -> Persona:
+def riunioni_coca():
+    """The meetings of the Co.Ca., where admissions are decided (DEC-480)."""
+    from apps.eventi.models import Cerchia, Evento, Livello, TipoEvento
+
+    return (
+        Evento.objects.filter(
+            tipo=TipoEvento.RIUNIONE,
+            livello=Livello.UNITA,
+            cerchia=Cerchia.TUTTI,
+            unita__tipo=TipoUnita.COMUNITA_CAPI,
+            annullato_il__isnull=True,
+        )
+        .distinct()
+        .order_by("-inizio")
+    )
+
+
+def _delibera(richiesta: RichiestaIscrizione, delibera) -> None:
+    if delibera is None:
+        return
+    if not riunioni_coca().filter(pk=delibera.pk).exists():
+        raise ValidationError("Scegli una riunione della Co.Ca.")
+    if delibera.inizio > timezone.now():
+        raise ValidationError("La riunione della Co.Ca. deve essere già avvenuta.")
+    richiesta.delibera = delibera
+
+
+def metti_in_ordine_del_giorno(richiesta: RichiestaIscrizione, riunione) -> None:
+    """A waiting request on the agenda of a Co.Ca. meeting (DEC-480): one line at the end."""
+    from html import escape
+
+    from apps.verbali.servizi import scrivi_ordine_del_giorno
+
+    if richiesta.stato != StatoIscrizione.IN_ATTESA:
+        raise ValidationError("Questa richiesta è già stata decisa.")
+    if not riunioni_coca().filter(pk=riunione.pk).exists():
+        raise ValidationError("Scegli una riunione della Co.Ca.")
+    riga = f"Iscrizione di {richiesta.nome} {richiesta.cognome} a {richiesta.unita}"
+    if riga in riunione.ordine_del_giorno:
+        return
+    scrivi_ordine_del_giorno(riunione, f"{riunione.ordine_del_giorno}<p>{escape(riga)}</p>")
+
+
+def _quote_da_pagare(socio: Persona) -> str:
+    """The fees of the year to pay, with amount and due date (DEC-481), in words."""
+    from apps.core.euro import euro
+    from apps.quote.models import Quota
+    from apps.quote.servizi import emetti_tutte
+
+    emetti_tutte()  # idempotent: the new member's fees of the year, as the daily run does
+    righe = [
+        f"{q.descrizione}: {euro(q.residuo)} entro il {q.scadenza.strftime('%d/%m/%Y')}"
+        for q in Quota.objects.valide().filter(persona=socio).select_related("tipo")
+        if q.residuo > 0
+    ]
+    return "; ".join(righe) or "nessuna per ora"
+
+
+def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=None) -> Persona:
     """The member enters the unit with a provisional codice socio; the family completes
-    the data and the forms by `scadenza`."""
+    the data and the forms by `scadenza`. `delibera`: the Co.Ca. meeting that decided it."""
+    _delibera(richiesta, delibera)
     if richiesta.stato != StatoIscrizione.IN_ATTESA:
         raise ValidationError("Questa richiesta è già stata decisa.")
     if scadenza < date.today():
@@ -249,6 +308,8 @@ def approva(richiesta: RichiestaIscrizione, utente, scadenza: date) -> Persona:
             "Unità": str(unita),
             "Scadenza": scadenza.strftime("%d/%m/%Y"),
             "Link": f"{settings.FRONTEND_URL}/mia-iscrizione",
+            "Quote": _quote_da_pagare(socio),
+            "Link quote": f"{settings.FRONTEND_URL}/mie-quote",
         },
     )
     return socio
@@ -263,7 +324,8 @@ def giorni_per_decidere(richiesta: RichiestaIscrizione, oggi: date | None = None
     return (giorno + timedelta(days=GIORNI_PER_DECIDERE) - (oggi or timezone.localdate())).days
 
 
-def rifiuta(richiesta: RichiestaIscrizione, utente, motivo: str) -> None:
+def rifiuta(richiesta: RichiestaIscrizione, utente, motivo: str, delibera=None) -> None:
+    _delibera(richiesta, delibera)
     if richiesta.stato != StatoIscrizione.IN_ATTESA:
         raise ValidationError("Questa richiesta è già stata decisa.")
     if not motivo.strip():

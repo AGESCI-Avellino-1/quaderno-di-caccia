@@ -17,6 +17,9 @@ const lista = ref<ListaAttesa | null>(null)
 const esito = ref('')
 const unitaScelta = reactive<Record<number, number | ''>>({})
 const nuovo = ref<DatiAttesa | null>(null)
+// By age, or in the order the national guidelines propose when there are more requests
+// than places (DEC-479): a proposal, the Co.Ca. decides.
+const vista = ref<'eta' | 'proposto'>('eta')
 const daTogliere = ref<number | null>(null)
 
 // «Reparto (30 su 45)»: the maximum of the criteria of the year, where there is one (DEC-358).
@@ -36,8 +39,15 @@ async function carica() {
 
 onMounted(carica)
 
-/** Groups by age in the current associative year, youngest first. */
+/** Groups by age in the current associative year, youngest first; or one group, in the
+ * proposed order. */
 const perEta = computed(() => {
+  if (vista.value === 'proposto') {
+    const voci = [...(lista.value?.voci ?? [])].sort(
+      (a, b) => a.ordine_proposto - b.ordine_proposto,
+    )
+    return voci.length ? ([[-1, voci]] as [number, VoceAttesa[]][]) : []
+  }
   const gruppi = new Map<number, VoceAttesa[]>()
   for (const v of lista.value?.voci ?? []) {
     if (!gruppi.has(v.eta)) gruppi.set(v.eta, [])
@@ -93,7 +103,18 @@ function nuovoInLista() {
     comune: '',
     provincia: '',
     cap: '',
+    conosce: '',
   }
+}
+
+/** Why it comes where it does in the proposed order, in words. */
+function perche(v: VoceAttesa): string {
+  const parti = [`${v.anni_di_ciclo} anni possibili nel gruppo`]
+  if (v.fratelli.length) parti.push(`fratelli o sorelle: ${v.fratelli.join(', ')}`)
+  if (v.conosce) parti.push(`conosce: ${v.conosce}`)
+  if (v.unita_proposta)
+    parti.push(`in ${v.unita_proposta.nome} ${v.maschi} maschi e ${v.femmine} femmine`)
+  return parti.join(' · ')
 }
 
 async function inserisci() {
@@ -130,6 +151,30 @@ async function inserisci() {
       {{ lista?.anno_prossimo }}). Si chiama secondo i posti e il bilanciamento delle unità, non
       secondo l'ordine di arrivo. Le età delle unità si cambiano nella pagina di ogni unità.
     </p>
+    <div class="d-flex flex-wrap gap-3 mb-3" role="group" aria-label="Come mostrare la lista">
+      <button
+        type="button"
+        class="btn btn-sm"
+        :class="vista === 'eta' ? 'btn-solid theme-primary' : 'btn-outline theme-primary'"
+        @click="vista = 'eta'"
+      >
+        Per età
+      </button>
+      <button
+        type="button"
+        class="btn btn-sm"
+        :class="vista === 'proposto' ? 'btn-solid theme-primary' : 'btn-outline theme-primary'"
+        @click="vista = 'proposto'"
+      >
+        Ordine proposto
+      </button>
+    </div>
+    <p v-if="vista === 'proposto'" class="small">
+      Quando le richieste sono più dei posti, le linee guida nazionali danno precedenza, in
+      quest'ordine, a chi può fare tutto il ciclo scout nel gruppo, a chi ha fratelli o sorelle già
+      soci o conosce qualcuno, all'equilibrio tra maschi e femmine dell'unità, poi alla data della
+      richiesta. È una proposta: decide la Comunità capi.
+    </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
@@ -147,11 +192,14 @@ async function inserisci() {
 
     <p v-if="lista && !lista.voci.length" class="fg-2">Nessuno in lista d'attesa.</p>
     <section v-for="[eta, voci] in perEta" :key="eta" class="mb-7">
-      <h2 class="h5">
+      <h2 v-if="eta >= 0" class="h5">
         {{ eta }} anni <span class="small fg-2">({{ voci.length }})</span>
       </h2>
       <div v-for="v in voci" :key="v.id" class="card card-body mb-3">
         <div class="d-flex flex-wrap align-items-center gap-3">
+          <span v-if="vista === 'proposto'" class="badge theme-primary">{{
+            v.ordine_proposto
+          }}</span>
           <strong>{{ v.nome }} {{ v.cognome }}</strong>
           <span class="badge theme-secondary">{{ v.sesso === 'F' ? 'F' : 'M' }}</span>
           <span class="small">{{ v.eta }} anni ({{ v.eta_prossimo }})</span>
@@ -173,6 +221,7 @@ async function inserisci() {
             · l'anno prossimo: {{ v.consigliate_prossimo.map(conPosti).join(', ') }}</template
           >
         </div>
+        <div class="small">{{ perche(v) }}</div>
         <div class="small fg-2">
           {{
             v.da_se ? 'Si contatta lui/lei' : `Genitore: ${v.contatto_nome} ${v.contatto_cognome}`

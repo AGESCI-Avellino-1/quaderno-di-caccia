@@ -35,6 +35,10 @@ class InAttesa(ModelloTracciato):
     comune = models.CharField(max_length=120)
     provincia = models.CharField(max_length=2)
     cap = models.CharField(max_length=5)
+    # Optional (DEC-479): friendships count in the order the guidelines propose.
+    conosce = models.CharField(
+        max_length=300, blank=True, help_text="Conosce già qualcuno nel gruppo?"
+    )
     # The personal link to change or leave (DEC-257): a secret, never shown to the capi.
     token = models.CharField(max_length=40, unique=True, default=_token, editable=False)
     privacy_accettata_il = models.DateTimeField()

@@ -182,6 +182,8 @@ export interface DatiAttesa {
   comune: string
   provincia: string
   cap: string
+  /** «Conosce già qualcuno nel gruppo?», optional (DEC-479). */
+  conosce?: string
 }
 
 /** What the family sees through its link: never the place in the list (DEC-257). */
@@ -204,6 +206,13 @@ export interface VoceAttesa extends DatiAttesa {
   inserito_da_un_capo: boolean
   possibile_doppione: boolean
   conferma_chiesta_il: string | null
+  /** The order the national guidelines propose, 1 = first, and why (DEC-479). */
+  ordine_proposto: number
+  anni_di_ciclo: number
+  fratelli: string[]
+  unita_proposta: { id: number; nome: string } | null
+  maschi: number
+  femmine: number
 }
 
 export interface ListaAttesa {
@@ -931,7 +940,13 @@ export interface MassimoUnita {
 export interface GestioneCriteri {
   versioni: VersioneCriteri[]
   anni: { valore: number; nome: string }[]
-  unita: { id: number; nome: string }[]
+  unita: {
+    id: number
+    nome: string
+    /** The capi serving it today and their training (DEC-482): help to choose the maximum. */
+    staff?: { nome: string; livello_formazione: number | null }[]
+    soci_giovani?: number
+  }[]
   /** Where a new version starts from: the latest one's, or the template. */
   testo: string
   massimi: MassimoUnita[]
@@ -1623,6 +1638,8 @@ export type StatoIscrizione =
   'IN_ATTESA' | 'APPROVATA' | 'SOSPESA' | 'COMPLETATA' | 'INSERITA' | 'RECEPITA' | 'RIFIUTATA'
 
 export interface RichiestaIscrizione {
+  /** The Co.Ca. meeting that decided it (DEC-480). */
+  delibera?: string | null
   id: number
   unita: string
   unita_id: number
@@ -4694,10 +4711,18 @@ export const api = {
   mieIscrizioni: () => richiesta<RichiestaIscrizione[]>('/api/v1/mie-iscrizioni'),
   iscrizioniDaDecidere: (tutte = false) =>
     richiesta<RichiestaIscrizione[]>(`/api/v1/iscrizioni${tutte ? '?tutte=true' : ''}`),
-  approvaIscrizione: (id: number, scadenza: string) =>
+  approvaIscrizione: (id: number, scadenza: string, delibera_id: number | null = null) =>
     richiesta<RichiestaIscrizione>(`/api/v1/iscrizioni/${id}/approva`, {
       metodo: 'POST',
-      corpo: { scadenza_completamento: scadenza },
+      corpo: { scadenza_completamento: scadenza, delibera_id },
+    }),
+  /** The Co.Ca. meetings, latest first (DEC-480). */
+  riunioniCoca: () =>
+    richiesta<{ id: number; titolo: string; inizio: string }[]>('/api/v1/iscrizioni/riunioni-coca'),
+  inOrdineDelGiorno: (id: number, riunione_id: number) =>
+    richiesta<null>(`/api/v1/iscrizioni/${id}/ordine-del-giorno`, {
+      metodo: 'POST',
+      corpo: { riunione_id },
     }),
   completamento: (id: number) =>
     richiesta<Completamento & { richiesta: RichiestaIscrizione }>(
@@ -4777,10 +4802,10 @@ export const api = {
   iscrizioniBuonaStrada: () => richiesta<DaInserire[]>('/api/v1/iscrizioni-buonastrada'),
   segnaInserita: (id: number) =>
     richiesta<RichiestaIscrizione>(`/api/v1/iscrizioni/${id}/inserita`, { metodo: 'POST' }),
-  rifiutaIscrizione: (id: number, motivo: string) =>
+  rifiutaIscrizione: (id: number, motivo: string, delibera_id: number | null = null) =>
     richiesta<RichiestaIscrizione>(`/api/v1/iscrizioni/${id}/rifiuta`, {
       metodo: 'POST',
-      corpo: { motivo },
+      corpo: { motivo, delibera_id },
     }),
   visibilitaGenitori: (persona: number) =>
     richiesta<VisibilitaGenitori>(`/api/v1/persone/${persona}/visibilita-genitori`),

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import { api, type RichiestaIscrizione } from '@/api/qdc'
 import ModuliIscrizione from '@/components/ModuliIscrizione.vue'
@@ -19,6 +19,29 @@ const tra30giorni = () => {
 const scadenza = ref(tra30giorni())
 const motivo = ref('')
 const oggi = new Date().toLocaleDateString('sv')
+// The Co.Ca. decides and writes it in the minutes of its meeting (DEC-480).
+const riunioni = ref<{ id: number; titolo: string; inizio: string }[]>([])
+const delibera = ref<number | null>(null)
+const passate = computed(() => riunioni.value.filter((r) => new Date(r.inizio) <= new Date()))
+const future = computed(() => riunioni.value.filter((r) => new Date(r.inizio) > new Date()))
+const odg = ref<Record<number, number | null>>({})
+const esito = ref('')
+async function caricaRiunioni() {
+  try {
+    riunioni.value = await api.riunioniCoca()
+  } catch {
+    riunioni.value = []
+  }
+}
+void caricaRiunioni()
+async function inOrdineDelGiorno(r: RichiestaIscrizione) {
+  const riunione = odg.value[r.id]
+  if (!riunione) return
+  esito.value = ''
+  await esegui(() => api.inOrdineDelGiorno(r.id, riunione))
+  if (errore.value) return
+  esito.value = `${r.nome} ${r.cognome}: nell'ordine del giorno della Co.Ca.`
+}
 // Also the accepted ones still to complete: their signed forms are checked here.
 const accolte = ref(false)
 
@@ -34,13 +57,14 @@ function apri(id: number, azione: 'approva' | 'rifiuta') {
   aperta.value = { id, azione }
   scadenza.value = tra30giorni()
   motivo.value = ''
+  delibera.value = passate.value[0]?.id ?? null
 }
 
 async function decidi(r: RichiestaIscrizione) {
   const fatta = await esegui(() =>
     aperta.value?.azione === 'approva'
-      ? api.approvaIscrizione(r.id, scadenza.value)
-      : api.rifiutaIscrizione(r.id, motivo.value),
+      ? api.approvaIscrizione(r.id, scadenza.value, delibera.value)
+      : api.rifiutaIscrizione(r.id, motivo.value, delibera.value),
   )
   if (!fatta) return
   aperta.value = null
@@ -64,6 +88,9 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       <label for="anche-accolte">Anche quelle accolte, da completare</label>
     </div>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
+    <div v-if="esito" class="alert theme-success small" role="status">
+      <div>{{ esito }}</div>
+    </div>
     <p v-if="!inCorso && !richieste.length" class="fg-2">Nessuna richiesta da esaminare.</p>
     <ul class="list-group">
       <li v-for="r in richieste" :key="r.id" class="list-group-item">
@@ -145,6 +172,21 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               required
             />
           </div>
+          <div v-if="passate.length">
+            <label class="form-label small" :for="`delibera-${r.id}`">
+              Deciso dalla Co.Ca. nella riunione
+            </label>
+            <select
+              :id="`delibera-${r.id}`"
+              v-model="delibera"
+              class="form-control form-control-sm"
+            >
+              <option :value="null">Non indicata</option>
+              <option v-for="m in passate" :key="m.id" :value="m.id">
+                {{ m.titolo }} del {{ data(m.inizio) }}
+              </option>
+            </select>
+          </div>
           <button
             type="submit"
             class="btn btn-sm btn-solid"
@@ -167,6 +209,30 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
             Non accogliere…
           </button>
         </div>
+        <form
+          v-if="r.stato === 'IN_ATTESA' && future.length && aperta?.id !== r.id"
+          class="d-flex flex-wrap align-items-end gap-3 mt-3"
+          @submit.prevent="inOrdineDelGiorno(r)"
+        >
+          <div>
+            <label class="form-label small" :for="`odg-${r.id}`">
+              Nell'ordine del giorno della Co.Ca.
+            </label>
+            <select :id="`odg-${r.id}`" v-model="odg[r.id]" class="form-control form-control-sm">
+              <option v-for="m in future" :key="m.id" :value="m.id">
+                {{ m.titolo }} del {{ data(m.inizio) }}
+              </option>
+            </select>
+          </div>
+          <button
+            type="submit"
+            class="btn btn-sm btn-outline theme-primary"
+            :disabled="inCorso || !odg[r.id]"
+          >
+            Aggiungi
+          </button>
+        </form>
+        <div v-if="r.delibera" class="small fg-2 mt-1">Decisa dalla Co.Ca.: {{ r.delibera }}</div>
       </li>
     </ul>
   </section>

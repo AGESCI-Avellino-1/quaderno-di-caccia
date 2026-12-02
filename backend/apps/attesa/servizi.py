@@ -94,6 +94,103 @@ def scadenza_interesse(voce: InAttesa) -> date | None:
     return partenza + timedelta(days=DUE_ANNI)
 
 
+# --- The order the guidelines propose (DEC-479) ---------------------------------------------
+
+
+@dataclass
+class Precedenza:
+    """Why an entry comes before another, in the guidelines' order: the years it can live
+    in the group, siblings already members and who it knows, the sex less present in the
+    unit it would join, then the date."""
+
+    anni_di_ciclo: int
+    fratelli: list[str]
+    conosce: str
+    unita: Unita | None
+    maschi: int
+    femmine: int
+
+    @property
+    def sesso_meno_presente(self) -> str:
+        if self.maschi == self.femmine:
+            return ""
+        return "M" if self.maschi < self.femmine else "F"
+
+
+def _eta_massima() -> int | None:
+    massime = [u.eta[1] for u in unita_della_lista() if u.eta is not None]
+    return max(massime) if massime else None
+
+
+def fratelli(voce: InAttesa) -> list[str]:
+    """Active members whose parent has the contact's email or phone (DEC-479)."""
+    from django.db.models import Q
+
+    from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela
+
+    if voce.da_se:
+        return []
+
+    def cifre(numero: str) -> str:
+        return "".join(c for c in numero if c.isdigit())[-9:]
+
+    telefono = cifre(voce.telefono)
+    tutori = Persona.objects.filter(pk__in=RelazioneTutela.objects.values("tutore_id")).filter(
+        Q(email__iexact=voce.email) | ~Q(cellulare="")
+    )
+    genitori = [
+        p.pk
+        for p in tutori.only("email", "cellulare")
+        if p.email.lower() == voce.email.lower()
+        or (len(telefono) >= 6 and cifre(p.cellulare) == telefono)
+    ]
+    figli = RelazioneTutela.objects.filter(tutore_id__in=genitori).values("minore_id")
+    soci = Persona.objects.filter(
+        pk__in=figli, appartenenze__in=Appartenenza.objects.attive()
+    ).distinct()
+    return [f"{p.nome} {p.cognome}" for p in soci.order_by("nome")]
+
+
+def precedenza(voce: InAttesa, anno: AnnoAssociativo, massima: int | None) -> Precedenza:
+    from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
+
+    anni = eta(voce.data_nascita, anno)
+    unita = next(iter(consigliate(voce, anno)), None)
+    maschi = femmine = 0
+    if unita is not None:
+        ragazzi = Appartenenza.objects.attive().filter(unita=unita, ruolo=RuoloAppartenenza.RAGAZZO)
+        maschi = ragazzi.filter(persona__sesso="M").count()
+        femmine = ragazzi.filter(persona__sesso="F").count()
+    return Precedenza(
+        anni_di_ciclo=max(massima - anni + 1, 0) if massima is not None else 0,
+        fratelli=fratelli(voce),
+        conosce=voce.conosce,
+        unita=unita,
+        maschi=maschi,
+        femmine=femmine,
+    )
+
+
+def ordine_proposto(
+    voci: list[InAttesa], anno: AnnoAssociativo
+) -> list[tuple[InAttesa, Precedenza]]:
+    """The entries in the order the guidelines give when requests exceed the maximum: a
+    proposal for the Co.Ca., never a constraint (DEC-479)."""
+    massima = _eta_massima()
+    con = [(v, precedenza(v, anno, massima)) for v in voci]
+
+    def chiave(coppia):
+        voce, p = coppia
+        return (
+            -p.anni_di_ciclo,
+            0 if (p.fratelli or p.conosce) else 1,
+            0 if voce.sesso == p.sesso_meno_presente else 1,
+            voce.creato_il,
+        )
+
+    return sorted(con, key=chiave)
+
+
 # --- Counting (DEC-263) ---------------------------------------------------------------------
 
 
@@ -161,6 +258,7 @@ CAMPI = (
     "comune",
     "provincia",
     "cap",
+    "conosce",
 )
 
 
@@ -180,6 +278,7 @@ class DatiAttesa:
     comune: str
     provincia: str
     cap: str
+    conosce: str = ""
 
 
 def _applica(voce: InAttesa, dati: DatiAttesa) -> None:

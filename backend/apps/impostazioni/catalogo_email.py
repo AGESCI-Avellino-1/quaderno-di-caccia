@@ -162,8 +162,27 @@ _TIPI = [
         "A chi ha chiesto l'iscrizione, quando un capo la accoglie.",
         "[Nome sito]: iscrizione accolta",
         "<p>Ciao,</p><p>l'iscrizione di [Nome] a [Unità] è stata accolta.</p><p>Entro il "
-        "[Scadenza] completa i dati e carica i moduli firmati dall'app:<br>[Link]</p>",
-        (NOME, UNITA, _scadenza("entro quando completare"), _link("la pagina dell'iscrizione")),
+        "[Scadenza] completa i dati e carica i moduli firmati dall'app:<br>[Link]</p>"
+        "<p>L'iscrizione si completa con il pagamento della quota di censimento e dell'eventuale "
+        "quota di gruppo. Le quote da pagare: [Quote]. Le trovi, con i modi per pagarle, "
+        "qui:<br>[Link quote]</p>",
+        (
+            NOME,
+            UNITA,
+            _scadenza("entro quando completare"),
+            _link("la pagina dell'iscrizione"),
+            Segnaposto(
+                "Quote",
+                "le quote dell'anno da pagare, con importo e scadenza",
+                "Censimento 2026/27: 45,00 € entro il 30/11/2026",
+            ),
+            Segnaposto(
+                "Link quote",
+                "la pagina «Le mie quote»",
+                "https://qdc.esempio.it/mie-quote",
+                link=True,
+            ),
+        ),
     ),
     TipoEmail(
         "iscrizione_rifiutata",

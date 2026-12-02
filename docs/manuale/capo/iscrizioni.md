@@ -22,6 +22,12 @@ Si chiama secondo i posti e l'equilibrio delle unità, non secondo l'ordine di a
 Le età delle unità si cambiano nella pagina dell'unità (vedi [La tua unità](unita)).
 :::
 
+Quando le richieste sono più dei posti, tocca **Ordine proposto**: la lista segue l'ordine delle
+linee guida nazionali per l'ammissione. Prima chi può fare più anni nel gruppo, poi chi ha
+fratelli o sorelle già soci o conosce già qualcuno (lo scrive la famiglia nel modulo), poi chi
+riequilibra maschi e femmine nell'unità, infine chi è in lista da più tempo. Sotto ogni nome c'è
+il perché. È una proposta: decide la Comunità capi.
+
 :::{container} schermate
 ![La lista d'attesa sul telefono](../img/capo/attesa-telefono.png){.telefono width="30%"}
 ![La lista d'attesa sul computer](../img/capo/attesa-computer.png){.computer width="65%"}
@@ -105,12 +111,18 @@ quante ne aspettano una decisione.
 :::
 
 1. Controlla i dati e tocca **Accogli…**.
-2. Scegli entro quando la famiglia deve completare dati e moduli (di base 30 giorni) e tocca
-   **Accogli**.
+2. Scegli entro quando la famiglia deve completare dati e moduli (di base 30 giorni) e, in
+   **Deciso dalla Co.Ca. nella riunione**, la riunione della Comunità capi che l'ha deciso, nel
+   cui verbale è scritto. Poi tocca **Accogli**.
 
 Il ragazzo/a entra subito nell'unità con un codice socio provvisorio, e la famiglia riceve
-un'email per completare. Se non la accogli, tocca **Non accogliere…** e scrivi il motivo: lo
-legge chi ha fatto la richiesta.
+un'email per completare, con le quote dell'anno da pagare (censimento ed eventuale quota di
+gruppo), importi e scadenze. Se non la accogli, tocca **Non accogliere…**, scegli la riunione e
+scrivi il motivo: lo legge chi ha fatto la richiesta.
+
+Per portare una richiesta alla Comunità capi, sotto la richiesta scegli una delle prossime
+riunioni in **Nell'ordine del giorno della Co.Ca.** e tocca **Aggiungi**: una riga si aggiunge al
+suo ordine del giorno.
 
 Con l'interruttore **Anche quelle accolte, da completare** vedi a che punto sono: sotto ogni
 richiesta c'è cosa manca. Una settimana prima della scadenza la famiglia riceve un

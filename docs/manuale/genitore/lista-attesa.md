@@ -11,7 +11,8 @@ nelle unità, non per ordine di arrivo.
 2. In **Chi vuole entrare nel gruppo** scrivi nome, cognome, sesso, data e luogo di
    nascita di tuo figlio.
 3. In **Il genitore da contattare** scrivi il tuo nome, il telefono e l'email.
-4. In **Residenza** scrivi l'indirizzo.
+4. In **Residenza** scrivi l'indirizzo. Se vuoi, scrivi anche chi conosce già nel gruppo (per
+   esempio un amico o un'amica scout con noi): non è obbligatorio.
 5. Leggi la privacy policy (il link è nel modulo), spunta la casella e tocca **Mettiti in
    lista**.
 

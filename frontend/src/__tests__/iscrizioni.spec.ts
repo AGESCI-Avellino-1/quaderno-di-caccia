@@ -135,7 +135,7 @@ describe('IscrizioniView', () => {
     expect(chiamate[0]).toEqual({
       url: '/api/v1/iscrizioni/4/approva',
       metodo: 'POST',
-      corpo: { scadenza_completamento: '2030-01-31' },
+      corpo: { scadenza_completamento: '2030-01-31', delibera_id: null },
     })
   })
 })

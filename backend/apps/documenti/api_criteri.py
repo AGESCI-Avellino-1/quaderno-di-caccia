@@ -105,9 +105,17 @@ def criteri_pubblici_pdf(request, versione_id: int):
 # --- For the capigruppo --------------------------------------------------------------------
 
 
+class CapoStaff(Schema):
+    nome: str
+    livello_formazione: int | None
+
+
 class UnitaDaLimitare(Schema):
     id: int
     nome: str
+    # The capi serving it today and their training (DEC-482): help to choose the maximum.
+    staff: list[CapoStaff] = []
+    soci_giovani: int = 0
 
 
 class MassimoIO(Schema):
@@ -149,6 +157,23 @@ def _unita_da_limitare():
     return Unita.objects.filter(attiva=True).exclude(tipo=TipoUnita.COMUNITA_CAPI)
 
 
+def _staff(unita: Unita) -> list[dict]:
+    """The capi serving the unit today, with their training level from BuonaStrada."""
+    from apps.anagrafica.servizi import livello_formazione
+    from apps.organizzazione.models import Incarico
+
+    incarichi = (
+        Incarico.objects.attivi()
+        .filter(unita=unita, ruolo__in=policy.STAFF_DI_UNITA)
+        .select_related("persona")
+    )
+    persone = {i.persona_id: i.persona for i in incarichi}
+    return [
+        {"nome": f"{p.nome} {p.cognome}", "livello_formazione": livello_formazione(p)}
+        for p in sorted(persone.values(), key=lambda p: (p.cognome, p.nome))
+    ]
+
+
 @router.get("/criteri-ammissione", response=GestioneCriteri)
 def gestione_criteri(request):
     _gestione(request)
@@ -161,7 +186,15 @@ def gestione_criteri(request):
         "anni": [
             {"valore": a.anno_fine, "nome": a.etichetta} for a in (corrente, corrente.successivo())
         ],
-        "unita": [{"id": u.pk, "nome": str(u)} for u in _unita_da_limitare()],
+        "unita": [
+            {
+                "id": u.pk,
+                "nome": str(u),
+                "staff": _staff(u),
+                "soci_giovani": criteri.soci_giovani(u),
+            }
+            for u in _unita_da_limitare()
+        ],
         "testo": ultima.testo if ultima else criteri.MODELLO,
         "massimi": (
             [{"unita_id": m.unita_id, "massimo": m.massimo} for m in ultima.massimi.all()]

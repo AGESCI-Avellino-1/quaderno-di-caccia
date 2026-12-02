@@ -164,6 +164,10 @@ class RichiestaIscrizione(ModelloTracciato):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     motivo_rifiuto = models.TextField(blank=True)
+    # The Co.Ca. meeting that decided it, in whose minutes it is written (DEC-480).
+    delibera = models.ForeignKey(
+        "eventi.Evento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     # The reminder of the term for deciding went out (DEC-359).
     termine_segnalato_il = models.DateTimeField(null=True, blank=True)
     # A minor's parents, as BuonaStrada asks: one with exclusive custody (True) or both

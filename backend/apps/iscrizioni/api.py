@@ -9,6 +9,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import File, Form, Router, Schema, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -286,6 +287,8 @@ class RichiestaOut(Schema):
     scadenza_completamento: date | None
     motivo_rifiuto: str
     persona_id: int | None
+    # The Co.Ca. meeting that decided it (DEC-480).
+    delibera: str | None = None
     # What the family still has to complete, in words.
     mancanti: list[str]
     # For who decides a waiting request: days left, negative past the term (DEC-359); the
@@ -298,6 +301,34 @@ class RichiestaOut(Schema):
 class Decisione(Schema):
     scadenza_completamento: date | None = None
     motivo: str = ""
+    # The Co.Ca. meeting that decided it (DEC-480).
+    delibera_id: int | None = None
+
+
+class RiunioneCoca(Schema):
+    id: int
+    titolo: str
+    inizio: datetime
+
+
+@router.get("/iscrizioni/riunioni-coca", response=list[RiunioneCoca])
+def riunioni_coca(request):
+    """The Co.Ca. meetings, latest first, to say which one decided (DEC-480)."""
+    if not policy.unita_da_approvare(request.auth).exists():
+        raise HttpError(403, "Le iscrizioni le decide la Co.Ca.")
+    return list(servizi.riunioni_coca()[:30])
+
+
+class OrdineDelGiornoIn(Schema):
+    riunione_id: int
+
+
+@router.post("/iscrizioni/{richiesta_id}/ordine-del-giorno", response={204: None})
+def in_ordine_del_giorno(request, richiesta_id: int, dati: OrdineDelGiornoIn):
+    richiesta = _richiesta_decidibile(request, richiesta_id)
+    riunione = get_object_or_404(servizi.riunioni_coca(), pk=dati.riunione_id)
+    _errore(servizi.metti_in_ordine_del_giorno, richiesta, riunione)
+    return Status(204, None)
 
 
 def _richiesta_out(r: RichiestaIscrizione, per_chi_decide: bool = False) -> dict:
@@ -329,6 +360,11 @@ def _richiesta_out(r: RichiestaIscrizione, per_chi_decide: bool = False) -> dict
         "scadenza_completamento": r.scadenza_completamento,
         "motivo_rifiuto": r.motivo_rifiuto,
         "persona_id": r.persona_id,
+        "delibera": (
+            f"{r.delibera.titolo} del {timezone.localtime(r.delibera.inizio):%d/%m/%Y}"
+            if r.delibera_id
+            else None
+        ),
         "mancanti": servizi.mancanti(r) if r.stato in DA_COMPLETARE else [],
     }
 
@@ -367,15 +403,27 @@ def approva(request, richiesta_id: int, dati: Decisione):
     richiesta = _richiesta_decidibile(request, richiesta_id)
     if dati.scadenza_completamento is None:
         raise HttpError(400, "Indica entro quando completare dati e moduli.")
-    _errore(servizi.approva, richiesta, request.auth, dati.scadenza_completamento)
+    _errore(
+        servizi.approva,
+        richiesta,
+        request.auth,
+        dati.scadenza_completamento,
+        _riunione(dati.delibera_id),
+    )
     return _richiesta_out(richiesta)
 
 
 @router.post("/iscrizioni/{richiesta_id}/rifiuta", response=RichiestaOut)
 def rifiuta(request, richiesta_id: int, dati: Decisione):
     richiesta = _richiesta_decidibile(request, richiesta_id)
-    _errore(servizi.rifiuta, richiesta, request.auth, dati.motivo)
+    _errore(servizi.rifiuta, richiesta, request.auth, dati.motivo, _riunione(dati.delibera_id))
     return _richiesta_out(richiesta)
+
+
+def _riunione(riunione_id: int | None):
+    if riunione_id is None:
+        return None
+    return get_object_or_404(servizi.riunioni_coca(), pk=riunione_id)
 
 
 # --- Completion -------------------------------------------------------------------------

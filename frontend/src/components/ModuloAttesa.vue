@@ -161,6 +161,18 @@ watch(
           required
         />
       </div>
+      <div class="col-12">
+        <label class="form-label small mb-0" :for="`${prefisso}-conosce`"
+          >Conosce già qualcuno nel gruppo? (facoltativo)</label
+        >
+        <input
+          :id="`${prefisso}-conosce`"
+          v-model="dati.conosce"
+          maxlength="300"
+          class="form-control"
+        />
+        <div class="form-text">Per esempio un amico o un'amica che è già scout con noi.</div>
+      </div>
     </div>
   </fieldset>
 </template>

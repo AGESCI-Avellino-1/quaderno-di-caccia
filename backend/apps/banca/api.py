@@ -242,7 +242,8 @@ class QuotaIn(Schema):
 
 class ConfermaIn(Schema):
     # "collega": movements recorded by hand; "quote": a fee payment; "movimento": a new
-    # income or outflow; "giroconto": to a cash box.
+    # income or outflow; "giroconto": to a cash box, or, for money in, from a cash box or
+    # the PayPal account (`cassa_origine_id`, DEC-465).
     azione: str
     movimenti: list[int] = []
     quote: list[QuotaIn] = []
@@ -252,6 +253,7 @@ class ConfermaIn(Schema):
     unita_id: int | None = None
     evento_id: int | None = None
     cassa_destinazione_id: int | None = None
+    cassa_origine_id: int | None = None
 
 
 class ConfermataOut(Schema):
@@ -295,6 +297,25 @@ def _conferma(request, riga_id: int, dati: ConfermaIn):
             voce_id=dati.voce_id,
             unita=unita,
             evento=evento,
+        )
+    if dati.azione == "giroconto" and dati.cassa_origine_id:
+        origine = get_object_or_404(
+            Cassa,
+            pk=dati.cassa_origine_id,
+            tipo__in=(TipoCassa.CONTANTI, TipoCassa.PAYPAL),
+            attiva=True,
+        )
+        return _esegui(
+            servizi.nuovo_movimento,
+            riga,
+            utente=utente,
+            descrizione=dati.descrizione
+            or (
+                "Trasferimento da PayPal"
+                if origine.tipo == TipoCassa.PAYPAL
+                else "Versamento di contanti"
+            ),
+            cassa_origine=origine,
         )
     if dati.azione == "giroconto":
         destinazione = get_object_or_404(

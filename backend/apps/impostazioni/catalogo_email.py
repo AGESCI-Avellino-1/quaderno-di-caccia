@@ -492,6 +492,22 @@ _TIPI = [
             _link("la pagina delle spese da rimborsare"),
         ),
     ),
+    TipoEmail(
+        "pagamento_fuori_prima_nota",
+        "Pagamento fuori dalla prima nota",
+        "A chi tiene la cassa del gruppo, quando un pagamento di quote non ha la cassa adatta "
+        "(per esempio PayPal senza la sua cassa) e resta fuori dalla prima nota.",
+        "[Nome sito]: un pagamento non è in prima nota",
+        "<p>Ciao,</p><p>il pagamento di quote [Ricevuta] ([Importo], [Modo]) è registrato, ma non "
+        "c'è una cassa adatta: non è in prima nota. Crea la cassa o scegline una e riportalo "
+        "dalla scheda «Casse» della prima nota:<br>[Link]</p>",
+        (
+            Segnaposto("Ricevuta", "il numero della ricevuta", "n. 12/2027"),
+            Segnaposto("Importo", "l'importo pagato", "45,00 €", True),
+            Segnaposto("Modo", "come è stato pagato", "PayPal"),
+            _link("la prima nota"),
+        ),
+    ),
     # --- Patrols ----------------------------------------------------------------------------
     TipoEmail(
         "animale_squadriglia",
@@ -878,7 +894,13 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
     ),
     (
         "Quote e spese",
-        ("ricevuta", "promemoria_quote", "pagamento_non_confermato", "spesa_da_rimborsare"),
+        (
+            "ricevuta",
+            "promemoria_quote",
+            "pagamento_non_confermato",
+            "spesa_da_rimborsare",
+            "pagamento_fuori_prima_nota",
+        ),
     ),
     ("Bacheca e documenti", ("avviso_bacheca", "documento_nuovo", "documento_in_scadenza")),
     (

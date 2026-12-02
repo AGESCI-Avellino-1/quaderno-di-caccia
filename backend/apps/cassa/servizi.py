@@ -23,7 +23,7 @@ from apps.iscrizioni.models import DIMENSIONE_MASSIMA, tipo_file
 from apps.notifiche.servizi import notifica
 from apps.permessi import policy
 
-from .catalogo import ENTRATA, USCITA, catalogo, voce_quota, voce_rimborsi
+from .catalogo import ENTRATA, USCITA, catalogo, catalogo_del_giorno, voce_quota, voce_rimborsi
 from .models import (
     CASSE_DI_GRUPPO,
     ZERO,
@@ -87,7 +87,8 @@ def registra(
         raise ValidationError("La data è precedente al saldo iniziale della cassa.")
     voce = None
     if tipo in (TipoMovimento.ENTRATA, TipoMovimento.USCITA):
-        voce = catalogo().voce(voce_id)
+        # The catalog of the movement's balance year (DEC-467).
+        voce = catalogo_del_giorno(data).voce(voce_id)
         lato = ENTRATA if tipo == TipoMovimento.ENTRATA else USCITA
         if voce is None or voce.lato != lato:
             raise ValidationError("Scegli una voce del Modello D adatta al movimento.")
@@ -116,7 +117,10 @@ def registra(
 
 
 def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
-    """The opposite movement, same box, category and unit. The original stays."""
+    """The opposite movement, same box, category and unit, on the original's date: it
+    corrects a mistake (money that never came or went), so both stay in the same balance
+    year; not in a closed year. Money really given back to a family is another movement,
+    with its own date. The original stays."""
     if not motivo.strip():
         raise ValidationError("Indica il motivo dello storno.")
     if movimento.storno_di_id is not None:
@@ -125,10 +129,11 @@ def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
         raise ValidationError("Una rettifica si corregge con una nuova verifica di cassa.")
     if hasattr(movimento, "storno"):
         raise ValidationError("Il movimento è già stornato.")
+    controlla_anno_aperto(movimento.data)  # DEC-45, DEC-466
     storno = Movimento(
         cassa=movimento.cassa,
         tipo=movimento.tipo,
-        data=date.today(),
+        data=movimento.data,
         importo=-movimento.importo,
         descrizione=f"Storno: {movimento.descrizione}"[:300],
         voce_id=movimento.voce_id,
@@ -188,11 +193,12 @@ def verifica(
 def rimborsa(spesa: SpesaAnticipata, cassa: Cassa, utente, data: date | None = None) -> Movimento:
     if spesa.rimborso_id or spesa.respinta_il:
         raise ValidationError("La spesa è già stata rimborsata o respinta.")
-    voce = voce_rimborsi()
+    data = data or date.today()
+    voce = voce_rimborsi(data)
     movimento = registra(
         cassa=cassa,
         tipo=TipoMovimento.USCITA,
-        data=data or date.today(),
+        data=data,
         importo=spesa.importo,
         descrizione=f"Rimborso a {spesa.capo.nome} {spesa.capo.cognome}: {spesa.descrizione}"[:300],
         voce_id=voce.id,
@@ -302,10 +308,11 @@ def registra_pagamento(pagamento, righe, utente, cassa: Cassa | None = None) -> 
     event (its budget, DEC-91)."""
     cassa = cassa or cassa_per_pagamento(pagamento, righe)
     if cassa is None:
+        _resta_fuori(pagamento)
         return []
     gruppi: dict[tuple, Decimal] = defaultdict(lambda: ZERO)
     for riga in righe:
-        voce = voce_quota(riga.quota.tipo.categoria)
+        voce = voce_quota(riga.quota.tipo.categoria, pagamento.data)
         evento = riga.quota.tipo.evento
         # A group event's fees are the group's money, not the member's unit (DEC-462).
         unita = None if _di_gruppo(evento) else unita_del_socio(riga.quota.persona)
@@ -333,6 +340,7 @@ def registra_quota_esterna(pagamento, utente, cassa: Cassa | None = None) -> lis
     line of the event fees, like the members' ones."""
     cassa = cassa or cassa_per_pagamento(pagamento, [])
     if cassa is None:
+        _resta_fuori(pagamento)
         return []
     return [
         registra(
@@ -341,7 +349,7 @@ def registra_quota_esterna(pagamento, utente, cassa: Cassa | None = None) -> lis
             data=pagamento.data,
             importo=pagamento.importo,
             descrizione=f"Quote, ricevuta n. {pagamento.numero}",
-            voce_id=voce_quota("EVENTO").id,
+            voce_id=voce_quota("EVENTO", pagamento.data).id,
             unita=_unita_dell_evento(pagamento.evento),
             pagamento=pagamento,
             evento=pagamento.evento,
@@ -350,8 +358,34 @@ def registra_quota_esterna(pagamento, utente, cassa: Cassa | None = None) -> lis
     ]
 
 
+def _resta_fuori(pagamento) -> None:
+    """A payment with no box for it (PayPal without its account, DEC-468): who keeps the
+    group's cash is told once the payment is saved. Not while the group has no box at all:
+    then every payment waits, and the Casse page says so."""
+    if Cassa.objects.filter(attiva=True).exists():
+        transaction.on_commit(lambda: avvisa_fuori_prima_nota(pagamento))
+
+
+def avvisa_fuori_prima_nota(pagamento) -> None:
+    """An email that always goes, and a notification, to the group's treasurers or else the
+    capigruppo, as for an expense of the group (DEC-379, DEC-385)."""
+    persone = policy.da_avvisare_per_spesa(None)
+    notifica("riepiloghi", persone, "Pagamento fuori dalla prima nota", "/cassa")
+    invia(
+        "pagamento_fuori_prima_nota",
+        {
+            "Ricevuta": f"n. {pagamento.numero}",
+            "Importo": euro(pagamento.importo),
+            "Modo": pagamento.get_metodo_display(),
+            "Link": f"{settings.FRONTEND_URL}/cassa",
+        },
+        [p.utente.email for p in persone],
+    )
+
+
 def pagamenti_fuori_prima_nota():
-    """Fee payments recorded before the cash boxes were set up: no movement."""
+    """Fee payments with no movement: recorded before the cash boxes were set up, or with
+    no box for them (DEC-468)."""
     from apps.quote.models import Pagamento
 
     return Pagamento.objects.filter(annullato_il__isnull=True, movimenti__isnull=True).distinct()
@@ -521,13 +555,13 @@ def modello_d(anno: AnnoAssociativo, movimenti=None) -> dict:
         totali[(lato, riga)] += importo
     righe = [
         {"lato": lato, "riga": riga, "titolo": titolo, "totale": totali.get((lato, riga), ZERO)}
-        for lato, riga, titolo in catalogo().righe
+        for lato, riga, titolo in catalogo(anno).righe
     ]
     rettifiche = sum(
         movimenti.filter(tipo=TipoMovimento.RETTIFICA).values_list("importo", flat=True), ZERO
     )
     return {
-        "anno_bilancio": catalogo().anno_bilancio,
+        "anno_bilancio": catalogo(anno).anno_bilancio,
         "righe": righe,
         "entrate": sum((r["totale"] for r in righe if r["lato"] == ENTRATA), ZERO),
         "uscite": sum((r["totale"] for r in righe if r["lato"] == USCITA), ZERO),

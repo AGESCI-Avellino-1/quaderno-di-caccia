@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import {
   api,
+  annoDelGiorno,
   euro,
   giustificativoMovimento,
   ricevutaPdf,
@@ -175,8 +176,6 @@ async function caricaRendiconto() {
 
 onMounted(async () => {
   await caricaCasse()
-  voci.value =
-    (await esegui(() => leggiConCache('voci-modello-d', () => api.vociModelloD())))?.dati ?? []
   try {
     unita.value = (await leggiConCache('unita', () => api.unita())).dati
   } catch {
@@ -221,6 +220,20 @@ const nuovo = reactive({
   giustificativo: '',
   nomeFile: '',
 })
+// The categories of the movement's balance year (DEC-467).
+watch(
+  () => (nuovo.data ? annoDelGiorno(nuovo.data) : annoCorrente),
+  async (annoVoci) => {
+    voci.value =
+      (
+        await esegui(() =>
+          leggiConCache(`voci-modello-d:${annoVoci}`, () => api.vociModelloD(annoVoci)),
+        )
+      )?.dati ?? []
+    if (nuovo.voce_id && !voci.value.some((v) => v.id === nuovo.voce_id)) nuovo.voce_id = ''
+  },
+  { immediate: true },
+)
 const vociDelTipo = computed(() =>
   voci.value.filter((v) => v.lato === (nuovo.tipo === 'ENTRATA' ? 'E' : 'U')),
 )
@@ -424,13 +437,22 @@ async function speseCambiate() {
 
 // --- Cash boxes (the group) -------------------------------------------------------------
 
-// Fee payments recorded before the boxes were set up (DEC-152).
+// Fee payments with no movement: recorded before the boxes were set up, or with no box
+// for them (DEC-152, DEC-468). Said on every tab to who keeps the group's cash.
 const fuori = ref<{ pagamenti: number; importo: string } | null>(null)
 const cassaRiporto = ref<number | null>(null)
-watch(vista, async (nuova) => {
-  if (nuova !== 'casse' || !gestisce.value) return
-  fuori.value = (await esegui(() => api.fuoriPrimaNota())) ?? null
-})
+watch(
+  [vista, gestisce],
+  async () => {
+    if (!gestisce.value) return
+    try {
+      fuori.value = await api.fuoriPrimaNota()
+    } catch {
+      fuori.value = null // offline: said again when back online
+    }
+  },
+  { immediate: true },
+)
 async function riporta() {
   const esitoRiporto = await esegui(() => api.riportaInPrimaNota(cassaRiporto.value))
   if (!esitoRiporto) return
@@ -525,6 +547,15 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
     </div>
     <div v-if="avviso" class="alert theme-warning small" role="status">
       <div>{{ avviso }}</div>
+    </div>
+    <div v-if="fuori?.pagamenti && vista !== 'casse'" class="alert theme-warning small">
+      <div>
+        {{ fuori.pagamenti }} pagamenti di quote ({{ euro(fuori.importo) }}) non sono in prima nota:
+        non c'era una cassa adatta.
+        <button type="button" class="btn btn-sm btn-link p-0" @click="vista = 'casse'">
+          Riportali dalla scheda Casse</button
+        >.
+      </div>
     </div>
 
     <!-- Each unit's money (DEC-463) -->
@@ -1101,6 +1132,10 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
               <button type="button" class="btn btn-sm btn-link" @click="storno.id = 0">
                 Lascia stare
               </button>
+              <div class="form-text w-100">
+                Lo storno corregge un errore: ha la data del movimento, così restano nello stesso
+                anno.
+              </div>
             </form>
           </li>
         </ul>
@@ -1185,8 +1220,9 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
       </p>
       <div v-if="fuori?.pagamenti" class="alert theme-warning small">
         <div>
-          {{ fuori.pagamenti }} pagamenti di quote ({{ euro(fuori.importo) }}) sono stati registrati
-          prima di configurare le casse e non sono in prima nota.
+          {{ fuori.pagamenti }} pagamenti di quote ({{ euro(fuori.importo) }}) non sono in prima
+          nota: sono stati registrati quando non c'era una cassa adatta (prima di configurare le
+          casse, o con PayPal senza la sua cassa). Crea la cassa che manca o scegline una.
           <form class="d-flex flex-wrap align-items-end gap-3 mt-3" @submit.prevent="riporta">
             <div>
               <label class="form-label small" for="riporto-cassa">In quale cassa</label>

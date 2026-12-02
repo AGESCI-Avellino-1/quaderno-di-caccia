@@ -53,6 +53,7 @@ SEMPRE = {
     "documento_in_scadenza",
     "documento_riunione",
     "spesa_da_rimborsare",
+    "pagamento_fuori_prima_nota",  # DEC-468
     # The outcome of an update of the server, to the technical administrators (DEC-446).
     "aggiornamento_server",
     # The privacy form of a member (DEC-447): needed by everyone, never switched off.

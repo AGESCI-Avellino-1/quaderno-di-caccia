@@ -32,7 +32,16 @@ Anche senza rete:
 6. Tocca **Registra**.
 
 Un movimento non si modifica: se è sbagliato, **Storna** con il motivo e registralo di
-nuovo. Le entrate delle quote non si stornano: si annulla il pagamento.
+nuovo. Lo storno ha la data del movimento, così restano nello stesso anno; in un anno chiuso
+non si storna. Le entrate delle quote non si stornano: si annulla il pagamento.
+
+Le voci del Modello D proposte sono quelle dell'anno della data del movimento: un vademecum
+nuovo vale dal suo anno di bilancio in poi.
+
+Se un pagamento di quote è stato registrato quando non c'era una cassa adatta (per esempio
+PayPal senza la sua cassa), resta fuori dalla prima nota: il tesoriere di gruppo (o i
+capigruppo) riceve un'email e in Prima nota un avviso rimanda alla scheda **Casse**, dove si
+riporta in prima nota.
 
 Accanto alle entrate delle quote ci sono il numero della ricevuta e il modo del pagamento
 (contanti, bonifico, carta…). Se vedi le quote di chi ha pagato, **Dettaglio** mostra chi ha

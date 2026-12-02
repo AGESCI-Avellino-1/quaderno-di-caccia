@@ -11,12 +11,12 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.utils import timezone
 
 from apps.anagrafica.models import Persona
 from apps.cassa import servizi as cassa_servizi
-from apps.cassa.catalogo import USCITA, catalogo
+from apps.cassa.catalogo import USCITA, catalogo_del_giorno
 from apps.cassa.models import Cassa, Movimento, TipoCassa, TipoMovimento
 from apps.quote.models import MetodoPagamento, Quota
 from apps.quote.servizi import Riga, famiglia, invia_ricevuta, registra_pagamento
@@ -107,13 +107,26 @@ def _gia_collegati():
     return RigaBanca.objects.filter(movimenti__isnull=False).values("movimenti")
 
 
+def _sul_conto(cassa: Cassa) -> Q:
+    """Movements of the account: its own, and transfers into it from another box (cash paid
+    in, PayPal moved to the bank)."""
+    return Q(cassa=cassa) | Q(cassa_destinazione=cassa, tipo=TipoMovimento.GIROCONTO)
+
+
+def effetto_sul_conto(movimento: Movimento, cassa: Cassa) -> Decimal:
+    """What a movement changes on the account: a transfer into it adds its amount."""
+    if movimento.cassa_destinazione_id == cassa.pk:
+        return movimento.importo
+    return movimento.effetto
+
+
 def movimenti_registrati(riga: RigaBanca) -> list[dict]:
     """Movements recorded by hand that may be this line: same amount on the account,
     close date, not reversed, not linked to another line; a fee payment counts as one,
     with all its movements."""
     vicini = (
         Movimento.objects.filter(
-            cassa=riga.cassa,
+            _sul_conto(riga.cassa),
             data__range=(riga.data - TOLLERANZA, riga.data + TOLLERANZA),
             storno__isnull=True,
             storno_di__isnull=True,
@@ -122,16 +135,25 @@ def movimenti_registrati(riga: RigaBanca) -> list[dict]:
         .exclude(tipo=TipoMovimento.RETTIFICA)
     )
     proposte = []
-    for m in vicini.filter(pagamento__isnull=True, effetto=riga.importo):
+    for m in vicini.filter(pagamento__isnull=True, cassa=riga.cassa, effetto=riga.importo):
         proposte.append({"movimenti": [m.pk], "descrizione": m.descrizione, "data": m.data})
+    # A transfer into the account recorded from the other box (DEC-465).
+    for m in vicini.filter(cassa_destinazione=riga.cassa, importo=riga.importo):
+        proposte.append(
+            {
+                "movimenti": [m.pk],
+                "descrizione": f"Giroconto da «{m.cassa.nome}»: {m.descrizione}",
+                "data": m.data,
+            }
+        )
     pagamenti = (
-        vicini.filter(pagamento__isnull=False)
+        vicini.filter(pagamento__isnull=False, cassa=riga.cassa)
         .values("pagamento")
         .annotate(totale=Sum("effetto"))
         .filter(totale=riga.importo)
     )
     for p in pagamenti:
-        movimenti = list(vicini.filter(pagamento=p["pagamento"]))
+        movimenti = list(vicini.filter(pagamento=p["pagamento"], cassa=riga.cassa))
         pagamento = movimenti[0].pagamento
         proposte.append(
             {
@@ -236,7 +258,7 @@ def proposta_uscita(riga: RigaBanca) -> dict:
         return {"tipo": TipoMovimento.GIROCONTO, "unita": unita, "cassa_destinazione": contanti}
     voce = ""
     if operazione.startswith(SPESE_BANCARIE):
-        voce = catalogo().cerca(USCITA, "A.2", "Oneri e servizi bancari").id
+        voce = catalogo_del_giorno(riga.data).cerca(USCITA, "A.2", "Oneri e servizi bancari").id
     return {"tipo": TipoMovimento.USCITA, "unita": unita, "voce_id": voce}
 
 
@@ -251,7 +273,7 @@ def _libera(riga: RigaBanca) -> None:
 
 
 def _conferma(riga: RigaBanca, movimenti: list[Movimento], utente) -> RigaBanca:
-    if sum((m.effetto for m in movimenti), ZERO) != riga.importo:
+    if sum((effetto_sul_conto(m, riga.cassa) for m in movimenti), ZERO) != riga.importo:
         raise ValidationError("L'importo non corrisponde a quello della banca.")
     riga.movimenti.set(movimenti)
     riga.confermata_il = timezone.now()
@@ -266,8 +288,8 @@ def collega(riga: RigaBanca, movimento_ids: list[int], utente) -> RigaBanca:
     _libera(riga)
     movimenti = list(
         Movimento.objects.filter(
+            _sul_conto(riga.cassa),
             pk__in=movimento_ids,
-            cassa=riga.cassa,
             storno__isnull=True,
             storno_di__isnull=True,
         ).exclude(pk__in=_gia_collegati())
@@ -312,19 +334,29 @@ def nuovo_movimento(
     voce_id: str = "",
     unita=None,
     cassa_destinazione: Cassa | None = None,
+    cassa_origine: Cassa | None = None,
     evento=None,
 ) -> RigaBanca:
-    """An income, an outflow, or a transfer to a cash box, with the bank's date and
+    """An income, an outflow, a transfer to a cash box, or a transfer into the account from
+    another box (cash paid in, PayPal moved to the bank, DEC-465), with the bank's date and
     amount."""
     _libera(riga)
+    cassa = riga.cassa
     if cassa_destinazione is not None:
         if riga.importo >= ZERO:
             raise ValidationError("Un giroconto verso una cassa è un'uscita dal conto.")
         tipo = TipoMovimento.GIROCONTO
+    elif cassa_origine is not None:
+        if riga.importo <= ZERO:
+            raise ValidationError("Un giroconto da un'altra cassa è un accredito sul conto.")
+        if cassa_origine.pk == riga.cassa_id:
+            raise ValidationError("Scegli la cassa da cui arrivano i soldi.")
+        tipo, cassa, cassa_destinazione = TipoMovimento.GIROCONTO, cassa_origine, riga.cassa
+        unita = cassa_origine.unita
     else:
         tipo = TipoMovimento.ENTRATA if riga.importo > ZERO else TipoMovimento.USCITA
     movimento = cassa_servizi.registra(
-        cassa=riga.cassa,
+        cassa=cassa,
         tipo=tipo,
         data=riga.data,
         importo=abs(riga.importo),

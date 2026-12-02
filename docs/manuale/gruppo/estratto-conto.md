@@ -25,6 +25,10 @@ Per ogni riga in **Da confermare**:
   alla famiglia.
 - **Prelievo verso la cassa**: un prelievo con la carta di un'unità diventa un giroconto
   verso la sua cassa.
+- **Versamento o trasferimento da**: contanti versati in banca o soldi spostati da PayPal
+  non sono un'entrata ma un giroconto. Se l'avevi già registrato dalla cassa contanti o da
+  PayPal, lo trovi in **Già in prima nota?**; altrimenti scegli da quale cassa arrivano e
+  tocca **Registra il giroconto**.
 - **Altra entrata** o **Spesa o altra uscita**: scegli la voce del Modello D e l'unità, e
   tocca **Registra in prima nota**. Per commissioni e canoni l'app propone già gli oneri
   bancari.

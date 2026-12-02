@@ -2434,6 +2434,14 @@ export interface ConfermaRiga {
   voce_id?: string
   unita_id?: number | null
   cassa_destinazione_id?: number | null
+  // Money in from a cash box or the PayPal account (DEC-465).
+  cassa_origine_id?: number | null
+}
+
+/** The associative year of a day, by its end year (2025/26 = 2026), as the server does. */
+export function annoDelGiorno(giorno: string): number {
+  const [anno, mese] = giorno.split('-').map(Number)
+  return mese! >= 10 ? anno! + 1 : anno!
 }
 
 export interface CassaIn {
@@ -5280,7 +5288,9 @@ export const api = {
     richiesta<AltaSquadriglia>(`/api/v1/unita/${reparto}/alta-squadriglia/${membro}`, {
       metodo: 'DELETE',
     }),
-  vociModelloD: () => richiesta<VoceModelloD[]>('/api/v1/voci-modello-d'),
+  // The categories of a balance year (DEC-467): the end year of the associative year.
+  vociModelloD: (anno?: number) =>
+    richiesta<VoceModelloD[]>(`/api/v1/voci-modello-d${anno ? `?anno=${anno}` : ''}`),
   casse: () => richiesta<Cassa[]>('/api/v1/casse'),
   carteUnita: () => richiesta<CarteUnita>('/api/v1/banca/carte'),
   nuovaCarta: (unita_id: number, ultime_cifre: string) =>

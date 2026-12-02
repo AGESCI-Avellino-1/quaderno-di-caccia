@@ -71,9 +71,11 @@ class VoceOut(Schema):
 
 
 @router.get("/voci-modello-d", response=list[VoceOut])
-def voci(request):
+def voci(request, anno: int | None = None):
+    """The categories of a balance year (the end year of the associative year, as
+    elsewhere); the current one by default."""
     _guardia(request)
-    return [v.__dict__ for v in catalogo().voci]
+    return [v.__dict__ for v in catalogo(anno).voci]
 
 
 # --- Cash boxes ------------------------------------------------------------------------------

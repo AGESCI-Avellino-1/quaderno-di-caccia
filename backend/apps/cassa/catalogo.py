@@ -2,14 +2,20 @@
 
 A category is a scout item of a line or, for a line without scout items, the line
 itself; lines that cannot be selected (5x1000, staff) are left out. Read from the
-catalog in `data/cataloghi/` (the newest file, one per balance year): a movement keeps
-the code and the name of its category as they were when it was recorded.
+catalogs in `data/cataloghi/`, one file per vademecum: a balance year uses the newest file
+not later than itself (an earlier year than every file, the oldest), so a new vademecum
+does not change the years before it. A movement keeps the code and the name of its
+category as they were when it was recorded.
 """
 
 import json
+import re
 from dataclasses import dataclass
+from datetime import date
 from functools import cache
 from pathlib import Path
+
+from apps.core.anno import AnnoAssociativo
 
 CATALOGHI = Path(__file__).resolve().parent.parent.parent / "data" / "cataloghi"
 ENTRATA, USCITA = "E", "U"
@@ -51,9 +57,31 @@ VOCI_QDC = (
 QUOTA_PAYPAL, TRATTENUTA_PAYPAL = "E:D.1:paypal", "U:A.2:paypal"
 
 
+def _file_per_anno(anno_fine: int) -> Path:
+    """`modello_d_2024_2025.json` is the balance 2024/25, associative year 2025."""
+    files = sorted(
+        (int(trovato.group(1)), file)
+        for file in CATALOGHI.glob("modello_d_*.json")
+        if (trovato := re.fullmatch(r"modello_d_\d{4}_(\d{4})\.json", file.name))
+    )
+    validi = [file for fine, file in files if fine <= anno_fine]
+    return validi[-1] if validi else files[0][1]
+
+
+def catalogo(anno: AnnoAssociativo | int | None = None) -> Catalogo:
+    """The catalog of a balance year (an associative year, or its end year); the current one
+    by default."""
+    if anno is None:
+        anno = AnnoAssociativo.corrente()
+    return _catalogo(_file_per_anno(anno if isinstance(anno, int) else anno.anno_fine))
+
+
+def catalogo_del_giorno(giorno: date) -> Catalogo:
+    return catalogo(AnnoAssociativo.da_data(giorno))
+
+
 @cache
-def catalogo() -> Catalogo:
-    file = sorted(CATALOGHI.glob("modello_d_*.json"))[-1]
+def _catalogo(file: Path) -> Catalogo:
     dati = json.loads(file.read_text(encoding="utf-8"))
     voci, righe = [], []
     for lato, chiave in ((ENTRATA, "entrate"), (USCITA, "uscite")):
@@ -80,14 +108,17 @@ def catalogo() -> Catalogo:
 
 
 # Categories the app uses by itself (DEC-84, DEC-86).
-def voce_quota(categoria: str) -> Voce:
+def voce_quota(categoria: str, giorno: date | None = None) -> Voce:
     """Fee payments: national and group fee in A.1, the monthly unit fee in A.2."""
+    voci = catalogo_del_giorno(giorno or date.today())
     if categoria == "CENSIMENTO":
-        return catalogo().cerca(ENTRATA, "A.1", "Quota associativa nazionale")
+        return voci.cerca(ENTRATA, "A.1", "Quota associativa nazionale")
     if categoria == "GRUPPO":
-        return catalogo().cerca(ENTRATA, "A.1", "Eventuale - Quota associativa di Gruppo")
-    return catalogo().cerca(ENTRATA, "A.2")
+        return voci.cerca(ENTRATA, "A.1", "Eventuale - Quota associativa di Gruppo")
+    return voci.cerca(ENTRATA, "A.2")
 
 
-def voce_rimborsi() -> Voce:
-    return catalogo().cerca(USCITA, "A.5", "Rimborsi spese volontari")
+def voce_rimborsi(giorno: date | None = None) -> Voce:
+    return catalogo_del_giorno(giorno or date.today()).cerca(
+        USCITA, "A.5", "Rimborsi spese volontari"
+    )

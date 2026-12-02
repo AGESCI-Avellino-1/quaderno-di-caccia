@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import {
   api,
+  annoDelGiorno,
   euro,
   nomeUnita,
   type Cassa,
@@ -25,11 +26,14 @@ import { useErrore } from '@/composables/useErrore'
 const { errore, inCorso, esegui } = useErrore()
 const conti = ref<Cassa[]>([])
 const contanti = ref<Cassa[]>([])
+// Where money paid into the account may come from: a cash box or PayPal (DEC-465).
+const origini = ref<Cassa[]>([])
 const conto = ref<number | null>(null)
 const dati = ref<RigheBanca | null>(null)
 const carte = ref<CarteUnita | null>(null)
 const unita = ref<Unita[]>([])
-const voci = ref<VoceModelloD[]>([])
+// The categories of each balance year met in the lines (DEC-467).
+const voci = ref<Record<number, VoceModelloD[]>>({})
 const esito = ref('')
 // An outflow that took its unit below zero (DEC-463): said, never a block.
 const avviso = ref('')
@@ -39,9 +43,9 @@ onMounted(async () => {
   if (!casse) return
   conti.value = casse.filter((c) => c.tipo === 'BANCA' && c.attiva)
   contanti.value = casse.filter((c) => c.tipo === 'CONTANTI' && c.attiva)
+  origini.value = casse.filter((c) => (c.tipo === 'CONTANTI' || c.tipo === 'PAYPAL') && c.attiva)
   conto.value = conti.value[0]?.id ?? null
   unita.value = (await esegui(() => api.unita())) ?? []
-  voci.value = (await esegui(() => api.vociModelloD())) ?? []
   carte.value = (await esegui(() => api.carteUnita())) ?? null
   await caricaRighe()
 })
@@ -52,6 +56,9 @@ async function caricaRighe() {
   if (!letto) return
   dati.value = letto
   for (const r of letto.righe) prepara(r)
+  for (const a of new Set(letto.righe.map((r) => annoDelGiorno(r.data)))) {
+    if (!voci.value[a]) voci.value[a] = (await esegui(() => api.vociModelloD(a))) ?? []
+  }
 }
 
 // --- Loading the file -----------------------------------------------------------------
@@ -78,6 +85,7 @@ interface Scelta {
   voce_id: string
   unita_id: number | null
   cassa_destinazione_id: number | null
+  cassa_origine_id: number | null
 }
 const scelte = reactive<Record<number, Scelta>>({})
 
@@ -93,6 +101,7 @@ function prepara(r: RigaBanca) {
     voce_id: r.uscita?.voce_id ?? '',
     unita_id: r.uscita?.unita_id ?? null,
     cassa_destinazione_id: r.uscita?.cassa_destinazione_id ?? null,
+    cassa_origine_id: null,
   }
 }
 
@@ -105,7 +114,8 @@ function scegliFamiglia(r: RigaBanca, indice: number) {
 }
 
 const entrata = (r: RigaBanca) => Number(r.importo) > 0
-const vociPer = (r: RigaBanca) => voci.value.filter((v) => v.lato === (entrata(r) ? 'E' : 'U'))
+const vociPer = (r: RigaBanca) =>
+  (voci.value[annoDelGiorno(r.data)] ?? []).filter((v) => v.lato === (entrata(r) ? 'E' : 'U'))
 const unitaVere = computed(() => unita.value.filter((u) => u.tipo !== 'COMUNITA_CAPI'))
 
 async function conferma(r: RigaBanca, corpo: ConfermaRiga, messaggio: string) {
@@ -152,6 +162,15 @@ function giroconto(r: RigaBanca) {
   )
 }
 
+function girocontoInEntrata(r: RigaBanca) {
+  const s = scelte[r.id]!
+  return conferma(
+    r,
+    { azione: 'giroconto', descrizione: s.descrizione, cassa_origine_id: s.cassa_origine_id },
+    'Giroconto registrato.',
+  )
+}
+
 const totaleScelto = (r: RigaBanca) =>
   Object.values(scelte[r.id]?.importi ?? {}).reduce((t, i) => t + (Number(i) || 0), 0)
 
@@ -179,8 +198,8 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
     </div>
     <p class="fg-2 small">
       Carica i movimenti scaricati dalla banca («Lista movimenti», file Excel) e conferma cosa è
-      ogni riga: un pagamento di quote, un movimento già registrato, una spesa o un prelievo con la
-      carta di un'unità. Nulla entra in prima nota senza la tua conferma.
+      ogni riga: un pagamento di quote, un movimento già registrato, un versamento, una spesa o un
+      prelievo con la carta di un'unità. Nulla entra in prima nota senza la tua conferma.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="avviso" class="alert theme-warning small" role="status">
@@ -350,6 +369,37 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             >
               Registra il giroconto
             </button>
+          </div>
+
+          <div
+            v-if="entrata(r) && origini.length && scelte[r.id]"
+            class="d-flex flex-wrap align-items-end gap-3 mb-3"
+          >
+            <div>
+              <label class="form-label small" :for="`origine-${r.id}`">
+                Versamento o trasferimento da
+              </label>
+              <select
+                :id="`origine-${r.id}`"
+                v-model="scelte[r.id]!.cassa_origine_id"
+                class="form-control form-control-sm"
+              >
+                <option :value="null">—</option>
+                <option v-for="c in origini" :key="c.id" :value="c.id">{{ c.nome }}</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline theme-primary"
+              :disabled="inCorso || !scelte[r.id]!.cassa_origine_id"
+              @click="girocontoInEntrata(r)"
+            >
+              Registra il giroconto
+            </button>
+            <div class="form-text w-100">
+              Contanti versati in banca o soldi spostati da PayPal: non è un'entrata. Se il
+              giroconto è già in prima nota, lo trovi qui sopra tra quelli da collegare.
+            </div>
           </div>
 
           <SezioneApribile

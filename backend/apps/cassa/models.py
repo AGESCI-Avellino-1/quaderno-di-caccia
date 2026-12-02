@@ -24,6 +24,8 @@ from django.db.models import Q, Sum
 
 from apps.core.models import ModelloTracciato
 
+from .catalogo import TRATTENUTA_PAYPAL
+
 ZERO = Decimal("0.00")
 
 
@@ -190,11 +192,13 @@ class Movimento(ModelloTracciato):
 
     @property
     def senza_giustificativo(self) -> bool:
-        """An outflow without the receipt photo: allowed, flagged."""
+        """An outflow without the receipt photo: allowed, flagged. PayPal's fee has none:
+        its proof is the payment itself (DEC-462)."""
         return (
             self.tipo == TipoMovimento.USCITA
             and self.storno_di_id is None
             and not self.giustificativo
+            and self.voce_id != TRATTENUTA_PAYPAL
         )
 
 

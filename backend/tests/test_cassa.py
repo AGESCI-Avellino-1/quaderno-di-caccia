@@ -15,7 +15,7 @@ from django.test import Client
 from apps.accounts.models import User
 from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
 from apps.cassa import servizi
-from apps.cassa.catalogo import catalogo, voce_quota, voce_rimborsi
+from apps.cassa.catalogo import TRATTENUTA_PAYPAL, catalogo, voce_quota, voce_rimborsi
 from apps.cassa.models import Cassa, Movimento, SpesaAnticipata, TipoCassa, TipoMovimento
 from apps.core.anno import AnnoAssociativo
 from apps.impostazioni.posta import SEMPRE
@@ -178,6 +178,11 @@ def test_uscita_senza_giustificativo_segnalata(contanti):
     assert con.giustificativo.name.endswith(".jpg")
     with pytest.raises(ValidationError, match="foto"):
         servizi.giustificativo_da_testo(base64.b64encode(b"<html>").decode())
+
+
+def test_trattenuta_paypal_senza_giustificativo_non_segnalata(contanti):
+    trattenuta = _uscita(contanti, "2.46", voce_id=TRATTENUTA_PAYPAL)
+    assert not trattenuta.senza_giustificativo
 
 
 def test_verifica_con_differenza_registra_la_rettifica(contanti, capo):

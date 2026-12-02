@@ -140,8 +140,9 @@ def voce_attivita(giorno: date) -> Voce:
 
 
 def voce_formazione(giorno: date) -> Voce:
-    """A capi training fee paid by the group (DEC-474) [da verificare con il tesoriere]."""
-    return catalogo_del_giorno(giorno).cerca(USCITA, "A.2", "Consulenze tecniche, formazione")
+    """A capi training fee paid by the group (DEC-474): A.2, activities, as the BuonaCaccia
+    advances (the group's treasurer, 02/12)."""
+    return voce_attivita(giorno)
 
 
 def voce_censimenti(giorno: date, livello: str) -> Voce:

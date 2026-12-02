@@ -133,7 +133,7 @@ manca), la data e la cassa, e tocca **Registra il versamento**: è un'uscita all
 - Quando lo staff segna pagata su BuonaCaccia l'iscrizione di un ragazzo con la sua quota,
   l'uscita (voce A.2) nasce dal conto PayPal del gruppo o, senza, dal conto bancario.
 - Quando il tesoriere di gruppo o un capogruppo segna che la quota di un campo di formazione capi
-  la paga il gruppo, nasce l'uscita (voce A.2, formazione).
+  la paga il gruppo, nasce l'uscita (voce A.2, spese per attività).
 
 Se i soldi sono usciti da un'altra cassa, spostala con **Sposta in…**.
 

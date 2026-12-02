@@ -5,8 +5,8 @@ start and at the end of the year; as PDF/A (BuonaStrada asks for it) and Excel, 
 Amounts come from the cash book (`servizi.modello_d`, DEC-87, DEC-469). PayPal is with
 the bank in "Depositi bancari e postali". The section of investments and divestments has
 no letter on the form: "F" is QdC's own (see `data/cataloghi/README.md`).
-[da verificare: le sezioni del modulo ministeriale oltre a entrate e uscite (imposte, costi
-e proventi figurativi) sull'app nazionale.]
+Taxes, figurative costs and proceeds are not in the cash book: the "Imposte" rows stay
+empty (maintainer, 02/12).
 """
 
 import io

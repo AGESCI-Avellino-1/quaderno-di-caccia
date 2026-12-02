@@ -308,3 +308,29 @@ def test_promemoria_allo_staff(camicia, genitore, ragazza, capo):
     assert servizi.promemoria() == 1
     assert servizi.promemoria() == 0  # once
     assert [m.to for m in mail.outbox] == [[capo.utente.email]]
+
+
+def test_lettura_interrotta_si_chiude_e_si_riprova(monkeypatch, capo):
+    """A reading cut by a restart of the server does not block the button for ever."""
+    from django.utils import timezone
+
+    vecchia = AggiornamentoCatalogo.objects.create()
+    AggiornamentoCatalogo.objects.filter(pk=vecchia.pk).update(
+        avviato_il=timezone.now() - timedelta(minutes=31)
+    )
+    dati = _json(capo, "get", "/api/v1/scoutshop/aggiornamento").json()
+    assert dati["finito"] and "interrotta" in dati["errore"]
+    monkeypatch.setattr(sito, "SINCRONO", True)
+    monkeypatch.setattr(sito, "_get", _get_finto)
+    risposta = _json(capo, "post", "/api/v1/scoutshop/aggiornamento")
+    assert risposta.json()["id"] != vecchia.pk and risposta.json()["finito"]
+
+
+def test_errore_imprevisto_chiude_la_lettura(monkeypatch, capo):
+    def rotto():
+        raise RuntimeError
+
+    monkeypatch.setattr(sito, "SINCRONO", True)
+    monkeypatch.setattr(sito, "leggi", rotto)
+    _json(capo, "post", "/api/v1/scoutshop/aggiornamento")
+    assert "interrotta" in AggiornamentoCatalogo.objects.get().errore

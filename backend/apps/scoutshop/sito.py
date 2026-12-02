@@ -10,6 +10,7 @@ import html
 import logging
 import threading
 import time
+from datetime import timedelta
 from decimal import Decimal
 
 import requests
@@ -25,6 +26,9 @@ API = f"{SITO}/wp-json/wc/store/v1/products"
 # The shop's categories: "Uniforme Scout AGESCI" and "Distintivi AGESCI" (read 02/12/2026).
 CATEGORIE = {340: CategoriaShop.UNIFORME, 343: CategoriaShop.DISTINTIVI}
 PAUSA = 0.5  # seconds between two requests
+# A reading still running after this long was interrupted (a restart of the server): it is
+# closed as failed, so a new one can start (DEC-484).
+ABBANDONATA_DOPO = timedelta(minutes=30)
 INTESTAZIONI = {"User-Agent": "QdC - catalogo ordini del gruppo scout"}
 # Tests read synchronously, without the network.
 SINCRONO = False
@@ -96,18 +100,30 @@ def _esegui(aggiornamento_id: int) -> None:
     except (requests.RequestException, ValueError, KeyError) as errore:
         log.warning("Catalogo ScoutShop non letto: %s", type(errore).__name__)
         aggiornamento.errore = "Il sito dello ScoutShop non ha risposto: riprova più tardi."
+    except Exception:  # never left running: the page would wait for ever
+        log.exception("Lettura del catalogo ScoutShop interrotta")
+        aggiornamento.errore = "La lettura del sito si è interrotta: riprova."
     aggiornamento.finito_il = timezone.now()
     aggiornamento.save()
 
 
+def chiudi_abbandonate() -> None:
+    """Readings started too long ago and never finished end as failed."""
+    AggiornamentoCatalogo.objects.filter(
+        finito_il__isnull=True, avviato_il__lt=timezone.now() - ABBANDONATA_DOPO
+    ).update(finito_il=timezone.now(), errore="La lettura del sito si è interrotta: riprova.")
+
+
 def avvia(utente) -> AggiornamentoCatalogo:
     """A new reading, unless one is still running."""
+    chiudi_abbandonate()
     in_corso = AggiornamentoCatalogo.objects.filter(finito_il__isnull=True).first()
     if in_corso is not None:
         return in_corso
     aggiornamento = AggiornamentoCatalogo.objects.create(avviato_da=utente)
     if SINCRONO:
         _esegui(aggiornamento.pk)
+        aggiornamento.refresh_from_db()
     else:
         transaction.on_commit(
             lambda: threading.Thread(

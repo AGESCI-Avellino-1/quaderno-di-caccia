@@ -168,6 +168,7 @@ def _aggiornamento_out(a: AggiornamentoCatalogo | None) -> dict | None:
 @router.get("/scoutshop/aggiornamento", response=AggiornamentoOut | None)
 def ultimo_aggiornamento(request):
     _gestore_catalogo(request)
+    sito.chiudi_abbandonate()
     return _aggiornamento_out(AggiornamentoCatalogo.objects.first())
 
 

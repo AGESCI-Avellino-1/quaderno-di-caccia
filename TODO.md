@@ -178,6 +178,8 @@ DEC). Cose da fare:
   `Movimento.motivo_spostamento` (nel registro delle modifiche). Bloccato anche lo spostamento fuori
   dalla cassa di un movimento collegato a una riga dell'estratto conto (confermato dal
   maintainer il 01/12, nella DEC-462). Dettaglio della ricevuta da `GET /pagamenti/{id}`.
+  Rilasciato nella v1.67.0. Poi (02/12, maintainer): le quote di un evento di gruppo pagate con
+  bonifico, carta o PayPal entrano come del gruppo, non dell'unità del socio (v1.67.1).
 
 ### Da verificare sul server (senza issue)
 

@@ -304,7 +304,10 @@ def registra_pagamento(pagamento, righe, utente, cassa: Cassa | None = None) -> 
     gruppi: dict[tuple, Decimal] = defaultdict(lambda: ZERO)
     for riga in righe:
         voce = voce_quota(riga.quota.tipo.categoria)
-        chiave = (voce.id, unita_del_socio(riga.quota.persona), riga.quota.tipo.evento)
+        evento = riga.quota.tipo.evento
+        # A group event's fees are the group's money, not the member's unit (DEC-462).
+        unita = None if _di_gruppo(evento) else unita_del_socio(riga.quota.persona)
+        chiave = (voce.id, unita, evento)
         gruppi[chiave] += riga.importo
     return [
         registra(

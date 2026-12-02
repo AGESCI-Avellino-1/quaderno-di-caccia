@@ -19,6 +19,8 @@ Quando una famiglia ti dà i soldi (o vedi un bonifico):
 4. In **In quale cassa entrano** lascia **Automatica**: i contanti vanno nella cassa
    dell'unità (quelle di un evento di gruppo nella cassa contanti del gruppo, se c'è),
    PayPal nel conto PayPal, il resto (bonifico, carta) nel conto bancario.
+   Nel conto bancario e in PayPal le quote di un evento di gruppo risultano del gruppo, le altre
+   dell'unità del socio.
 5. Tocca **Registra**.
 
 :::{container} schermate

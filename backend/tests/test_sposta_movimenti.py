@@ -330,6 +330,46 @@ def test_contanti_di_un_evento_di_gruppo_nella_cassa_del_gruppo(
     assert movimento.cassa == contanti_gruppo and movimento.unita is None
 
 
+def test_bonifico_di_un_evento_di_gruppo_e_del_gruppo(ragazza, banca, capogruppo):
+    inizio = timezone.now() + timedelta(days=10)
+    festa = eventi.crea(
+        Evento(
+            titolo="Festa di gruppo",
+            tipo=TipoEvento.USCITA,
+            livello=Livello.GRUPPO,
+            inizio=inizio,
+            fine=inizio + timedelta(hours=5),
+        ),
+        [],
+        capogruppo.utente,
+    )
+    tipo = TipoQuota.objects.create(
+        nome="Festa",
+        categoria=CategoriaQuota.EVENTO,
+        anno=2026,
+        importo=Decimal("10"),
+        destinatari=Destinatari.TUTTI,
+        evento=festa,
+        rate=[{"descrizione": "", "importo": "10", "scadenza": "2026-07-01"}],
+    )
+    quota = Quota.objects.create(
+        tipo=tipo,
+        persona=ragazza,
+        importo=Decimal("10"),
+        periodo=INIZIO_ANNO,
+        scadenza=date(2026, 7, 1),
+    )
+    for metodo in (MetodoPagamento.BONIFICO, MetodoPagamento.CARTA):
+        pagamento = _paga(quota, metodo, capogruppo.utente, importo="5", data=date.today())
+        movimento = pagamento.movimenti.get()
+        assert movimento.cassa == banca and movimento.unita is None
+
+
+def test_bonifico_di_una_quota_dell_unita_resta_dell_unita(censimento, banca, capogruppo, reparto):
+    movimento = _paga(censimento, MetodoPagamento.BONIFICO, capogruppo.utente).movimenti.get()
+    assert movimento.unita == reparto
+
+
 def test_contanti_di_un_evento_di_gruppo_senza_cassa_del_gruppo(censimento, contanti, capogruppo):
     # No group cash box: as before, the member's unit.
     assert _paga(censimento, MetodoPagamento.CONTANTI, capogruppo.utente).movimenti.get().cassa == (

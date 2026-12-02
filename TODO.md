@@ -22,7 +22,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 
 | Desiderata | Cosa                                                                                                                                                                                           | Stato                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Difficoltà |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| D3         | Ordini di uniformi e distintivi dallo ScoutShop Campania                                                                                                                                       | Valutato; da decidere chi gestisce, ordine cumulativo, quando si paga, chi ordina per i minori; meglio chiedere allo ScoutShop un elenco prodotti                                                                                                                                                                                                                                                                                                                                              | Alta       |
+| D3         | Ordini di uniformi e distintivi dallo ScoutShop Campania                                                                                                                                       | Valutato il 02/12 con il maintainer (dettagli sotto); da verificare con il tesoriere come si registra in prima nota                                                                                                                                                                                                                                                                                                                                                                            | Media      |
 | D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                                       | In attesa del Consiglio generale 2027 (forse su BuonaStrada)                                                                                                                                                                                                                                                                                                                                                                                                                                   | Media      |
 | D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                                                                  | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Bassa      |
 | D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                                                                           | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Bassa      |
@@ -31,28 +31,38 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D10.3      | Ammissione: la comunicazione di accoglienza indica quota di censimento e contributo, con i termini                                                                                             | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; l'email «Iscrizione accolta» parla solo di dati e moduli                                                                                                                                                                                                                                                                                                                                           | Bassa      |
 | D10.5      | Ammissione: il massimo dipende da capi in servizio per branca e loro formazione                                                                                                                | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; nei criteri, accanto al massimo di ogni unità, mostrare quanti capi ha lo staff e il loro livello di formazione                                                                                                                                                                                                                                                                                    | Bassa      |
 
-**D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Fattibile con riserve, difficoltà
-alta (una funzione nuova a blocchi, come una fase).
+**D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Valutato di nuovo il 02/12 con il
+maintainer: fattibile, difficoltà media (una funzione nuova, che si può spegnere come Babbo Natale
+segreto).
 
-- Catalogo (letto il 01/12): pagine pubbliche delle categorie «Uniforme Scout AGESCI» (3 pagine,
-  18 prodotti l'una) e «Distintivi AGESCI» (almeno 10 pagine); per prodotto nome, prezzo, immagine
-  e indirizzo; molte uniformi hanno varianti (taglie) con prezzi diversi, visibili solo nella
-  pagina del prodotto; alcuni distintivi «Esaurito». Il sito sembra WordPress/WooCommerce ma non
-  lo dichiara; la sua API pubblica non ha risposto (errore 520) e un secondo controllo automatico
-  è stato fermato: l'importazione leggerebbe le pagine HTML, che si rompe se il sito cambia
-  aspetto (va bene con un pulsante a mano, come chiesto, e un'anteprima prima di sostituire).
-- Riserva: il sito dice «Tutti i diritti riservati». Proposta: copiare solo nome, prezzo, varianti
-  e indirizzo, senza immagini né descrizioni (il link al prodotto le mostra); meglio ancora
-  chiedere allo ScoutShop il permesso o un elenco prodotti (CSV).
-- Flusso: catalogo aggiornato da un capo (Amministrazione); il genitore o il socio adulto ordina
-  (prodotto, taglia, quantità); un capo conferma, anche cambiando i prezzi, e nasce una quota
-  (nuova categoria «ordine»); «ordinato sullo ScoutShop»; mancanze o prezzi diversi: quota non
-  pagata corretta, se pagata rimborso parziale (esiste già) o quota aggiuntiva; «arrivato, pronto
-  per il ritiro» (avviso alla famiglia); «consegnato», concluso. In prima nota l'ordine allo
-  ScoutShop è un'uscita del gruppo.
-- Da decidere: quali capi gestiscono gli ordini (tesorieri? un incarico?), se più ordini si
-  raccolgono in un «ordine cumulativo» con data, se il pagamento si chiede alla conferma o alla
-  consegna, se i ragazzi minorenni ordinano tramite i genitori soltanto.
+- ScoutShop (letto il 02/12): negozio WooCommerce della coop. Nuova Pino Vesuviano, Napoli; carrello
+  con carta o PayPal (bonifico: spedizione dopo il pagamento), spedizione gratuita sopra 50 €
+  (49,99 nella barra del sito), ritiro in negozio. Nessun ordine di gruppo, listino o fattura al
+  gruppo. Interessano solo «Uniforme Scout AGESCI» (circa 50 articoli, con taglie e prezzo che
+  cambia con la taglia) e «Distintivi AGESCI» (circa 175, prezzo unico 1–2 €).
+- **Decisioni del maintainer (02/12):**
+  - i distintivi della prima consegna li compra e consegna il gruppo, **fuori dall'app**; nell'app
+    solo quello che pagano le famiglie: uniformi e distintivi persi da ricomprare;
+  - **ordine cumulativo, i soldi passano dal gruppo**: le famiglie rimborsano con una quota;
+  - gestisce **lo staff di ogni unità**: raccoglie e conferma le richieste dei suoi; l'ordine allo
+    ScoutShop lo fa l'unità con la sua cassa, oppure gli ordini di più unità si uniscono in uno
+    solo del gruppo, con la cassa di gruppo;
+  - **quando si paga lo decide lo staff** per ogni ordine: prima di ordinare o alla consegna;
+  - chiedono un articolo **i genitori** per il figlio/a minorenne e **i soci adulti** per sé, non i
+    ragazzi/e minorenni;
+  - **catalogo a mano**: solo gli articoli che servono, con nome, taglie, prezzo e link alla pagina
+    dello ScoutShop (niente immagini né testi copiati, niente API).
+- Flusso: richiesta (articolo, taglia, quantità) → lo staff conferma, anche correggendo il prezzo →
+  quota alla famiglia, subito o alla consegna → «ordinato» (ordine dell'unità o del gruppo, uscita
+  in prima nota) → «arrivato, pronto per il ritiro» (avviso alla famiglia) → «consegnato». Articolo
+  mancante o prezzo diverso: quota non pagata corretta; se già pagata, rimborso parziale (c'è già)
+  o quota in più.
+- [da verificare con il tesoriere] Come si registra: un incasso per beni rivenduti ai soci non è una
+  quota associativa; nel Modello D sarebbe B.1 «Entrate per prestazioni e cessioni ad associati»
+  (attività diverse), con l'acquisto in B.1 delle uscite; e se la ricevuta dell'app va bene o serve
+  altro. Oggi l'app mette tutte le quote in A.1/A.2.
+- Ancora da decidere: chi tiene il catalogo (staff e capigruppo?); se lo staff può inserire una
+  richiesta per conto di una famiglia (moduli di carta, telefono).
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

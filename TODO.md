@@ -50,8 +50,13 @@ segreto).
   - **quando si paga lo decide lo staff** per ogni ordine: prima di ordinare o alla consegna;
   - chiedono un articolo **i genitori** per il figlio/a minorenne e **i soci adulti** per sé, non i
     ragazzi/e minorenni;
-  - **catalogo a mano**: solo gli articoli che servono, con nome, taglie, prezzo e link alla pagina
-    dello ScoutShop (niente immagini né testi copiati, niente API);
+  - **catalogo dal sito dello ScoutShop**, con il loro consenso (maintainer, 02/12: d'accordo, ma
+    non tecnici, quindi niente elenco da parte loro): un pulsante «Aggiorna dal sito» legge le due
+    categorie dall'API pubblica di WooCommerce (`/wp-json/wc/store/v1/products`, provata il 02/12:
+    41 + 169 articoli, prezzo e disponibilità per ogni taglia), con una pausa tra le richieste;
+    anteprima di nuovi, prezzi cambiati ed esauriti, applicata solo dopo la conferma; solo nome,
+    taglie, prezzo, disponibilità e link (niente immagini né descrizioni); correggibile a mano; se
+    il sito non risponde resta il catalogo già caricato;
   - il catalogo lo tengono **gli staff e i capigruppo**, uno solo per il gruppo;
   - lo staff può **inserire una richiesta per conto di una famiglia** (a voce, telefono, carta): la
     famiglia la vede e ne riceve la quota.

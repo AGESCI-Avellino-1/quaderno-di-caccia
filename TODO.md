@@ -14,7 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142) | Conti: storni con la data dell'originale, giroconti abbinati all'estratto conto, voci per anno, pagamenti fuori dalla prima nota (D11) | Correzione | Medio   | Media      | VER    |
 | [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143) | Nuovi movimenti: restituire una quota, anticipo BuonaCaccia, censimenti, formazione capi, autofinanziamento, differenze di cassa (D11) | Funzione   | Medio   | Alta       | VER    |
 | [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144) | Modello D completo: voci 2025/26, saldi, anno precedente, risultato, PDF ed Excel (D11)                                                | Funzione   | Medio   | Alta       | VER    |
-| [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | Ordini di uniformi e distintivi dallo ScoutShop Campania (D3)                                                                          | Funzione   | Medio   | Media      | VAL    |
+| [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | Ordini di uniformi e distintivi dallo ScoutShop Campania (D3)                                                                          | Funzione   | Medio   | Media      | WIP    |
 | [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140) | Ammissione dei soci secondo le linee guida AGESCI: ordine della lista d'attesa, delibera della Co.Ca., quota, capi in servizio (D10)   | Funzione   | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
@@ -75,6 +75,15 @@ segreto).
   guadagno (spesso ci si rimette in commissioni), non una vendita: l'acquisto allo ScoutShop è
   un'uscita A.1 «Materie prime… merci», il rimborso delle famiglie un'entrata A.3 «Entrate per
   prestazioni e cessioni ad associati e fondatori» (maintainer, 02/12), con la ricevuta dell'app.
+- **Dettagli decisi prima di partire** (maintainer, 02/12): la famiglia annulla da sola una
+  richiesta finché lo staff non la conferma, poi la annulla lo staff finché l'ordine non è partito;
+  la famiglia vede articolo, taglia, quantità, prezzo, stato e quota; avvisi (email e notifica)
+  allo staff per una nuova richiesta e alla famiglia per conferma, pronta per il ritiro, annullata
+  o cambiata; promemoria allo staff per le richieste da confermare da più di 7 giorni; la quota è un
+  tipo nuovo «ScoutShop», senza sconto famiglia, con scadenza dello staff e i promemoria delle
+  quote, incassata in A.3 «Rimborso ordini ScoutShop»; all'invio dell'ordine lo staff scrive
+  l'importo pagato davvero (proposta la somma dei prezzi), data, cassa e, se vuole, la foto della
+  fattura: uscita A.1 «Acquisti per ordini ScoutShop».
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

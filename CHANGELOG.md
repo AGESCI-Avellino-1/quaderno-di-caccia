@@ -5,6 +5,36 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.71.0 — 2 dicembre 2026
+
+### Novità
+
+**Correggere la prima nota**: il tesoriere di gruppo e i capigruppo possono ora sistemare i movimenti registrati per errore, sempre scrivendo il motivo, che resta nel registro delle modifiche.
+
+- **Modifica…** accanto a un movimento cambia data, descrizione, voce del Modello D, unità ed evento; importo e tipo restano fissi (per quelli si storna). La data resta nello stesso anno associativo, non passa in un anno chiuso né oltre una verifica di cassa, e non cambia per l'incasso di una quota (vale la ricevuta) o per un movimento dell'estratto conto (vale la banca).
+- **Cancella…** fa sparire un movimento creato per errore e già stornato, insieme al suo storno: i saldi non cambiano. Non in un anno chiuso, e non se è collegato a una riga dell'estratto conto. Il rimborso cancellato di una spesa di un capo la riporta da rimborsare.
+- Il **saldo iniziale** di una cassa si corregge anche dopo i primi movimenti, con il motivo; la sua data non cambia più, e dopo una verifica di cassa si corregge con una verifica nuova.
+
+### Correzioni
+
+**Catalogo ScoutShop**: se la lettura del sito si interrompe (per esempio per un riavvio del server), dopo 30 minuti la pagina lo dice e si può riprovare, invece di restare per sempre «in lettura».
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.71.0
+```
+
+Con una migrazione del database (il motivo della correzione del saldo iniziale).
+
+### Documentazione
+
+Il manuale spiega come modificare e cancellare un movimento e correggere il saldo iniziale (prima nota); schermata della prima nota aggiornata.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.70.0 — 2 dicembre 2026
 
 ### Novità

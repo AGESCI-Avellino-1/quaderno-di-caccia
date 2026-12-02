@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.69.0 — 2 dicembre 2026
+
+### Novità
+
+**Pagamento segnalato e già registrato** ([#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139)): se un capo ha registrato a mano un pagamento che la famiglia aveva già segnalato, in **Pagamenti da verificare** la segnalazione mostra le quote **già pagate** e le ricevute registrate dopo; con **Collega** si chiude, collegata a quelle ricevute, senza un pagamento nuovo e senza email alla famiglia (prima si poteva solo rifiutarla, e la famiglia leggeva che le quote restavano da pagare). Se è pagata solo una parte, si sceglie fra **Collega** e **Conferma il resto**. Se la famiglia ha segnalato un modo diverso da quello registrato, **Correggi il modo** sposta l'incasso nel conto giusto e corregge la ricevuta: da PayPal a bonifico storna «Quota PayPal» e «Trattenuta PayPal», verso PayPal le aggiunge. Nel modulo **Registra un pagamento** una quota già segnalata è segnata **in verifica**, con un avviso.
+
+### Correzioni
+
+**Trattenuta PayPal** ([#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137)): non chiede più il giustificativo e in prima nota non è più segnalata «Senza giustificativo».
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.69.0
+```
+
+Con una migrazione del database (una segnalazione può essere collegata a più ricevute).
+
+### Documentazione
+
+Il manuale spiega come collegare una segnalazione a un pagamento già registrato (pagamenti e ricevute).
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.68.0 — 2 dicembre 2026
 
 ### Novità

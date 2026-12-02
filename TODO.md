@@ -51,7 +51,10 @@ segreto).
   - chiedono un articolo **i genitori** per il figlio/a minorenne e **i soci adulti** per sé, non i
     ragazzi/e minorenni;
   - **catalogo a mano**: solo gli articoli che servono, con nome, taglie, prezzo e link alla pagina
-    dello ScoutShop (niente immagini né testi copiati, niente API).
+    dello ScoutShop (niente immagini né testi copiati, niente API);
+  - il catalogo lo tengono **gli staff e i capigruppo**, uno solo per il gruppo;
+  - lo staff può **inserire una richiesta per conto di una famiglia** (a voce, telefono, carta): la
+    famiglia la vede e ne riceve la quota.
 - Flusso: richiesta (articolo, taglia, quantità) → lo staff conferma, anche correggendo il prezzo →
   quota alla famiglia, subito o alla consegna → «ordinato» (ordine dell'unità o del gruppo, uscita
   in prima nota) → «arrivato, pronto per il ritiro» (avviso alla famiglia) → «consegnato». Articolo
@@ -61,8 +64,6 @@ segreto).
   quota associativa; nel Modello D sarebbe B.1 «Entrate per prestazioni e cessioni ad associati»
   (attività diverse), con l'acquisto in B.1 delle uscite; e se la ricevuta dell'app va bene o serve
   altro. Oggi l'app mette tutte le quote in A.1/A.2.
-- Ancora da decidere: chi tiene il catalogo (staff e capigruppo?); se lo staff può inserire una
-  richiesta per conto di una famiglia (moduli di carta, telefono).
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

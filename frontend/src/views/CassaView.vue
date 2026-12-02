@@ -14,6 +14,8 @@ import {
   type CassaIn,
   type MetodoPagamento,
   type Pagamento,
+  type SoldiPerUnita,
+  type SoldiUnita,
   type ModelloD,
   type Movimento,
   type Unita,
@@ -56,7 +58,9 @@ const copiaDel = ref<string | null>(null)
 const verifiche = ref<Verifica[]>([])
 const rendiconto = ref<ModelloD | null>(null)
 const esito = ref('')
-const vista = ref<'movimenti' | 'spese' | 'rendiconto' | 'casse'>('movimenti')
+const vista = ref<'movimenti' | 'unita' | 'spese' | 'rendiconto' | 'casse'>('movimenti')
+// An outflow that took its unit below zero (DEC-463): said, never a block.
+const avviso = ref('')
 
 const cassa = computed(() => casse.value.find((c) => c.id === scelta.value) ?? null)
 const nomeDellUnita = (id: number | null) =>
@@ -66,7 +70,78 @@ const etichettaUnita = (id: number | null) => {
   return trovata ? nomeUnita(trovata) : 'Gruppo'
 }
 
+// Each unit's money: its part of the bank and PayPal accounts plus its cash (DEC-463).
+const soldi = ref<SoldiPerUnita | null>(null)
+async function caricaSoldi() {
+  try {
+    soldi.value = (await leggiConCache('soldi-per-unita', () => api.soldiPerUnita())).dati
+  } catch {
+    soldi.value = null
+  }
+}
+const nomeRiga = (r: SoldiUnita) =>
+  r.unita_ids.length ? r.unita_ids.map((id) => etichettaUnita(id)).join(' e ') : 'Gruppo'
+const righeSoldi = computed(() => soldi.value?.righe ?? [])
+const rigaDi = (unitaId: number | null) =>
+  righeSoldi.value.find((r) =>
+    unitaId === null ? !r.unita_ids.length : r.unita_ids.includes(unitaId),
+  ) ?? null
+// Above the movements of a cash box: the money of its unit (or of the group).
+const rigaDellaCassa = computed(() =>
+  cassa.value?.tipo === 'CONTANTI' ? rigaDi(cassa.value.unita_id) : null,
+)
+const conPaypal = computed(() => casse.value.some((c) => c.tipo === 'PAYPAL'))
+
+// A part of the bank or PayPal account given to a unit, or back to the group: only whose the
+// money is (DEC-463). The group treasurer and the capigruppo; online only.
+const contiDelGruppo = computed(() => casse.value.filter((c) => c.tipo !== 'CONTANTI' && c.attiva))
+const assegnazione = reactive({
+  aperta: false,
+  conto_id: null as number | null,
+  unita_id: null as number | null,
+  al_unita: true,
+  importo: '',
+  data: oggi(),
+  motivo: '',
+})
+function apriAssegnazione() {
+  Object.assign(assegnazione, {
+    aperta: true,
+    conto_id: contiDelGruppo.value[0]?.id ?? null,
+    unita_id: null,
+    al_unita: true,
+    importo: '',
+    data: oggi(),
+    motivo: '',
+  })
+  esito.value = ''
+  avviso.value = ''
+}
+async function assegna() {
+  if (assegnazione.conto_id === null || assegnazione.unita_id === null) return
+  const fatta = await esegui(() =>
+    api.assegnaParteDelConto({
+      conto_id: assegnazione.conto_id!,
+      unita_id: assegnazione.unita_id!,
+      importo: Number(assegnazione.importo).toFixed(2),
+      data: assegnazione.data,
+      al_unita: assegnazione.al_unita,
+      motivo: assegnazione.motivo,
+    }),
+  )
+  if (!fatta) return
+  assegnazione.aperta = false
+  esito.value = 'Assegnazione registrata.'
+  avviso.value = fatta.avviso ?? ''
+  await caricaSoldi()
+}
+// The units of the rows (one per pair with united cash), to choose from.
+const unitaAssegnabili = computed(() =>
+  righeSoldi.value.filter((r) => r.unita_ids.length).map((r) => r.unita_ids[0]!),
+)
+
 async function caricaCasse() {
+  void caricaSoldi()
   const letto = await esegui(() => leggiConCache('casse', () => api.casse()))
   if (!letto) return
   casse.value = letto.dati
@@ -127,6 +202,7 @@ watch(
 watch(anno, caricaRendiconto)
 watch(vista, (nuova) => {
   esito.value = ''
+  avviso.value = ''
   if (nuova === 'rendiconto') void caricaRendiconto()
 })
 
@@ -205,10 +281,19 @@ async function registra() {
   )
   if (!risultato) return
   nuovo.aperto = false
+  avviso.value = ''
   esito.value = risultato.inCoda
     ? 'Movimento salvato su questo dispositivo: sarà registrato appena torna la rete.'
     : 'Movimento registrato.'
-  if (!risultato.inCoda) await Promise.all([caricaCasse(), caricaMovimenti()])
+  if (risultato.inCoda) return
+  await Promise.all([caricaCasse(), caricaMovimenti(), caricaSoldi()])
+  const unitaUscita = cassa.value.tipo === 'CONTANTI' ? cassa.value.unita_id : corpo.unita_id
+  const riga = corpo.tipo === 'USCITA' ? rigaDi(unitaUscita) : null
+  if (riga?.sotto_zero) {
+    avviso.value =
+      `Con questa uscita ${nomeRiga(riga)} spende più di quanto ha: ora è a ` +
+      `${euro(riga.totale)} (conto, PayPal e cassa contanti). L'uscita è registrata lo stesso.`
+  }
 }
 
 // --- Reversal and late photo --------------------------------------------------------------
@@ -420,6 +505,7 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
       <button
         v-for="[chiave, titolo] in [
           ['movimenti', 'Movimenti'],
+          ...(righeSoldi.length ? [['unita', 'Per unità']] : []),
           ['spese', 'Spese da rimborsare'],
           ...(rendiconto ? [['rendiconto', 'Rendiconto']] : []),
           ...(gestisce ? [['casse', 'Casse']] : []),
@@ -437,6 +523,145 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
     </div>
+    <div v-if="avviso" class="alert theme-warning small" role="status">
+      <div>{{ avviso }}</div>
+    </div>
+
+    <!-- Each unit's money (DEC-463) -->
+    <template v-if="vista === 'unita' && soldi">
+      <p class="form-text">
+        I soldi di ogni unità: la sua parte del conto bancario<template v-if="conPaypal">
+          e di PayPal</template
+        >
+        (i movimenti dell'unità dal {{ data(soldi.dal) }}) più la sua cassa contanti. Un'unità sotto
+        zero ha speso più di quanto aveva.
+      </p>
+      <div class="overflow-x-auto">
+        <table class="table table-sm align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Unità</th>
+              <th scope="col" class="text-end text-nowrap">Conto</th>
+              <th v-if="conPaypal" scope="col" class="text-end text-nowrap">PayPal</th>
+              <th scope="col" class="text-end text-nowrap">Cassa</th>
+              <th scope="col" class="text-end text-nowrap">Totale</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in righeSoldi" :key="r.unita_ids.join('-') || 'gruppo'">
+              <th scope="row" class="fw-normal">
+                {{ nomeRiga(r) }}
+                <span v-if="r.sotto_zero" class="badge theme-danger">Sotto zero</span>
+              </th>
+              <td class="text-end text-nowrap">{{ euro(r.conto) }}</td>
+              <td v-if="conPaypal" class="text-end text-nowrap">{{ euro(r.paypal) }}</td>
+              <td class="text-end text-nowrap">{{ euro(r.cassa) }}</td>
+              <td class="text-end text-nowrap fw-bold" :class="{ 'fg-danger': r.sotto_zero }">
+                {{ euro(r.totale) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <button
+        v-if="soldi.puo_assegnare && contiDelGruppo.length && !assegnazione.aperta"
+        type="button"
+        class="btn btn-sm btn-outline theme-primary mb-5"
+        @click="apriAssegnazione"
+      >
+        Assegna una parte del conto
+      </button>
+      <form v-if="assegnazione.aperta" class="border rounded p-5 mb-5" @submit.prevent="assegna">
+        <p class="form-text">
+          Nessun soldo si muove: cambia solo di chi è una parte del conto. Per correggere,
+          registrane una al contrario.
+        </p>
+        <div class="row g-3">
+          <div class="md:col-6">
+            <label class="form-label small" for="ass-verso">Verso</label>
+            <select
+              id="ass-verso"
+              v-model="assegnazione.al_unita"
+              class="form-control form-control-sm"
+            >
+              <option :value="true">Dal gruppo all'unità</option>
+              <option :value="false">Dall'unità al gruppo</option>
+            </select>
+          </div>
+          <div class="md:col-6">
+            <label class="form-label small" for="ass-unita">Unità</label>
+            <select
+              id="ass-unita"
+              v-model="assegnazione.unita_id"
+              class="form-control form-control-sm"
+              required
+            >
+              <option :value="null" disabled>Scegli…</option>
+              <option v-for="id in unitaAssegnabili" :key="id" :value="id">
+                {{ nomeRiga(rigaDi(id)!) }}
+              </option>
+            </select>
+          </div>
+          <div v-if="contiDelGruppo.length > 1" class="md:col-4">
+            <label class="form-label small" for="ass-conto">Conto</label>
+            <select
+              id="ass-conto"
+              v-model="assegnazione.conto_id"
+              class="form-control form-control-sm"
+              required
+            >
+              <option v-for="c in contiDelGruppo" :key="c.id" :value="c.id">{{ c.nome }}</option>
+            </select>
+          </div>
+          <div class="md:col-4">
+            <label class="form-label small" for="ass-importo">Importo</label>
+            <CampoImporto id="ass-importo" v-model="assegnazione.importo" min="0.01" required />
+          </div>
+          <div class="md:col-4">
+            <label class="form-label small" for="ass-data">Data</label>
+            <input
+              id="ass-data"
+              v-model="assegnazione.data"
+              type="date"
+              :min="soldi.dal"
+              :max="oggi()"
+              class="form-control form-control-sm"
+              required
+            />
+          </div>
+          <div class="col-12">
+            <label class="form-label small" for="ass-motivo">Motivo</label>
+            <input
+              id="ass-motivo"
+              v-model="assegnazione.motivo"
+              class="form-control form-control-sm"
+              required
+            />
+          </div>
+        </div>
+        <div class="d-flex gap-3 mt-3">
+          <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+            Assegna
+          </button>
+          <button type="button" class="btn btn-sm btn-link" @click="assegnazione.aperta = false">
+            Annulla
+          </button>
+        </div>
+      </form>
+
+      <template v-if="soldi.assegnazioni.length">
+        <h2 class="h6">Parti del conto assegnate</h2>
+        <ul class="list-group mb-5">
+          <li v-for="a in soldi.assegnazioni" :key="a.id" class="list-group-item small">
+            {{ data(a.data) }} · {{ euro(a.importo) }} di «{{ a.conto }}»
+            {{ a.al_unita ? 'dal gruppo a' : 'al gruppo da' }}
+            {{ rigaDi(a.unita_id) ? nomeRiga(rigaDi(a.unita_id)!) : etichettaUnita(a.unita_id) }}
+            · {{ a.motivo }}<template v-if="a.registrata_da"> · {{ a.registrata_da }}</template>
+          </li>
+        </ul>
+      </template>
+    </template>
 
     <!-- Movements of one box -->
     <template v-if="vista === 'movimenti'">
@@ -472,6 +697,16 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
       </div>
 
       <template v-if="cassa">
+        <p v-if="rigaDellaCassa" class="small mb-3">
+          Soldi di {{ nomeRiga(rigaDellaCassa) }}:
+          <strong :class="{ 'fg-danger': rigaDellaCassa.sotto_zero }">{{
+            euro(rigaDellaCassa.totale)
+          }}</strong>
+          (conto {{ euro(rigaDellaCassa.conto)
+          }}<template v-if="conPaypal">, PayPal {{ euro(rigaDellaCassa.paypal) }}</template
+          >, cassa {{ euro(rigaDellaCassa.cassa) }})
+          <span v-if="rigaDellaCassa.sotto_zero" class="badge theme-danger">Sotto zero</span>
+        </p>
         <div class="d-flex flex-wrap gap-3 mb-3">
           <button
             v-if="cassa.puo_registrare && !nuovo.aperto"

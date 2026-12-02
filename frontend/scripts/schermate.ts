@@ -1203,6 +1203,17 @@ const SCENE: Scena[] = [
     intera: true,
   },
   { nome: 'gruppo/prima-nota', chi: 'tesoriera', percorso: '/cassa', intera: true },
+  // Each unit's money in the shared accounts (DEC-463).
+  {
+    nome: 'gruppo/prima-nota-unita',
+    chi: 'tesoriera',
+    percorso: '/cassa',
+    intera: true,
+    prepara: async (pagina) => {
+      await pagina.getByRole('button', { name: 'Per unità' }).click()
+      await pagina.locator('tbody tr').first().waitFor()
+    },
+  },
   { nome: 'gruppo/estratto-conto', chi: 'tesoriera', percorso: '/banca', intera: true },
   { nome: 'comune/sblocco', chi: 'genitore', percorso: '/sblocco' },
   { nome: 'comune/dispositivi', chi: 'genitore', percorso: '/dispositivi' },

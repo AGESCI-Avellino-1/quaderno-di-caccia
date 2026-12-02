@@ -2521,6 +2521,39 @@ export interface SpesaAnticipata {
   rimborsata_il: string | null
   motivo_rifiuto: string
   puo_rimborsare: boolean
+  /** The refund took its unit below zero (DEC-463): said, never a block. */
+  avviso?: string | null
+}
+
+/** A unit's money (DEC-463): its part of the group's accounts plus its cash box. No ids: the
+ * group; two: linked units with their cash united. */
+export interface SoldiUnita {
+  unita_ids: number[]
+  conto: string
+  paypal: string
+  cassa: string
+  totale: string
+  sotto_zero: boolean
+}
+
+/** A part of the bank or PayPal account given to a unit, or back to the group (DEC-463). */
+export interface AssegnazioneConto {
+  id: number
+  conto_id: number
+  conto: string
+  data: string
+  importo: string
+  unita_id: number
+  al_unita: boolean
+  motivo: string
+  registrata_da: string | null
+}
+
+export interface SoldiPerUnita {
+  dal: string
+  righe: SoldiUnita[]
+  assegnazioni: AssegnazioneConto[]
+  puo_assegnare: boolean
 }
 
 export interface ModelloD {
@@ -5246,7 +5279,7 @@ export const api = {
     }),
   righeBanca: (cassa: number) => richiesta<RigheBanca>(`/api/v1/banca/${cassa}/righe`),
   confermaRigaBanca: (id: number, dati: ConfermaRiga) =>
-    richiesta<{ id: number }>(`/api/v1/banca/righe/${id}/conferma`, {
+    richiesta<{ id: number; avviso?: string | null }>(`/api/v1/banca/righe/${id}/conferma`, {
       metodo: 'POST',
       corpo: dati,
     }),
@@ -5277,6 +5310,19 @@ export const api = {
   verifiche: (cassa: number) => richiesta<Verifica[]>(`/api/v1/casse/${cassa}/verifiche`),
   verificaCassa: (cassa: number, dati: { data: string; saldo_contato: string; motivo: string }) =>
     richiesta<Verifica>(`/api/v1/casse/${cassa}/verifiche`, { metodo: 'POST', corpo: dati }),
+  soldiPerUnita: () => richiesta<SoldiPerUnita>('/api/v1/soldi-per-unita'),
+  assegnaParteDelConto: (corpo: {
+    conto_id: number
+    unita_id: number
+    importo: string
+    data: string
+    al_unita: boolean
+    motivo: string
+  }) =>
+    richiesta<{ assegnazione: AssegnazioneConto; avviso: string | null }>(
+      '/api/v1/assegnazioni-conto',
+      { metodo: 'POST', corpo },
+    ),
   speseAnticipate: () => richiesta<SpesaAnticipata[]>('/api/v1/spese-anticipate'),
   rimborsaSpesa: (id: number, cassa_id: number) =>
     richiesta<SpesaAnticipata>(`/api/v1/spese-anticipate/${id}/rimborsa`, {

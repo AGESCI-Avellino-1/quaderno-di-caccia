@@ -257,3 +257,32 @@ class SpesaAnticipata(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"Spesa di {self.importo} € anticipata da {self.capo}"
+
+
+class AssegnazioneConto(ModelloTracciato):
+    """A part of the group's money in the bank or PayPal account given to a unit, or given
+    back (DEC-463): no money moves, only whose it is. Never edited: a mistake is undone by
+    one the other way."""
+
+    conto = models.ForeignKey(Cassa, on_delete=models.PROTECT, related_name="assegnazioni")
+    data = models.DateField()
+    importo = _euro()
+    # One unit; for two linked units with their cash united, either of them (DEC-288).
+    unita = models.ForeignKey(
+        "organizzazione.Unita", on_delete=models.PROTECT, related_name="assegnazioni_conto"
+    )
+    # True: from the group to the unit; False: from the unit back to the group.
+    al_unita = models.BooleanField(default=True)
+    motivo = models.CharField(max_length=300)
+    registrata_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "assegnazione di una parte del conto"
+        verbose_name_plural = "assegnazioni di parti del conto"
+        ordering = ["-data", "-pk"]
+
+    def __str__(self) -> str:
+        verso = "al" if self.al_unita else "dal"
+        return f"{self.importo} € del {self.conto} {verso}l'unità {self.unita}"

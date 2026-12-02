@@ -31,6 +31,8 @@ const carte = ref<CarteUnita | null>(null)
 const unita = ref<Unita[]>([])
 const voci = ref<VoceModelloD[]>([])
 const esito = ref('')
+// An outflow that took its unit below zero (DEC-463): said, never a block.
+const avviso = ref('')
 
 onMounted(async () => {
   const casse = await esegui(() => api.casse())
@@ -108,9 +110,11 @@ const unitaVere = computed(() => unita.value.filter((u) => u.tipo !== 'COMUNITA_
 
 async function conferma(r: RigaBanca, corpo: ConfermaRiga, messaggio: string) {
   esito.value = ''
+  avviso.value = ''
   const fatto = await esegui(() => api.confermaRigaBanca(r.id, corpo))
   if (!fatto) return
   esito.value = messaggio
+  avviso.value = fatto.avviso ?? ''
   await caricaRighe()
 }
 
@@ -179,6 +183,9 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
       carta di un'unità. Nulla entra in prima nota senza la tua conferma.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
+    <div v-if="avviso" class="alert theme-warning small" role="status">
+      <div>{{ avviso }}</div>
+    </div>
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
     </div>

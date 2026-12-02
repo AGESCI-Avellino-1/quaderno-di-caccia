@@ -21,6 +21,7 @@ from . import servizi
 from .catalogo import catalogo
 from .models import (
     CASSE_DI_GRUPPO,
+    AssegnazioneConto,
     Cassa,
     Movimento,
     SpesaAnticipata,
@@ -219,6 +220,8 @@ class MovimentoOut(Schema):
     evento: str | None
     registrato_da: str | None
     creato_il: datetime
+    # After an outflow: its unit is now below zero (DEC-463); never a block.
+    avviso: str | None = None
 
 
 def _movimento_out(m: Movimento, user=None, pagamenti_visibili: dict | None = None) -> dict:
@@ -315,7 +318,9 @@ def registra_movimento(request, dati: MovimentoIn):
         )
     except ValidationError as errore:
         raise _errore(errore) from errore
-    return Status(201, _movimento_out(movimento, utente))
+    return Status(
+        201, {**_movimento_out(movimento, utente), "avviso": servizi.avviso_sotto_zero([movimento])}
+    )
 
 
 def _movimento(request, movimento_id: int) -> Movimento:
@@ -499,6 +504,7 @@ class SpesaOut(Schema):
     rimborsata_il: date | None
     motivo_rifiuto: str
     puo_rimborsare: bool
+    avviso: str | None = None  # the refund took the unit below zero (DEC-463)
 
 
 def _spesa_out(user, s: SpesaAnticipata) -> dict:
@@ -584,10 +590,10 @@ def rimborsa(request, spesa_id: int, dati: RimborsoIn):
         raise HttpError(403, "I rimborsi li registrano i tesorieri e il capo unità.")
     try:
         with transaction.atomic():
-            servizi.rimborsa(spesa, cassa, utente, dati.data)
+            movimento = servizi.rimborsa(spesa, cassa, utente, dati.data)
     except ValidationError as errore:
         raise _errore(errore) from errore
-    return _spesa_out(utente, spesa)
+    return {**_spesa_out(utente, spesa), "avviso": servizi.avviso_sotto_zero([movimento])}
 
 
 @router.post("/spese-anticipate/{spesa_id}/respingi", response=SpesaOut)
@@ -605,6 +611,110 @@ def respingi(request, spesa_id: int, dati: Motivo):
 @router.get("/spese-anticipate/{spesa_id}/giustificativo")
 def giustificativo_spesa(request, spesa_id: int):
     return _file(_spesa(request, spesa_id).giustificativo)
+
+
+# --- Each unit's money (DEC-463) ---------------------------------------------------------------
+
+
+class SoldiUnitaOut(Schema):
+    # Empty: the group; two ids: linked units with their cash united (DEC-288).
+    unita_ids: list[int]
+    conto: Decimal
+    paypal: Decimal
+    cassa: Decimal
+    totale: Decimal
+    sotto_zero: bool
+
+
+class AssegnazioneOut(Schema):
+    id: int
+    conto_id: int
+    conto: str
+    data: date
+    importo: Decimal
+    unita_id: int
+    al_unita: bool
+    motivo: str
+    registrata_da: str | None
+
+
+class SoldiPerUnitaOut(Schema):
+    dal: date
+    righe: list[SoldiUnitaOut]
+    # Parts of the accounts given to units or back (DEC-463), those of the rows shown.
+    assegnazioni: list[AssegnazioneOut] = []
+    puo_assegnare: bool = False
+
+
+def _assegnazione_out(a: AssegnazioneConto) -> dict:
+    return {
+        "id": a.pk,
+        "conto_id": a.conto_id,
+        "conto": a.conto.nome,
+        "data": a.data,
+        "importo": a.importo,
+        "unita_id": a.unita_id,
+        "al_unita": a.al_unita,
+        "motivo": a.motivo,
+        "registrata_da": _nome_utente(a.registrata_da),
+    }
+
+
+@router.get("/soldi-per-unita", response=SoldiPerUnitaOut)
+def soldi_per_unita(request):
+    """The Co.Ca. every row; an R/S treasurer only their unit's (not the account's balance,
+    DEC-151)."""
+    _guardia(request)
+    visibili = policy.unita_cassa_visibili(request.auth)
+    righe = servizi.soldi_per_unita()
+    assegnazioni = AssegnazioneConto.objects.select_related("conto", "registrata_da__persona")
+    if visibili is not None:
+        righe = [r for r in righe if set(r["unita_ids"]) & visibili]
+        assegnazioni = assegnazioni.filter(unita_id__in=visibili)
+    return {
+        "dal": servizi.INIZIO_PER_UNITA,
+        "righe": righe,
+        "assegnazioni": [_assegnazione_out(a) for a in assegnazioni],
+        "puo_assegnare": policy.puo_assegnare_parti_del_conto(request.auth),
+    }
+
+
+class AssegnazioneIn(Schema):
+    conto_id: int
+    unita_id: int
+    importo: Decimal
+    data: date
+    al_unita: bool = True
+    motivo: str
+
+
+class AssegnataOut(Schema):
+    assegnazione: AssegnazioneOut
+    avviso: str | None = None
+
+
+@router.post("/assegnazioni-conto", response={201: AssegnataOut})
+def assegna(request, dati: AssegnazioneIn):
+    """A part of the bank or PayPal account to a unit, or back to the group (DEC-463)."""
+    if not policy.puo_assegnare_parti_del_conto(request.auth):
+        raise HttpError(
+            403, "Le parti del conto le assegnano il tesoriere di gruppo e i capigruppo."
+        )
+    conto = get_object_or_404(Cassa, pk=dati.conto_id)
+    unita = get_object_or_404(Unita, pk=dati.unita_id)
+    try:
+        assegnazione, avviso = servizi.assegna(
+            conto=conto,
+            unita=unita,
+            importo=dati.importo,
+            data=dati.data,
+            al_unita=dati.al_unita,
+            motivo=dati.motivo,
+            utente=request.auth,
+        )
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    return Status(201, {"assegnazione": _assegnazione_out(assegnazione), "avviso": avviso})
 
 
 # --- Totals for the national report (DEC-87) -----------------------------------------------

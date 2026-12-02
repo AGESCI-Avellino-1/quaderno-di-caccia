@@ -37,6 +37,8 @@ async function carica() {
 }
 onMounted(carica)
 
+// A refund that took its unit below zero (DEC-463): said, never a block.
+const avviso = ref('')
 const rimborso = reactive({ id: 0, cassa_id: null as number | null, motivo: '', azione: '' })
 async function rimborsa() {
   const fatto = await esegui(() =>
@@ -45,6 +47,7 @@ async function rimborsa() {
       : api.respingiSpesa(rimborso.id, rimborso.motivo),
   )
   if (!fatto) return
+  avviso.value = fatto.avviso ?? ''
   rimborso.id = 0
   await carica()
   emit('cambiato')
@@ -58,6 +61,9 @@ async function rimborsa() {
       volontari, quando le rimborsi. Ogni capo le registra dalla pagina Le mie spese.
     </p>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
+    <div v-if="avviso" class="alert theme-warning small" role="status">
+      <div>{{ avviso }}</div>
+    </div>
     <p v-if="!elenco.length && !inCorso" class="fg-2">
       {{ soloDaRimborsare ? 'Nessuna spesa da rimborsare.' : 'Nessuna spesa.' }}
     </p>

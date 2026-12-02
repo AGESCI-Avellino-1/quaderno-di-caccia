@@ -25,7 +25,9 @@ from apps.permessi import policy
 
 from .catalogo import ENTRATA, USCITA, catalogo, voce_quota, voce_rimborsi
 from .models import (
+    CASSE_DI_GRUPPO,
     ZERO,
+    AssegnazioneConto,
     Cassa,
     Movimento,
     SpesaAnticipata,
@@ -628,3 +630,161 @@ def dividi_casse(unita, oggi: date | None = None) -> None:
                 if chiusa is not None:
                     chiusa.attiva = True
                     chiusa.save(update_fields=["attiva", "aggiornato_il"])
+
+
+# --- Each unit's money (DEC-463) -----------------------------------------------------------
+
+# In the group's accounts (bank, PayPal) each unit's part counts from this day, from zero;
+# what was there before is the group's; then it carries on, year after year.
+INIZIO_PER_UNITA = date(2026, 10, 1)
+
+
+def _parti_nei_conti() -> dict[tuple[str, int | None], Decimal]:
+    """Per (type of account, unit) in the group's accounts (bank, PayPal): what was there the
+    day before `INIZIO_PER_UNITA` (initial balance included) is the group's, the units start
+    from zero; then the movements of each unit, transfers included with their sign (a
+    transfer into an account is of the unit of the movement). As in `Cassa.saldo`, so the
+    rows add up to the balance of every box."""
+    from datetime import timedelta
+
+    from django.db.models import Sum
+
+    parti: dict[tuple[str, int | None], Decimal] = defaultdict(lambda: ZERO)
+    for conto in Cassa.objects.filter(tipo__in=CASSE_DI_GRUPPO):
+        inizio = max(INIZIO_PER_UNITA, conto.data_saldo_iniziale)
+        parti[(conto.tipo, None)] += conto.saldo(al_giorno=inizio - timedelta(days=1))
+        movimenti = Movimento.objects.filter(data__gte=inizio)
+        for unita_id, totale in (
+            movimenti.filter(cassa=conto).values_list("unita_id").annotate(t=Sum("effetto"))
+        ):
+            parti[(conto.tipo, unita_id)] += totale or ZERO
+        for unita_id, totale in (
+            movimenti.filter(cassa_destinazione=conto)
+            .values_list("unita_id")
+            .annotate(t=Sum("importo"))
+        ):
+            parti[(conto.tipo, unita_id)] += totale or ZERO
+        # Parts given to a unit or back to the group: only whose the money is.
+        for assegnazione in conto.assegnazioni.filter(data__gte=inizio):
+            segno = 1 if assegnazione.al_unita else -1
+            parti[(conto.tipo, assegnazione.unita_id)] += segno * assegnazione.importo
+            parti[(conto.tipo, None)] -= segno * assegnazione.importo
+    return parti
+
+
+def soldi_per_unita() -> list[dict]:
+    """One row per unit (two linked units with their cash united are one row, DEC-288) and
+    one for the group: their part of the bank and PayPal accounts, their cash box, the
+    total. Units archived or inactive with nothing in them are left out."""
+    from apps.organizzazione.models import TipoUnita, Unita
+
+    parti = _parti_nei_conti()
+    casse: dict[int | None, Decimal] = defaultdict(lambda: ZERO)
+    for cassa in Cassa.objects.filter(tipo=TipoCassa.CONTANTI):
+        casse[cassa.unita_id] += cassa.saldo()
+    righe: list[dict] = []
+    viste: set[int] = set()
+    for unita in Unita.objects.all():
+        if unita.pk in viste:
+            continue
+        insieme = sorted(coppia(unita.pk))
+        viste.update(insieme)
+        # The Co.Ca. only when it has money of its own (as on the bank statement page).
+        attiva = unita.attiva and not unita.archiviata_il and unita.tipo != TipoUnita.COMUNITA_CAPI
+        righe.append(_riga(insieme, parti, casse, attiva=attiva))
+    righe.append(_riga([], parti, casse, attiva=True))
+    return [r for r in righe if r.pop("attiva") or any(r[k] for k in ("conto", "paypal", "cassa"))]
+
+
+def _riga(unita_ids: list[int], parti, casse, *, attiva: bool) -> dict:
+    chiavi = unita_ids or [None]
+    conto = sum((parti[(TipoCassa.BANCA, u)] for u in chiavi), ZERO)
+    paypal = sum((parti[(TipoCassa.PAYPAL, u)] for u in chiavi), ZERO)
+    cassa = sum((casse[u] for u in chiavi), ZERO)
+    totale = conto + paypal + cassa
+    return {
+        "unita_ids": unita_ids,
+        "conto": conto,
+        "paypal": paypal,
+        "cassa": cassa,
+        "totale": totale,
+        "sotto_zero": totale < 0,
+        "attiva": attiva,
+    }
+
+
+def soldi_dell_unita(unita_id: int | None) -> dict:
+    """The row of a unit (with its linked one, when their cash is united) or of the group."""
+    insieme = sorted(coppia(unita_id)) if unita_id else []
+    for riga in soldi_per_unita():
+        if riga["unita_ids"] == insieme:
+            return riga
+    return _riga(insieme, _parti_nei_conti(), defaultdict(lambda: ZERO), attiva=True)
+
+
+def avviso_sotto_zero(movimenti) -> str | None:
+    """Never a block (DEC-463): after an outflow, whether its unit (or the group) is now
+    below zero, in words."""
+    avvisi = []
+    for unita_id in {m.unita_id for m in movimenti if m.tipo == TipoMovimento.USCITA}:
+        riga = soldi_dell_unita(unita_id)
+        if not riga["sotto_zero"]:
+            continue
+        avvisi.append(
+            f"Con questa uscita {_nomi(riga)} spende più di quanto ha: ora è a {euro(riga['totale'])} "
+            "(conto, PayPal e cassa contanti). L'uscita è registrata lo stesso."
+        )
+    return " ".join(avvisi) or None
+
+
+def _nomi(riga: dict) -> str:
+    from apps.organizzazione.models import Unita
+
+    if not riga["unita_ids"]:
+        return "il gruppo"
+    return " e ".join(str(u) for u in Unita.objects.filter(pk__in=riga["unita_ids"]))
+
+
+@transaction.atomic
+def assegna(
+    *,
+    conto: Cassa,
+    unita,
+    importo: Decimal,
+    data: date,
+    al_unita: bool,
+    motivo: str,
+    utente,
+) -> tuple[AssegnazioneConto, str | None]:
+    """A part of the bank or PayPal account given to a unit or back to the group (DEC-463).
+    Returns it with a warning when who gives is now below zero (never a block)."""
+    if conto.tipo not in CASSE_DI_GRUPPO:
+        raise ValidationError("Si assegnano solo parti del conto bancario o di PayPal.")
+    if importo is None or importo <= 0:
+        raise ValidationError("L'importo deve essere positivo.")
+    if not motivo.strip():
+        raise ValidationError("Indica il motivo.")
+    _controlla_data(data)
+    inizio = max(INIZIO_PER_UNITA, conto.data_saldo_iniziale)
+    if data < inizio:
+        raise ValidationError(
+            f"La data deve essere dal {inizio.strftime('%d/%m/%Y')}: prima i soldi del conto "
+            "sono tutti del gruppo."
+        )
+    assegnazione = AssegnazioneConto.objects.create(
+        conto=conto,
+        unita=unita,
+        importo=importo,
+        data=data,
+        al_unita=al_unita,
+        motivo=motivo.strip()[:300],
+        registrata_da=utente,
+    )
+    riga = soldi_dell_unita(None if al_unita else unita.pk)
+    avviso = None
+    if riga["sotto_zero"]:
+        avviso = (
+            f"Con questa assegnazione {_nomi(riga)} va sotto zero: ora è a "
+            f"{euro(riga['totale'])}. L'assegnazione è registrata lo stesso."
+        )
+    return assegnazione, avviso

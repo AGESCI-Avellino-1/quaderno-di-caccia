@@ -19,7 +19,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#135](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/135) | Verbale dell'assemblea: presidente e segretari nascosti sotto «Rendi definitivo» | Errore | Alto | Bassa | VER |
 | [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VER |
 | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VER |
-| [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463) | Funzione | Alto | Media | WIP |
+| [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463) | Funzione | Alto | Media | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -201,6 +201,11 @@ Fattibile, difficoltà media. Valutato e chiarito con il maintainer il 02/12/202
 - Come: un calcolo in `cassa.servizi` (somme di `effetto` per unità dal 1/10/2026 nelle casse del
   gruppo, giroconti compresi con il loro segno, più il saldo della cassa contanti), un endpoint
   `/cassa/per-unita`, il saldo dopo il movimento nella risposta di chi registra; nessun dato nuovo.
+- Chiarito poi (02/12): quello che c'era nel conto e in PayPal prima del 1/10/2026, saldo iniziale
+  compreso, è del gruppo; la somma delle righe = saldo di tutte le casse; il tesoriere di gruppo e i
+  capigruppo **assegnano** una parte del conto a un'unità o la riportano al gruppo
+  (`AssegnazioneConto`, nessun soldo si muove). Fatto il 02/12 (`/soldi-per-unita`,
+  `/assegnazioni-conto`), provato nel browser.
 
 ### Da verificare sul server (senza issue)
 

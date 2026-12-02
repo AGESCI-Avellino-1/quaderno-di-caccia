@@ -11,6 +11,7 @@ from ninja import File, Router, Schema, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 
+from apps.cassa import servizi as cassa_servizi
 from apps.cassa.models import Cassa, TipoCassa
 from apps.eventi.models import Evento
 from apps.organizzazione.models import Unita
@@ -256,10 +257,21 @@ class ConfermaIn(Schema):
 class ConfermataOut(Schema):
     id: int
     confermata_il: datetime | None
+    # An outflow that took its unit below zero (DEC-463); never a block.
+    avviso: str | None = None
 
 
 @router.post("/banca/righe/{riga_id}/conferma", response=ConfermataOut)
 def conferma(request, riga_id: int, dati: ConfermaIn):
+    riga = _conferma(request, riga_id, dati)
+    return {
+        "id": riga.pk,
+        "confermata_il": riga.confermata_il,
+        "avviso": cassa_servizi.avviso_sotto_zero(riga.movimenti.all()),
+    }
+
+
+def _conferma(request, riga_id: int, dati: ConfermaIn):
     _gestore(request)
     riga = get_object_or_404(RigaBanca, pk=riga_id)
     utente = request.auth

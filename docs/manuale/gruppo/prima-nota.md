@@ -61,6 +61,37 @@ cassa), è di un anno chiuso, è prima del saldo iniziale della cassa di arrivo 
 una riga dell'estratto conto, e ti dice quale. Giroconti, storni, movimenti stornati e
 rettifiche non si spostano.
 
+## I soldi di ogni unità
+
+Il conto bancario e PayPal sono uno solo per tutto il gruppo, ma ogni movimento dice di quale
+unità è. Nella scheda **Per unità** vedi, per ogni unità e per il gruppo, la sua parte del conto
+(e di PayPal), la sua cassa contanti e il **totale**, cioè i soldi che ha a disposizione. Un
+prelievo con la carta dell'unità non cambia il suo totale: i soldi passano dal conto alla sua
+cassa. Due unità che hanno unito la cassa sono su una riga sola.
+
+Nel conto le unità partono da zero il 1° ottobre 2026: quello che c'era prima è tutto del gruppo.
+Da lì il saldo continua di anno in anno. La somma delle righe è sempre uguale al saldo di tutte
+le casse.
+
+:::{container} schermate
+![I soldi di ogni unità sul telefono](../img/gruppo/prima-nota-unita-telefono.png){.telefono width="30%"}
+![I soldi di ogni unità sul computer](../img/gruppo/prima-nota-unita-computer.png){.computer width="65%"}
+:::
+
+Il tesoriere di gruppo e i capigruppo possono dare a un'unità una parte dei soldi del gruppo
+nel conto (per esempio un fondo per il campo estivo), o riportarla al gruppo: nessun soldo si
+muove, cambia solo di chi è. In **Per unità** tocca **Assegna una parte del conto**, scegli il
+verso (dal gruppo all'unità o dall'unità al gruppo), l'unità, il conto se ce n'è più d'uno,
+importo, data e motivo, e tocca **Assegna**. Le assegnazioni sono elencate sotto la tabella; non
+si modificano: per correggerne una, registrane una al contrario.
+
+Sopra i movimenti di una cassa contanti c'è anche il totale della sua unità. Il tesoriere
+rover o scolta vede solo la riga della sua unità.
+
+Un'unità può spendere più di quanto ha: l'app non lo impedisce. Quando un'uscita (anche un
+rimborso o una riga dell'estratto conto) porta l'unità sotto zero, l'app lo dice e la registra
+lo stesso; nella tabella l'unità è segnata **Sotto zero**.
+
 ## La verifica di cassa
 
 Ogni tanto conta i soldi (o guarda l'estratto conto) e tocca **Verifica di cassa**: scrivi

@@ -190,4 +190,171 @@ describe('CassaView', () => {
     ])
     expect(pagina.text()).toContain('Movimento spostato.')
   })
+
+  it('shows each unit money and warns after an outflow below zero', async () => {
+    let sottoZero = false
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (opzioni?.method === 'POST') {
+          sottoZero = true
+          return risposta(201, uscita)
+        }
+        if (url === '/api/v1/soldi-per-unita')
+          return risposta(200, {
+            dal: '2026-10-01',
+            righe: [
+              {
+                unita_ids: [1],
+                conto: '10.00',
+                paypal: '0.00',
+                cassa: sottoZero ? '-25.00' : '30.00',
+                totale: sottoZero ? '-15.00' : '40.00',
+                sotto_zero: sottoZero,
+              },
+              {
+                unita_ids: [],
+                conto: '900.00',
+                paypal: '0.00',
+                cassa: '0.00',
+                totale: '900.00',
+                sotto_zero: false,
+              },
+            ],
+            assegnazioni: [],
+            puo_assegnare: false,
+          })
+        if (url.startsWith('/api/v1/unita'))
+          return risposta(200, [{ id: 1, nome: 'Antares', tipo: 'REPARTO', codice: 'N1' }])
+        if (url.startsWith('/api/v1/casse/')) return risposta(200, [])
+        if (url.startsWith('/api/v1/casse')) return risposta(200, [contanti])
+        if (url.startsWith('/api/v1/voci-modello-d'))
+          return risposta(200, [
+            { id: 'U:A.1:0', lato: 'U', riga: 'A.1', titolo_riga: 'Materie', nome: 'Materiale' },
+          ])
+        if (url.startsWith('/api/v1/movimenti')) return risposta(200, [uscita])
+        if (url.startsWith('/api/v1/modello-d')) return risposta(403, {})
+        return risposta(200, [])
+      }),
+    )
+    const pagina = mount(CassaView)
+    await flushPromises()
+    expect(pagina.text()).toContain('Soldi di')
+    expect(pagina.text()).toContain('40,00 €')
+
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Registra un movimento')!
+      .trigger('click')
+    await pagina.get('#mov-importo').setValue('55')
+    await pagina.get('#mov-descrizione').setValue('Tende')
+    await pagina.get('#mov-voce').setValue('U:A.1:0')
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(pagina.text()).toContain('spende più di quanto ha')
+    expect(pagina.text()).toContain('Sotto zero')
+
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Per unità')!
+      .trigger('click')
+    const righe = pagina.findAll('tbody tr').map((r) => r.text())
+    expect(righe).toHaveLength(2)
+    expect(righe[1]).toContain('Gruppo')
+    expect(righe[1]).toContain('900,00 €')
+  })
+
+  it('gives a part of the account to a unit', async () => {
+    const banca: Cassa = {
+      ...contanti,
+      id: 4,
+      nome: 'Conto bancario',
+      tipo: 'BANCA',
+      unita_id: null,
+    }
+    const corpi: unknown[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (url === '/api/v1/assegnazioni-conto') {
+          corpi.push(JSON.parse(opzioni!.body as string))
+          return risposta(201, {
+            assegnazione: {},
+            avviso: 'Con questa assegnazione il gruppo va sotto zero',
+          })
+        }
+        if (url === '/api/v1/soldi-per-unita')
+          return risposta(200, {
+            dal: '2026-10-01',
+            righe: [
+              {
+                unita_ids: [1],
+                conto: '0.00',
+                paypal: '0.00',
+                cassa: '30.00',
+                totale: '30.00',
+                sotto_zero: false,
+              },
+              {
+                unita_ids: [],
+                conto: '900.00',
+                paypal: '0.00',
+                cassa: '0.00',
+                totale: '900.00',
+                sotto_zero: false,
+              },
+            ],
+            assegnazioni: [
+              {
+                id: 1,
+                conto_id: 4,
+                conto: 'Conto bancario',
+                data: '2026-11-15',
+                importo: '50.00',
+                unita_id: 1,
+                al_unita: true,
+                motivo: 'Fondo campo',
+                registrata_da: 'Gino Tesoriere',
+              },
+            ],
+            puo_assegnare: true,
+          })
+        if (url.startsWith('/api/v1/unita'))
+          return risposta(200, [{ id: 1, nome: 'Antares', tipo: 'REPARTO', codice: 'N1' }])
+        if (url.startsWith('/api/v1/casse/')) return risposta(200, [])
+        if (url.startsWith('/api/v1/casse')) return risposta(200, [banca, contanti])
+        if (url.startsWith('/api/v1/movimenti')) return risposta(200, [])
+        if (url.startsWith('/api/v1/modello-d')) return risposta(403, {})
+        return risposta(200, [])
+      }),
+    )
+    const pagina = mount(CassaView)
+    await flushPromises()
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Per unità')!
+      .trigger('click')
+    expect(pagina.text()).toContain('Fondo campo')
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Assegna una parte del conto')!
+      .trigger('click')
+    await pagina.get('#ass-unita').setValue(1)
+    await pagina.get('#ass-importo').setValue('100')
+    await pagina.get('#ass-motivo').setValue('Route estiva')
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(corpi).toEqual([
+      {
+        conto_id: 4,
+        unita_id: 1,
+        importo: '100.00',
+        data: new Date().toLocaleDateString('sv'),
+        al_unita: true,
+        motivo: 'Route estiva',
+      },
+    ])
+    expect(pagina.text()).toContain('Assegnazione registrata.')
+    expect(pagina.text()).toContain('il gruppo va sotto zero')
+  })
 })

@@ -182,11 +182,24 @@ DEC). Cose da fare:
   bonifico, carta o PayPal entrano come del gruppo, non dell'unità del socio (v1.67.1).
 
 **D8. Quanto è di ogni unità nel conto comune, con un avviso se un'unità spende più del suo.**
-Richiesta del maintainer (02/12/2026), da valutare: il conto bancario (e PayPal) è uno solo, ma ogni
-movimento dice di quale unità è; serve vedere i soldi a disposizione di ogni unità e un avviso,
-non un blocco, quando un'unità spende più di quanto ha. Da chiarire: dove si vede (scheda della
-cassa, pagina dell'unità), da quale saldo iniziale per unità si parte, se contano anche i
-giroconti verso le casse contanti, chi riceve l'avviso.
+Fattibile, difficoltà media. Valutato e chiarito con il maintainer il 02/12/2026:
+- **I soldi di un'unità** = la sua parte del conto bancario e di PayPal (i movimenti con quell'unità)
+  più la sua cassa contanti: un prelievo con la carta dell'unità (giroconto verso la sua cassa) non
+  cambia il totale. Il **gruppo** ha la sua riga (movimenti senza unità e cassa contanti del gruppo).
+- **Da dove parte:** quest'anno da zero, contano i movimenti nel conto e in PayPal dal **1° ottobre
+  2026**; dal 2027/28 si riporta il saldo al 30 settembre (il calcolo prosegue: con l'anno chiuso i
+  movimenti non cambiano più). La cassa contanti ha già il suo saldo.
+- **Dove:** in Prima nota una scheda «Per unità», per ogni unità e per il gruppo: parte del conto,
+  di PayPal, cassa e totale; il tesoriere e il capo unità vedono la propria anche sopra i movimenti
+  della loro cassa. Due unità collegate con la cassa unita (DEC-288) sono **una riga**.
+- **Avviso, mai un blocco:** registrando un'uscita (anche un rimborso o una riga dell'estratto
+  conto) che porta l'unità sotto zero, l'app lo dice e registra lo stesso; in tabella l'unità sotto
+  zero è in rosso. Nessuna email.
+- **Chi vede:** la Co.Ca. tutta la tabella; il tesoriere rover o scolta solo la riga della sua unità
+  (non il saldo del conto né le altre, DEC-151).
+- Come: un calcolo in `cassa.servizi` (somme di `effetto` per unità dal 1/10/2026 nelle casse del
+  gruppo, giroconti compresi con il loro segno, più il saldo della cassa contanti), un endpoint
+  `/cassa/per-unita`, il saldo dopo il movimento nella risposta di chi registra; nessun dato nuovo.
 
 ### Da verificare sul server (senza issue)
 

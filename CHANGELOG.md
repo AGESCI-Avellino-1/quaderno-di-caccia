@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.68.0 — 2 dicembre 2026
+
+### Novità
+
+**I soldi di ogni unità** ([#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138)): il conto bancario e PayPal sono uno solo per tutto il gruppo, ma ogni movimento dice di quale unità è. In **Prima nota**, nella nuova scheda **Per unità**, vedi per ogni unità e per il gruppo la sua parte del conto e di PayPal, la sua cassa contanti e il totale a disposizione; due unità con la cassa unita sono su una riga. Nel conto le unità partono da zero il 1° ottobre 2026: quello che c'era prima è tutto del gruppo, e la somma delle righe è sempre uguale al saldo di tutte le casse. Sopra i movimenti di una cassa contanti c'è il totale della sua unità; il tesoriere rover o scolta vede solo la sua unità.
+
+**Assegnare una parte del conto**: il tesoriere di gruppo e i capigruppo possono dare a un'unità una parte dei soldi del gruppo nel conto (per esempio un fondo per il campo), o riportarla al gruppo, con **Assegna una parte del conto**: nessun soldo si muove, cambia solo di chi è.
+
+**Avviso, mai un blocco**: quando un'uscita, un rimborso, una riga dell'estratto conto o un'assegnazione porta un'unità (o il gruppo) sotto zero, l'app lo dice e registra lo stesso; nella tabella l'unità è segnata **Sotto zero**.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.68.0
+```
+
+Con una migrazione del database (le parti del conto assegnate alle unità).
+
+### Documentazione
+
+Il manuale spiega i soldi di ogni unità e come assegnare una parte del conto (prima nota), con una nuova schermata.
+
+Provata con i test, anche su PostgreSQL, e nel browser. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.67.1 — 2 dicembre 2026
 
 ### Correzioni

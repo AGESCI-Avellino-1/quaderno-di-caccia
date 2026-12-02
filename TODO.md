@@ -149,7 +149,9 @@ dall'app: produrlo è una decisione nuova, che cambia queste due.
 - le **differenze di cassa** hanno una voce fissa dell'app, «Differenza di cassa»: l'ammanco in
   uscite A.5 «Uscite diverse di gestione», l'eccedenza in entrate A.10 «Altre entrate»; entrano
   nei totali e i saldi tornano (cambia DEC-154);
-- uno **storno** prende la data dell'originale; se il suo anno è chiuso non si può (come oggi);
+- uno **storno** prende la data dell'originale; se il suo anno è chiuso non si può (come oggi). Lo
+  storno corregge un errore (soldi mai arrivati); quando i soldi tornano davvero alla famiglia si
+  usa «Restituisci quota», qui sotto, con la data della restituzione;
 - l'app registra da sola: l'**anticipo a BuonaCaccia** quando lo staff segna l'iscrizione pagata
   dal gruppo (A.2, DEC-89); il **versamento dei censimenti** a nazionale, zona e regione (A.5),
   proposto dalle quote di censimento incassate; la **quota di formazione capi** pagata dal gruppo
@@ -157,15 +159,16 @@ dall'app: produrlo è una decisione nuova, che cambia queste due.
   **autofinanziamento** entrate e uscite propongono la riga C.2;
 - **restituire una quota** a una famiglia, in tutto o in parte, con importo e motivo, dalla quota
   pagata: un importo negativo nella stessa voce di entrata dell'incasso (come lo storno), la quota
-  torna dovuta per la differenza, email alla famiglia;
+  torna dovuta per la differenza, email alla famiglia; **data: il giorno della restituzione**
+  (oggi o scelto), così resta nell'anno in cui i soldi escono e torna con l'estratto conto;
 - l'**anno precedente** del primo anno (2025/26, non in prima nota) si carica da un file
   esportato dall'app nazionale [da verificare: che formato dà; serve un esempio dal maintainer].
 
-**Proposte da confermare** (correzioni senza scelte di merito): catalogo scelto per anno
-(punto 1); abbinare un giroconto in entrata alla riga dell'estratto conto (punto 8); avviso
-per i pagamenti rimasti fuori dalla prima nota (punto 9); rimborso spese a un capo collegato
-all'evento (punto 6); voci dell'app per gli ordini ScoutShop sotto A.3 delle entrate e A.1 delle
-uscite (punto 10).
+- **correzioni approvate**: voci del Modello D in base all'anno del bilancio (punto 1); un
+  giroconto in entrata si abbina alla riga dell'estratto conto, senza contarlo due volte (punto
+  8); avviso per i pagamenti rimasti fuori dalla prima nota (punto 9); il rimborso spese a un capo
+  si collega a un evento ed entra nel suo rendiconto (punto 6); voci dell'app «Rimborso ordini
+  ScoutShop» in entrate A.3 e «Acquisti per ordini ScoutShop» in uscite A.1 (punto 10, per D3).
 
 ### Da verificare sul server (senza issue)
 

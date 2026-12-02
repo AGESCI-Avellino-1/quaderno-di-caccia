@@ -330,6 +330,52 @@ async function storna() {
   await Promise.all([caricaCasse(), caricaMovimenti()])
 }
 
+// A reversed movement made by mistake goes with its reversal (DEC-492); the rest of a
+// movement but amount and type changes (DEC-493). Both with a reason, the group only.
+const cancellazione = reactive({ id: 0, motivo: '' })
+async function cancella() {
+  await esegui(() => api.cancellaMovimento(cancellazione.id, cancellazione.motivo))
+  if (errore.value) return
+  cancellazione.id = 0
+  esito.value = 'Movimento e storno cancellati.'
+  await Promise.all([caricaCasse(), caricaMovimenti()])
+}
+const modifica = reactive({
+  id: 0,
+  tipo: '' as string,
+  motivo: '',
+  data: '',
+  descrizione: '',
+  voce_id: '',
+  unita_id: null as number | null,
+  evento_id: null as number | null,
+})
+const vociModifica = ref<VoceModelloD[]>([])
+async function apriModifica(m: Movimento) {
+  Object.assign(modifica, {
+    id: m.id,
+    tipo: m.tipo,
+    motivo: '',
+    data: m.data,
+    descrizione: m.descrizione,
+    voce_id: m.voce_id ?? '',
+    unita_id: m.unita_id,
+    evento_id: m.evento_id,
+  })
+  const lato = m.tipo === 'ENTRATA' ? 'E' : 'U'
+  vociModifica.value = ((await esegui(() => api.vociModelloD(annoDelGiorno(m.data)))) ?? []).filter(
+    (v) => v.lato === lato,
+  )
+}
+async function salvaModifica() {
+  const { id, motivo, data, descrizione, voce_id, unita_id, evento_id } = modifica
+  const dati = { motivo, data, descrizione, voce_id, unita_id, evento_id }
+  if (!(await esegui(() => api.modificaMovimento(id, dati)))) return
+  modifica.id = 0
+  esito.value = 'Movimento modificato.'
+  await caricaMovimenti()
+}
+
 async function fotoDopo(evento: Event, movimento: Movimento) {
   const file = (evento.target as HTMLInputElement).files?.[0]
   if (!file) return
@@ -1139,7 +1185,140 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
               >
                 Storna
               </button>
+              <button
+                v-if="m.modificabile && m.cassa_id === cassa.id"
+                type="button"
+                class="btn btn-sm btn-link"
+                @click="apriModifica(m)"
+              >
+                Modifica…
+              </button>
+              <button
+                v-if="m.cancellabile && m.cassa_id === cassa.id"
+                type="button"
+                class="btn btn-sm btn-link"
+                @click="Object.assign(cancellazione, { id: m.id, motivo: '' })"
+              >
+                Cancella…
+              </button>
             </div>
+            <form
+              v-if="cancellazione.id === m.id"
+              class="d-flex flex-wrap align-items-end gap-3 mt-3"
+              @submit.prevent="cancella"
+            >
+              <div class="flex-grow-1">
+                <label class="form-label small" :for="`cancella-${m.id}`"
+                  >Perché lo cancelli?</label
+                >
+                <input
+                  :id="`cancella-${m.id}`"
+                  v-model="cancellazione.motivo"
+                  class="form-control form-control-sm"
+                  required
+                />
+              </div>
+              <button type="submit" class="btn btn-sm btn-solid theme-danger" :disabled="inCorso">
+                Cancella movimento e storno
+              </button>
+              <button type="button" class="btn btn-sm btn-link" @click="cancellazione.id = 0">
+                Lascia stare
+              </button>
+              <div class="form-text w-100">
+                Per un movimento creato per errore e già stornato: spariscono tutti e due, i saldi
+                non cambiano; il motivo resta nel registro delle modifiche.
+              </div>
+            </form>
+            <form
+              v-if="modifica.id === m.id"
+              class="row g-3 align-items-end mt-1"
+              @submit.prevent="salvaModifica"
+            >
+              <div class="col-6 md:col-3">
+                <label class="form-label small" :for="`mod-data-${m.id}`">Data</label>
+                <input
+                  :id="`mod-data-${m.id}`"
+                  v-model="modifica.data"
+                  type="date"
+                  class="form-control form-control-sm"
+                  required
+                />
+              </div>
+              <div class="col-12 md:col-9">
+                <label class="form-label small" :for="`mod-descr-${m.id}`">Descrizione</label>
+                <input
+                  :id="`mod-descr-${m.id}`"
+                  v-model="modifica.descrizione"
+                  maxlength="300"
+                  class="form-control form-control-sm"
+                  required
+                />
+              </div>
+              <div v-if="modifica.tipo !== 'GIROCONTO'" class="col-12 md:col-6">
+                <label class="form-label small" :for="`mod-voce-${m.id}`">Voce del Modello D</label>
+                <select
+                  :id="`mod-voce-${m.id}`"
+                  v-model="modifica.voce_id"
+                  class="form-control form-control-sm"
+                  required
+                >
+                  <option v-for="v in vociModifica" :key="v.id" :value="v.id">
+                    {{ v.riga }} · {{ v.nome }}
+                  </option>
+                </select>
+              </div>
+              <div v-if="cassa.tipo !== 'CONTANTI'" class="col-6 md:col-3">
+                <label class="form-label small" :for="`mod-unita-${m.id}`">Unità</label>
+                <select
+                  :id="`mod-unita-${m.id}`"
+                  v-model="modifica.unita_id"
+                  class="form-control form-control-sm"
+                >
+                  <option :value="null">Gruppo</option>
+                  <option v-for="u in unita" :key="u.id" :value="u.id">{{ nomeUnita(u) }}</option>
+                </select>
+              </div>
+              <div class="col-6 md:col-3">
+                <label class="form-label small" :for="`mod-evento-${m.id}`">Evento</label>
+                <select
+                  :id="`mod-evento-${m.id}`"
+                  v-model="modifica.evento_id"
+                  class="form-control form-control-sm"
+                >
+                  <option :value="null">Nessuno</option>
+                  <option v-for="e in eventi" :key="e.id" :value="e.id">{{ e.titolo }}</option>
+                </select>
+              </div>
+              <div class="col-12">
+                <label class="form-label small" :for="`mod-motivo-${m.id}`"
+                  >Perché lo modifichi?</label
+                >
+                <input
+                  :id="`mod-motivo-${m.id}`"
+                  v-model="modifica.motivo"
+                  maxlength="300"
+                  class="form-control form-control-sm"
+                  required
+                />
+              </div>
+              <div class="col-12 d-flex gap-3">
+                <button
+                  type="submit"
+                  class="btn btn-sm btn-solid theme-primary"
+                  :disabled="inCorso"
+                >
+                  Salva
+                </button>
+                <button type="button" class="btn btn-sm btn-link" @click="modifica.id = 0">
+                  Lascia stare
+                </button>
+              </div>
+              <div class="col-12 form-text">
+                Importo e tipo non cambiano: per quelli storna il movimento. La data resta nell'anno
+                associativo e non supera una verifica di cassa; il motivo resta nel registro delle
+                modifiche.
+              </div>
+            </form>
             <form
               v-if="storno.id === m.id"
               class="d-flex flex-wrap align-items-end gap-3 mt-3"

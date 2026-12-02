@@ -31,9 +31,21 @@ Anche senza rete:
    finché non la aggiungi (**Aggiungi foto**).
 6. Tocca **Registra**.
 
-Un movimento non si modifica: se è sbagliato, **Storna** con il motivo e registralo di
-nuovo. Lo storno ha la data del movimento, così restano nello stesso anno; in un anno chiuso
-non si storna. Le entrate delle quote non si stornano: si annulla il pagamento.
+Importo e tipo di un movimento non cambiano: se sono sbagliati, **Storna** con il motivo e
+registralo di nuovo. Lo storno ha la data del movimento, così restano nello stesso anno; in un
+anno chiuso non si storna. Le entrate delle quote non si stornano: si annulla il pagamento.
+
+Il tesoriere di gruppo e i capigruppo possono anche:
+
+- **Modifica…**: cambiare data, descrizione, voce del Modello D, unità ed evento, con il
+  motivo. La data resta nello stesso anno associativo e non può passare oltre una verifica di
+  cassa; non cambia per l'incasso di una quota (vale la data della ricevuta) né per un movimento
+  collegato all'estratto conto (vale la data della banca).
+- **Cancella…**: un movimento creato per errore e già stornato sparisce insieme al suo storno; i
+  saldi non cambiano. Non in un anno chiuso, e non se è collegato a una riga dell'estratto conto
+  (prima scollegala). Se era il rimborso di una spesa di un capo, la spesa torna da rimborsare.
+
+Il motivo di una modifica o di una cancellazione resta nel registro delle modifiche.
 
 Le voci del Modello D proposte sono quelle dell'anno della data del movimento: un vademecum
 nuovo vale dal suo anno di bilancio in poi.

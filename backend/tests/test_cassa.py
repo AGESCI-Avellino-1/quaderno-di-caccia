@@ -588,3 +588,67 @@ def test_correggere_il_saldo_iniziale_dopo_i_movimenti(contanti, capogruppo, cap
         content_type="application/json",
     )
     assert risposta.status_code == 400 and "verifica" in risposta.json()["detail"]
+
+
+def test_cancellare_un_movimento_creato_per_errore(contanti, banca, capogruppo, capo, staff):
+    """DEC-492: only a reversed one, with its reversal, by the group; the balance stays."""
+    sbagliata = _uscita(contanti, "20")
+    url = f"/api/v1/movimenti/{sbagliata.pk}/cancella"
+    risposta = _post(capogruppo, url, {"motivo": "Cassa sbagliata"})
+    assert risposta.status_code == 400 and "stornato" in risposta.json()["detail"]
+    storno = servizi.storna(sbagliata, capogruppo.utente, "Errore")
+    saldo = contanti.saldo()
+    assert _post(staff, url, {"motivo": "x"}).status_code == 403
+    assert _post(capogruppo, url, {"motivo": " "}).status_code == 400
+    risposta = _post(capogruppo, f"/api/v1/movimenti/{storno.pk}/cancella", {"motivo": "Doppio"})
+    assert risposta.status_code == 204
+    assert not Movimento.objects.filter(pk__in=[sbagliata.pk, storno.pk]).exists()
+    assert contanti.saldo() == saldo
+
+
+def test_rimborso_cancellato_torna_da_rimborsare(banca, capo, capogruppo):
+    spesa = SpesaAnticipata.objects.create(
+        capo=capo, data=GENNAIO, importo=Decimal("12"), descrizione="Corde"
+    )
+    rimborso = servizi.rimborsa(spesa, banca, capogruppo.utente, data=GENNAIO)
+    servizi.storna(rimborso, capogruppo.utente, "Cassa sbagliata")
+    servizi.cancella(rimborso, "Creato per errore", capogruppo.utente)
+    spesa.refresh_from_db()
+    assert spesa.rimborso is None
+
+
+def test_modificare_quello_che_non_tocca_i_conti(contanti, capogruppo, staff, capo):
+    """DEC-493: date, description, category, event change with a reason; never amount and
+    type; the date stays in its year and never crosses a cash check."""
+    from datetime import timedelta
+
+    uscita = _uscita(contanti, "20")
+    url = f"/api/v1/movimenti/{uscita.pk}"
+    corpo = {
+        "motivo": "Data sbagliata",
+        "data": str(GENNAIO - timedelta(days=5)),
+        "descrizione": "Corde per il campo",
+        "voce_id": catalogo().cerca("U", "A.2").id,
+        "unita_id": None,
+        "evento_id": None,
+    }
+    assert _client(staff).put(url, corpo, content_type="application/json").status_code == 403
+    client = _client(capogruppo)
+    risposta = client.put(url, corpo, content_type="application/json")
+    assert risposta.status_code == 200, risposta.content
+    uscita.refresh_from_db()
+    assert (uscita.data, uscita.descrizione, uscita.voce_riga) == (
+        GENNAIO - timedelta(days=5),
+        "Corde per il campo",
+        "A.2",
+    )
+    assert uscita.importo == Decimal("20") and uscita.unita == contanti.unita
+    altro_anno = {**corpo, "data": "2025-09-30"}
+    risposta = client.put(url, altro_anno, content_type="application/json")
+    assert risposta.status_code == 400 and "anno associativo" in risposta.json()["detail"]
+    servizi.verifica(
+        contanti, data=GENNAIO, saldo_contato=contanti.saldo(GENNAIO), motivo="", utente=capo.utente
+    )
+    dopo = {**corpo, "data": str(GENNAIO + timedelta(days=3))}
+    risposta = client.put(url, dopo, content_type="application/json")
+    assert risposta.status_code == 400 and "verifica" in risposta.json()["detail"]

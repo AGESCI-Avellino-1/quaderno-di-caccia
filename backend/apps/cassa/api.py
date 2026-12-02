@@ -215,6 +215,7 @@ class MovimentoOut(Schema):
     importo: Decimal
     effetto: Decimal
     descrizione: str
+    voce_id: str = ""
     voce_riga: str
     voce_nome: str
     unita_id: int | None
@@ -233,6 +234,10 @@ class MovimentoOut(Schema):
     puo_vedere_pagamento: bool = False
     motivo_spostamento: str = ""
     spostabile: bool = False
+    # A reversed movement made by mistake, deleted with its reversal (DEC-492).
+    cancellabile: bool = False
+    # Date, description, category, unit and event change, with a reason (DEC-493).
+    modificabile: bool = False
     evento_id: int | None
     evento: str | None
     registrato_da: str | None
@@ -258,6 +263,13 @@ def _movimento_out(m: Movimento, user=None, pagamenti_visibili: dict | None = No
         "spostabile": user is not None
         and policy.puo_spostare_movimenti(user)
         and servizi.spostabile(m),
+        "cancellabile": user is not None
+        and policy.puo_cancellare_movimenti(user)
+        and servizi.coppia_stornata(m) is not None,
+        "modificabile": user is not None
+        and policy.puo_cancellare_movimenti(user)
+        and servizi.modificabile(m),
+        "voce_id": m.voce_id,
         "id": m.pk,
         "cassa_id": m.cassa_id,
         "cassa": m.cassa.nome,
@@ -360,6 +372,55 @@ def storna(request, movimento_id: int, dati: Motivo):
         return _movimento_out(servizi.storna(movimento, request.auth, dati.motivo), request.auth)
     except ValidationError as errore:
         raise _errore(errore) from errore
+
+
+class ModificaIn(Schema):
+    motivo: str
+    data: date
+    descrizione: str
+    voce_id: str = ""
+    unita_id: int | None = None
+    evento_id: int | None = None
+
+
+@router.put("/movimenti/{int:movimento_id}", response=MovimentoOut)
+def modifica(request, movimento_id: int, dati: ModificaIn):
+    """Everything but amount and type, with a reason (DEC-493)."""
+    movimento = _movimento(request, movimento_id)
+    if not policy.puo_cancellare_movimenti(request.auth):
+        raise HttpError(403, "I movimenti li modificano i capigruppo e il tesoriere di gruppo.")
+    unita = get_object_or_404(Unita, pk=dati.unita_id) if dati.unita_id else None
+    evento = (
+        get_object_or_404(policy.eventi_visibili(request.auth), pk=dati.evento_id)
+        if dati.evento_id
+        else None
+    )
+    try:
+        servizi.modifica(
+            movimento,
+            motivo=dati.motivo,
+            data=dati.data,
+            descrizione=dati.descrizione,
+            voce_id=dati.voce_id,
+            unita=unita,
+            evento=evento,
+        )
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    return _movimento_out(movimento, request.auth)
+
+
+@router.post("/movimenti/{movimento_id}/cancella", response={204: None})
+def cancella(request, movimento_id: int, dati: Motivo):
+    """A reversed movement made by mistake, deleted with its reversal (DEC-492)."""
+    movimento = _movimento(request, movimento_id)
+    if not policy.puo_cancellare_movimenti(request.auth):
+        raise HttpError(403, "I movimenti li cancellano i capigruppo e il tesoriere di gruppo.")
+    try:
+        servizi.cancella(movimento, dati.motivo, request.auth)
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    return Status(204, None)
 
 
 class Giustificativo(Schema):

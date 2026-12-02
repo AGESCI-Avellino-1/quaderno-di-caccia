@@ -425,6 +425,131 @@ def riporta_in_prima_nota(utente, cassa: Cassa | None = None) -> int:
     return riportati
 
 
+# --- Deleting a movement made by mistake (DEC-492) -----------------------------------------
+
+
+def coppia_stornata(movimento: Movimento) -> tuple[Movimento, Movimento] | None:
+    """The original and its reversal, from either of them; None if not reversed."""
+    originale = movimento.storno_di if movimento.storno_di_id else movimento
+    storno = getattr(originale, "storno", None)
+    return (originale, storno) if storno is not None else None
+
+
+def problemi_cancellazione(movimento: Movimento) -> list[str]:
+    coppia = coppia_stornata(movimento)
+    if coppia is None:
+        return ["Si cancella solo un movimento già stornato, insieme al suo storno."]
+    problemi = []
+    for m in coppia:
+        if m.righe_banca.exists():
+            problemi.append("È collegato a una riga dell'estratto conto: scollega prima la riga.")
+        try:
+            controlla_anno_aperto(m.data)
+        except ValidationError as errore:
+            problemi += errore.messages
+    return list(dict.fromkeys(problemi))
+
+
+@transaction.atomic
+def cancella(movimento: Movimento, motivo: str, utente) -> None:
+    """A movement made by mistake and its reversal go together (DEC-492): the balances do
+    not change, the pair leaves the cash book; the reason stays in the audit log with the
+    deletion. A refund of an expense deleted this way makes the expense to refund again."""
+    if not motivo.strip():
+        raise ValidationError("Indica il motivo della cancellazione.")
+    problemi = problemi_cancellazione(movimento)
+    if problemi:
+        raise ValidationError(problemi)
+    originale, storno = coppia_stornata(movimento)
+    SpesaAnticipata.objects.filter(rimborso__in=[originale, storno]).update(rimborso=None)
+    for m in (storno, originale):
+        # The reason in the audit log, then the deletion (logged too).
+        m.motivo_spostamento = f"Cancellato perché creato per errore: {motivo.strip()}"[:300]
+        m.save(update_fields=["motivo_spostamento", "aggiornato_il"])
+    storno.delete()
+    originale.delete()
+
+
+# --- Changing what does not touch the accounts (DEC-493) -----------------------------------
+
+
+def modificabile(movimento: Movimento) -> bool:
+    """Incomes, outflows and transfers; not adjustments, reversals or reversed ones (those
+    are deleted, DEC-492)."""
+    return (
+        movimento.tipo != TipoMovimento.RETTIFICA
+        and movimento.storno_di_id is None
+        and not hasattr(movimento, "storno")
+    )
+
+
+@transaction.atomic
+def modifica(
+    movimento: Movimento,
+    *,
+    motivo: str,
+    data: date,
+    descrizione: str,
+    voce_id: str,
+    unita,
+    evento,
+) -> Movimento:
+    """Amount and type never change; the rest does, with a reason kept in the audit log
+    (DEC-493). The date stays in its associative year, not in a closed one, not across a
+    cash check of its boxes; not for a fee payment's income (the receipt's date) nor for a
+    movement on a line of the bank statement (the bank's date)."""
+    if not modificabile(movimento):
+        raise ValidationError(
+            "Rettifiche, storni e movimenti stornati non si modificano: un movimento stornato "
+            "per errore si cancella."
+        )
+    if not motivo.strip():
+        raise ValidationError("Indica il motivo della modifica.")
+    if not descrizione.strip():
+        raise ValidationError("Scrivi la descrizione.")
+    controlla_anno_aperto(movimento.data)
+    casse = [c for c in (movimento.cassa, movimento.cassa_destinazione) if c is not None]
+    if data != movimento.data:
+        if movimento.pagamento_id:
+            raise ValidationError("La data di un incasso di quote è quella della ricevuta.")
+        if movimento.righe_banca.exists():
+            raise ValidationError(
+                "La data di un movimento dell'estratto conto è quella della banca."
+            )
+        if data > date.today():
+            raise ValidationError("La data non può essere nel futuro.")
+        if AnnoAssociativo.da_data(data) != AnnoAssociativo.da_data(movimento.data):
+            raise ValidationError("La data resta nello stesso anno associativo.")
+        controlla_anno_aperto(data)
+        prima, dopo = sorted((data, movimento.data))
+        for cassa in casse:
+            if data < cassa.data_saldo_iniziale:
+                raise ValidationError(f"La data è precedente al saldo iniziale di «{cassa.nome}».")
+            if cassa.verifiche.filter(data__gte=prima, data__lt=dopo).exists():
+                raise ValidationError(
+                    f"Tra le due date c'è una verifica di cassa di «{cassa.nome}»: la data non "
+                    "si cambia."
+                )
+    voce = None
+    if movimento.tipo in (TipoMovimento.ENTRATA, TipoMovimento.USCITA):
+        voce = catalogo_del_giorno(data).voce(voce_id)
+        lato = ENTRATA if movimento.tipo == TipoMovimento.ENTRATA else USCITA
+        if voce is None or voce.lato != lato:
+            raise ValidationError("Scegli una voce del Modello D adatta al movimento.")
+    if movimento.cassa.tipo == TipoCassa.CONTANTI:
+        unita = movimento.cassa.unita  # cash belongs to its unit
+    movimento.data = data
+    movimento.descrizione = descrizione.strip()[:300]
+    if voce is not None and voce.id != movimento.voce_id:
+        movimento.voce_id, movimento.voce_riga, movimento.voce_nome = voce.id, voce.riga, voce.nome
+    movimento.unita = unita
+    movimento.evento = evento
+    movimento.motivo_spostamento = f"Modificato: {motivo.strip()}"[:300]
+    movimento.full_clean()
+    movimento.save()
+    return movimento
+
+
 # --- Moving to the right cash box or unit (DEC-462) ----------------------------------------
 
 SPOSTABILI = (TipoMovimento.ENTRATA, TipoMovimento.USCITA)

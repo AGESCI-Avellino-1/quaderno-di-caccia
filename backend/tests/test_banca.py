@@ -303,3 +303,20 @@ def test_conferma_dall_api(banca, censimento, tesoriere_gruppo):
         .status_code
         == 400
     )
+
+
+def test_coppia_collegata_all_estratto_non_si_cancella(banca, capogruppo):
+    """DEC-492: a movement on a line of the statement stays until the line is unlinked."""
+    from apps.cassa.servizi import cancella, storna
+
+    servizi.carica(banca, _estratto(CANONE), capogruppo.utente)
+    riga = RigaBanca.objects.get()
+    voce = servizi.proposta_uscita(riga)["voce_id"]
+    servizi.nuovo_movimento(riga, utente=capogruppo.utente, descrizione="Canone", voce_id=voce)
+    movimento = riga.movimenti.get()
+    storna(movimento, capogruppo.utente, "Voce sbagliata")
+    with pytest.raises(ValidationError, match="estratto conto"):
+        cancella(movimento, "Errore", capogruppo.utente)
+    servizi.scollega(riga)
+    cancella(movimento, "Errore", capogruppo.utente)
+    assert not Movimento.objects.exists()

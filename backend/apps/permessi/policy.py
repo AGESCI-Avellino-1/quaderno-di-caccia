@@ -1265,6 +1265,11 @@ def puo_spostare_movimenti(user) -> bool:
     return not e_capo_in_attesa(user) and puo_gestire_quote(user)
 
 
+def puo_cancellare_movimenti(user) -> bool:
+    """Delete a movement made by mistake with its reversal (DEC-492): who moves them."""
+    return puo_spostare_movimenti(user)
+
+
 def puo_assegnare_parti_del_conto(user) -> bool:
     """Give a unit a part of the group's bank or PayPal account, or give it back (DEC-463):
     the group treasurer and the capigruppo."""

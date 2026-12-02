@@ -2555,6 +2555,11 @@ export interface Movimento {
   puo_vedere_pagamento: boolean
   motivo_spostamento: string
   spostabile: boolean
+  /** A reversed movement made by mistake, deleted with its reversal (DEC-492). */
+  cancellabile?: boolean
+  /** Date, description, category, unit and event change, with a reason (DEC-493). */
+  modificabile?: boolean
+  voce_id?: string
   evento_id: number | null
   evento: string | null
   registrato_da: string | null
@@ -5517,6 +5522,19 @@ export const api = {
       corpo,
     }),
   pagamento: (id: number) => richiesta<Pagamento>(`/api/v1/pagamenti/${id}`),
+  modificaMovimento: (
+    id: number,
+    dati: {
+      motivo: string
+      data: string
+      descrizione: string
+      voce_id: string
+      unita_id: number | null
+      evento_id: number | null
+    },
+  ) => richiesta<Movimento>(`/api/v1/movimenti/${id}`, { metodo: 'PUT', corpo: dati }),
+  cancellaMovimento: (id: number, motivo: string) =>
+    richiesta<null>(`/api/v1/movimenti/${id}/cancella`, { metodo: 'POST', corpo: { motivo } }),
   storna: (id: number, motivo: string) =>
     richiesta<Movimento>(`/api/v1/movimenti/${id}/storno`, { metodo: 'POST', corpo: { motivo } }),
   aggiungiGiustificativo: (id: number, giustificativo: string) =>

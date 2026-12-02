@@ -5,6 +5,42 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.0.0 — 2 dicembre 2026
+
+Una versione nuova, non solo un aggiornamento: lo ScoutShop diventa un vero negozio e
+l'estratto conto legge anche PayPal e il POS.
+
+### Novità
+
+**ScoutShop come un negozio** ([#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141)): lo ScoutShop ha un suo gruppo nel menu principale.
+
+- **Negozio**: una card per articolo, in due schede, Uniforme e Distintivi, con la ricerca per nome e, per i distintivi, il filtro per branca (di base quella del figlio/a). Gli articoli di una sola branca che il gruppo non ha non compaiono.
+- Su un articolo si scelgono taglia, per chi e quantità e lo si mette nel **carrello**, uno per tutta la famiglia; **Invia la richiesta** manda tutto insieme e lo staff riceve un solo avviso per ragazzo/a. Il carrello non si salva: va inviato prima di chiudere.
+- **Le mie richieste** per seguire quelle inviate; **Richieste da gestire** e **Catalogo** per gli staff e i capigruppo. Le voci di prima, nel menu del profilo e in Gestione economica, non ci sono più.
+- Taglie e prezzi si leggono in ordine, raggruppati quando costano uguale («42–48: 37,80 € · 50–54: 38,50 €»).
+- **Aggiorna dal sito**, la prima volta, dice solo quanti articoli entrano, con l'elenco da aprire; le volte dopo divide i cambiamenti in sezioni da aprire (nuovi, prezzi, esauriti, tolti).
+
+**Estratto conto di PayPal e del POS Nexi** ([#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145)): la pagina **Estratto conto** si apre anche sul conto PayPal.
+
+- Sul conto PayPal si carica il file delle **attività** di PayPal (CSV). La tariffa trattenuta diventa una «Trattenuta PayPal», quanto la famiglia ha pagato oltre le quote una «Quota PayPal»; i soldi che PayPal prende dalla banca o le manda sono giroconti, proposti dall'app e poi ritrovati nell'estratto della banca.
+- Sul conto bancario si carica anche l'**elenco delle transazioni del POS Nexi** (CSV): per ogni «Accredito POS» della banca l'app trova i pagamenti di cui è fatto e, confermando, registra la commissione negli oneri bancari. Se ha sbagliato, **Cambia i pagamenti del POS** permette di correggerla prima di confermare.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.0.0
+```
+
+Con una migrazione del database (la commissione sulle righe dell'estratto conto e i pagamenti del POS).
+
+### Documentazione
+
+Il manuale spiega il negozio e il carrello (ScoutShop) e il caricamento di PayPal e del POS (estratto conto); schermata dell'estratto conto aggiornata.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.71.1 — 2 dicembre 2026
 
 ### Correzioni

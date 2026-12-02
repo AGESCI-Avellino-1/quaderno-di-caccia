@@ -457,13 +457,9 @@ class SegnalazionePagamento(ModelloTracciato):
     )
     verificata_il = models.DateTimeField(null=True, blank=True)
     motivo_rifiuto = models.CharField(max_length=300, blank=True)
-    pagamento = models.OneToOneField(
-        Pagamento,
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-        related_name="segnalazione",
-    )
+    # The payment its confirmation recorded or, when a capo had already recorded it by hand,
+    # the receipts it was linked to (DEC-464).
+    pagamenti = models.ManyToManyField(Pagamento, blank=True, related_name="segnalazioni")
 
     class Meta:
         verbose_name = "pagamento segnalato"

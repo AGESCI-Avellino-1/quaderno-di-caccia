@@ -2306,6 +2306,19 @@ export interface Segnalazione {
   creata_il: string
   puo_modificare: boolean
   puo_verificare: boolean
+  /** For who checks it (DEC-464): still to pay, and the receipts recorded meanwhile. */
+  da_pagare?: string | null
+  ricevute_registrate?: RicevutaRegistrata[]
+}
+
+/** A receipt a capo recorded by hand on the fees of a report (DEC-464). */
+export interface RicevutaRegistrata {
+  id: number
+  numero: string
+  data: string
+  metodo: MetodoPagamento
+  metodo_nome: string
+  importo: string
 }
 
 export const ricevutaSegnalazione = (id: number) => `/api/v1/segnalazioni/${id}/ricevuta`
@@ -4996,6 +5009,11 @@ export const api = {
   segnalazioni: () => richiesta<Segnalazione[]>('/api/v1/segnalazioni'),
   confermaSegnalazione: (id: number, dati: { data?: string; accreditato?: string | null }) =>
     richiesta<Pagamento>(`/api/v1/segnalazioni/${id}/conferma`, { metodo: 'POST', corpo: dati }),
+  collegaSegnalazione: (
+    id: number,
+    dati: { correggi_modo: boolean; accreditato?: string | null },
+  ) =>
+    richiesta<Segnalazione>(`/api/v1/segnalazioni/${id}/collega`, { metodo: 'POST', corpo: dati }),
   rifiutaSegnalazione: (id: number, motivo: string) =>
     richiesta<Segnalazione>(`/api/v1/segnalazioni/${id}/rifiuta`, {
       metodo: 'POST',

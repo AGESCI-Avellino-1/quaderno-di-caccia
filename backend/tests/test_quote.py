@@ -839,7 +839,7 @@ def test_conferma_paypal_in_prima_nota(
     assert segnalazione.stato == "CONFERMATA" and not segnalazione.ricevuta  # proof deleted
     assert any("Ricevuta" in m.subject for m in mail.outbox)
     # Cancelling the payment reverses the PayPal lines too.
-    servizi.annulla_pagamento(segnalazione.pagamento, staff.utente, "prova")
+    servizi.annulla_pagamento(segnalazione.pagamenti.get(), staff.utente, "prova")
     assert sum(m.effetto for m in Movimento.objects.filter(cassa=conto_paypal)) == 0
 
 
@@ -916,3 +916,122 @@ def test_chi_paga_propone_genitori_e_tutori(quote_famiglia, staff, genitore, rag
     url = f"/api/v1/persone/{ragazza.pk}/quote"
     assert _client(staff).get(url).json()["pagatori"] == ["Mario Genitore"]
     assert _client(genitore).get(url).json()["pagatori"] == []
+
+
+# --- A reported payment a capo had already recorded by hand (DEC-464) -------------------------
+
+
+@pytest.fixture
+def conto_bancario(gruppo):
+    from apps.cassa.models import Cassa, TipoCassa
+
+    return Cassa.objects.create(
+        nome="Banca", tipo=TipoCassa.BANCA, saldo_iniziale=0, data_saldo_iniziale=INIZIO_ANNO
+    )
+
+
+def _a_mano(chi, quote, metodo, **campi):
+    corpo = {
+        "data": GENNAIO.isoformat(),
+        "metodo": metodo,
+        "versato_da": "Mario Genitore",
+        "righe": [{"quota_id": q.pk, "importo": str(q.residuo)} for q in quote],
+        **campi,
+    }
+    risposta = _post(chi, "/api/v1/pagamenti", corpo)
+    assert risposta.status_code == 201, risposta.content
+    return risposta.json()
+
+
+def _collega(chi, seg, **dati):
+    return _post(chi, f"/api/v1/segnalazioni/{seg}/collega", dati)
+
+
+def test_il_modulo_del_capo_segna_le_quote_in_verifica(quote_famiglia, genitore, staff, ragazza):
+    sua, del_fratello = quote_famiglia
+    _segnala(genitore, [sua, del_fratello])
+    dati = _client(staff).get(f"/api/v1/persone/{ragazza.pk}/quote?anno={ANNO}").json()
+    assert [q["in_verifica"] for q in dati["quote"]] == [True]
+    assert [q["in_verifica"] for q in dati["famiglia"]] == [True]
+
+
+def test_collega_alla_ricevuta_gia_registrata(
+    quote_famiglia, conto_bancario, genitore, staff, django_capture_on_commit_callbacks
+):
+    from apps.quote.models import SegnalazionePagamento
+
+    sua, _ = quote_famiglia
+    seg = _segnala(genitore, [sua], metodo="BONIFICO").json()["id"]
+    assert _collega(staff, seg).status_code == 400  # nothing recorded yet
+    ricevuta = _a_mano(staff, [sua], "BONIFICO")
+    [da_vedere] = _client(staff).get("/api/v1/segnalazioni").json()
+    assert Decimal(da_vedere["da_pagare"]) == 0
+    assert [r["numero"] for r in da_vedere["ricevute_registrate"]] == [ricevuta["numero"]]
+    conferma = _post(staff, f"/api/v1/segnalazioni/{seg}/conferma", {})
+    assert conferma.status_code == 400 and "già pagate" in conferma.json()["detail"]
+    assert _collega(genitore, seg).status_code == 403
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _collega(staff, seg)
+    assert risposta.status_code == 200, risposta.content
+    assert mail.outbox == []  # nothing to the family
+    segnalazione = SegnalazionePagamento.objects.get(pk=seg)
+    assert segnalazione.stato == "CONFERMATA"
+    assert [p.pk for p in segnalazione.pagamenti.all()] == [ricevuta["id"]]
+    assert _client(staff).get("/api/v1/segnalazioni").json() == []
+
+
+def test_collega_con_quote_pagate_in_parte(quote_famiglia, genitore, staff):
+    sua, del_fratello = quote_famiglia
+    seg = _segnala(genitore, [sua, del_fratello], metodo="BONIFICO").json()["id"]
+    _a_mano(staff, [sua], "BONIFICO")
+    [da_vedere] = _client(staff).get("/api/v1/segnalazioni").json()
+    assert Decimal(da_vedere["da_pagare"]) == del_fratello.residuo
+    assert _collega(staff, seg).status_code == 200
+    del_fratello.refresh_from_db()
+    assert del_fratello.residuo > 0  # still to pay
+
+
+def test_collega_correggendo_da_paypal_a_bonifico(
+    quote_famiglia, conto_paypal, conto_bancario, genitore, staff
+):
+    from apps.cassa.models import Movimento
+    from apps.quote.models import Pagamento
+
+    sua, _ = quote_famiglia
+    residuo = sua.residuo
+    seg = _segnala(genitore, [sua], metodo="BONIFICO").json()["id"]
+    ricevuta = _a_mano(staff, [sua], "PAYPAL", quota_paypal="2.00", accreditato=str(residuo))
+    assert _collega(staff, seg, correggi_modo=True).status_code == 200
+    pagamento = Pagamento.objects.get(pk=ricevuta["id"])
+    assert pagamento.metodo == "BONIFICO"
+    assert sum(m.effetto for m in Movimento.objects.filter(cassa=conto_paypal)) == 0
+    assert sum(m.effetto for m in Movimento.objects.filter(cassa=conto_bancario)) == residuo
+
+
+def test_collega_correggendo_verso_paypal(
+    quote_famiglia, conto_paypal, conto_bancario, genitore, staff
+):
+    from apps.cassa.models import Movimento
+
+    sua, _ = quote_famiglia
+    residuo = sua.residuo
+    seg = _segnala(genitore, [sua], metodo="PAYPAL").json()["id"]  # 2 € of PayPal extra
+    _a_mano(staff, [sua], "BONIFICO")
+    accreditato = str(residuo + 2 - Decimal("1.50"))
+    assert _collega(staff, seg, correggi_modo=True, accreditato=accreditato).status_code == 200
+    assert not Movimento.objects.filter(cassa=conto_bancario).exists()
+    nel_conto = {m.voce_nome: m.effetto for m in Movimento.objects.filter(cassa=conto_paypal)}
+    assert nel_conto["Quota PayPal"] == Decimal("2.00")
+    assert nel_conto["Trattenuta PayPal"] == Decimal("-1.50")
+    assert sum(nel_conto.values()) == residuo + Decimal("0.50")
+
+
+def test_collega_senza_correggere_lascia_il_modo(quote_famiglia, conto_bancario, genitore, staff):
+    from apps.quote.models import Pagamento
+
+    sua, _ = quote_famiglia
+    seg = _segnala(genitore, [sua], metodo="BONIFICO").json()["id"]
+    ricevuta = _a_mano(staff, [sua], "CONTANTI")
+    assert _collega(staff, seg).status_code == 200
+    assert Pagamento.objects.get(pk=ricevuta["id"]).metodo == "CONTANTI"

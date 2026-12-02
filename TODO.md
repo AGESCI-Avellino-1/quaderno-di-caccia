@@ -12,7 +12,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VER |
 | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VER |
 | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463) | Funzione | Alto | Media | VER |
-| [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato | Miglioramento | Medio | Bassa | VAL |
+| [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato (DEC-464) | Miglioramento | Medio | Bassa | VER |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -214,6 +214,11 @@ conferma è bloccata e il rifiuto manda «Le quote restano da pagare», falso.
   PayPal» e, con l'accreditato, «Trattenuta PayPal» (`segnalazioni.movimenti_paypal`).
 - **Chi:** chi oggi conferma le segnalazioni.
 - Intanto: rifiutare con un motivo che dica che il pagamento è già registrato (ricevuta n. …).
+- Deciso poi (02/12): nel modulo «Registra un pagamento» una quota con un pagamento segnalato in
+  attesa è segnata «in verifica», con un avviso e il link; si registra lo stesso.
+- Fatto il 02/12: `segnalazioni.collega`, `ricevute_registrate`, `POST /segnalazioni/{id}/collega`,
+  `SegnalazionePagamento.pagamenti` (migrazione 0011), la pagina «Pagamenti da verificare»
+  («Collega», «Conferma il resto», «Correggi il modo») e il segno nel modulo del capo.
 
 ### Da verificare sul server (senza issue)
 

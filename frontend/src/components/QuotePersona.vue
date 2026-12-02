@@ -83,6 +83,11 @@ const aperte = computed(() =>
 const totale = computed(() =>
   Object.values(modulo.importi).reduce((somma, v) => somma + (Number(v) || 0), 0),
 )
+// A fee the family reported paid, waiting for the check (DEC-464): registering it here
+// is allowed, the report is then closed with «Collega».
+const sceltaInVerifica = computed(() =>
+  aperte.value.some((q) => q.in_verifica && q.id in modulo.importi),
+)
 const scaduta = (q: Quota) => Number(q.residuo) > 0 && q.scadenza < oggi()
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 
@@ -240,6 +245,7 @@ async function reinvia(id: number) {
                   q.descrizione
                 }}</span>
                 <span v-if="q.arretrata" class="badge theme-warning ms-1">anno precedente</span>
+                <span v-if="q.in_verifica" class="badge theme-warning ms-1">in verifica</span>
                 <div class="small md:d-none" :class="{ 'fg-danger': scaduta(q) }">
                   Entro il {{ data(q.scadenza) }}
                 </div>
@@ -392,6 +398,7 @@ async function reinvia(id: number) {
             <label :for="`paga-${q.id}`">
               {{ q.persona }} · {{ q.descrizione }}
               <span class="fg-2 small">(resta {{ euro(q.residuo) }})</span>
+              <span v-if="q.in_verifica" class="badge theme-warning ms-1">in verifica</span>
             </label>
           </div>
           <CampoImporto
@@ -403,6 +410,13 @@ async function reinvia(id: number) {
             :aria-label="`Importo per ${q.descrizione}`"
             required
           />
+        </div>
+        <div v-if="sceltaInVerifica" class="alert theme-warning small" role="status">
+          <div>
+            La famiglia ha già segnalato il pagamento di una quota scelta: confermalo da
+            <RouterLink to="/pagamenti-da-verificare">Pagamenti da verificare</RouterLink>. Se lo
+            registri qui, lì la segnalazione si chiude con «Collega».
+          </div>
         </div>
         <div class="row g-3">
           <div class="md:col-4">

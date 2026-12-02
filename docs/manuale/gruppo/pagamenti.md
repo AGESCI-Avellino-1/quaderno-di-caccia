@@ -93,6 +93,27 @@ dice quanti sono).
 Se non trovi il pagamento, tocca **Non lo trovo**, scrivi perché (la famiglia lo legge per
 email) e **Non confermare**: le quote tornano da pagare.
 
+### Se avevi già registrato il pagamento
+
+Capita di registrare un pagamento a mano appena vedi i soldi arrivare, prima di guardare la
+segnalazione della famiglia. Nel modulo **Registra un pagamento** una quota già segnalata è
+segnata **in verifica**, con un avviso: puoi registrarla lo stesso.
+
+Poi, in **Pagamenti da verificare**, la segnalazione mostra le quote **già pagate** e le
+ricevute registrate dopo la segnalazione:
+
+1. Se è lo stesso pagamento, tocca **Collega**: la segnalazione si chiude, collegata a quelle
+   ricevute. La famiglia non riceve email: vede le quote pagate nella sua pagina.
+2. Se la famiglia ha segnalato un modo diverso da quello registrato (per esempio un bonifico
+   registrato come PayPal), lascia **Correggi il modo**: l'incasso passa nel conto giusto,
+   come con **Sposta in…** in prima nota, e la ricevuta riporta il modo giusto. Da PayPal a
+   bonifico «Quota PayPal» e «Trattenuta PayPal» vengono stornate; verso PayPal si
+   aggiungono, e puoi scrivere quanto ha accreditato PayPal.
+3. Se solo una parte delle quote è già pagata, puoi **Collega** (il resto rimane da pagare) o
+   **Conferma il resto** (un pagamento nuovo per le quote ancora da pagare).
+
+Se non è lo stesso pagamento, tocca **Non è lo stesso pagamento** e non confermarlo.
+
 :::{note}
 La quota aggiuntiva che le famiglie pagano per i costi di PayPal entra in prima nota da sola
 come «Quota PayPal».

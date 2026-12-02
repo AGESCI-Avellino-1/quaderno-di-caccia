@@ -278,12 +278,14 @@ def quote_persona(request, persona_id: int, anno: int | None = None):
     if puo_registrare:
         altri = Persona.objects.filter(pk__in=servizi.famiglia(persona)).exclude(pk=persona.pk)
         famiglia = [
-            _quota_out(utente, q)
+            q
             for q in _quote(altri, anno)
             if not q.annullata_il and q.residuo > 0 and policy.puo_vedere_quote(utente, q.persona)
         ]
     sue = list(_quote([persona], anno))
-    da_verificare = segnalazioni.in_verifica(sue)
+    # A fee the family reported paid is flagged in the capo's form too (DEC-464).
+    da_verificare = segnalazioni.in_verifica(sue + famiglia)
+    famiglia = [{**_quota_out(utente, q), "in_verifica": q.pk in da_verificare} for q in famiglia]
     return {
         "quote": [{**_quota_out(utente, q), "in_verifica": q.pk in da_verificare} for q in sue],
         "famiglia": famiglia,
@@ -877,6 +879,15 @@ class SegnalazioneIn(Schema):
     data: date | None = None
 
 
+class RicevutaRegistrata(Schema):
+    id: int
+    numero: str
+    data: date
+    metodo: str
+    metodo_nome: str
+    importo: Decimal
+
+
 class SegnalazioneOut(Schema):
     id: int
     metodo: MetodoPagamento
@@ -891,10 +902,35 @@ class SegnalazioneOut(Schema):
     # The family may add the proof and cancel; the capo may confirm or refuse.
     puo_modificare: bool
     puo_verificare: bool
+    # For who checks it (DEC-464): what is still to pay on its fees and the receipts a capo
+    # recorded on them after the report, to link it to.
+    da_pagare: Decimal | None = None
+    ricevute_registrate: list[RicevutaRegistrata] = []
 
 
 def _segnalazione_out(segnalazione: SegnalazionePagamento, utente) -> dict:
+    puo_verificare = policy.puo_verificare_segnalazione(utente, segnalazione)
+    verifica = {}
+    if puo_verificare and segnalazione.stato == StatoSegnalazione.IN_VERIFICA:
+        verifica = {
+            "da_pagare": sum(
+                (q.residuo for q in segnalazione.quote.all() if q.annullata_il is None),
+                Decimal("0.00"),
+            ),
+            "ricevute_registrate": [
+                {
+                    "id": p.pk,
+                    "numero": p.numero,
+                    "data": p.data,
+                    "metodo": p.metodo,
+                    "metodo_nome": p.get_metodo_display(),
+                    "importo": p.importo,
+                }
+                for p in segnalazioni.ricevute_registrate(segnalazione)
+            ],
+        }
     return {
+        **verifica,
         "id": segnalazione.pk,
         "metodo": segnalazione.metodo,
         "metodo_nome": segnalazione.get_metodo_display(),
@@ -906,7 +942,7 @@ def _segnalazione_out(segnalazione: SegnalazionePagamento, utente) -> dict:
         "ricevuta": bool(segnalazione.ricevuta),
         "creata_il": segnalazione.creato_il,
         "puo_modificare": _della_famiglia(utente, segnalazione),
-        "puo_verificare": policy.puo_verificare_segnalazione(utente, segnalazione),
+        "puo_verificare": puo_verificare,
     }
 
 
@@ -1023,6 +1059,28 @@ def conferma_segnalazione(request, segnalazione_id: int, dati: ConfermaIn):
         accreditato=dati.accreditato,
     )
     return _pagamento_out(pagamento, request.auth)
+
+
+class CollegaIn(Schema):
+    correggi_modo: bool = False
+    accreditato: Decimal | None = None
+
+
+@router.post("/segnalazioni/{segnalazione_id}/collega", response=SegnalazioneOut)
+def collega_segnalazione(request, segnalazione_id: int, dati: CollegaIn):
+    """Fees a capo had already recorded by hand: the report is linked to those receipts
+    (DEC-464), with no new payment and no email."""
+    segnalazione = _segnalazione(request, segnalazione_id)
+    if not policy.puo_verificare_segnalazione(request.auth, segnalazione):
+        raise HttpError(403, "Il pagamento lo verifica chi registra i pagamenti.")
+    _o_errore(
+        segnalazioni.collega,
+        segnalazione,
+        request.auth,
+        correggi_modo=dati.correggi_modo,
+        accreditato=dati.accreditato,
+    )
+    return _segnalazione_out(segnalazione, request.auth)
 
 
 @router.post("/segnalazioni/{segnalazione_id}/rifiuta", response=SegnalazioneOut)

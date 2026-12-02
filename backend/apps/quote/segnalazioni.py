@@ -25,6 +25,7 @@ from . import servizi
 from .models import (
     METODI_SEGNALABILI,
     MetodoPagamento,
+    Pagamento,
     Quota,
     SegnalazionePagamento,
     StatoSegnalazione,
@@ -184,12 +185,112 @@ def conferma(
         movimenti_paypal(pagamento, segnalazione.maggiorazione, accreditato, utente)
     _togli_ricevuta(segnalazione)
     segnalazione.stato = StatoSegnalazione.CONFERMATA
-    segnalazione.pagamento = pagamento
     segnalazione.verificata_da = utente
     segnalazione.verificata_il = timezone.now()
     segnalazione.save()
+    segnalazione.pagamenti.set([pagamento])
     transaction.on_commit(lambda: servizi.invia_ricevuta(pagamento))
     return pagamento
+
+
+# --- Fees a capo had already recorded by hand (DEC-464) ---------------------------------------
+
+
+def ricevute_registrate(segnalazione: SegnalazionePagamento) -> list[Pagamento]:
+    """The receipts recorded on its fees after the family reported the payment, not
+    cancelled: a capo saw the payment before checking the report."""
+    return list(
+        Pagamento.objects.filter(
+            annullato_il__isnull=True,
+            righe__quota__in=segnalazione.quote.all(),
+            creato_il__gte=segnalazione.creato_il,
+        )
+        .distinct()
+        .order_by("data", "numero_ricevuta")
+    )
+
+
+def _correggi_modo(
+    pagamento: Pagamento,
+    metodo: str,
+    motivo: str,
+    utente,
+    *,
+    quota_paypal: Decimal,
+    accreditato: Decimal | None,
+) -> None:
+    """The way the family said it paid: the income moves to its account as "Sposta in…"
+    does (DEC-462, same blocks); from PayPal "Quota PayPal" and "Trattenuta PayPal" are
+    reversed, towards PayPal they are added as at the confirmation of a PayPal report."""
+    from apps.cassa import servizi as cassa
+    from apps.cassa.models import Cassa, TipoCassa
+
+    vivi = pagamento.movimenti.filter(storno_di__isnull=True, storno__isnull=True)
+    di_paypal = list(vivi.filter(voce_id__in=(QUOTA_PAYPAL, TRATTENUTA_PAYPAL)))
+    if metodo != MetodoPagamento.PAYPAL:
+        for movimento in di_paypal:
+            cassa.storna(movimento, utente, motivo)
+    incassi = list(vivi.exclude(voce_id__in=(QUOTA_PAYPAL, TRATTENUTA_PAYPAL)))
+    if incassi:
+        tipo = TipoCassa.PAYPAL if metodo == MetodoPagamento.PAYPAL else TipoCassa.BANCA
+        arrivo = Cassa.objects.filter(attiva=True, tipo=tipo).first()
+        if arrivo is None:
+            raise ValidationError(
+                f"In prima nota manca il conto {'PayPal' if tipo == TipoCassa.PAYPAL else 'bancario'}"
+                ": collega senza correggere il modo."
+            )
+        da_spostare = [m for m in incassi if m.cassa_id != arrivo.pk]
+        if da_spostare:
+            cassa.sposta(da_spostare, arrivo, motivo)
+    pagamento.metodo = metodo
+    pagamento.save(update_fields=["metodo", "aggiornato_il"])
+    if metodo == MetodoPagamento.PAYPAL and incassi and not di_paypal:
+        movimenti_paypal(pagamento, quota_paypal, accreditato, utente)
+
+
+@transaction.atomic
+def collega(
+    segnalazione: SegnalazionePagamento,
+    utente,
+    *,
+    correggi_modo: bool = False,
+    accreditato: Decimal | None = None,
+) -> list[Pagamento]:
+    """The report linked to the receipts already recorded on its fees, which closes it as
+    confirmed: no new payment, no email (the family sees its fees paid). What is still
+    to pay stays so. With `correggi_modo` the receipts recorded another way take the
+    family's."""
+    _aperta(segnalazione)
+    ricevute = ricevute_registrate(segnalazione)
+    if not ricevute:
+        raise ValidationError(
+            "Su queste quote non c'è una ricevuta registrata dopo la segnalazione: "
+            "confermala o non confermarla."
+        )
+    if correggi_modo:
+        motivo = (
+            f"La famiglia ha segnalato il pagamento come {segnalazione.get_metodo_display()} "
+            f"del {segnalazione.data.strftime('%d/%m/%Y')}"
+        )
+        quota_paypal = segnalazione.maggiorazione
+        for pagamento in ricevute:
+            if pagamento.metodo != segnalazione.metodo:
+                _correggi_modo(
+                    pagamento,
+                    segnalazione.metodo,
+                    motivo,
+                    utente,
+                    quota_paypal=quota_paypal,
+                    accreditato=accreditato,
+                )
+                quota_paypal, accreditato = ZERO, None  # once, with the first receipt
+    _togli_ricevuta(segnalazione)
+    segnalazione.stato = StatoSegnalazione.CONFERMATA
+    segnalazione.verificata_da = utente
+    segnalazione.verificata_il = timezone.now()
+    segnalazione.save()
+    segnalazione.pagamenti.set(ricevute)
+    return ricevute
 
 
 @transaction.atomic

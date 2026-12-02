@@ -31,6 +31,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D10.2      | Ammissione: la decisione è della Co.Ca., annotata nel suo verbale                                                                                                                              | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; oggi accolgono lo staff o i capigruppo (DEC-122) senza riferimento alla delibera. Ipotesi: numero e data del verbale (o la riunione dei verbali) su accoglienza e rifiuto, le richieste aperte nell'ordine del giorno della Co.Ca.                                                                                                                                                                 | Media      |
 | D10.3      | Ammissione: la comunicazione di accoglienza indica quota di censimento e contributo, con i termini                                                                                             | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; l'email «Iscrizione accolta» parla solo di dati e moduli                                                                                                                                                                                                                                                                                                                                           | Bassa      |
 | D10.5      | Ammissione: il massimo dipende da capi in servizio per branca e loro formazione                                                                                                                | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; nei criteri, accanto al massimo di ogni unità, mostrare quanti capi ha lo staff e il loro livello di formazione                                                                                                                                                                                                                                                                                    | Bassa      |
+| D11        | Gestione economica e Modello D completo (vademecum 2025/26)                                                                                                                                    | Analizzato il 02/12 (dettagli sotto); da decidere                                                                                                                                                                                                                                                                                                                                                                                                                                              | Alta       |
 
 **D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Valutato di nuovo il 02/12 con il
 maintainer: fattibile, difficoltà media (una funzione nuova, che si può spegnere come Babbo Natale
@@ -100,6 +101,46 @@ Consiglio generale 2027: niente è obbligatorio oggi. Punti 1 e 2 realizzati ([#
 Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il minore solo ai capi,
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
+
+**D11. Gestione economica e Modello D completo** (maintainer, 02/12: analizzare tutta la gestione
+economica con il nuovo vademecum AGESCI e arrivare a produrre il Modello D). Oggi l'app prepara
+solo i totali per riga da ricopiare sull'app nazionale (scheda «Rendiconto» della Prima nota,
+`cassa.servizi.modello_d`); DEC-06 e DEC-254 dicono che il rendiconto ufficiale resta fuori
+dall'app: produrlo è una decisione nuova, che cambia queste due.
+
+1. **Vademecum aggiornato al 22/10/2026, vale dal bilancio 2025/26** (maintainer). Rispetto a
+   quello 2024–2025 che l'app usa: tutta la sezione B (attività diverse) è grigia, entrate e
+   uscite; voci scout nuove in uscite A.5 («Offerta per uso Parrocchia», «Donazione») e D.1–D.3
+   («Interessi passivi», «Ritenute, spese varie», «Imu, manutenzioni immobili uso investimento,
+   spese condominiali»); le sezioni di investimenti e disinvestimenti in immobilizzazioni e
+   finanziamenti (4 righe per parte), che l'app non ha. Va un file `modello_d_2025_2026.json`;
+   oggi però l'app usa sempre il catalogo più recente, qualunque anno si chieda, e il rendiconto
+   dice sempre «2024-2025»: il catalogo va scelto per anno.
+2. **Saldi di inizio e fine anno**: il rendiconto mostra solo i saldi di oggi; servono cassa e
+   banca al 1/10 e al 30/09 (da decidere dove va PayPal).
+3. **Rettifiche delle verifiche di cassa**: restano fuori dai totali (DEC-154), quindi saldo
+   iniziale + entrate − uscite non torna con il saldo finale. Da decidere come trattarle.
+4. **Anno precedente, avanzo/disavanzo, stampa**: il modulo ufficiale ha l'anno precedente
+   accanto; l'app non calcola il risultato e non esporta (né PDF né Excel).
+5. **Storni datati oggi**: annullare un pagamento o stornare un movimento dopo il 30/09 mette il
+   negativo nel nuovo anno e l'originale resta nel vecchio (`cassa.servizi.storna`).
+6. **Uscite che l'app non registra da sola**: anticipo a BuonaCaccia (solo una data, DEC-89 dice
+   A.2), censimenti versati a nazionale, zona e regione (U:A.5), quota di formazione capi; per un
+   evento di autofinanziamento nessuno propone la riga C.2; i rimborsi spese ai capi non si
+   collegano a un evento, quindi mancano nel suo rendiconto.
+7. **Restituire una quota a una famiglia**: non c'è; solo annullare il pagamento o un'uscita a
+   mano.
+8. **Estratto conto e giroconti in entrata**: un versamento di contanti o un trasferimento da
+   PayPal registrato come giroconto non si abbina alla riga dell'estratto; l'unica via è un
+   «nuovo movimento», che lo conterebbe due volte.
+9. **Pagamenti fuori dalla prima nota**: un pagamento registrato senza la cassa adatta (per
+   esempio PayPal senza la sua cassa) resta fuori finché non si riporta.
+10. **Righe senza voce scout** (per D3): una riga con voci scout si sceglie solo per voce; la A.3
+    ha solo «Quote raccolte per gestione basi», la A.1 delle uscite solo «acquisto materiale
+    vario». Per gli ordini ScoutShop serve una voce dell'app sotto A.3 (come «Quota PayPal» sotto
+    D.1).
+
+Da decidere con il maintainer, una domanda alla volta, prima di aprire le issue.
 
 ### Da verificare sul server (senza issue)
 

@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.67.1 — 2 dicembre 2026
+
+### Correzioni
+
+**Quote degli eventi di gruppo in banca e in PayPal** ([#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137)): le quote di un evento di gruppo pagate con bonifico, carta o PayPal entrano nel conto come soldi del gruppo, non più dell'unità del socio, così il conto tiene traccia di quanto è di ogni unità. I pagamenti già registrati restano come sono: se serve, correggili con **Sposta in…** nella prima nota, scegliendo lo stesso conto e l'unità **Gruppo**.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.67.1
+```
+
+Senza migrazioni del database.
+
+### Documentazione
+
+Il manuale lo dice nei pagamenti del gruppo.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.67.0 — 1 dicembre 2026
 
 ### Novità

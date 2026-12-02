@@ -432,24 +432,26 @@ def _aggiorna_campi(persona: Persona, valori: dict, r: Riepilogo, codice_socio: 
             chiave = f"{persona.pk}:{campo}"
             modificata = correzione.aggiornato_il.date()
             proposta, scelta = r.decidi(chiave, modificata)
-            r.differenze.append(
-                Differenza(
-                    codice_socio,
-                    str(persona),
-                    ETICHETTE_CAMPI.get(campo, campo),
-                    come_testo(attuale),
-                    come_testo(nuovo),
-                    (
-                        "Corretto nell'app: resta il valore dell'app."
-                        if scelta == APP
-                        else "Vince BuonaStrada: la correzione fatta nell'app è superata."
-                    ),
-                    chiave=chiave,
-                    data_app=modificata.isoformat(),
-                    proposta=proposta,
-                    scelta=scelta,
+            # A parent of several members comes once per child: one difference (DEC-490).
+            if not any(d.chiave == chiave for d in r.differenze):
+                r.differenze.append(
+                    Differenza(
+                        codice_socio,
+                        str(persona),
+                        ETICHETTE_CAMPI.get(campo, campo),
+                        come_testo(attuale),
+                        come_testo(nuovo),
+                        (
+                            "Corretto nell'app: resta il valore dell'app."
+                            if scelta == APP
+                            else "Vince BuonaStrada: la correzione fatta nell'app è superata."
+                        ),
+                        chiave=chiave,
+                        data_app=modificata.isoformat(),
+                        proposta=proposta,
+                        scelta=scelta,
+                    )
                 )
-            )
             if scelta == APP:
                 continue
             supera_correzione(correzione)

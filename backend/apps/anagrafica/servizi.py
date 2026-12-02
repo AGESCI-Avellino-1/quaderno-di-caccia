@@ -142,6 +142,15 @@ def correggi_campo(persona: Persona, campo: str, valore, richiesta_da=None):
     setattr(persona, campo, valore)
     _valida(persona, campo)
     valore = getattr(persona, campo)  # normalised by full_clean
+    if (
+        campo == "email"
+        and valore
+        and Persona.objects.exclude(pk=persona.pk).filter(email__iexact=valore).exists()
+    ):
+        # One email per person, so each may have an account (DEC-116, DEC-490).
+        raise ValidationError(
+            "Questa email è già di un'altra persona: ogni account ha bisogno di un'email sua."
+        )
 
     aperta = CorrezioneAnagrafica.objects.filter(
         persona=persona, campo=campo, stato__in=STATI_APERTI

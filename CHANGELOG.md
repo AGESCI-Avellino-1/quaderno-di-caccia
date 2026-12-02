@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.69.1 — 2 dicembre 2026
+
+### Correzioni
+
+**L'email di un genitore**: capita che in BuonaStrada un genitore abbia l'email dell'altro, e così non può avere un account suo. Nella scheda del genitore, in **Dati**, c'è **Cambia** accanto all'email: lo possono fare i capigruppo e anche lo staff dell'unità dei figli, e l'app non accetta un'email che è già di un'altra persona. L'email nuova vale subito nell'app e resta tra le correzioni da fare su BuonaStrada (nella scheda è scritto **da correggere su BuonaStrada**); all'importazione, se BuonaStrada ha ancora un'altra email, l'anteprima mostra la differenza e chi importa sceglie quale tenere. Un genitore con più figli soci dà una sola differenza invece di una per figlio.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.69.1
+```
+
+Senza migrazioni del database.
+
+### Documentazione
+
+Il manuale del capo spiega come cambiare l'email di un genitore (schede delle persone).
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.69.0 — 2 dicembre 2026
 
 ### Novità

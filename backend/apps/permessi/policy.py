@@ -18,6 +18,7 @@ from apps.anagrafica.models import (
     Appartenenza,
     AppartenenzaSquadriglia,
     Persona,
+    RelazioneTutela,
     RuoloAppartenenza,
     VisibilitaGenitori,
 )
@@ -474,6 +475,19 @@ def _staff_della_persona(user, persona: Persona) -> bool:
     return bool(set(unita) & _unita_servite(user))
 
 
+def _staff_dei_figli(user, persona: Persona) -> bool:
+    """The user serves the unit of one of the person's children, active today."""
+    if e_capo_in_attesa(user):
+        return False
+    figli = RelazioneTutela.objects.filter(tutore=persona).values("minore_id")
+    unita = (
+        Appartenenza.objects.attive()
+        .filter(persona_id__in=figli)
+        .values_list("unita_id", flat=True)
+    )
+    return bool(set(unita) & _unita_servite(user))
+
+
 def vede_professione(user, persona: Persona) -> bool:
     """The profession (DEC-296): the person and the Co.Ca. (any capo not waiting for the
     BuonaStrada code)."""
@@ -506,6 +520,10 @@ def campi_correggibili(user, persona: Persona) -> set[str]:
         campi |= set(CAMPI_BUONASTRADA) - set(CAMPI_IDENTITA)
     if _staff_della_persona(user, persona):
         campi |= set(CAMPI_BUONASTRADA) - set(CAMPI_IDENTITA) | set(CAMPI_IDENTITA_STAFF)
+    elif _staff_dei_figli(user, persona):
+        # A parent's email, often the other parent's in BuonaStrada (DEC-490): the staff of
+        # the children's unit changes it, so the parent can have an account.
+        campi.add("email")
     # Nobody corrects what they may not see (DEC-296).
     if not vede_professione(user, persona):
         campi.discard("professione")

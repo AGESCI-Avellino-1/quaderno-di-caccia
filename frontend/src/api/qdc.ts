@@ -768,6 +768,9 @@ export interface PersonaDettaglio extends PersonaBreve {
   privacy?: StatoPrivacy | null
   puo_gestire_privacy?: boolean
   email: string | null
+  /** «Cambia» next to the email, a correction to forward to BuonaStrada (DEC-490). */
+  puo_cambiare_email?: boolean
+  email_da_inoltrare?: boolean
   cellulare: string | null
   /** From BuonaStrada; the person and the Co.Ca. only (DEC-296). */
   professione?: string | null

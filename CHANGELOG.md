@@ -5,6 +5,43 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.70.0 — 2 dicembre 2026
+
+### Novità
+
+**Modello D completo** ([#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144)): nella **Prima nota**, la scheda **Rendiconto** mostra il Modello D dell'anno come il modulo ufficiale: tutte le sezioni con l'anno precedente accanto, gli avanzi o disavanzi, cassa e depositi (banca e PayPal) a inizio e fine anno, e avvisa se i conti non tornano. **Scarica il PDF per BuonaStrada** dà il bilancio in PDF/A, senza carta intestata, disposto come il Modello D del tool AGESCI; c'è anche **Scarica in Excel**. Dal bilancio 2025/26 valgono le voci del vademecum aggiornato al 22 ottobre 2026. L'anno che non è in prima nota (per chi ha iniziato le casse il 1° ottobre 2026, il 2025/26) si scrive a mano una volta con **Scrivi l'anno…**, ricopiandolo dal tool AGESCI.
+
+**Nuovi movimenti** ([#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143)):
+- **Restituisci** accanto a ogni quota di una ricevuta: tutto o parte, con data e motivo; la quota torna da pagare per quella parte e la famiglia riceve un'email (diverso dall'annullare, che corregge un errore).
+- Segnare un'iscrizione **pagata su BuonaCaccia** registra da sola l'uscita dal conto PayPal o bancario; la **quota di formazione capi** si può segnare «La paga il gruppo».
+- Nella scheda **Casse**, **Censimenti da versare**: incassato, già versato a nazionale, Zona e Regione, e il versamento in prima nota.
+- Per un evento di autofinanziamento il movimento propone la riga C.2; una **spesa anticipata** può indicare il suo evento, e il rimborso entra nel suo rendiconto.
+- Le **differenze delle verifiche di cassa** entrano nei totali (ammanchi tra le uscite A.5, eccedenze tra le entrate A.10).
+
+**Ordini ScoutShop** ([#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141)): una funzione da accendere nelle impostazioni. Le famiglie (e i soci adulti) chiedono uniformi e distintivi persi dal catalogo dello ScoutShop Campania, aggiornabile dal sito; lo staff conferma, ordina (con l'uscita in prima nota) e consegna; la famiglia rimborsa con una quota. Avvisi e promemoria per staff e famiglie.
+
+**Ammissione secondo le linee guida nazionali** ([#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140)): la **Lista d'attesa** ha l'**Ordine proposto** (anni possibili nel gruppo, fratelli e amicizie, equilibrio maschi e femmine, data), con la domanda facoltativa «Conosce già qualcuno nel gruppo?» nel modulo. Accogliendo o rifiutando una richiesta di iscrizione si indica la riunione della Co.Ca. che l'ha deciso, e una richiesta si aggiunge al suo ordine del giorno. L'email di accoglienza elenca le quote da pagare; nei criteri di ammissione, accanto ai massimi, ci sono i capi dello staff con la formazione.
+
+### Correzioni
+
+**Conti** ([#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142)): lo storno prende la data del movimento (anche quello di un pagamento annullato), così resta nello stesso anno; nell'**Estratto conto** un versamento di contanti o un trasferimento da PayPal si collega al giroconto già registrato o lo crea dalla riga, senza contarlo due volte; le voci del Modello D sono quelle dell'anno del movimento; un pagamento senza la cassa adatta avvisa il tesoriere di gruppo.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.70.0
+```
+
+Con migrazioni del database. Per gli ordini ScoutShop c'è un nuovo lavoro giornaliero, `promemoria_scoutshop`, alle 9 (vedi la guida di installazione, «Lavori giornalieri»): aggiungilo al crontab del server.
+
+### Documentazione
+
+Il manuale spiega il Modello D completo, i nuovi movimenti della prima nota, l'estratto conto con i giroconti, la restituzione di una quota, l'ordine proposto della lista d'attesa e la delibera della Co.Ca., e ha un capitolo nuovo, «Uniformi e distintivi». Schermate aggiornate di lista d'attesa, richieste di iscrizione, criteri di ammissione, prima nota, estratto conto, spese e scheda della persona.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.69.1 — 2 dicembre 2026
 
 ### Correzioni

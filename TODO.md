@@ -140,7 +140,32 @@ dall'app: produrlo è una decisione nuova, che cambia queste due.
     vario». Per gli ordini ScoutShop serve una voce dell'app sotto A.3 (come «Quota PayPal» sotto
     D.1).
 
-Da decidere con il maintainer, una domanda alla volta, prima di aprire le issue.
+**Decisioni del maintainer (02/12):**
+
+- l'app produce **il Modello D completo** come quello ufficiale: tutte le sezioni, anno corrente e
+  precedente, avanzo/disavanzo, cassa e banca a inizio e fine anno; in **PDF ed Excel**, da
+  allegare e da cui ricopiare sull'app nazionale (cambia DEC-06 e DEC-254);
+- **PayPal** sta con la banca, nei «Depositi bancari e postali»;
+- le **differenze di cassa** hanno una voce fissa dell'app, «Differenza di cassa»: l'ammanco in
+  uscite A.5 «Uscite diverse di gestione», l'eccedenza in entrate A.10 «Altre entrate»; entrano
+  nei totali e i saldi tornano (cambia DEC-154);
+- uno **storno** prende la data dell'originale; se il suo anno è chiuso non si può (come oggi);
+- l'app registra da sola: l'**anticipo a BuonaCaccia** quando lo staff segna l'iscrizione pagata
+  dal gruppo (A.2, DEC-89); il **versamento dei censimenti** a nazionale, zona e regione (A.5),
+  proposto dalle quote di censimento incassate; la **quota di formazione capi** pagata dal gruppo
+  [voce da verificare: proposta A.2 «Consulenze tecniche, formazione…»]; per un evento di
+  **autofinanziamento** entrate e uscite propongono la riga C.2;
+- **restituire una quota** a una famiglia, in tutto o in parte, con importo e motivo, dalla quota
+  pagata: un importo negativo nella stessa voce di entrata dell'incasso (come lo storno), la quota
+  torna dovuta per la differenza, email alla famiglia;
+- l'**anno precedente** del primo anno (2025/26, non in prima nota) si carica da un file
+  esportato dall'app nazionale [da verificare: che formato dà; serve un esempio dal maintainer].
+
+**Proposte da confermare** (correzioni senza scelte di merito): catalogo scelto per anno
+(punto 1); abbinare un giroconto in entrata alla riga dell'estratto conto (punto 8); avviso
+per i pagamenti rimasti fuori dalla prima nota (punto 9); rimborso spese a un capo collegato
+all'evento (punto 6); voci dell'app per gli ordini ScoutShop sotto A.3 delle entrate e A.1 delle
+uscite (punto 10).
 
 ### Da verificare sul server (senza issue)
 

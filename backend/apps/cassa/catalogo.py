@@ -37,6 +37,8 @@ class Catalogo:
     anno_bilancio: str
     voci: tuple[Voce, ...]
     righe: tuple[tuple[str, str, str], ...]  # (side, line, title), selectable or not
+    # (side, section letter, title), in the form's order.
+    sezioni: tuple[tuple[str, str, str], ...] = ()
 
     def voce(self, id_voce: str) -> Voce | None:
         return next((v for v in self.voci if v.id == id_voce), None)
@@ -92,9 +94,10 @@ def catalogo_del_giorno(giorno: date) -> Catalogo:
 @cache
 def _catalogo(file: Path) -> Catalogo:
     dati = json.loads(file.read_text(encoding="utf-8"))
-    voci, righe = [], []
+    voci, righe, sezioni = [], [], []
     for lato, chiave in ((ENTRATA, "entrate"), (USCITA, "uscite")):
         for sezione in dati[chiave]:
+            sezioni.append((lato, sezione["sezione"], sezione["titolo"]))
             for linea in sezione["voci"]:
                 riga = f"{sezione['sezione']}.{linea['numero']}"
                 righe.append((lato, riga, linea["titolo"]))
@@ -115,7 +118,7 @@ def _catalogo(file: Path) -> Catalogo:
             voci.append(
                 Voce(f"{lato}:{riga}:{chiave}", lato, riga, titoli[(lato, riga)], nome, a_mano)
             )
-    return Catalogo(dati["anno_bilancio"], tuple(voci), tuple(righe))
+    return Catalogo(dati["anno_bilancio"], tuple(voci), tuple(righe), tuple(sezioni))
 
 
 # Categories the app uses by itself (DEC-84, DEC-86).

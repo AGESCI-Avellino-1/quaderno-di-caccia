@@ -26,6 +26,7 @@ import {
 import CampoImporto from '@/components/CampoImporto.vue'
 import CensimentiDaVersare from '@/components/CensimentiDaVersare.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import RendicontoCompleto from '@/components/RendicontoCompleto.vue'
 import SpeseCapi from '@/components/SpeseCapi.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiConCache } from '@/offline/cache'
@@ -1169,46 +1170,9 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
     <!-- Expenses paid by capi -->
     <SpeseCapi v-if="vista === 'spese'" :casse="casse" :unita="unita" @cambiato="speseCambiate" />
 
-    <!-- Totals for the national report -->
+    <!-- The complete Modello D (DEC-477) -->
     <template v-if="vista === 'rendiconto' && rendiconto">
-      <p class="form-text">
-        Totali dell'anno {{ rendiconto.anno_etichetta }} nell'ordine del Modello D (catalogo
-        {{ rendiconto.anno_bilancio }}), da ricopiare sull'app nazionale. I giroconti non sono né
-        entrate né uscite.
-      </p>
-      <div class="row g-5">
-        <div
-          v-for="[lato, titolo] in [
-            ['E', 'Entrate'],
-            ['U', 'Uscite'],
-          ]"
-          :key="lato"
-          class="col-12 md:col-6"
-        >
-          <h2 class="h6">{{ titolo }}</h2>
-          <table class="table table-sm">
-            <tbody>
-              <tr v-for="r in rendiconto.righe.filter((x) => x.lato === lato)" :key="r.riga">
-                <td class="text-nowrap">{{ r.riga }}</td>
-                <td class="small">{{ r.titolo }}</td>
-                <td class="text-end text-nowrap" :class="{ 'fg-2': !Number(r.totale) }">
-                  {{ euro(r.totale) }}
-                </td>
-              </tr>
-              <tr>
-                <th colspan="2">Totale</th>
-                <th class="text-end text-nowrap">
-                  {{ euro(lato === 'E' ? rendiconto.entrate : rendiconto.uscite) }}
-                </th>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <p v-if="Number(rendiconto.rettifiche)" class="small">
-        Differenze delle verifiche di cassa: {{ euro(rendiconto.rettifiche) }}. Sono nei totali: gli
-        ammanchi tra le uscite A.5, le eccedenze tra le entrate A.10.
-      </p>
+      <RendicontoCompleto :anno="anno" />
       <h2 class="h6">Saldi di oggi</h2>
       <ul class="list-group">
         <li

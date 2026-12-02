@@ -145,6 +145,14 @@ tesoriere rover o scolta non vede le spese dei capi e non riceve l'avviso.
 
 ## Il rendiconto
 
-Nella scheda **Rendiconto** trovi i totali dell'anno nell'ordine del Modello D, da ricopiare
-sull'app nazionale, e i saldi di oggi. I giroconti non sono né entrate né uscite; le
-differenze di cassa sono nei totali.
+Nella scheda **Rendiconto** trovi il Modello D dell'anno scelto, come il modulo ufficiale:
+tutte le sezioni con l'anno precedente accanto, l'avanzo o disavanzo, cassa e depositi (banca e
+PayPal) a inizio e fine anno; sotto, i saldi di oggi. I giroconti non sono né entrate né
+uscite; le differenze di cassa sono nei totali.
+
+- **Scarica il PDF per BuonaStrada**: il bilancio in formato PDF/A, senza carta intestata, da
+  caricare su BuonaStrada.
+- **Scarica in Excel**: gli stessi numeri, per ricopiarli sull'app nazionale.
+
+Se saldi di inizio anno più avanzo non danno i saldi di fine anno, l'app lo dice: c'è un
+movimento fuori dalla prima nota o un saldo iniziale da controllare.

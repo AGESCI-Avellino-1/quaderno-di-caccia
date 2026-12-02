@@ -2615,6 +2615,44 @@ export interface ModelloD {
   saldi: Cassa[]
 }
 
+/** The complete Modello D (DEC-477): the year and the one before, side by side. */
+export interface Coppia {
+  corrente: string
+  precedente: string
+}
+export interface Saldi {
+  cassa: string
+  depositi: string
+  totale: string
+}
+export interface RendicontoCompleto {
+  anno_bilancio: string
+  anno_etichetta: string
+  precedente_etichetta: string
+  sezioni: {
+    lato: 'E' | 'U'
+    /** Empty for investments and divestments, which have no letter on the form. */
+    lettera: string
+    titolo: string
+    righe: { riga: string; numero: string; titolo: string; corrente: string; precedente: string }[]
+    corrente: string
+    precedente: string
+  }[]
+  entrate_gestione: Coppia
+  uscite_gestione: Coppia
+  avanzo_gestione: Coppia
+  entrate_investimenti: Coppia
+  uscite_investimenti: Coppia
+  avanzo_investimenti: Coppia
+  avanzo_complessivo: Coppia
+  inizio: { corrente: Saldi; precedente: Saldi }
+  fine: { corrente: Saldi; precedente: Saldi }
+  quadra: boolean
+}
+/** PDF/A for BuonaStrada, and Excel (DEC-477). */
+export const modelloDFile = (anno: number, formato: 'pdf' | 'xlsx') =>
+  `/api/v1/modello-d.${formato}?anno=${anno}`
+
 // --- Events and attendance ---------------------------------------------------------------------
 
 export type TipoEvento =
@@ -5403,6 +5441,8 @@ export const api = {
       metodo: 'POST',
       corpo: { motivo },
     }),
+  modelloDCompleto: (anno: number) =>
+    richiesta<RendicontoCompleto>(`/api/v1/modello-d/completo?anno=${anno}`),
   modelloD: (anno?: number) =>
     richiesta<ModelloD>(`/api/v1/modello-d${anno ? `?anno=${anno}` : ''}`),
   cercaEventiBC: (cerca: string) =>

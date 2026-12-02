@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.http import FileResponse
+from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
 from ninja.errors import HttpError
@@ -760,6 +760,98 @@ def modello_d(request, anno: int | None = None):
         "anno_etichetta": periodo.etichetta,
         "saldi": [_cassa_out(request.auth, c) for c in Cassa.objects.all()],
     }
+
+
+# --- The complete Modello D (DEC-477) -------------------------------------------------------
+
+
+class Coppia(Schema):
+    corrente: Decimal
+    precedente: Decimal
+
+
+class RigaRendiconto(Schema):
+    riga: str
+    numero: str
+    titolo: str
+    corrente: Decimal
+    precedente: Decimal
+
+
+class SezioneRendiconto(Schema):
+    lato: str
+    lettera: str  # empty for investments and divestments, unlettered on the form
+    titolo: str
+    righe: list[RigaRendiconto]
+    corrente: Decimal
+    precedente: Decimal
+
+
+class Saldi(Schema):
+    cassa: Decimal
+    depositi: Decimal
+    totale: Decimal
+
+
+class SaldiAnni(Schema):
+    corrente: Saldi
+    precedente: Saldi
+
+
+class RendicontoOut(Schema):
+    anno_bilancio: str
+    anno_etichetta: str
+    precedente_etichetta: str
+    sezioni: list[SezioneRendiconto]
+    entrate_gestione: Coppia
+    uscite_gestione: Coppia
+    avanzo_gestione: Coppia
+    entrate_investimenti: Coppia
+    uscite_investimenti: Coppia
+    avanzo_investimenti: Coppia
+    avanzo_complessivo: Coppia
+    inizio: SaldiAnni
+    fine: SaldiAnni
+    quadra: bool
+
+
+def _rendiconto(request, anno: int | None) -> dict:
+    from .rendiconto import rendiconto
+
+    if policy.unita_cassa_visibili(request.auth) is not None:
+        raise HttpError(403, "Il rendiconto lo vede la Co.Ca.")
+    return rendiconto(_anno(anno))
+
+
+@router.get("/modello-d/completo", response=RendicontoOut)
+def modello_d_completo(request, anno: int | None = None):
+    """The whole form, as the official one; online only."""
+    return _rendiconto(request, anno)
+
+
+def _scaricabile(contenuto: bytes, tipo: str, nome: str) -> HttpResponse:
+    risposta = HttpResponse(contenuto, content_type=tipo)
+    risposta["Content-Disposition"] = f'attachment; filename="{nome}"'
+    return risposta
+
+
+@router.get("/modello-d.pdf")
+def modello_d_pdf(request, anno: int | None = None):
+    from .rendiconto import pdf
+
+    dati = _rendiconto(request, anno)
+    nome = f"modello-d-{dati['anno_etichetta'].replace('/', '-')}.pdf"
+    return _scaricabile(pdf(dati), "application/pdf", nome)
+
+
+@router.get("/modello-d.xlsx")
+def modello_d_xlsx(request, anno: int | None = None):
+    from .rendiconto import xlsx
+
+    dati = _rendiconto(request, anno)
+    nome = f"modello-d-{dati['anno_etichetta'].replace('/', '-')}.xlsx"
+    tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    return _scaricabile(xlsx(dati), tipo, nome)
 
 
 # --- Fees sent to the national, Zona and regional levels (DEC-475) --------------------------

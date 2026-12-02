@@ -45,3 +45,25 @@ def test_modello_d_righe_non_selezionabili():
         if not voce["selezionabile"]
     }
     assert grigie == {"E.A.5", "E.C.3", "E.E.1", "U.A.4", "U.C.3", "U.E.4"}
+
+
+def test_modello_d_2025_2026():
+    """The vademecum updated on 22/10/2026 (DEC-477): section B grey, new scout items, the
+    investments and divestments in section F (QdC's letter)."""
+    dati = json.loads((CATALOGHI / "modello_d_2025_2026.json").read_text(encoding="utf-8"))
+    grigie = {
+        f"{lato[0].upper()}.{sezione['sezione']}.{voce['numero']}"
+        for lato in ("entrate", "uscite")
+        for sezione in dati[lato]
+        for voce in sezione["voci"]
+        if not voce["selezionabile"]
+    }
+    sezione_b = {f"E.B.{n}" for n in range(1, 7)} | {f"U.B.{n}" for n in range(1, 6)}
+    assert grigie == {"E.A.5", "E.C.3", "E.E.1", "U.A.4", "U.C.3", "U.E.4"} | sezione_b
+    uscite = {s["sezione"]: s for s in dati["uscite"]}
+    a5 = next(v for v in uscite["A"]["voci"] if v["numero"] == 5)["voci_scout"]
+    assert a5[-2:] == ["Offerta per uso Parrocchia", "Donazione"]
+    assert [len(s["voci"]) for s in dati["entrate"] + dati["uscite"] if s["sezione"] == "F"] == [
+        4,
+        4,
+    ]

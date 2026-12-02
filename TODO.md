@@ -57,7 +57,8 @@ segreto).
     anteprima di nuovi, prezzi cambiati ed esauriti, applicata solo dopo la conferma; solo nome,
     taglie, prezzo, disponibilità e link (niente immagini né descrizioni); correggibile a mano; se
     il sito non risponde resta il catalogo già caricato;
-  - il catalogo lo tengono **gli staff e i capigruppo**, uno solo per il gruppo;
+  - il catalogo, uno solo per il gruppo, lo aggiornano dal sito e lo correggono **gli staff e i
+    capigruppo**;
   - lo staff può **inserire una richiesta per conto di una famiglia** (a voce, telefono, carta): la
     famiglia la vede e ne riceve la quota.
 - Flusso: richiesta (articolo, taglia, quantità) → lo staff conferma, anche correggendo il prezzo →

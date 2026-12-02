@@ -59,6 +59,19 @@ li correggono solo i capigruppo.
 La **professione**, che arriva da BuonaStrada, la vedono solo la persona stessa e i capi; si
 corregge scegliendola dall'elenco di BuonaStrada.
 
+### L'email di un genitore
+
+Capita che in BuonaStrada un genitore abbia l'email dell'altro genitore: così non può avere un
+account suo, perché ogni account ha bisogno di un'email diversa. Nella scheda del genitore, in
+**Dati**, tocca **Cambia** accanto all'email, scrivi quella giusta e tocca **Salva**. Lo può fare
+lo staff dell'unità dei figli, oltre ai capigruppo; l'app non accetta un'email che è già di
+un'altra persona.
+
+L'email nuova vale subito nell'app e resta tra le correzioni da fare su BuonaStrada (accanto
+c'è scritto **da correggere su BuonaStrada**): i capigruppo la ritrovano nell'elenco delle
+correzioni e nel riepilogo per email. Quando importi da BuonaStrada, se lì c'è ancora un'altra
+email, l'anteprima mostra la differenza e scegli tu quale tenere.
+
 ## Chi lascia il gruppo
 
 Se un ragazzo/a della tua unità lascia il gruppo, non serve aspettare BuonaStrada. Apri la sua

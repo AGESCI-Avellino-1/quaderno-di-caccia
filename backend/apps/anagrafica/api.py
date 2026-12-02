@@ -78,6 +78,10 @@ class PersonaDettaglio(Schema):
     privacy: dict | None = None
     puo_gestire_privacy: bool = False
     email: str | None = None
+    # «Cambia» next to the email: a correction (DEC-31), also for the staff of a parent's
+    # children (DEC-490); the open one, waiting to be forwarded to BuonaStrada.
+    puo_cambiare_email: bool = False
+    email_da_inoltrare: bool = False
     cellulare: str | None = None
     # The person and the Co.Ca. only (DEC-296).
     professione: str | None = None
@@ -177,6 +181,10 @@ def dettaglio_persona(request, persona_id: int):
         }
     if policy.puo_vedere_dati_sensibili(request.auth, persona):
         dati |= {
+            "puo_cambiare_email": "email" in policy.campi_correggibili(request.auth, persona),
+            "email_da_inoltrare": persona.correzioni.filter(
+                campo="email", stato__in=STATI_APERTI
+            ).exists(),
             "email": persona.email,
             "cellulare": persona.cellulare,
             "indirizzo": f"{persona.indirizzo} {persona.civico}".strip(),

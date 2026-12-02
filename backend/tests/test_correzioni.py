@@ -284,3 +284,30 @@ def test_professione_la_vedono_la_persona_e_la_coca(client, capo, capogruppo, ge
     assert client.post(url, sbagliata, content_type="application/json").status_code == 400
     giusta = {"campo": "professione", "valore": "PRESBITERO"}
     assert client.post(url, giusta, content_type="application/json").status_code == 200
+
+
+def test_email_del_genitore_dallo_staff_dei_figli(
+    genitore, ragazza, capo, csq, estraneo, capogruppo, genitrice_senza_account
+):
+    """DEC-490: the staff of the children's unit changes a parent's email (often the other
+    parent's in BuonaStrada), a correction to forward; never an email someone else has."""
+    from apps.permessi import policy
+
+    assert policy.campi_correggibili(capo.utente, genitore) == {"email"}
+    for chi in (csq, estraneo):
+        assert "email" not in policy.campi_correggibili(chi.utente, genitore), chi
+    genitrice_senza_account.email = "di.lei@example.invalid"
+    genitrice_senza_account.save()
+    url = f"/api/v1/persone/{genitore.pk}/correzioni"
+    risposta = _post(capo, url, {"campo": "email", "valore": "di.lei@example.invalid"})
+    assert risposta.status_code == 400
+    assert "un'altra persona" in risposta.json()["detail"]
+    risposta = _post(capo, url, {"campo": "email", "valore": "solo.sua@example.invalid"})
+    assert risposta.status_code == 200, risposta.content
+    genitore.refresh_from_db()
+    assert genitore.email == "solo.sua@example.invalid"
+    scheda = _client(capo).get(f"/api/v1/persone/{genitore.pk}").json()
+    assert scheda["puo_cambiare_email"] and scheda["email_da_inoltrare"]
+    # The cellulare stays the capigruppo's (and the parent's own).
+    risposta = _post(capo, url, {"campo": "cellulare", "valore": "3331112222"})
+    assert risposta.status_code == 403

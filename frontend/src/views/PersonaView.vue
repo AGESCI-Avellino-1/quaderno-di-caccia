@@ -79,6 +79,20 @@ async function ricaricaSanitarie() {
 
 // What is shown depends on the access level computed by the backend (policy.py):
 // fields the user may not see arrive as null and are simply not rendered.
+// The email changed in the app (DEC-31, DEC-490): it counts at once, it waits to be
+// forwarded to BuonaStrada, and the import shows the difference until BuonaStrada has it.
+const nuovaEmail = ref<string | null>(null)
+async function cambiaEmail() {
+  if (!persona.value || nuovaEmail.value === null) return
+  const id = persona.value.id
+  const fatto = await esegui(() =>
+    api.correggi(id, { campo: 'email', valore: nuovaEmail.value!.trim() }),
+  )
+  if (!fatto) return
+  nuovaEmail.value = null
+  await carica(id)
+}
+
 async function carica(id: number) {
   const letto = await esegui(() => leggiConCache(`persona:${id}`, () => api.persona(id)))
   persona.value = letto?.dati ?? null
@@ -220,10 +234,47 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
               <dt class="col-5 md:col-3">Data di nascita</dt>
               <dd class="col-7 md:col-9">{{ formattaData(persona.data_nascita) }}</dd>
             </template>
-            <template v-if="persona.email">
+            <template v-if="persona.email || persona.puo_cambiare_email">
               <dt class="col-5 md:col-3">Email</dt>
               <dd class="col-7 md:col-9">
-                <a :href="`mailto:${persona.email}`">{{ persona.email }}</a>
+                <template v-if="nuovaEmail === null">
+                  <a v-if="persona.email" :href="`mailto:${persona.email}`">{{ persona.email }}</a>
+                  <span v-else class="fg-2">nessuna</span>
+                  <button
+                    v-if="persona.puo_cambiare_email && online"
+                    type="button"
+                    class="btn btn-sm btn-link py-0"
+                    @click="nuovaEmail = persona.email ?? ''"
+                  >
+                    Cambia
+                  </button>
+                  <span v-if="persona.email_da_inoltrare" class="badge theme-warning ms-1"
+                    >da correggere su BuonaStrada</span
+                  >
+                </template>
+                <form v-else class="d-flex flex-wrap gap-1" @submit.prevent="cambiaEmail">
+                  <input
+                    v-model="nuovaEmail"
+                    type="email"
+                    class="form-control form-control-sm w-auto"
+                    aria-label="Nuova email"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    class="btn btn-sm btn-solid theme-primary"
+                    :disabled="inCorso"
+                  >
+                    Salva
+                  </button>
+                  <button type="button" class="btn btn-sm btn-link" @click="nuovaEmail = null">
+                    Lascia stare
+                  </button>
+                  <div class="form-text w-100">
+                    Vale subito nell'app; resta tra le correzioni da fare su BuonaStrada, e
+                    all'importazione, se BuonaStrada ha un'altra email, scegli tu quale tenere.
+                  </div>
+                </form>
               </dd>
             </template>
             <template v-if="persona.cellulare">

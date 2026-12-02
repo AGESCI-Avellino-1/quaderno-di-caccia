@@ -659,3 +659,18 @@ def test_uscita_recepita_quando_buonastrada_la_da_uscita():
     assert CorrezioneAnagrafica.objects.get(campo="uscita").stato == "RECEPITA"
     assert f"{giulia}: Uscita dal gruppo" in riepilogo.correzioni_recepite
     assert riepilogo.differenze == []
+
+
+def test_email_del_genitore_cambiata_nell_app_diventa_differenza():
+    """DEC-490: a parent's email changed in the app stays, and the import asks who wins."""
+    from apps.anagrafica.models import RelazioneTutela
+
+    applica(_risultato(), oggi=OGGI)
+    giulia = Persona.objects.get(codice_socio="9000001")
+    genitore = RelazioneTutela.objects.filter(minore=giulia).first().tutore
+    correggi_campo(genitore, "email", "solo.sua@example.invalid")
+    riepilogo = applica(_risultato(), oggi=OGGI)
+    genitore.refresh_from_db()
+    assert genitore.email == "solo.sua@example.invalid"
+    assert [d.campo for d in riepilogo.differenze] == ["Email"]
+    assert CorrezioneAnagrafica.objects.get().stato == "IN_ATTESA"  # still to forward

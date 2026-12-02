@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 1.71.1 — 2 dicembre 2026
+
+### Correzioni
+
+**Quota di formazione capi pagata dal gruppo** ([#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143)): l'uscita va nella voce A.2 «Spese per attività/cacce/uscite…», come gli anticipi a BuonaCaccia, invece che in «Consulenze tecniche, formazione…» (indicazione del tesoriere). I totali del Modello D non cambiano: è sempre la riga A.2.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v1.71.1
+```
+
+Senza migrazioni del database.
+
+### Documentazione
+
+Il manuale della prima nota indica la voce giusta.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 1.71.0 — 2 dicembre 2026
 
 ### Novità

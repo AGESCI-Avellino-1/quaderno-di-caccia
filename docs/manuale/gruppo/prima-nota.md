@@ -16,7 +16,7 @@ Nella Home, in **Gestione economica**, tocca **Prima nota**.
 Nella scheda **Casse** (solo per il gruppo): **Nuova cassa**, con nome, tipo, saldo
 iniziale e data. Di solito servono un **conto bancario** del gruppo e una **cassa contanti**
 per ogni unità; il **conto PayPal** si crea da solo quando abiliti PayPal nelle Impostazioni.
-Il saldo iniziale non si cambia dopo i primi movimenti.
+Se il saldo iniziale è sbagliato lo correggi anche dopo i primi movimenti: scrivi l'importo giusto e il motivo, che resta nel registro delle modifiche. La data del saldo iniziale invece non cambia più, e se la cassa ha già una verifica di cassa il saldo si corregge con una verifica nuova.
 
 ## Registrare un movimento
 

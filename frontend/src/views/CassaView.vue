@@ -472,10 +472,19 @@ async function riporta() {
   await caricaCasse()
 }
 
-const modificaCassa = ref<(CassaIn & { id: number | null }) | null>(null)
+const modificaCassa = ref<
+  (CassaIn & { id: number | null; ha_movimenti?: boolean; saldoPrima?: string }) | null
+>(null)
+// A wrong initial balance is corrected also after the first movements, with a reason; the
+// date no longer changes (DEC-491).
+const saldoCorretto = computed(
+  () =>
+    !!modificaCassa.value?.ha_movimenti &&
+    Number(modificaCassa.value.saldo_iniziale) !== Number(modificaCassa.value.saldoPrima),
+)
 function apriCassa(c: Cassa | null) {
   modificaCassa.value = c
-    ? { ...c }
+    ? { ...c, saldoPrima: c.saldo_iniziale, motivo_saldo: '' }
     : {
         id: null,
         nome: '',
@@ -489,7 +498,15 @@ function apriCassa(c: Cassa | null) {
 async function salvaCassa() {
   const dati = modificaCassa.value
   if (!dati) return
-  const corpo: CassaIn = { ...dati, unita_id: dati.tipo === 'CONTANTI' ? dati.unita_id : null }
+  const corpo: CassaIn = {
+    nome: dati.nome,
+    tipo: dati.tipo,
+    unita_id: dati.tipo === 'CONTANTI' ? dati.unita_id : null,
+    saldo_iniziale: dati.saldo_iniziale,
+    data_saldo_iniziale: dati.data_saldo_iniziale,
+    attiva: dati.attiva,
+    motivo_saldo: dati.motivo_saldo ?? '',
+  }
   const fatto = await esegui(() =>
     dati.id ? api.modificaCassa(dati.id, corpo) : api.creaCassa(corpo),
   )
@@ -1194,8 +1211,8 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
       />
       <p class="form-text">
         Un conto bancario per il gruppo (le unità si indicano su ogni movimento, anche quelli con la
-        carta) e una cassa contanti per unità. Il saldo iniziale non si cambia dopo i primi
-        movimenti.
+        carta) e una cassa contanti per unità. Dopo i primi movimenti il saldo iniziale si corregge
+        solo scrivendo il motivo, e la sua data non cambia più.
       </p>
       <div v-if="fuori?.pagamenti" class="alert theme-warning small">
         <div>
@@ -1275,8 +1292,25 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
               v-model="modificaCassa.data_saldo_iniziale"
               type="date"
               class="form-control form-control-sm"
+              :disabled="modificaCassa.ha_movimenti"
               required
             />
+          </div>
+          <div v-if="saldoCorretto" class="col-12">
+            <label class="form-label small" for="cassa-motivo"
+              >Perché correggi il saldo iniziale?</label
+            >
+            <input
+              id="cassa-motivo"
+              v-model="modificaCassa.motivo_saldo"
+              maxlength="300"
+              class="form-control form-control-sm"
+              required
+            />
+            <div class="form-text">
+              Il motivo resta nel registro delle modifiche. Se la cassa ha già una verifica, il
+              saldo si corregge con una verifica nuova.
+            </div>
           </div>
           <div class="col-12 form-field">
             <div class="switch">

@@ -2499,6 +2499,8 @@ export interface CassaIn {
   saldo_iniziale: string
   data_saldo_iniziale: string
   attiva: boolean
+  /** Required to correct the initial balance after the first movements (DEC-491). */
+  motivo_saldo?: string
 }
 
 export interface Cassa extends CassaIn {
@@ -2507,6 +2509,8 @@ export interface Cassa extends CassaIn {
   saldo: string | null
   puo_registrare: boolean
   senza_giustificativo: number
+  /** With movements the initial balance is corrected only with a reason (DEC-491). */
+  ha_movimenti?: boolean
 }
 
 export interface MovimentoIn {

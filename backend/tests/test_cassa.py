@@ -554,3 +554,37 @@ def test_tesoriere_ragazzo_non_rimborsa_le_spese_dei_capi(tesoriere_rs, contanti
         {"cassa_id": contanti_clan.pk},
     )
     assert risposta.status_code == 404
+
+
+def test_correggere_il_saldo_iniziale_dopo_i_movimenti(contanti, capogruppo, capo):
+    """DEC-491: with a reason; never the date, never after a cash check."""
+    _uscita(contanti, "10")
+    url = f"/api/v1/casse/{contanti.pk}"
+    corpo = {
+        "nome": contanti.nome,
+        "tipo": "CONTANTI",
+        "unita_id": contanti.unita_id,
+        "saldo_iniziale": "0",
+        "data_saldo_iniziale": str(contanti.data_saldo_iniziale),
+    }
+    client = _client(capogruppo)
+    risposta = client.put(url, corpo, content_type="application/json")
+    assert risposta.status_code == 400 and "perché" in risposta.json()["detail"]
+    altra_data = {**corpo, "data_saldo_iniziale": "2025-10-02", "motivo_saldo": "x"}
+    assert client.put(url, altra_data, content_type="application/json").status_code == 400
+    risposta = client.put(
+        url, {**corpo, "motivo_saldo": "Contato due volte"}, content_type="application/json"
+    )
+    assert risposta.status_code == 200, risposta.content
+    contanti.refresh_from_db()
+    assert contanti.saldo() == Decimal("-10") and contanti.motivo_saldo_iniziale
+    assert risposta.json()["ha_movimenti"]
+    servizi.verifica(
+        contanti, data=GENNAIO, saldo_contato=Decimal("-10"), motivo="", utente=capo.utente
+    )
+    risposta = client.put(
+        url,
+        {**corpo, "saldo_iniziale": "5", "motivo_saldo": "Di nuovo"},
+        content_type="application/json",
+    )
+    assert risposta.status_code == 400 and "verifica" in risposta.json()["detail"]

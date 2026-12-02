@@ -58,6 +58,9 @@ class Cassa(ModelloTracciato):
     )
     saldo_iniziale = _euro(default=ZERO)
     data_saldo_iniziale = models.DateField()
+    # Why the initial balance was corrected after the first movements (DEC-491); the change
+    # itself, with this reason, is in the audit log.
+    motivo_saldo_iniziale = models.CharField(max_length=300, blank=True)
     attiva = models.BooleanField(default=True)
 
     class Meta:

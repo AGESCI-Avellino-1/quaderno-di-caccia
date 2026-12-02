@@ -13,6 +13,7 @@ from ninja.responses import Status
 
 from apps.anagrafica.models import Persona
 from apps.core.anno import AnnoAssociativo
+from apps.core.chiusura import controlla_anno_aperto
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
 from apps.quote.models import MetodoPagamento
@@ -88,6 +89,8 @@ class CassaIn(Schema):
     saldo_iniziale: Decimal
     data_saldo_iniziale: date
     attiva: bool = True
+    # Required to correct the initial balance after the first movements (DEC-491).
+    motivo_saldo: str = ""
 
 
 class CassaOut(Schema):
@@ -98,6 +101,8 @@ class CassaOut(Schema):
     saldo_iniziale: Decimal
     data_saldo_iniziale: date
     attiva: bool
+    # With movements the initial balance is corrected only with a reason (DEC-491).
+    ha_movimenti: bool = False
     saldo: Decimal | None  # hidden from an R/S treasurer on the shared bank account
     puo_registrare: bool
     senza_giustificativo: int
@@ -113,6 +118,7 @@ def _cassa_out(user, cassa: Cassa) -> dict:
         "saldo_iniziale": cassa.saldo_iniziale,
         "data_saldo_iniziale": cassa.data_saldo_iniziale,
         "attiva": cassa.attiva,
+        "ha_movimenti": cassa.movimenti.exists() or cassa.giroconti_ricevuti.exists(),
         "saldo": cassa.saldo() if tutto or cassa.unita_id else None,
         "puo_registrare": policy.puo_registrare_in_cassa(user, cassa),
         "senza_giustificativo": sum(
@@ -140,15 +146,24 @@ def casse(request):
 def _salva_cassa(request, cassa: Cassa, dati: CassaIn) -> dict:
     if not policy.puo_gestire_casse(request.auth):
         raise HttpError(403, "Le casse le configurano i capigruppo e il tesoriere di gruppo.")
-    if (
-        cassa.pk
-        and cassa.movimenti.exists()
-        and (
-            cassa.saldo_iniziale != dati.saldo_iniziale
-            or cassa.data_saldo_iniziale != dati.data_saldo_iniziale
-        )
-    ):
-        raise HttpError(400, "Il saldo iniziale non si cambia dopo i primi movimenti.")
+    usata = cassa.pk and (cassa.movimenti.exists() or cassa.giroconti_ricevuti.exists())
+    if usata and cassa.data_saldo_iniziale != dati.data_saldo_iniziale:
+        raise HttpError(400, "La data del saldo iniziale non si cambia dopo i primi movimenti.")
+    if usata and cassa.saldo_iniziale != dati.saldo_iniziale:
+        # A wrong initial balance is corrected, with a reason (DEC-491): not in a closed
+        # year, not once a cash check counted the balance (a new check corrects it then).
+        if not dati.motivo_saldo.strip():
+            raise HttpError(400, "Scrivi perché correggi il saldo iniziale.")
+        if cassa.verifiche.exists():
+            raise HttpError(
+                400,
+                "Una verifica di cassa ha già contato il saldo: correggilo con una nuova verifica.",
+            )
+        try:
+            controlla_anno_aperto(cassa.data_saldo_iniziale)
+        except ValidationError as errore:
+            raise _errore(errore) from errore
+        cassa.motivo_saldo_iniziale = dati.motivo_saldo.strip()[:300]
     cassa.nome = dati.nome.strip()
     cassa.tipo = dati.tipo
     cassa.unita = get_object_or_404(Unita, pk=dati.unita_id) if dati.unita_id else None

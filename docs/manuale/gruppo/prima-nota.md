@@ -156,3 +156,7 @@ uscite; le differenze di cassa sono nei totali.
 
 Se saldi di inizio anno più avanzo non danno i saldi di fine anno, l'app lo dice: c'è un
 movimento fuori dalla prima nota o un saldo iniziale da controllare.
+
+Il primo anno in prima nota non ha l'anno prima dall'app: il tesoriere di gruppo o un
+capogruppo tocca **Scrivi l'anno…** e ricopia dal Modello D del tool bilancio AGESCI i totali
+di ogni riga e cassa e depositi al 30 settembre. Si possono correggere con **Correggi l'anno…**.

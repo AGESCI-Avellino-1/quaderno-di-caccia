@@ -795,7 +795,7 @@ class Saldi(Schema):
 
 class SaldiAnni(Schema):
     corrente: Saldi
-    precedente: Saldi
+    precedente: Saldi | None  # None: the year before written by hand has no start
 
 
 class RendicontoOut(Schema):
@@ -812,6 +812,8 @@ class RendicontoOut(Schema):
     avanzo_complessivo: Coppia
     inizio: SaldiAnni
     fine: SaldiAnni
+    precedente_a_mano: bool
+    precedente_scrivibile: bool
     quadra: bool
 
 
@@ -852,6 +854,40 @@ def modello_d_xlsx(request, anno: int | None = None):
     nome = f"modello-d-{dati['anno_etichetta'].replace('/', '-')}.xlsx"
     tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     return _scaricabile(xlsx(dati), tipo, nome)
+
+
+class AnnoAManoIn(Schema):
+    # {"E:A.1": "1234.56", …}: side and line of the Modello D; missing = zero.
+    righe: dict[str, Decimal]
+    cassa: Decimal
+    depositi: Decimal
+
+
+@router.put("/modello-d/anno-a-mano/{anno}", response=RendicontoOut)
+def scrivi_anno_a_mano(request, anno: int, dati: AnnoAManoIn):
+    """The totals of a year outside the cash book, for the "previous year" column of the
+    next one (DEC-478): the group's treasurers and the capigruppo."""
+    from .models import AnnoFuoriPrimaNota
+    from .rendiconto import nel_libro
+
+    if not policy.puo_gestire_casse(request.auth):
+        raise HttpError(403, "L'anno precedente lo scrivono i capigruppo e il tesoriere di gruppo.")
+    periodo = AnnoAssociativo(anno)
+    if nel_libro(periodo):
+        raise HttpError(400, "Quest'anno è già in prima nota: i suoi totali vengono da lì.")
+    righe_valide = {f"{lato}:{riga}" for lato, riga, _ in catalogo(periodo.successivo()).righe}
+    if set(dati.righe) - righe_valide:
+        raise HttpError(400, "Una riga non è del Modello D.")
+    AnnoFuoriPrimaNota.objects.update_or_create(
+        anno=anno,
+        defaults={
+            "righe": {k: str(v) for k, v in dati.righe.items() if v},
+            "cassa": dati.cassa,
+            "depositi": dati.depositi,
+            "scritto_da": request.auth,
+        },
+    )
+    return _rendiconto(request, anno + 1)
 
 
 # --- Fees sent to the national, Zona and regional levels (DEC-475) --------------------------

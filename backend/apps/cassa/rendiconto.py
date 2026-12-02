@@ -6,8 +6,7 @@ Amounts come from the cash book (`servizi.modello_d`, DEC-87, DEC-469). PayPal i
 the bank in "Depositi bancari e postali". The section of investments and divestments has
 no letter on the form: "F" is QdC's own (see `data/cataloghi/README.md`).
 [da verificare: le sezioni del modulo ministeriale oltre a entrate e uscite (imposte, costi
-e proventi figurativi) sull'app nazionale; l'anno precedente del primo anno: il PDF del tool
-AGESCI non ha testo leggibile.]
+e proventi figurativi) sull'app nazionale.]
 """
 
 import io
@@ -18,7 +17,7 @@ from xml.sax.saxutils import escape
 from apps.core.anno import AnnoAssociativo
 
 from .catalogo import ENTRATA, USCITA, catalogo
-from .models import ZERO, Cassa, TipoCassa
+from .models import ZERO, AnnoFuoriPrimaNota, Cassa, TipoCassa
 
 INVESTIMENTI = "F"  # the app's letter for the unlettered section of the form
 NOMI_LATO = {ENTRATA: "Entrate", USCITA: "Uscite"}
@@ -42,9 +41,22 @@ def _totali(anno: AnnoAssociativo) -> dict[tuple[str, str], Decimal]:
     return {(r["lato"], r["riga"]): r["totale"] for r in modello_d(anno)["righe"]}
 
 
+def nel_libro(anno: AnnoAssociativo) -> bool:
+    """Whether the cash book covers the year: some box started by its end."""
+    return Cassa.objects.filter(data_saldo_iniziale__lte=anno.fine).exists()
+
+
 def rendiconto(anno: AnnoAssociativo) -> dict:
+    """The year before comes from the cash book or, when it is not there, from the totals
+    written by hand (DEC-478)."""
     voci = catalogo(anno)
     corrente, precedente = _totali(anno), _totali(anno.precedente())
+    a_mano = AnnoFuoriPrimaNota.objects.filter(anno=anno.anno_fine - 1).first()
+    if a_mano is not None:
+        precedente = {
+            tuple(chiave.split(":", 1)): Decimal(str(valore))
+            for chiave, valore in a_mano.righe.items()
+        }
     sezioni = []
     somme = {
         (lato, gestione): [ZERO, ZERO] for lato in (ENTRATA, USCITA) for gestione in (True, False)
@@ -95,6 +107,13 @@ def rendiconto(anno: AnnoAssociativo) -> dict:
         "precedente": _saldi(anno.precedente().inizio - timedelta(days=1)),
     }
     fine = {"corrente": _saldi(anno.fine), "precedente": _saldi(anno.precedente().fine)}
+    if a_mano is not None:
+        inizio["precedente"] = None  # not on the form of the AGESCI tool
+        fine["precedente"] = {
+            "cassa": a_mano.cassa,
+            "depositi": a_mano.depositi,
+            "totale": a_mano.cassa + a_mano.depositi,
+        }
     return {
         "anno_bilancio": voci.anno_bilancio,
         "anno_fine": anno.anno_fine,
@@ -110,6 +129,9 @@ def rendiconto(anno: AnnoAssociativo) -> dict:
         "avanzo_complessivo": coppia(complessivo),
         "inizio": inizio,
         "fine": fine,
+        "precedente_a_mano": a_mano is not None,
+        # The year before can be written by hand: it is not in the cash book (DEC-478).
+        "precedente_scrivibile": not nel_libro(anno.precedente()),
         # Start + result = end: false only if something is outside the cash book.
         "quadra": inizio["corrente"]["totale"] + complessivo[0] == fine["corrente"]["totale"],
     }
@@ -168,7 +190,7 @@ def _righe_stampa(dati: dict) -> list[tuple[str, str, str, Decimal | None, Decim
                     "",
                     nome,
                     dati[quando]["corrente"][chiave],
-                    dati[quando]["precedente"][chiave],
+                    (dati[quando]["precedente"] or {}).get(chiave),
                 )
             )
     return righe

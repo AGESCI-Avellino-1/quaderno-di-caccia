@@ -303,3 +303,25 @@ class AssegnazioneConto(ModelloTracciato):
     def __str__(self) -> str:
         verso = "al" if self.al_unita else "dal"
         return f"{self.importo} € del {self.conto} {verso}l'unità {self.unita}"
+
+
+class AnnoFuoriPrimaNota(ModelloTracciato):
+    """The totals of a balance year kept outside the app, written once by hand (DEC-478): the
+    year before the first one in the cash book, for the "previous year" column of the
+    Modello D. Copied from the form of the AGESCI balance tool."""
+
+    anno = models.PositiveSmallIntegerField(unique=True)  # end year, as AnnoAssociativo
+    # {"E:A.1": "1234.56", "U:A.2": "…"}: side and line of the Modello D.
+    righe = models.JSONField(default=dict)
+    cassa = _euro(default=ZERO)  # at the end of the year
+    depositi = _euro(default=ZERO)  # bank and PayPal, at the end of the year
+    scritto_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "anno fuori dalla prima nota"
+        verbose_name_plural = "anni fuori dalla prima nota"
+
+    def __str__(self) -> str:
+        return f"Modello D {self.anno - 1}/{str(self.anno)[-2:]} scritto a mano"

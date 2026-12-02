@@ -119,3 +119,29 @@ def test_pdf_a_e_excel(conti, capogruppo, ragazza):
     assert client.get("/api/v1/modello-d/completo?anno=2026").json()["quadra"] is True
     client.force_login(ragazza.utente)
     assert client.get("/api/v1/modello-d.pdf?anno=2026").status_code == 403
+
+
+def test_anno_precedente_scritto_a_mano(conti, capogruppo, capo):
+    """DEC-478: the year before the cash book, copied from the AGESCI tool."""
+    client = Client()
+    corpo = {"righe": {"E:A.1": "2854.00", "U:A.2": "10525.02"}, "cassa": "50", "depositi": "1000"}
+    url = "/api/v1/modello-d/anno-a-mano/2025"
+    client.force_login(capo.utente)
+    assert client.put(url, corpo, content_type="application/json").status_code == 403
+    client.force_login(capogruppo.utente)
+    risposta = client.put(url, corpo, content_type="application/json")
+    assert risposta.status_code == 200, risposta.content
+    dati = risposta.json()
+    assert dati["precedente_a_mano"] is True and dati["inizio"]["precedente"] is None
+    assert dati["entrate_gestione"]["precedente"] == "2854.00"
+    assert dati["avanzo_gestione"]["precedente"] == "-7671.02"
+    assert dati["fine"]["precedente"]["totale"] == "1050.00"
+    # The cash book's start agrees with the end written by hand.
+    assert dati["inizio"]["corrente"]["totale"] == "1050.00"
+    # A year in the cash book is not written by hand.
+    risposta = client.put(
+        "/api/v1/modello-d/anno-a-mano/2026", corpo, content_type="application/json"
+    )
+    assert risposta.status_code == 400
+    assert client.get("/api/v1/modello-d.xlsx?anno=2026").status_code == 200
+    assert pdf(rendiconto(ANNO))[:4] == b"%PDF"

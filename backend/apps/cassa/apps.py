@@ -15,3 +15,4 @@ class CassaConfig(AppConfig):
         auditlog.register(models.VerificaCassa)
         auditlog.register(models.SpesaAnticipata)
         auditlog.register(models.AssegnazioneConto)
+        auditlog.register(models.AnnoFuoriPrimaNota)

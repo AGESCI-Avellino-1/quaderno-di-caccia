@@ -2645,8 +2645,12 @@ export interface RendicontoCompleto {
   uscite_investimenti: Coppia
   avanzo_investimenti: Coppia
   avanzo_complessivo: Coppia
-  inizio: { corrente: Saldi; precedente: Saldi }
-  fine: { corrente: Saldi; precedente: Saldi }
+  /** The year before written by hand has no start (DEC-478). */
+  inizio: { corrente: Saldi; precedente: Saldi | null }
+  fine: { corrente: Saldi; precedente: Saldi | null }
+  /** The year before is not in the cash book: written by hand (DEC-478). */
+  precedente_a_mano: boolean
+  precedente_scrivibile: boolean
   quadra: boolean
 }
 /** PDF/A for BuonaStrada, and Excel (DEC-477). */
@@ -5440,6 +5444,14 @@ export const api = {
     richiesta<SpesaAnticipata>(`/api/v1/spese-anticipate/${id}/respingi`, {
       metodo: 'POST',
       corpo: { motivo },
+    }),
+  scriviAnnoAMano: (
+    anno: number,
+    dati: { righe: Record<string, string>; cassa: string; depositi: string },
+  ) =>
+    richiesta<RendicontoCompleto>(`/api/v1/modello-d/anno-a-mano/${anno}`, {
+      metodo: 'PUT',
+      corpo: dati,
     }),
   modelloDCompleto: (anno: number) =>
     richiesta<RendicontoCompleto>(`/api/v1/modello-d/completo?anno=${anno}`),

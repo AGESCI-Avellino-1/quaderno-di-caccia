@@ -19,6 +19,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#135](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/135) | Verbale dell'assemblea: presidente e segretari nascosti sotto «Rendi definitivo» | Errore | Alto | Bassa | VER |
 | [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VER |
 | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VER |
+| [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463) | Funzione | Alto | Media | WIP |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -181,7 +182,7 @@ DEC). Cose da fare:
   Rilasciato nella v1.67.0. Poi (02/12, maintainer): le quote di un evento di gruppo pagate con
   bonifico, carta o PayPal entrano come del gruppo, non dell'unità del socio (v1.67.1).
 
-**D8. Quanto è di ogni unità nel conto comune, con un avviso se un'unità spende più del suo.**
+**D8 → [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138), DEC-463. Quanto è di ogni unità nel conto comune, con un avviso se un'unità spende più del suo.**
 Fattibile, difficoltà media. Valutato e chiarito con il maintainer il 02/12/2026:
 - **I soldi di un'unità** = la sua parte del conto bancario e di PayPal (i movimenti con quell'unità)
   più la sua cassa contanti: un prelievo con la carta dell'unità (giroconto verso la sua cassa) non

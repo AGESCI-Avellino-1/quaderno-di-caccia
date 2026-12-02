@@ -12,6 +12,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#136](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/136) | Eventi: quote di persone non in anagrafica, registrate dopo l'evento (DEC-461) | Funzione | Medio | Media | VER |
 | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462) | Miglioramento | Alto | Media | VER |
 | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463) | Funzione | Alto | Media | VER |
+| [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato | Miglioramento | Medio | Bassa | VAL |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -199,20 +200,19 @@ Fattibile, difficoltà media. Valutato e chiarito con il maintainer il 02/12/202
   (`AssegnazioneConto`, nessun soldo si muove). Fatto il 02/12 (`/soldi-per-unita`,
   `/assegnazioni-conto`), provato nel browser.
 
-**D9. Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato.** Da valutare
-(richiesta del maintainer, 02/12/2026). Caso reale: un capo registra a mano il pagamento appena vede
-la ricevuta e la famiglia lo segnala dopo. Oggi in «Pagamenti da verificare» la conferma è bloccata
-(«Queste quote risultano già pagate: rifiuta la segnalazione.») e il rifiuto manda alla famiglia
-«Pagamento non confermato… Le quote restano da pagare», che qui è falso.
-- Idea: quando tutte le quote della segnalazione sono già pagate, al posto di «Rifiuta» un pulsante
-  «Collega al pagamento già registrato» che propone la ricevuta (o le ricevute) che ha pagato quelle
-  quote; la segnalazione diventa confermata con `pagamento` collegato (oggi `OneToOneField`: un
-  pagamento con più segnalazioni o più ricevute per una segnalazione va deciso), la ricevuta
-  caricata dalla famiglia si toglie come alla conferma.
-- Da chiarire: alla famiglia la ricevuta di nuovo, un'email «già registrato» o niente; se il modo
-  segnalato (bonifico) è diverso da quello registrato (PayPal), proporre di correggerlo come fa
-  «Sposta in…» (DEC-462) o solo segnalarlo; quote pagate in parte (oggi la conferma registra solo il
-  residuo); chi: chi oggi conferma le segnalazioni.
+**D9 → [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139), DEC-464. Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato.**
+Fattibile, difficoltà bassa-media. Richiesta e valutata con il maintainer il 02/12/2026. Caso reale: un
+capo registra a mano il pagamento appena vede la ricevuta e la famiglia lo segnala dopo; oggi la
+conferma è bloccata e il rifiuto manda «Le quote restano da pagare», falso.
+- **Collega** alle ricevute già registrate: l'app elenca quelle che hanno pagato le quote segnalate
+  e la collega a **tutte** (il `OneToOneField` `SegnalazionePagamento.pagamento` diventa una
+  relazione a più pagamenti); segnalazione confermata, ricevuta della famiglia tolta.
+- **Nessuna email** alla famiglia.
+- **In parte pagate:** «Conferma il resto» (come oggi) oppure «Collega».
+- **Modo diverso:** l'app propone di correggerlo come «Sposta in…» (stessi blocchi); da PayPal a
+  bonifico/contanti storna «Quota PayPal» e «Trattenuta PayPal»; verso PayPal aggiunge «Quota
+  PayPal» e, con l'accreditato, «Trattenuta PayPal» (`segnalazioni.movimenti_paypal`).
+- **Chi:** chi oggi conferma le segnalazioni.
 - Intanto: rifiutare con un motivo che dica che il pagamento è già registrato (ricevuta n. …).
 
 ### Da verificare sul server (senza issue)

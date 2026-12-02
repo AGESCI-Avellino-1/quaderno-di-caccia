@@ -199,6 +199,22 @@ Fattibile, difficoltà media. Valutato e chiarito con il maintainer il 02/12/202
   (`AssegnazioneConto`, nessun soldo si muove). Fatto il 02/12 (`/soldi-per-unita`,
   `/assegnazioni-conto`), provato nel browser.
 
+**D9. Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato.** Da valutare
+(richiesta del maintainer, 02/12/2026). Caso reale: un capo registra a mano il pagamento appena vede
+la ricevuta e la famiglia lo segnala dopo. Oggi in «Pagamenti da verificare» la conferma è bloccata
+(«Queste quote risultano già pagate: rifiuta la segnalazione.») e il rifiuto manda alla famiglia
+«Pagamento non confermato… Le quote restano da pagare», che qui è falso.
+- Idea: quando tutte le quote della segnalazione sono già pagate, al posto di «Rifiuta» un pulsante
+  «Collega al pagamento già registrato» che propone la ricevuta (o le ricevute) che ha pagato quelle
+  quote; la segnalazione diventa confermata con `pagamento` collegato (oggi `OneToOneField`: un
+  pagamento con più segnalazioni o più ricevute per una segnalazione va deciso), la ricevuta
+  caricata dalla famiglia si toglie come alla conferma.
+- Da chiarire: alla famiglia la ricevuta di nuovo, un'email «già registrato» o niente; se il modo
+  segnalato (bonifico) è diverso da quello registrato (PayPal), proporre di correggerlo come fa
+  «Sposta in…» (DEC-462) o solo segnalarlo; quote pagate in parte (oggi la conferma registra solo il
+  residuo); chi: chi oggi conferma le segnalazioni.
+- Intanto: rifiutare con un motivo che dica che il pagamento è già registrato (ricevuta n. …).
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

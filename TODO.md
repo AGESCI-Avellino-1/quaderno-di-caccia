@@ -35,6 +35,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D10.3      | Ammissione: la comunicazione di accoglienza indica quota di censimento e contributo, con i termini                                                                                             | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; l'email «Iscrizione accolta» parla solo di dati e moduli                                                                                                                                                                                                                                                                                                                                           | Bassa      |
 | D10.5      | Ammissione: il massimo dipende da capi in servizio per branca e loro formazione                                                                                                                | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; nei criteri, accanto al massimo di ogni unità, mostrare quanti capi ha lo staff e il loro livello di formazione                                                                                                                                                                                                                                                                                    | Bassa      |
 | D11        | Gestione economica e Modello D completo (vademecum 2025/26)                                                                                                                                    | Issue [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142), [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143), [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144); deciso il 02/12 (dettagli sotto)                                                                                                                                                                                                                     | Alta       |
+| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                                                                           | Valutato il 02/12 con il maintainer (dettagli sotto); in attesa degli export PayPal e Nexi                                                                                                                                                                                                                                                                                                                                                                                                     | Media      |
 
 **D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Valutato di nuovo il 02/12 con il
 maintainer: fattibile, difficoltà media (una funzione nuova, che si può spegnere come Babbo Natale
@@ -181,6 +182,34 @@ dall'app: produrlo è una decisione nuova, che cambia queste due.
   8); avviso per i pagamenti rimasti fuori dalla prima nota (punto 9); il rimborso spese a un capo
   si collega a un evento ed entra nel suo rendiconto (punto 6); voci dell'app «Rimborso ordini
   ScoutShop» in entrate A.3 e «Acquisti per ordini ScoutShop» in uscite A.1 (punto 10, per D3).
+
+**D12. Movimenti da PayPal, POS Nexi e altre banche** (maintainer, 02/12). Oggi l'estratto conto
+si legge solo nel formato «Lista movimenti» di Intesa Sanpaolo (`banca/estratto.py`).
+
+- **PayPal Business**: lettore del file «Attività» sulla cassa PayPal (DEC-254). La commissione
+  reale diventa la «Trattenuta PayPal»; i pagamenti «in verifica» (DEC-255) si abbinano dal file; il
+  trasferimento in banca è il giroconto di DEC-465; il saldo su ogni riga permette il controllo dei
+  saldi. [da verificare sui file: intestazioni in italiano e in inglese a seconda della lingua del
+  conto]
+- **POS Nexi**: non è una cassa. Nexi accredita in banca un importo unico per più incassi, già senza
+  commissioni; il file Nexi serve a scomporre quell'accredito dell'estratto Intesa nei singoli
+  pagamenti (quote pagate con carta) e nella commissione. [da verificare sui file: quale rapporto,
+  «transazioni» e/o «accrediti»]
+- **Altre banche** (scelta del maintainer, 02/12): lettori pronti per i formati diffusi (Intesa,
+  PayPal, Nexi, poi quelli mandati dai gruppi con un esempio anonimizzato) **più un formato
+  configurabile** nelle Impostazioni: il tesoriere carica un file di esempio e indica le colonne
+  (data, descrizione, importo o accrediti/addebiti), il formato delle date, il separatore dei
+  decimali e la riga di partenza, con l'anteprima; senza saldi nel file, si scrivono a mano o il
+  controllo si salta. **IA facoltativa**, solo se il gruppo la configura (chiave cifrata nelle
+  Impostazioni, funzione spenta di base, DEC-421): propone la configurazione dalle intestazioni e da
+  due righe senza dati personali; il tesoriere la controlla.
+- **Più avanti, da decidere a parte**: regole imparate dalle conferme (stesso testo → stessa voce);
+  l'IA per proporre la voce delle righe rimaste senza abbinamento, sempre senza dati personali e
+  con la conferma del tesoriere. Mandare dati delle righe a un servizio esterno è una decisione
+  della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
+- **Serve dal maintainer**: export PayPal e Nexi in `ignored/`, su un periodo con qualche
+  movimento e almeno un trasferimento o accredito in banca. Nel repository solo file di prova
+  inventati.
 
 ### Da verificare sul server (senza issue)
 

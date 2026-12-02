@@ -181,6 +181,13 @@ DEC). Cose da fare:
   Rilasciato nella v1.67.0. Poi (02/12, maintainer): le quote di un evento di gruppo pagate con
   bonifico, carta o PayPal entrano come del gruppo, non dell'unità del socio (v1.67.1).
 
+**D8. Quanto è di ogni unità nel conto comune, con un avviso se un'unità spende più del suo.**
+Richiesta del maintainer (02/12/2026), da valutare: il conto bancario (e PayPal) è uno solo, ma ogni
+movimento dice di quale unità è; serve vedere i soldi a disposizione di ogni unità e un avviso,
+non un blocco, quando un'unità spende più di quanto ha. Da chiarire: dove si vede (scheda della
+cassa, pagina dell'unità), da quale saldo iniziale per unità si parte, se contano anche i
+giroconti verso le casse contanti, chi riceve l'avviso.
+
 ### Da verificare sul server (senza issue)
 
 Tempi della build con `scripts/aggiorna.sh`, misurati sui registri degli aggiornamenti alla 1.61.0 e

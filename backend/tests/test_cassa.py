@@ -297,7 +297,9 @@ def test_modello_d(quote_ragazza, banca, contanti, staff, capo):
     righe = {(r["lato"], r["riga"]): r["totale"] for r in totali["righe"]}
     assert righe[("E", "A.1")] == Decimal("40")
     assert righe[("U", "A.1")] == Decimal("20")
-    assert totali["entrate"] == Decimal("40") and totali["uscite"] == Decimal("20")
+    # The shortfall is an outflow in A.5 (DEC-469).
+    assert righe[("U", "A.5")] == Decimal("1")
+    assert totali["entrate"] == Decimal("40") and totali["uscite"] == Decimal("21")
     assert totali["rettifiche"] == Decimal("-1")
 
 

@@ -75,6 +75,7 @@ async function rimborsa() {
         </div>
         <div class="small fg-2">
           {{ etichettaUnita(s.unita_id) }}
+          <template v-if="s.evento"> · {{ s.evento }}</template>
           <template v-if="s.stato === 'rimborsata'">
             · rimborsata il {{ data(s.rimborsata_il!) }}</template
           >

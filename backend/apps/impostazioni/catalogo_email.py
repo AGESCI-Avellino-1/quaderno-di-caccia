@@ -446,6 +446,22 @@ _TIPI = [
         ),
     ),
     TipoEmail(
+        "quota_restituita",
+        "Quota restituita",
+        "A chi ha ricevuto la ricevuta del pagamento, quando il gruppo restituisce tutta o parte "
+        "di una quota.",
+        "Quota restituita",
+        "<p>Ciao,</p><p>il gruppo ti restituisce [Importo] della quota «[Quota]», pagata con la "
+        "ricevuta n. [Numero]. Motivo: [Motivo].</p><p>La trovi anche nell'app, alla pagina "
+        "Quote.</p>",
+        (
+            Segnaposto("Importo", "l'importo restituito", "20,00 €", True),
+            Segnaposto("Quota", "la quota", "Campo estivo, saldo", True),
+            Segnaposto("Numero", "il numero della ricevuta", "2025-26/012"),
+            Segnaposto("Motivo", "perché", "Non ha partecipato al campo"),
+        ),
+    ),
+    TipoEmail(
         "promemoria_quote",
         "Quote in scadenza",
         "Alle famiglie, una settimana prima della scadenza delle quote non pagate.",
@@ -896,6 +912,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
         "Quote e spese",
         (
             "ricevuta",
+            "quota_restituita",
             "promemoria_quote",
             "pagamento_non_confermato",
             "spesa_da_rimborsare",

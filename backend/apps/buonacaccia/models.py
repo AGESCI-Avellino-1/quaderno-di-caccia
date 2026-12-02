@@ -371,6 +371,10 @@ class IscrizioneBuonaCaccia(ModelloTracciato):
         on_delete=models.SET_NULL,
         related_name="iscrizione_buonacaccia",
     )
+    # The outflow of the group's money paid to BuonaCaccia (DEC-89, DEC-473).
+    anticipo = models.OneToOneField(
+        "cassa.Movimento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     # Reminders already sent: {"staff-scadenza-2": "2026-11-03", …}.
     promemoria = models.JSONField(default=dict, blank=True)
     registrata_da = models.ForeignKey(
@@ -413,6 +417,10 @@ class QuotaFormazione(ModelloTracciato):
         "eventi.Partecipazione", on_delete=models.CASCADE, related_name="quota_formazione"
     )
     importo = models.DecimalField(max_digits=8, decimal_places=2)
+    # Paid by the group instead of the capo: its outflow (DEC-474).
+    uscita = models.OneToOneField(
+        "cassa.Movimento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         verbose_name = "quota di un campo di formazione"

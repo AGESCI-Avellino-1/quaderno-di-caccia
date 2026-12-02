@@ -75,7 +75,7 @@ def voci(request, anno: int | None = None):
     """The categories of a balance year (the end year of the associative year, as
     elsewhere); the current one by default."""
     _guardia(request)
-    return [v.__dict__ for v in catalogo(anno).voci]
+    return [v.__dict__ for v in catalogo(anno).voci if v.a_mano]
 
 
 # --- Cash boxes ------------------------------------------------------------------------------
@@ -490,6 +490,7 @@ class SpesaIn(Schema):
     importo: Decimal
     descrizione: str
     unita_id: int | None = None
+    evento_id: int | None = None
     giustificativo: str = ""
 
 
@@ -501,6 +502,8 @@ class SpesaOut(Schema):
     importo: Decimal
     descrizione: str
     unita_id: int | None
+    evento_id: int | None = None
+    evento: str | None = None
     ha_giustificativo: bool
     stato: str  # da_rimborsare, rimborsata, respinta
     rimborsata_il: date | None
@@ -519,6 +522,8 @@ def _spesa_out(user, s: SpesaAnticipata) -> dict:
         "importo": s.importo,
         "descrizione": s.descrizione,
         "unita_id": s.unita_id,
+        "evento_id": s.evento_id,
+        "evento": s.evento.titolo if s.evento_id else None,
         "ha_giustificativo": bool(s.giustificativo),
         "stato": stato,
         "rimborsata_il": s.rimborso.data if s.rimborso_id else None,
@@ -529,7 +534,7 @@ def _spesa_out(user, s: SpesaAnticipata) -> dict:
 
 
 def _spese_visibili(user):
-    spese = SpesaAnticipata.objects.select_related("capo", "rimborso")
+    spese = SpesaAnticipata.objects.select_related("capo", "rimborso", "evento")
     if policy.unita_cassa_visibili(user) is None and policy.e_capo_censito(user):
         return spese  # the Co.Ca.
     propria = policy.persona_di(user)
@@ -563,6 +568,11 @@ def registra_spesa(request, dati: SpesaIn):
         importo=dati.importo,
         descrizione=dati.descrizione.strip(),
         unita=Unita.objects.filter(pk=dati.unita_id).first() if dati.unita_id else None,
+        evento=(
+            get_object_or_404(policy.eventi_visibili(utente), pk=dati.evento_id)
+            if dati.evento_id
+            else None
+        ),
         registrata_da=utente,
     )
     if file is not None:
@@ -750,6 +760,59 @@ def modello_d(request, anno: int | None = None):
         "anno_etichetta": periodo.etichetta,
         "saldi": [_cassa_out(request.auth, c) for c in Cassa.objects.all()],
     }
+
+
+# --- Fees sent to the national, Zona and regional levels (DEC-475) --------------------------
+
+
+class VersatiOut(Schema):
+    nazionale: Decimal
+    zona: Decimal
+    regione: Decimal
+
+
+class CensimentiOut(Schema):
+    anno_etichetta: str
+    incassato: Decimal
+    versati: VersatiOut
+    proposta: Decimal
+
+
+class VersamentoIn(Schema):
+    livello: str  # nazionale, zona, regione
+    importo: Decimal
+    data: date
+    cassa_id: int
+
+
+def _tesoreria_di_gruppo(request) -> None:
+    if not policy.puo_gestire_casse(request.auth):
+        raise HttpError(403, "I censimenti li versano i capigruppo e il tesoriere di gruppo.")
+
+
+@router.get("/censimenti", response=CensimentiOut)
+def censimenti(request, anno: int | None = None):
+    _tesoreria_di_gruppo(request)
+    periodo = _anno(anno)
+    return {**servizi.censimenti(periodo), "anno_etichetta": periodo.etichetta}
+
+
+@router.post("/censimenti/versamenti", response={201: CensimentiOut})
+def versa_censimenti(request, dati: VersamentoIn):
+    _tesoreria_di_gruppo(request)
+    cassa = get_object_or_404(Cassa, pk=dati.cassa_id)
+    try:
+        servizi.versa_censimenti(
+            livello=dati.livello,
+            importo=dati.importo,
+            data=dati.data,
+            cassa=cassa,
+            utente=request.auth,
+        )
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    periodo = AnnoAssociativo.da_data(dati.data)
+    return Status(201, {**servizi.censimenti(periodo), "anno_etichetta": periodo.etichetta})
 
 
 # --- Fee payments recorded before the boxes were set up -------------------------------------

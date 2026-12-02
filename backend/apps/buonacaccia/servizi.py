@@ -541,12 +541,16 @@ def mancanti(iscrizione: IscrizioneBuonaCaccia) -> list[str]:
     return manca
 
 
-def segna_passi(iscrizione: IscrizioneBuonaCaccia, **date_) -> None:
+@transaction.atomic
+def segna_passi(iscrizione: IscrizioneBuonaCaccia, utente=None, cassa=None, **date_) -> None:
     """What the staff ticks: release form received (the way "other channels"), loaded
     on BuonaCaccia, event form filled in on BuonaCaccia, paid on BuonaCaccia. Each with its
-    real date, never in the future; None takes it away (DEC-392, DEC-394)."""
+    real date, never in the future; None takes it away (DEC-392, DEC-394). Paid on
+    BuonaCaccia is the group's money going out: an outflow from `cassa` (DEC-473)."""
     if any(valore is not None and valore > oggi() for valore in date_.values()):
         raise ValidationError("La data non può essere nel futuro.")
+    if "pagata_il" in date_:
+        _anticipo(iscrizione, date_["pagata_il"], utente, cassa)
     if "liberatoria_ricevuta_il" in date_:
         _ricevuta(iscrizione, date_.pop("liberatoria_ricevuta_il"))
     for campo, valore in date_.items():
@@ -556,6 +560,32 @@ def segna_passi(iscrizione: IscrizioneBuonaCaccia, **date_) -> None:
     if iscrizione.esito_liberatoria and not iscrizione.liberatoria_caricata_il:
         iscrizione.esito_liberatoria = ""
     iscrizione.save()
+
+
+def _anticipo(iscrizione: IscrizioneBuonaCaccia, pagata_il, utente, cassa) -> None:
+    """The outflow follows the tick: a new date reverses the old one and records it again;
+    without a fee amount there is nothing to record (DEC-473)."""
+    from apps.cassa import servizi as cassa_servizi
+    from apps.cassa.catalogo import voce_attivita
+
+    vecchio = iscrizione.anticipo
+    if vecchio is not None and (pagata_il is None or pagata_il != vecchio.data):
+        cassa_servizi.storna(vecchio, utente, "Pagamento su BuonaCaccia cambiato o tolto")
+        iscrizione.anticipo = None
+    quota = iscrizione.quota
+    if pagata_il is None or iscrizione.anticipo is not None or quota is None or quota.importo <= 0:
+        return
+    partecipazione = iscrizione.partecipazione
+    iscrizione.anticipo = cassa_servizi.uscita_automatica(
+        data=pagata_il,
+        importo=quota.importo,
+        descrizione=f"Iscrizione su BuonaCaccia: {partecipazione.evento.titolo}",
+        voce=voce_attivita(pagata_il),
+        utente=utente,
+        cassa=cassa,
+        unita=cassa_servizi.unita_del_socio(partecipazione.persona),
+        evento=partecipazione.evento,
+    )
 
 
 def esito_liberatoria(iscrizione: IscrizioneBuonaCaccia, esito: str, motivo: str = "") -> None:
@@ -780,7 +810,12 @@ def riepilogo(iscrizione: IscrizioneBuonaCaccia) -> list[dict]:
 
 @transaction.atomic
 def segna_partecipazione(
-    evento: Evento, persona: Persona, utente, quota_versata: Decimal | None = None
+    evento: Evento,
+    persona: Persona,
+    utente,
+    quota_versata: Decimal | None = None,
+    pagata_dal_gruppo: bool | None = None,
+    cassa=None,
 ) -> Partecipazione:
     if evento.livello != Livello.ESTERNO:
         raise ValidationError("Vale solo per gli eventi su BuonaCaccia.")
@@ -790,12 +825,36 @@ def segna_partecipazione(
     if not gia.exists():  # the fee of one already there may change whatever the constraints
         controlla_vincoli(evento, persona)
     partecipazione = _partecipazione(evento, persona, utente)
-    imposta_quota_versata(partecipazione, quota_versata)
+    imposta_quota_versata(partecipazione, quota_versata, pagata_dal_gruppo, cassa, utente)
     return partecipazione
 
 
-def imposta_quota_versata(partecipazione: Partecipazione, importo: Decimal | None) -> None:
-    """Only for capi training camps: the fee the capo paid to BuonaCaccia."""
+def imposta_quota_versata(
+    partecipazione: Partecipazione,
+    importo: Decimal | None,
+    pagata_dal_gruppo: bool | None = None,
+    cassa=None,
+    utente=None,
+) -> None:
+    """Only for capi training camps: the fee paid to BuonaCaccia, by the capo or by the
+    group (an outflow, DEC-474). `pagata_dal_gruppo` None leaves it as it is."""
+    from apps.cassa import servizi as cassa_servizi
+    from apps.cassa.catalogo import voce_formazione
+
+    esistente = QuotaFormazione.objects.filter(partecipazione=partecipazione).first()
+    dal_gruppo = (
+        pagata_dal_gruppo
+        if pagata_dal_gruppo is not None
+        else bool(esistente and esistente.uscita_id)
+    )
+    if (
+        esistente is not None
+        and esistente.uscita is not None
+        and (importo is None or not dal_gruppo or importo != esistente.importo)
+    ):
+        cassa_servizi.storna(esistente.uscita, utente, "Quota di formazione cambiata o tolta")
+        esistente.uscita = None
+        esistente.save(update_fields=["uscita", "aggiornato_il"])
     if importo is None:
         QuotaFormazione.objects.filter(partecipazione=partecipazione).delete()
         return
@@ -803,9 +862,25 @@ def imposta_quota_versata(partecipazione: Partecipazione, importo: Decimal | Non
         raise ValidationError("La quota versata si segna per i campi di formazione capi.")
     if importo < 0:
         raise ValidationError("L'importo non può essere negativo.")
-    QuotaFormazione.objects.update_or_create(
+    quota, _ = QuotaFormazione.objects.update_or_create(
         partecipazione=partecipazione, defaults={"importo": importo}
     )
+    if dal_gruppo and quota.uscita is None and importo > 0:
+        giorno = oggi()
+        persona = partecipazione.persona
+        quota.uscita = cassa_servizi.uscita_automatica(
+            data=giorno,
+            importo=importo,
+            descrizione=(
+                f"Quota di formazione di {persona.nome} {persona.cognome}: "
+                f"{partecipazione.evento.titolo}"
+            ),
+            voce=voce_formazione(giorno),
+            utente=utente,
+            cassa=cassa,
+            evento=partecipazione.evento,
+        )
+        quota.save(update_fields=["uscita", "aggiornato_il"])
 
 
 def formazione_capi(anno: int) -> list[dict]:

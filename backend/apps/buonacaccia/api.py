@@ -499,6 +499,9 @@ class AdultoOut(Schema):
     persona: str
     partecipa: bool
     quota_versata: Decimal | None
+    # Paid by the group, an outflow in the cash book (DEC-474).
+    pagata_dal_gruppo: bool = False
+    puo_far_pagare_al_gruppo: bool = False
     puo_modificare: bool
     # A training level missing from BuonaStrada (DEC-398).
     avvisi: list[str] = []
@@ -575,6 +578,8 @@ def _dettaglio(request, evento: Evento) -> dict:
                 "persona": _nome(p.persona),
                 "partecipa": p.stato == StatoPartecipazione.INVITATO,
                 "quota_versata": quota.importo if quota else None,
+                "pagata_dal_gruppo": bool(quota and quota.uscita_id),
+                "puo_far_pagare_al_gruppo": policy.puo_gestire_casse(user),
                 "puo_modificare": policy.puo_segnare_partecipazione_esterna(user, p.persona),
                 "avvisi": servizi.avvisi_persona(evento, p.persona),
             }
@@ -862,12 +867,24 @@ class PassiIn(Schema):
     liberatoria_caricata_il: date | None = None
     scheda_inviata_il: date | None = None
     pagata_il: date | None = None
+    # Where the money paid to BuonaCaccia leaves (DEC-473); default PayPal, else the bank.
+    cassa_id: int | None = None
+
+
+def _cassa_di_gruppo(cassa_id: int | None):
+    from apps.cassa.models import CASSE_DI_GRUPPO, Cassa
+
+    if cassa_id is None:
+        return None
+    return get_object_or_404(Cassa, pk=cassa_id, attiva=True, tipo__in=CASSE_DI_GRUPPO)
 
 
 @router.put("/buonacaccia/iscrizioni/{iscrizione_id}/passi", response=IscrizioneOut)
 def passi(request, iscrizione_id: int, dati: PassiIn):
     iscrizione = _da_gestire(request, iscrizione_id)
-    _esegui(servizi.segna_passi, iscrizione, **dati.dict(exclude_unset=True))
+    date_ = dati.dict(exclude_unset=True)
+    cassa = _cassa_di_gruppo(date_.pop("cassa_id", None))
+    _esegui(servizi.segna_passi, iscrizione, request.auth, cassa, **date_)
     return _iscrizione_out(request.auth, iscrizione)
 
 
@@ -1047,6 +1064,9 @@ class PartecipazioneIn(Schema):
     persona_id: int
     partecipa: bool = True
     quota_versata: Decimal | None = None
+    # The group pays the training fee (DEC-474): who keeps the group's cash; None = as it is.
+    pagata_dal_gruppo: bool | None = None
+    cassa_id: int | None = None
 
 
 @router.put("/buonacaccia/eventi/{evento_id}/partecipanti", response=DettaglioBC)
@@ -1057,9 +1077,19 @@ def partecipante(request, evento_id: int, dati: PartecipazioneIn):
     persona = get_object_or_404(Persona, pk=dati.persona_id)
     if not policy.puo_segnare_partecipazione_esterna(request.auth, persona):
         raise HttpError(403, "Non puoi segnare la partecipazione di questa persona.")
+    if dati.pagata_dal_gruppo is not None and not policy.puo_gestire_casse(request.auth):
+        raise HttpError(403, "Se paga il gruppo lo segnano i capigruppo e il tesoriere di gruppo.")
     with transaction.atomic():
         if dati.partecipa:
-            _esegui(servizi.segna_partecipazione, evento, persona, request.auth, dati.quota_versata)
+            _esegui(
+                servizi.segna_partecipazione,
+                evento,
+                persona,
+                request.auth,
+                dati.quota_versata,
+                dati.pagata_dal_gruppo,
+                _cassa_di_gruppo(dati.cassa_id),
+            )
         else:
             Partecipazione.objects.filter(
                 evento=evento, persona=persona, iscrizione_buonacaccia__isnull=True

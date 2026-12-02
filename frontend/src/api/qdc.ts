@@ -2258,13 +2258,38 @@ export interface Pagamento {
   metodo_nome: string
   versato_da: string
   note: string
-  righe: { quota_id: number; persona: string; descrizione: string; importo: string }[]
+  righe: {
+    quota_id: number
+    persona: string
+    descrizione: string
+    importo: string
+    /** Given back to the family so far (DEC-472). */
+    restituito?: string
+  }[]
   registrato_da: string | null
   ricevuta_inviata_il: string | null
   annullato: boolean
   motivo_annullamento: string
   /** The capigruppo and group treasurer; who recorded it, until a cash check. */
   puo_annullare: boolean
+  /** Give money of a fee back to the family: capigruppo and group treasurer (DEC-472). */
+  puo_restituire?: boolean
+}
+
+export interface RestituzioneIn {
+  quota_id: number
+  importo: string
+  data: string
+  motivo: string
+  cassa_id?: number | null
+}
+
+/** The national fees of a year and what was sent to each level (DEC-475). */
+export interface Censimenti {
+  anno_etichetta: string
+  incassato: string
+  versati: { nazionale: string; zona: string; regione: string }
+  proposta: string
 }
 
 /** How to pay, only the ways the group enabled (DEC-253). */
@@ -2537,6 +2562,9 @@ export interface SpesaAnticipata {
   importo: string
   descrizione: string
   unita_id: number | null
+  /** The event it was for: its refund enters the event's accounts (DEC-471). */
+  evento_id?: number | null
+  evento?: string | null
   ha_giustificativo: boolean
   stato: 'da_rimborsare' | 'rimborsata' | 'respinta'
   rimborsata_il: string | null
@@ -3422,6 +3450,9 @@ export interface AdultoBC {
   persona: string
   partecipa: boolean
   quota_versata: string | null
+  /** Paid by the group: an outflow in the cash book (DEC-474). */
+  pagata_dal_gruppo?: boolean
+  puo_far_pagare_al_gruppo?: boolean
   puo_modificare: boolean
   /** A training level missing from BuonaStrada (DEC-398). */
   avvisi: string[]
@@ -3464,6 +3495,8 @@ export interface PassiBC {
   liberatoria_caricata_il?: string | null
   scheda_inviata_il?: string | null
   pagata_il?: string | null
+  /** Where the money paid to BuonaCaccia leaves (DEC-473); default PayPal, else the bank. */
+  cassa_id?: number | null
 }
 
 export interface RiepilogoBC {
@@ -5352,6 +5385,14 @@ export const api = {
       { metodo: 'POST', corpo },
     ),
   speseAnticipate: () => richiesta<SpesaAnticipata[]>('/api/v1/spese-anticipate'),
+  restituisciQuota: (pagamento: number, dati: RestituzioneIn) =>
+    richiesta<Pagamento>(`/api/v1/pagamenti/${pagamento}/restituzioni`, {
+      metodo: 'POST',
+      corpo: dati,
+    }),
+  censimenti: (anno: number) => richiesta<Censimenti>(`/api/v1/censimenti?anno=${anno}`),
+  versaCensimenti: (dati: { livello: string; importo: string; data: string; cassa_id: number }) =>
+    richiesta<Censimenti>('/api/v1/censimenti/versamenti', { metodo: 'POST', corpo: dati }),
   rimborsaSpesa: (id: number, cassa_id: number) =>
     richiesta<SpesaAnticipata>(`/api/v1/spese-anticipate/${id}/rimborsa`, {
       metodo: 'POST',
@@ -5386,7 +5427,13 @@ export const api = {
     }),
   partecipanteBC: (
     evento: number,
-    dati: { persona_id: number; partecipa: boolean; quota_versata: string | null },
+    dati: {
+      persona_id: number
+      partecipa: boolean
+      quota_versata: string | null
+      pagata_dal_gruppo?: boolean | null
+      cassa_id?: number | null
+    },
   ) =>
     richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${evento}/partecipanti`, {
       metodo: 'PUT',

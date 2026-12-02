@@ -105,13 +105,35 @@ lo stesso; nella tabella l'unità è segnata **Sotto zero**.
 
 Ogni tanto conta i soldi (o guarda l'estratto conto) e tocca **Verifica di cassa**: scrivi
 il saldo contato; se non torna con quello dell'app, scrivi il motivo e la differenza diventa
-una rettifica.
+una rettifica alla voce «Differenza di cassa»: un ammanco tra le uscite A.5, un'eccedenza tra
+le entrate A.10. Così i totali del rendiconto tornano con i saldi.
+
+## Censimenti da versare
+
+Nella scheda **Casse**, il tesoriere di gruppo e i capigruppo trovano quanto è entrato
+nell'anno con le quote di censimento e quanto è già stato versato a nazionale, Zona e Regione.
+Per registrare un versamento scegli a chi, l'importo (per il nazionale l'app propone quello che
+manca), la data e la cassa, e tocca **Registra il versamento**: è un'uscita alla voce
+«Censimenti inviati al livello…».
+
+## Uscite che l'app registra da sola
+
+- Quando lo staff segna pagata su BuonaCaccia l'iscrizione di un ragazzo con la sua quota,
+  l'uscita (voce A.2) nasce dal conto PayPal del gruppo o, senza, dal conto bancario.
+- Quando il tesoriere di gruppo o un capogruppo segna che la quota di un campo di formazione capi
+  la paga il gruppo, nasce l'uscita (voce A.2, formazione).
+
+Se i soldi sono usciti da un'altra cassa, spostala con **Sposta in…**.
+
+Registrando un movimento per un evento di autofinanziamento, l'app propone la voce della riga
+C.2 (raccolte fondi occasionali).
 
 ## Le spese da rimborsare
 
 Nella scheda **Spese da rimborsare** ci sono le spese che i capi hanno pagato di tasca loro
 (dalla pagina **Le mie spese**), con lo scontrino. **Rimborsa** e scegli da quale cassa:
-diventa un'uscita alla voce «Rimborsi spese volontari». Oppure **Respingi**, con il motivo.
+diventa un'uscita alla voce «Rimborsi spese volontari» e, se il capo ha indicato l'evento,
+entra nel suo rendiconto. Oppure **Respingi**, con il motivo.
 
 Chi può rimborsare trova anche, in **Gestione economica**, la voce **Spese da rimborsare**: un
 numero dice quante ne ha da fare, e la pagina mostra solo quelle.
@@ -124,5 +146,5 @@ tesoriere rover o scolta non vede le spese dei capi e non riceve l'avviso.
 ## Il rendiconto
 
 Nella scheda **Rendiconto** trovi i totali dell'anno nell'ordine del Modello D, da ricopiare
-sull'app nazionale, e i saldi di oggi. I giroconti e le rettifiche non sono né entrate né
-uscite.
+sull'app nazionale, e i saldi di oggi. I giroconti non sono né entrate né uscite; le
+differenze di cassa sono nei totali.

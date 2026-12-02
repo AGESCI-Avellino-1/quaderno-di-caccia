@@ -1191,6 +1191,12 @@ def puo_annullare_pagamento(user, pagamento) -> bool:
     ).exists()
 
 
+def puo_restituire_quota(user, pagamento) -> bool:
+    """Give money of a paid fee back to the family (DEC-472): money leaves the group's cash,
+    so the capigruppo and the group treasurer, as for cancelling any payment."""
+    return not e_capo_in_attesa(user) and puo_gestire_quote(user)
+
+
 def puo_vedere_agevolazioni(user) -> bool:
     """The Co.Ca. decides and sees them; never an R/S treasurer (DEC-82, DEC-11). The
     family sees the amount on its own fees (serialised separately)."""

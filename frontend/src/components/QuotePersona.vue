@@ -206,6 +206,33 @@ async function annulla() {
   await carica(props.id)
 }
 
+// Money of a paid fee given back to the family (DEC-472): online only, the money leaves.
+const restituzione = reactive({
+  pagamento: 0,
+  quota_id: 0,
+  importo: '',
+  data: oggi(),
+  motivo: '',
+  cassa_id: null as number | null,
+})
+function apriRestituzione(p: Pagamento, r: Pagamento['righe'][number]) {
+  Object.assign(restituzione, {
+    pagamento: p.id,
+    quota_id: r.quota_id,
+    importo: String(Number(r.importo) - Number(r.restituito ?? 0)),
+    data: oggi(),
+    motivo: '',
+    cassa_id: null,
+  })
+}
+async function restituisci() {
+  const { pagamento, ...corpo } = restituzione
+  if (!(await esegui(() => api.restituisciQuota(pagamento, corpo)))) return
+  restituzione.pagamento = 0
+  esito.value = "Quota restituita: la famiglia riceve un'email."
+  await carica(props.id)
+}
+
 async function reinvia(id: number) {
   if (await esegui(() => api.reinviaRicevuta(id))) esito.value = 'Ricevuta inviata di nuovo.'
 }
@@ -564,7 +591,86 @@ async function reinvia(id: number) {
             <template v-if="p.registrato_da"> · registrato da {{ p.registrato_da }}</template>
           </div>
           <div v-for="r in p.righe" :key="r.quota_id" class="small">
-            {{ r.persona }} · {{ r.descrizione }}: {{ euro(r.importo) }}
+            {{ r.persona }} · {{ r.descrizione }}: {{ euro(r.importo)
+            }}<template v-if="Number(r.restituito)"
+              >, restituiti {{ euro(r.restituito!) }}</template
+            >
+            <button
+              v-if="p.puo_restituire && Number(r.importo) > Number(r.restituito ?? 0)"
+              type="button"
+              class="btn btn-sm btn-link py-0"
+              @click="apriRestituzione(p, r)"
+            >
+              Restituisci
+            </button>
+            <form
+              v-if="restituzione.pagamento === p.id && restituzione.quota_id === r.quota_id"
+              class="row g-3 align-items-end mt-1 mb-3"
+              @submit.prevent="restituisci"
+            >
+              <div class="col-6 md:col-2">
+                <label class="form-label small" :for="`rest-importo-${p.id}`">Importo</label>
+                <CampoImporto
+                  :id="`rest-importo-${p.id}`"
+                  v-model="restituzione.importo"
+                  min="0.01"
+                  :max="String(Number(r.importo) - Number(r.restituito ?? 0))"
+                />
+              </div>
+              <div class="col-6 md:col-3">
+                <label class="form-label small" :for="`rest-data-${p.id}`">Restituita il</label>
+                <input
+                  :id="`rest-data-${p.id}`"
+                  v-model="restituzione.data"
+                  type="date"
+                  class="form-control form-control-sm"
+                  :max="oggi()"
+                  required
+                />
+              </div>
+              <div class="col-12 md:col-4">
+                <label class="form-label small" :for="`rest-motivo-${p.id}`">Motivo</label>
+                <input
+                  :id="`rest-motivo-${p.id}`"
+                  v-model="restituzione.motivo"
+                  class="form-control form-control-sm"
+                  maxlength="300"
+                  required
+                />
+              </div>
+              <div v-if="casse.length" class="col-12 md:col-3">
+                <label class="form-label small" :for="`rest-cassa-${p.id}`">Da quale cassa</label>
+                <select
+                  :id="`rest-cassa-${p.id}`"
+                  v-model="restituzione.cassa_id"
+                  class="form-control form-control-sm"
+                >
+                  <option :value="null">Quella dell'incasso</option>
+                  <option v-for="c in casse" :key="c.id" :value="c.id">{{ c.nome }}</option>
+                </select>
+              </div>
+              <div class="col-12 d-flex gap-3">
+                <button
+                  type="submit"
+                  class="btn btn-sm btn-solid theme-primary"
+                  :disabled="inCorso"
+                >
+                  Restituisci
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-link"
+                  @click="restituzione.pagamento = 0"
+                >
+                  Lascia stare
+                </button>
+              </div>
+              <div class="col-12 form-text">
+                I soldi tornano davvero alla famiglia: la quota torna da pagare per questa parte, in
+                prima nota l'incasso si riduce dal giorno della restituzione. Per un errore di
+                registrazione, annulla invece il pagamento.
+              </div>
+            </form>
           </div>
           <div v-if="p.annullato" class="small">Annullato: {{ p.motivo_annullamento }}</div>
         </li>

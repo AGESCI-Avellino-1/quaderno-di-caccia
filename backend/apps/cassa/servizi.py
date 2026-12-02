@@ -23,7 +23,16 @@ from apps.iscrizioni.models import DIMENSIONE_MASSIMA, tipo_file
 from apps.notifiche.servizi import notifica
 from apps.permessi import policy
 
-from .catalogo import ENTRATA, USCITA, catalogo, catalogo_del_giorno, voce_quota, voce_rimborsi
+from .catalogo import (
+    AMMANCO,
+    ECCEDENZA,
+    ENTRATA,
+    USCITA,
+    catalogo,
+    catalogo_del_giorno,
+    voce_quota,
+    voce_rimborsi,
+)
 from .models import (
     CASSE_DI_GRUPPO,
     ZERO,
@@ -79,6 +88,7 @@ def registra(
     giustificativo: ContentFile | None = None,
     pagamento=None,
     evento=None,
+    restituzione=None,
 ) -> Movimento:
     _controlla_data(data)
     if not cassa.attiva:
@@ -92,6 +102,9 @@ def registra(
         lato = ENTRATA if tipo == TipoMovimento.ENTRATA else USCITA
         if voce is None or voce.lato != lato:
             raise ValidationError("Scegli una voce del Modello D adatta al movimento.")
+    elif tipo == TipoMovimento.RETTIFICA:
+        # A cash check's difference: a shortfall is an outflow, a surplus an income (DEC-469).
+        voce = catalogo_del_giorno(data).voce(AMMANCO if importo < 0 else ECCEDENZA)
     if cassa.tipo == TipoCassa.CONTANTI:
         unita = cassa.unita  # cash belongs to its unit
     movimento = Movimento(
@@ -107,6 +120,7 @@ def registra(
         cassa_destinazione=cassa_destinazione if tipo == TipoMovimento.GIROCONTO else None,
         pagamento=pagamento,
         evento=evento,
+        restituzione=restituzione,
         registrato_da=utente,
     )
     if giustificativo is not None:
@@ -127,6 +141,8 @@ def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
         raise ValidationError("Uno storno non si storna: registra di nuovo il movimento giusto.")
     if movimento.tipo == TipoMovimento.RETTIFICA:
         raise ValidationError("Una rettifica si corregge con una nuova verifica di cassa.")
+    if movimento.restituzione_id is not None:
+        raise ValidationError("Una quota restituita non si storna: i soldi sono usciti davvero.")
     if hasattr(movimento, "storno"):
         raise ValidationError("Il movimento è già stornato.")
     controlla_anno_aperto(movimento.data)  # DEC-45, DEC-466
@@ -203,6 +219,7 @@ def rimborsa(spesa: SpesaAnticipata, cassa: Cassa, utente, data: date | None = N
         descrizione=f"Rimborso a {spesa.capo.nome} {spesa.capo.cognome}: {spesa.descrizione}"[:300],
         voce_id=voce.id,
         unita=spesa.unita,
+        evento=spesa.evento,  # in the event's accounts (DEC-471)
         utente=utente,
     )
     if spesa.giustificativo:
@@ -532,6 +549,144 @@ def sposta(
     return movimenti
 
 
+def registra_restituzione(restituzione, cassa: Cassa, utente) -> Movimento:
+    """The money given back (DEC-472): a negative amount in the income category of the fee,
+    on the day it goes out, with the unit and the event of the fee's income."""
+    quota = restituzione.riga.quota
+    evento = quota.tipo.evento
+    persona = quota.persona
+    return registra(
+        cassa=cassa,
+        tipo=TipoMovimento.ENTRATA,
+        data=restituzione.data,
+        importo=-restituzione.importo,
+        descrizione=(
+            f"Quota restituita, ricevuta n. {restituzione.riga.pagamento.numero}: "
+            f"{restituzione.motivo}"
+        )[:300],
+        voce_id=voce_quota(quota.tipo.categoria, restituzione.data).id,
+        unita=None if _di_gruppo(evento) else unita_del_socio(persona),
+        evento=evento,
+        restituzione=restituzione,
+        utente=utente,
+    )
+
+
+def cassa_della_restituzione(pagamento) -> Cassa | None:
+    """Proposed: the box the payment went into."""
+    movimento = pagamento.movimenti.filter(storno_di__isnull=True).select_related("cassa").first()
+    return movimento.cassa if movimento and movimento.cassa.attiva else None
+
+
+# --- Outflows the app records by itself (DEC-473, DEC-474) ---------------------------------
+
+
+def conto_per_pagamenti_esterni() -> Cassa | None:
+    """Where money paid to BuonaCaccia leaves by default: PayPal, else the bank account."""
+    return (
+        Cassa.objects.filter(attiva=True, tipo=TipoCassa.PAYPAL).first()
+        or Cassa.objects.filter(attiva=True, tipo=TipoCassa.BANCA).first()
+    )
+
+
+def uscita_automatica(
+    *,
+    data: date,
+    importo: Decimal,
+    descrizione: str,
+    voce,
+    utente,
+    cassa: Cassa | None = None,
+    unita=None,
+    evento=None,
+) -> Movimento | None:
+    """An outflow born from something done elsewhere in the app; None when the group has no
+    box for it (it does not keep its cash book in the app)."""
+    cassa = cassa or conto_per_pagamenti_esterni()
+    if cassa is None:
+        return None
+    return registra(
+        cassa=cassa,
+        tipo=TipoMovimento.USCITA,
+        data=data,
+        importo=importo,
+        descrizione=descrizione[:300],
+        voce_id=voce.id,
+        unita=unita,
+        evento=evento,
+        utente=utente,
+    )
+
+
+# --- Fees sent to the national, Zona and regional levels (DEC-475) --------------------------
+
+LIVELLI_CENSIMENTO = {"nazionale": "nazionale", "zona": "di Zona", "regione": "regionale"}
+
+
+def censimenti(anno: AnnoAssociativo) -> dict:
+    """What came in this year on the national fees (payments less what was given back) and
+    what was sent to each level, reversals included: the national proposal is the
+    difference."""
+    from django.db.models import Sum
+
+    from apps.quote.models import CategoriaQuota, Restituzione, RipartizionePagamento
+
+    del_anno = {
+        "quota__tipo__categoria": CategoriaQuota.CENSIMENTO,
+        "quota__tipo__anno": anno.anno_fine,
+    }
+    incassato = (
+        RipartizionePagamento.objects.filter(
+            pagamento__annullato_il__isnull=True, **del_anno
+        ).aggregate(t=Sum("importo"))["t"]
+        or ZERO
+    )
+    restituito = (
+        Restituzione.objects.filter(
+            riga__pagamento__annullato_il__isnull=True,
+            **{f"riga__{k}": v for k, v in del_anno.items()},
+        ).aggregate(t=Sum("importo"))["t"]
+        or ZERO
+    )
+    movimenti = Movimento.objects.filter(
+        tipo=TipoMovimento.USCITA, data__gte=anno.inizio, data__lte=anno.fine
+    )
+    versati = {}
+    for chiave, livello in LIVELLI_CENSIMENTO.items():
+        voci = {catalogo(anno).cerca(USCITA, "A.5", f"Censimenti inviati al livello {livello}").id}
+        versati[chiave] = (
+            movimenti.filter(voce_id__in=voci).aggregate(t=Sum("importo"))["t"] or ZERO
+        )
+    incassato -= restituito
+    return {
+        "incassato": incassato,
+        "versati": versati,
+        "proposta": max(incassato - versati["nazionale"], ZERO),
+    }
+
+
+def versa_censimenti(
+    *, livello: str, importo: Decimal, data: date, cassa: Cassa, utente
+) -> Movimento:
+    """The fees sent to a level of the association: an outflow in A.5 (DEC-475)."""
+    from .catalogo import voce_censimenti
+
+    if livello not in LIVELLI_CENSIMENTO:
+        raise ValidationError("Scegli a quale livello vanno i censimenti.")
+    if importo is None or importo <= 0:
+        raise ValidationError("L'importo deve essere positivo.")
+    nome = LIVELLI_CENSIMENTO[livello]
+    return registra(
+        cassa=cassa,
+        tipo=TipoMovimento.USCITA,
+        data=data,
+        importo=importo,
+        descrizione=f"Censimenti versati al livello {nome}",
+        voce_id=voce_censimenti(data, nome).id,
+        utente=utente,
+    )
+
+
 def storna_pagamento(pagamento, utente) -> None:
     for movimento in pagamento.movimenti.filter(storno_di__isnull=True):
         if not hasattr(movimento, "storno"):
@@ -543,7 +698,9 @@ def storna_pagamento(pagamento, utente) -> None:
 
 def modello_d(anno: AnnoAssociativo, movimenti=None) -> dict:
     """Income and outflow totals per line of the Modello D for an associative year.
-    Transfers are not income or outflow (DEC-88); adjustments are shown apart."""
+    Transfers are not income or outflow (DEC-88). A cash check's difference counts too: a
+    shortfall in the outflows A.5, a surplus in the incomes A.10, so the balances add up
+    (DEC-469); `rettifiche` is their sum, for who wants to see it."""
     movimenti = (movimenti if movimenti is not None else Movimento.objects).filter(
         data__gte=anno.inizio, data__lte=anno.fine
     )
@@ -553,6 +710,11 @@ def modello_d(anno: AnnoAssociativo, movimenti=None) -> dict:
     ).values_list("tipo", "voce_riga", "importo"):
         lato = ENTRATA if tipo == TipoMovimento.ENTRATA else USCITA
         totali[(lato, riga)] += importo
+    for importo in movimenti.filter(tipo=TipoMovimento.RETTIFICA).values_list("importo", flat=True):
+        if importo < 0:
+            totali[(USCITA, "A.5")] -= importo
+        else:
+            totali[(ENTRATA, "A.10")] += importo
     righe = [
         {"lato": lato, "riga": riga, "titolo": titolo, "totale": totali.get((lato, riga), ZERO)}
         for lato, riga, titolo in catalogo(anno).righe

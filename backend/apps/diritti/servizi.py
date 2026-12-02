@@ -749,11 +749,18 @@ def _cancella_contabilita_e_presenze(persona: Persona) -> None:
     the cash movements stay, so past balances do not change, without the link."""
     from apps.cassa.models import Movimento
     from apps.eventi.models import Partecipazione, Presenza, PresenzeAnnue
-    from apps.quote.models import Pagamento, RipartizionePagamento
+    from apps.quote.models import Pagamento, Restituzione, RipartizionePagamento
 
     quote = list(Quota.objects.filter(persona=persona))
     righe = list(RipartizionePagamento.objects.filter(quota__in=quote))
     pagamenti = {r.pagamento_id for r in righe}
+    # Money given back (DEC-472): the movement stays, without the link.
+    restituzioni = list(Restituzione.objects.filter(riga__in=righe))
+    Movimento.objects.filter(restituzione__in=restituzioni).update(
+        restituzione=None, descrizione="Quota restituita (dati archiviati)"
+    )
+    _cancella_storico(restituzioni)
+    Restituzione.objects.filter(pk__in=[r.pk for r in restituzioni]).delete()
     _cancella_storico([*quote, *righe])
     RipartizionePagamento.objects.filter(pk__in=[r.pk for r in righe]).delete()
     for pagamento in Pagamento.objects.filter(pk__in=pagamenti):

@@ -149,7 +149,7 @@ def test_voci_dell_api_per_anno(banca, capogruppo):
     client = Client()
     client.force_login(capogruppo.utente)
     voci = client.get("/api/v1/voci-modello-d?anno=2026").json()
-    assert {v["id"] for v in voci} == {v.id for v in cat.catalogo(2026).voci}
+    assert {v["id"] for v in voci} == {v.id for v in cat.catalogo(2026).voci if v.a_mano}
     rendiconto = client.get("/api/v1/modello-d?anno=2026").json()
     assert rendiconto["anno_bilancio"] == cat.catalogo(2026).anno_bilancio
 

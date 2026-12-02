@@ -146,6 +146,14 @@ class Movimento(ModelloTracciato):
         on_delete=models.PROTECT,
         related_name="movimenti",
     )
+    # Money of a fee given back to the family (DEC-472): a negative income.
+    restituzione = models.OneToOneField(
+        "quote.Restituzione",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="movimento",
+    )
     registrato_da = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -177,6 +185,7 @@ class Movimento(ModelloTracciato):
             self.importo is not None
             and self.importo < 0
             and not storno
+            and self.restituzione_id is None
             and self.tipo != TipoMovimento.RETTIFICA
         ):
             errori.append("L'importo deve essere positivo.")
@@ -243,6 +252,10 @@ class SpesaAnticipata(ModelloTracciato):
     descrizione = models.CharField(max_length=300)
     unita = models.ForeignKey(
         "organizzazione.Unita", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # The event it was for: its refund enters the event's accounts (DEC-471).
+    evento = models.ForeignKey(
+        "eventi.Evento", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     giustificativo = models.FileField(upload_to="giustificativi/%Y/", blank=True)
     registrata_da = models.ForeignKey(

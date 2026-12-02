@@ -24,6 +24,7 @@ from .models import (
     MetodoPagamento,
     Pagamento,
     Quota,
+    Restituzione,
     RipartizionePagamento,
     TipoQuota,
 )
@@ -552,6 +553,10 @@ def registra_pagamenti(righe: list[RigaConDati], utente) -> list[Pagamento]:
 def annulla_pagamento(pagamento: Pagamento, utente, motivo: str) -> None:
     """The receipt number stays used, marked cancelled: numbering has no gaps."""
     controlla_anno_aperto(pagamento.data)
+    if Restituzione.objects.filter(riga__pagamento=pagamento).exists():
+        raise ValidationError(
+            "Una parte di questo pagamento è già stata restituita: non si annulla più."
+        )
     if not motivo.strip():
         raise ValidationError("Indica il motivo.")
     if pagamento.annullato_il:
@@ -564,6 +569,61 @@ def annulla_pagamento(pagamento: Pagamento, utente, motivo: str) -> None:
         from apps.cassa.servizi import storna_pagamento
 
         storna_pagamento(pagamento, utente)
+
+
+@transaction.atomic
+def restituisci(
+    riga: RipartizionePagamento,
+    *,
+    importo: Decimal,
+    data: date,
+    motivo: str,
+    utente,
+    cassa=None,
+) -> Restituzione:
+    """Give back to the family all or part of what a payment put on a fee (DEC-472): the
+    fee is due again for the difference, the cash book has a negative income on the day,
+    the family gets an email. A cancelled payment has nothing to give back."""
+    from apps.cassa.servizi import cassa_della_restituzione, registra_restituzione
+
+    pagamento = riga.pagamento
+    if pagamento.annullato_il:
+        raise ValidationError("Il pagamento è annullato: non c'è niente da restituire.")
+    if not motivo.strip():
+        raise ValidationError("Indica il motivo.")
+    if importo is None or importo <= 0:
+        raise ValidationError("L'importo deve essere positivo.")
+    if importo > riga.restituibile:
+        raise ValidationError(
+            f"Su questa quota si possono restituire al massimo {euro(riga.restituibile)}."
+        )
+    if data < pagamento.data:
+        raise ValidationError("La restituzione non può essere prima del pagamento.")
+    cassa = cassa or cassa_della_restituzione(pagamento)
+    if cassa is None:
+        raise ValidationError("Scegli la cassa da cui escono i soldi.")
+    restituzione = Restituzione.objects.create(
+        riga=riga, importo=importo, data=data, motivo=motivo.strip()[:300], registrata_da=utente
+    )
+    registra_restituzione(restituzione, cassa, utente)
+    transaction.on_commit(lambda: avvisa_restituzione(restituzione))
+    return restituzione
+
+
+def avvisa_restituzione(restituzione: Restituzione) -> None:
+    """To who gets the receipts of the payment (DEC-84)."""
+    indirizzi = destinatari_ricevuta(restituzione.riga.pagamento)
+    if indirizzi:
+        invia(
+            "quota_restituita",
+            {
+                "Importo": euro(restituzione.importo),
+                "Quota": restituzione.riga.quota.descrizione,
+                "Numero": restituzione.riga.pagamento.numero,
+                "Motivo": restituzione.motivo,
+            },
+            indirizzi,
+        )
 
 
 def persone_del_pagamento(pagamento: Pagamento) -> QuerySet[Persona]:

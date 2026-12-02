@@ -28,6 +28,8 @@ class Voce:
     riga: str  # e.g. "A.5", the Modello D line
     titolo_riga: str
     nome: str  # the scout item, or the line's title
+    # False for the app's own categories it uses by itself only (cash differences).
+    a_mano: bool = True
 
 
 @dataclass(frozen=True)
@@ -47,14 +49,21 @@ class Catalogo:
 
 
 # The app's own categories under a Modello D line, so these movements are easy to find
-# when writing the balance on the national app (DEC-254): (side, line, key, name).
-# PayPal's extra paid by the family with the bank income, what PayPal keeps with the bank
-# charges.
+# when writing the balance on the national app (DEC-254): (side, line, key, name, chosen by
+# hand). PayPal's extra paid by the family with the bank income, what PayPal keeps with the
+# bank charges; a cash check's difference, shortfall and surplus (DEC-469); the ScoutShop
+# orders (DEC-470).
 VOCI_QDC = (
-    (ENTRATA, "D.1", "paypal", "Quota PayPal"),
-    (USCITA, "A.2", "paypal", "Trattenuta PayPal"),
+    (ENTRATA, "D.1", "paypal", "Quota PayPal", True),
+    (USCITA, "A.2", "paypal", "Trattenuta PayPal", True),
+    (USCITA, "A.5", "differenza", "Differenza di cassa", False),
+    (ENTRATA, "A.10", "differenza", "Differenza di cassa", False),
+    (USCITA, "A.1", "scoutshop", "Acquisti per ordini ScoutShop", True),
+    (ENTRATA, "A.3", "scoutshop", "Rimborso ordini ScoutShop", True),
 )
 QUOTA_PAYPAL, TRATTENUTA_PAYPAL = "E:D.1:paypal", "U:A.2:paypal"
+AMMANCO, ECCEDENZA = "U:A.5:differenza", "E:A.10:differenza"
+ACQUISTI_SCOUTSHOP, RIMBORSO_SCOUTSHOP = "U:A.1:scoutshop", "E:A.3:scoutshop"
 
 
 def _file_per_anno(anno_fine: int) -> Path:
@@ -101,9 +110,11 @@ def _catalogo(file: Path) -> Catalogo:
                         Voce(f"{lato}:{riga}:{posizione}", lato, riga, linea["titolo"], nome)
                     )
     titoli = {(lato, riga): titolo for lato, riga, titolo in righe}
-    for lato, riga, chiave, nome in VOCI_QDC:
+    for lato, riga, chiave, nome, a_mano in VOCI_QDC:
         if (lato, riga) in titoli:
-            voci.append(Voce(f"{lato}:{riga}:{chiave}", lato, riga, titoli[(lato, riga)], nome))
+            voci.append(
+                Voce(f"{lato}:{riga}:{chiave}", lato, riga, titoli[(lato, riga)], nome, a_mano)
+            )
     return Catalogo(dati["anno_bilancio"], tuple(voci), tuple(righe))
 
 
@@ -116,6 +127,23 @@ def voce_quota(categoria: str, giorno: date | None = None) -> Voce:
     if categoria == "GRUPPO":
         return voci.cerca(ENTRATA, "A.1", "Eventuale - Quota associativa di Gruppo")
     return voci.cerca(ENTRATA, "A.2")
+
+
+def voce_attivita(giorno: date) -> Voce:
+    """Fees paid to BuonaCaccia for a ragazzo (DEC-89): A.2, activities."""
+    return catalogo_del_giorno(giorno).cerca(USCITA, "A.2", "Spese per attività")
+
+
+def voce_formazione(giorno: date) -> Voce:
+    """A capi training fee paid by the group (DEC-474) [da verificare con il tesoriere]."""
+    return catalogo_del_giorno(giorno).cerca(USCITA, "A.2", "Consulenze tecniche, formazione")
+
+
+def voce_censimenti(giorno: date, livello: str) -> Voce:
+    """Fees sent to the national, Zona or regional level (DEC-475): A.5."""
+    return catalogo_del_giorno(giorno).cerca(
+        USCITA, "A.5", f"Censimenti inviati al livello {livello}"
+    )
 
 
 def voce_rimborsi(giorno: date | None = None) -> Voce:

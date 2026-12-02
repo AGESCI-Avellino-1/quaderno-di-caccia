@@ -24,6 +24,7 @@ import {
   type VoceModelloD,
 } from '@/api/qdc'
 import CampoImporto from '@/components/CampoImporto.vue'
+import CensimentiDaVersare from '@/components/CensimentiDaVersare.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import SpeseCapi from '@/components/SpeseCapi.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -236,6 +237,15 @@ watch(
 )
 const vociDelTipo = computed(() =>
   voci.value.filter((v) => v.lato === (nuovo.tipo === 'ENTRATA' ? 'E' : 'U')),
+)
+// A fundraising event's income and costs go to line C.2, occasional fundraising (DEC-476).
+watch(
+  () => [nuovo.evento_id, nuovo.tipo, voci.value] as const,
+  ([evento_id]) => {
+    const evento = eventi.value.find((e) => e.id === evento_id)
+    if (evento?.tipo !== 'AUTOFINANZIAMENTO' || nuovo.voce_id) return
+    nuovo.voce_id = vociDelTipo.value.find((v) => v.riga === 'C.2')?.id ?? ''
+  },
 )
 
 function apriNuovo() {
@@ -1196,8 +1206,8 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
         </div>
       </div>
       <p v-if="Number(rendiconto.rettifiche)" class="small">
-        Rettifiche dopo le verifiche di cassa: {{ euro(rendiconto.rettifiche) }}: non sono entrate
-        né uscite, quindi non sono nei totali del Modello D.
+        Differenze delle verifiche di cassa: {{ euro(rendiconto.rettifiche) }}. Sono nei totali: gli
+        ammanchi tra le uscite A.5, le eccedenze tra le entrate A.10.
       </p>
       <h2 class="h6">Saldi di oggi</h2>
       <ul class="list-group">
@@ -1213,6 +1223,11 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
 
     <!-- Cash boxes (the group) -->
     <template v-if="vista === 'casse' && gestisce">
+      <CensimentiDaVersare
+        :anno="anno"
+        :casse="casse.filter((c) => c.attiva)"
+        @versati="caricaCasse"
+      />
       <p class="form-text">
         Un conto bancario per il gruppo (le unità si indicano su ogni movimento, anche quelli con la
         carta) e una cassa contanti per unità. Il saldo iniziale non si cambia dopo i primi

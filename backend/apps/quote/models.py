@@ -262,10 +262,14 @@ class Quota(ModelloTracciato):
 
     @property
     def pagato(self) -> Decimal:
+        """Paid by valid payments, less what was given back to the family (DEC-472)."""
         totale = self.pagamenti.filter(pagamento__annullato_il__isnull=True).aggregate(
             totale=Sum("importo")
         )["totale"]
-        return totale or ZERO
+        restituito = Restituzione.objects.filter(
+            riga__quota=self, riga__pagamento__annullato_il__isnull=True
+        ).aggregate(totale=Sum("importo"))["totale"]
+        return (totale or ZERO) - (restituito or ZERO)
 
     @property
     def residuo(self) -> Decimal:
@@ -397,6 +401,37 @@ class RipartizionePagamento(models.Model):
 
     def __str__(self) -> str:
         return f"{self.importo} € su {self.quota}"
+
+    @property
+    def restituibile(self) -> Decimal:
+        """What can still be given back of this part (DEC-472)."""
+        restituito = self.restituzioni.aggregate(totale=Sum("importo"))["totale"] or ZERO
+        return self.importo - restituito
+
+
+class Restituzione(ModelloTracciato):
+    """Money of a paid fee given back to the family, all or part (DEC-472): not a mistake
+    (that is cancelling the payment) but money that really goes out, on its own day. In the
+    cash book a negative amount in the income category of the fee; the fee is due again for
+    the difference. Never edited."""
+
+    riga = models.ForeignKey(
+        RipartizionePagamento, on_delete=models.PROTECT, related_name="restituzioni"
+    )
+    data = models.DateField()
+    importo = _euro(validators=[MinValueValidator(CENTESIMO)])
+    motivo = models.CharField(max_length=300)
+    registrata_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "restituzione di una quota"
+        verbose_name_plural = "restituzioni di quote"
+        ordering = ["-data", "-pk"]
+
+    def __str__(self) -> str:
+        return f"{self.importo} € restituiti su {self.riga.quota}"
 
 
 class ContatoreRicevute(models.Model):

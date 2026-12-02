@@ -5,7 +5,8 @@ qui: il tesoriere te la rimborsa.
 
 1. Nel menu del profilo, sotto il tuo nome, tocca **Le mie spese**.
 2. Scrivi la **Data**, l'**Importo** e **Cosa hai comprato**, e scegli **Per l'unità** (o
-   **Gruppo**).
+   **Gruppo**). Se la spesa è per un evento, sceglilo in **Per l'evento**: il rimborso entra nel
+   suo rendiconto.
 3. In **Foto dello scontrino** fai una foto dello scontrino (o scegli un PDF).
 4. Tocca **Registra la spesa**.
 

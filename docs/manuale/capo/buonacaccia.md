@@ -124,16 +124,19 @@ quella di oggi, poi tocca **Segna**; se hai sbagliato, accanto alla data trovi *
   BuonaCaccia**: ogni risposta ha **Copia**, la foto è già pronta (JPG, al massimo 1 MB).
   Poi tocca **Segna compilata su BuonaCaccia**. Puoi scrivere anche una
   **Presentazione dello staff**, che vedono solo i capi.
-- **Quota**: quando hai pagato BuonaCaccia tocca **Segna pagata su BuonaCaccia**. Non crea
-  movimenti: l'uscita in prima nota la registri tu. La quota della famiglia la trovi qui e nelle
-  sue quote. Se non c'è una quota per la famiglia, il pagamento non risulta mancante e non hai
-  promemoria; puoi comunque segnarlo, per esempio se paga il gruppo.
+- **Quota**: quando hai pagato BuonaCaccia tocca **Segna pagata su BuonaCaccia**. Se c'è la
+  quota per la famiglia, l'app registra da sola l'uscita in prima nota, dal conto PayPal del
+  gruppo o dal conto bancario; cambiare la data o togliere il segno la storna. La quota della
+  famiglia la trovi qui e nelle sue quote. Se non c'è una quota per la famiglia, il pagamento
+  non risulta mancante e non hai promemoria; puoi comunque segnarlo.
 
 Per chiudere un'iscrizione cancellata su BuonaCaccia o non ammessa, scegli in **Chiudi
 l'iscrizione** e conferma.
 
 :::{note}
 I maggiorenni (rover, scolte e capi) si iscrivono da soli su BuonaCaccia: nell'app toccano
-**Partecipo anch'io**, e per un campo di formazione scrivono la quota versata. Se i vincoli
+**Partecipo anch'io**, e per un campo di formazione scrivono la quota versata. Se la quota la
+paga il gruppo, il tesoriere di gruppo o un capogruppo spunta **La paga il gruppo**: l'uscita
+entra in prima nota. Se i vincoli
 dell'evento non lo permettono, il pulsante non c'è e l'app dice perché.
 :::

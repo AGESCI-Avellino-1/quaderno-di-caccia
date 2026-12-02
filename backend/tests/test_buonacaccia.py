@@ -573,6 +573,43 @@ def test_formazione_capi_per_la_zona(capogruppo, capo, altro_capo):
     assert evento in eventi_del_calendario(altro_capo.utente, "unita")
 
 
+def test_quota_di_formazione_pagata_dal_gruppo(capogruppo, altro_capo):
+    """DEC-474: an outflow, only by who keeps the group's cash."""
+    from apps.cassa.catalogo import voce_formazione
+    from apps.cassa.models import Cassa, TipoCassa
+
+    banca = Cassa.objects.create(
+        nome="Conto", tipo=TipoCassa.BANCA, data_saldo_iniziale=INIZIO_ANNO
+    )
+    evento = Evento(
+        titolo="CFT Campania",
+        tipo=TipoEvento.CAMPO,
+        inizio=_quando(OGGI + timedelta(days=5)),
+        fine=_quando(OGGI + timedelta(days=8)),
+        luogo="Salerno",
+    )
+    servizi.salva_evento(
+        evento,
+        EventoBuonaCaccia(formazione_capi=True, tipo_campo=TipoCampoFormazione.CFT),
+        altro_capo.utente,
+    )
+    url = f"/api/v1/buonacaccia/eventi/{evento.pk}/partecipanti"
+    corpo = {"persona_id": altro_capo.pk, "quota_versata": "90", "pagata_dal_gruppo": True}
+    assert _json(altro_capo, "put", url, corpo).status_code == 403
+    risposta = _json(capogruppo, "put", url, {**corpo, "cassa_id": banca.pk})
+    assert risposta.status_code == 200, risposta.content
+    uscita = Movimento.objects.get()
+    assert (uscita.cassa, uscita.importo) == (banca, Decimal("90"))
+    assert uscita.voce_id == voce_formazione(OGGI).id
+    (adulto,) = risposta.json()["adulti"]
+    assert adulto["pagata_dal_gruppo"] is True
+    # The capo changes only the amount: reversed and recorded again, still the group's.
+    _json(altro_capo, "put", url, {"persona_id": altro_capo.pk, "quota_versata": "100"})
+    assert banca.saldo() == Decimal("-100")
+    _json(capogruppo, "put", url, {**corpo, "pagata_dal_gruppo": False, "quota_versata": "100"})
+    assert banca.saldo() == 0
+
+
 def test_quota_versata_solo_per_la_formazione(capo, piccole_orme):
     risposta = _json(
         capo,
@@ -670,10 +707,34 @@ def test_passo_mai_nel_futuro(capo, ragazza, piccole_orme):
     assert "futuro" in risposta.json()["detail"]
 
 
-def test_segnare_il_pagamento_non_crea_movimenti(capo, ragazza, piccole_orme):
+def test_senza_quota_il_pagamento_non_crea_movimenti(capo, ragazza, piccole_orme):
     iscrizione = _iscrivi(capo, piccole_orme, ragazza)
     _passi(capo, iscrizione, pagata_il=str(OGGI))
     assert not Movimento.objects.exists()
+
+
+def test_pagata_dal_gruppo_e_un_uscita(capo, ragazza, piccole_orme):
+    """DEC-473: the group's money paid to BuonaCaccia, from PayPal by default."""
+    from apps.cassa.catalogo import voce_attivita
+    from apps.cassa.models import Cassa, TipoCassa
+
+    Cassa.objects.create(nome="Conto", tipo=TipoCassa.BANCA, data_saldo_iniziale=INIZIO_ANNO)
+    paypal = Cassa.objects.create(
+        nome="PayPal", tipo=TipoCassa.PAYPAL, data_saldo_iniziale=INIZIO_ANNO
+    )
+    iscrizione = _iscrivi(
+        capo, piccole_orme, ragazza, importo=Decimal("35"), scadenza_quota=OGGI + timedelta(days=9)
+    )
+    ieri = OGGI - timedelta(days=1)
+    assert _passi(capo, iscrizione, pagata_il=str(ieri)).status_code == 200
+    uscita = Movimento.objects.get()
+    assert (uscita.cassa, uscita.importo, uscita.data) == (paypal, Decimal("35"), ieri)
+    assert uscita.voce_id == voce_attivita(ieri).id and uscita.evento == piccole_orme
+    # Another date: reversed and recorded again; taken away: reversed.
+    assert _passi(capo, iscrizione, pagata_il=str(OGGI)).status_code == 200
+    assert paypal.saldo() == Decimal("-35")
+    assert _passi(capo, iscrizione, pagata_il=None).status_code == 200
+    assert paypal.saldo() == 0
 
 
 # --- Hours, changes, link (DEC-389, DEC-391) -----------------------------------------------

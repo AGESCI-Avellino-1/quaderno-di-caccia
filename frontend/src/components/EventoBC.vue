@@ -103,16 +103,23 @@ async function iscrivi() {
 // --- Adults (DEC-164) ----------------------------------------------------------------
 
 const quote = reactive<Record<number, string>>({})
+// The group pays the training fee: an outflow in the cash book (DEC-474).
+const dalGruppo = reactive<Record<number, boolean>>({})
 watch(dettaglio, (d) => {
-  for (const a of d?.adulti ?? []) quote[a.persona_id] = a.quota_versata ?? ''
+  for (const a of d?.adulti ?? []) {
+    quote[a.persona_id] = a.quota_versata ?? ''
+    dalGruppo[a.persona_id] = !!a.pagata_dal_gruppo
+  }
 })
 
 async function partecipo(persona: number, partecipa: boolean) {
+  const adulto = dettaglio.value?.adulti.find((a) => a.persona_id === persona)
   const dati = await esegui(() =>
     api.partecipanteBC(props.evento, {
       persona_id: persona,
       partecipa,
       quota_versata: quote[persona] || null,
+      ...(adulto?.puo_far_pagare_al_gruppo ? { pagata_dal_gruppo: !!dalGruppo[persona] } : {}),
     }),
   )
   if (dati) dettaglio.value = dati
@@ -355,6 +362,7 @@ const vincoliTesto = computed(() => {
               <span v-if="a.quota_versata && !a.puo_modificare" class="small">
                 · quota {{ euro(a.quota_versata) }}
               </span>
+              <span v-if="a.pagata_dal_gruppo" class="small"> · pagata dal gruppo</span>
             </span>
             <form
               v-if="a.puo_modificare"
@@ -370,6 +378,18 @@ const vincoliTesto = computed(() => {
                   v-model="quote[a.persona_id]"
                   min="0"
                 />
+              </div>
+              <div
+                v-if="dettaglio.formazione_capi && a.puo_far_pagare_al_gruppo"
+                class="form-field"
+              >
+                <input
+                  :id="`gruppo-${a.persona_id}`"
+                  v-model="dalGruppo[a.persona_id]"
+                  type="checkbox"
+                  class="check"
+                />
+                <label class="small" :for="`gruppo-${a.persona_id}`">La paga il gruppo</label>
               </div>
               <button
                 v-if="dettaglio.formazione_capi"

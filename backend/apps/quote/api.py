@@ -431,6 +431,8 @@ class RigaOut(Schema):
     persona: str
     descrizione: str
     importo: Decimal
+    # Given back to the family so far (DEC-472).
+    restituito: Decimal = Decimal("0")
 
 
 class PagamentoOut(Schema):
@@ -448,6 +450,7 @@ class PagamentoOut(Schema):
     annullato: bool
     motivo_annullamento: str = ""
     puo_annullare: bool = False
+    puo_restituire: bool = False
 
 
 def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
@@ -468,6 +471,7 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
                 "persona": f"{r.quota.persona.nome} {r.quota.persona.cognome}",
                 "descrizione": r.quota.descrizione,
                 "importo": r.importo,
+                "restituito": r.importo - r.restituibile,
             }
             for r in pagamento.righe.select_related("quota__tipo", "quota__persona")
         ],
@@ -479,6 +483,13 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
             user is not None
             and pagamento.annullato_il is None
             and policy.puo_annullare_pagamento(user, pagamento)
+            and not pagamento.righe.filter(restituzioni__isnull=False).exists()
+        ),
+        "puo_restituire": (
+            user is not None
+            and pagamento.annullato_il is None
+            and not pagamento.evento_id
+            and policy.puo_restituire_quota(user, pagamento)
         ),
     }
 
@@ -667,6 +678,41 @@ def annulla_pagamento(request, pagamento_id: int, dati: Motivo):
     except ValidationError as errore:
         raise HttpError(400, " ".join(errore.messages)) from errore
     return _pagamento_out(pagamento, request.auth)
+
+
+class RestituzioneIn(Schema):
+    quota_id: int
+    importo: Decimal
+    data: date
+    motivo: str
+    # The box the money leaves; default the one the payment went into.
+    cassa_id: int | None = None
+
+
+@router.post("/pagamenti/{pagamento_id}/restituzioni", response={201: PagamentoOut})
+def restituisci(request, pagamento_id: int, dati: RestituzioneIn):
+    """Give money of a paid fee back to the family (DEC-472). Online only."""
+    pagamento = _pagamento_visibile(request, pagamento_id)
+    if not policy.puo_restituire_quota(request.auth, pagamento):
+        raise HttpError(403, "Le quote le restituiscono i capigruppo e il tesoriere di gruppo.")
+    riga = get_object_or_404(pagamento.righe, quota_id=dati.quota_id)
+    cassa = None
+    if dati.cassa_id is not None:
+        from apps.cassa.models import Cassa
+
+        cassa = get_object_or_404(Cassa, pk=dati.cassa_id, attiva=True)
+    try:
+        servizi.restituisci(
+            riga,
+            importo=dati.importo,
+            data=dati.data,
+            motivo=dati.motivo,
+            utente=request.auth,
+            cassa=cassa,
+        )
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return Status(201, _pagamento_out(pagamento, request.auth))
 
 
 # --- The family's page (DEC-16, DEC-92) ----------------------------------------------------

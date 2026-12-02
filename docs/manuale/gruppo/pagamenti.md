@@ -49,9 +49,18 @@ registralo di nuovo. La ricevuta resta con il suo numero, segnata come annullata
 entrate in prima nota si stornano da sole. Lo annullano il tesoriere di gruppo, i capigruppo
 e, finché la cassa non è stata verificata, chi l'ha registrato.
 
+## Restituire una quota
+
+Se il gruppo ridà dei soldi a una famiglia (per esempio un ragazzo che non va più al campo),
+nella ricevuta tocca **Restituisci** accanto alla quota, scrivi importo, data e motivo e, se
+serve, la cassa da cui escono (di solito quella dell'incasso). La quota torna da pagare per
+quella parte, in prima nota l'incasso si riduce dal giorno della restituzione e la famiglia
+riceve un'email. Lo fanno il tesoriere di gruppo e i capigruppo.
+
 :::{note}
-Per restituire dei soldi a una famiglia (per esempio una quota pagata due volte), annulla il
-pagamento sbagliato; se i soldi sono già usciti, registra un'uscita in prima nota.
+Annullare e restituire sono diversi: si annulla un pagamento registrato per errore (soldi mai
+arrivati); si restituisce quando i soldi arrivati tornano davvero alla famiglia. Un pagamento
+con una restituzione non si annulla più.
 :::
 
 ## Quote di chi non è in anagrafica

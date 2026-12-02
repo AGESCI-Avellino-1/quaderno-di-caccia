@@ -7,6 +7,7 @@ import {
   giustificativoSpesa,
   nomeUnita,
   PERCORSO_SPESE_ANTICIPATE,
+  type Evento,
   type SpesaAnticipata,
   type Unita,
 } from '@/api/qdc'
@@ -22,6 +23,8 @@ const sessione = useSessioneStore()
 const { errore, inCorso, esegui } = useErrore()
 const spese = ref<SpesaAnticipata[]>([])
 const unita = ref<Unita[]>([])
+// The events of the last months: the refund enters the chosen one's accounts (DEC-471).
+const eventi = ref<Evento[]>([])
 const esito = ref('')
 const campoFoto = ref<HTMLInputElement | null>(null)
 const oggi = () => new Date().toLocaleDateString('sv')
@@ -32,6 +35,7 @@ const modulo = reactive({
   importo: '',
   descrizione: '',
   unita_id: null as number | null,
+  evento_id: null as number | null,
   giustificativo: '',
 })
 
@@ -43,6 +47,13 @@ async function carica() {
 
 onMounted(async () => {
   unita.value = (await esegui(() => api.unita())) ?? []
+  try {
+    const dal = new Date(Date.now() - 180 * 86400000).toLocaleDateString('sv')
+    const al = new Date(Date.now() + 60 * 86400000).toLocaleDateString('sv')
+    eventi.value = (await api.eventi({ dal, al })).filter((e) => !e.riunione && !e.annullato)
+  } catch {
+    eventi.value = [] // offline: the expense is recorded without an event
+  }
   await carica()
 })
 
@@ -64,7 +75,13 @@ async function registra() {
     }),
   )
   if (!risultato) return
-  Object.assign(modulo, { data: oggi(), importo: '', descrizione: '', giustificativo: '' })
+  Object.assign(modulo, {
+    data: oggi(),
+    importo: '',
+    descrizione: '',
+    evento_id: null,
+    giustificativo: '',
+  })
   // DEC-370: the field would keep showing the file of the expense just recorded.
   if (campoFoto.value) campoFoto.value.value = ''
   esito.value = risultato.inCoda
@@ -110,6 +127,16 @@ async function registra() {
             <option v-for="u in unita" :key="u.id" :value="u.id">{{ nomeUnita(u) }}</option>
           </select>
         </div>
+        <div v-if="eventi.length" class="col-12">
+          <label class="form-label small" for="spesa-evento">Per l'evento (facoltativo)</label>
+          <select id="spesa-evento" v-model="modulo.evento_id" class="form-control form-control-sm">
+            <option :value="null">Nessuno</option>
+            <option v-for="e in eventi" :key="e.id" :value="e.id">
+              {{ e.titolo }} ({{ data(e.inizio) }})
+            </option>
+          </select>
+          <div class="form-text">Il rimborso entra nel rendiconto dell'evento.</div>
+        </div>
         <div class="col-12">
           <label class="form-label small" for="spesa-descrizione">Cosa hai comprato</label>
           <input
@@ -145,7 +172,10 @@ async function registra() {
     <ul class="list-group">
       <li v-for="s in spese" :key="s.id" class="list-group-item">
         <div class="d-flex flex-wrap justify-content-between gap-3">
-          <span>{{ data(s.data) }} · {{ s.descrizione }}</span>
+          <span
+            >{{ data(s.data) }} · {{ s.descrizione
+            }}<template v-if="s.evento"> · {{ s.evento }}</template></span
+          >
           <strong>{{ euro(s.importo) }}</strong>
         </div>
         <div class="small">

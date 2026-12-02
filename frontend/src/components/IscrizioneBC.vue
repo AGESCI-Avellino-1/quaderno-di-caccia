@@ -484,9 +484,10 @@ const scaduta = computed(
           :in-corso="inCorso"
           @scegli="passo({ pagata_il: $event })"
         />
-        <p class="small fg-2 mb-1">
-          Segnarlo qui non crea movimenti: se hai pagato, registra tu l'uscita in
-          <RouterLink to="/cassa">prima nota</RouterLink> (voce A.2).
+        <p v-if="i.quota && !i.quota.annullata" class="small fg-2 mb-1">
+          Segnarla pagata registra l'uscita in prima nota (voce A.2) dal conto PayPal del gruppo o,
+          senza, dal conto bancario: se i soldi sono usciti da un'altra cassa, il tesoriere la
+          sposta. Togliere o cambiare la data la storna.
         </p>
         <form
           v-if="i.attiva || (i.quota && !i.quota.annullata)"

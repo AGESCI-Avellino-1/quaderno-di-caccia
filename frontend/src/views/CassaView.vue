@@ -574,7 +574,7 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
         :to="{ name: 'banca' }"
         class="btn btn-sm btn-outline theme-primary"
       >
-        Estratto conto della banca
+        Estratto conto
       </RouterLink>
       <div class="d-flex align-items-center gap-1">
         <button

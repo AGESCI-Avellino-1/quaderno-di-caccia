@@ -13,3 +13,4 @@ class BancaConfig(AppConfig):
         auditlog.register(models.CartaUnita)
         auditlog.register(models.EstrattoConto)
         auditlog.register(models.RigaBanca, exclude_fields=["dettaglio"])
+        auditlog.register(models.TransazionePOS)

@@ -2432,11 +2432,15 @@ export interface CarteUnita {
 }
 
 export interface EsitoEstratto {
+  /** Recognised from the file: the bank's, PayPal's, or Nexi's POS payments (DEC-494, DEC-495). */
+  formato: 'banca' | 'paypal' | 'pos'
   righe_nuove: number
   righe_gia_presenti: number
-  saldo_iniziale: string
-  saldo_finale: string
+  saldo_iniziale: string | null
+  saldo_finale: string | null
   data_finale: string | null
+  /** POS payouts of the bank that found their payments. */
+  abbinate: number
 }
 
 export interface RigaBanca {
@@ -2445,6 +2449,16 @@ export interface RigaBanca {
   operazione: string
   dettaglio: string
   importo: string
+  /** The fee kept on the way (negative or zero) and the money moved before it. */
+  commissione: string
+  lordo: string
+  /** Nexi's payments a POS payout is made of (DEC-495), and those the treasurer may add. */
+  transazioni_pos: TransazionePOS[]
+  pos_liberi: TransazionePOS[]
+  /** The treasurer changed the match: the app no longer redoes it. */
+  pos_a_mano: boolean
+  /** Money in: the box it comes from, proposed for money between bank and PayPal. */
+  cassa_origine_id: number | null
   ordinante: string
   /** Movements recorded by hand that may be this line. */
   registrati: { movimenti: number[]; descrizione: string; data: string }[]
@@ -2467,6 +2481,14 @@ export interface RigaBanca {
   } | null
 }
 
+export interface TransazionePOS {
+  id: number
+  data: string
+  importo: string
+  commissione: string
+  circuito: string
+}
+
 export interface RigheBanca {
   righe: RigaBanca[]
   confermate: number
@@ -2482,7 +2504,7 @@ export interface ConfermaRiga {
   voce_id?: string
   unita_id?: number | null
   cassa_destinazione_id?: number | null
-  // Money in from a cash box or the PayPal account (DEC-465).
+  // Money in from another box: cash, PayPal, the bank (DEC-465, DEC-494).
   cassa_origine_id?: number | null
 }
 
@@ -5500,6 +5522,11 @@ export const api = {
       corpo: conFile({}, file),
     }),
   righeBanca: (cassa: number) => richiesta<RigheBanca>(`/api/v1/banca/${cassa}/righe`),
+  cambiaPosRiga: (id: number, transazioni: number[]) =>
+    richiesta<RigaBanca>(`/api/v1/banca/righe/${id}/pos`, {
+      metodo: 'POST',
+      corpo: { transazioni },
+    }),
   confermaRigaBanca: (id: number, dati: ConfermaRiga) =>
     richiesta<{ id: number; avviso?: string | null }>(`/api/v1/banca/righe/${id}/conferma`, {
       metodo: 'POST',

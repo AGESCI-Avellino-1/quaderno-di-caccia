@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                                                                 | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) | Movimenti da PayPal e dal POS Nexi nell'estratto conto (D12)                                                                           | Funzione   | Medio   | Media      | WIP    |
+| [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) | Movimenti da PayPal e dal POS Nexi nell'estratto conto (D12)                                                                           | Funzione   | Medio   | Media      | VER    |
 | [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142) | Conti: storni con la data dell'originale, giroconti abbinati all'estratto conto, voci per anno, pagamenti fuori dalla prima nota (D11) | Correzione | Medio   | Media      | VER    |
 | [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143) | Nuovi movimenti: restituire una quota, anticipo BuonaCaccia, censimenti, formazione capi, autofinanziamento, differenze di cassa (D11) | Funzione   | Medio   | Alta       | VER    |
 | [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144) | Modello D completo: voci 2025/26, saldi, anno precedente, risultato, PDF ed Excel (D11)                                                | Funzione   | Medio   | Alta       | VER    |
@@ -36,7 +36,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D10.3      | Ammissione: la comunicazione di accoglienza indica quota di censimento e contributo, con i termini                                                                                             | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; l'email «Iscrizione accolta» parla solo di dati e moduli                                                                                                                                                                                                                                                                                                                                           | Bassa      |
 | D10.5      | Ammissione: il massimo dipende da capi in servizio per branca e loro formazione                                                                                                                | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; nei criteri, accanto al massimo di ogni unità, mostrare quanti capi ha lo staff e il loro livello di formazione                                                                                                                                                                                                                                                                                    | Bassa      |
 | D11        | Gestione economica e Modello D completo (vademecum 2025/26)                                                                                                                                    | Issue [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142), [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143), [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144); deciso il 02/12 (dettagli sotto)                                                                                                                                                                                                                     | Alta       |
-| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                                                                           | Issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) per PayPal e Nexi (WIP dal 02/12); formato configurabile e IA dopo, da fare a parte                                                                                                                                                                                                                                                                                                                           | Media      |
+| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                                                                           | Issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) per PayPal e Nexi (sviluppata il 02/12, in verifica); formato configurabile e IA dopo, da fare a parte                                                                                                                                                                                                                                                                                                        | Media      |
 
 **D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Valutato di nuovo il 02/12 con il
 maintainer: fattibile, difficoltà media (una funzione nuova, che si può spegnere come Babbo Natale
@@ -86,6 +86,29 @@ segreto).
   quote, incassata in A.3 «Rimborso ordini ScoutShop»; all'invio dell'ordine lo staff scrive
   l'importo pagato davvero (proposta la somma dei prezzi), data, cassa e, se vuole, la foto della
   fattura: uscita A.1 «Acquisti per ordini ScoutShop».
+- **Da correggere** (segnalato dal maintainer in verifica, 02/12): l'anteprima di «Aggiorna dal
+  sito» al primo caricamento è incomprensibile. Il catalogo è vuoto, quindi tutti i circa 210
+  articoli finiscono in una sola riga «Nuovi: …» separata da virgole
+  (`CatalogoShop.vue`, `scoutshop/sito.anteprima`). Proposta: al primo caricamento solo i conteggi
+  per categoria (uniformi, distintivi) con l'elenco apribile in tabella (nome, taglie, prezzo); negli
+  aggiornamenti successivi una sezione apribile per tipo di cambiamento (nuovi, prezzi, esauriti,
+  tolti) con il numero nel titolo e una riga per articolo.
+- **Da correggere** (segnalato dal maintainer in verifica, 02/12): nel catalogo taglie e prezzi non
+  si leggono («42 37,80 € · 44 37,80 €…», taglie nell'ordine del sito: 62, 58, 60, 64, 42…).
+  Proposta: taglie in ordine (numeri crescenti, poi le altre), raggruppate quando hanno lo stesso
+  prezzo: «taglie 42–48: 37,80 € · 50–54: 38,50 € (52 esaurita)»; un prezzo unico senza taglie
+  resta com'è.
+- **Da rifare** (maintainer in verifica, 02/12): la richiesta della famiglia («Uniformi e
+  distintivi») va fatta come un negozio. Card per prodotto (anche senza immagini), si sceglie la
+  taglia, si aggiunge al carrello, poi si invia la richiesta. Oggi è un modulo con tre menu a
+  tendina (per chi, cosa, articolo) e un articolo per volta. Deciso dal maintainer (02/12):
+  - **un carrello per la famiglia**: aggiungendo un articolo si scelgono taglia e per chi (un
+    figlio/a o sé); con un solo socio la scelta non compare; l'invio fa una richiesta per riga;
+  - **per cercare**: due schede, Uniforme e Distintivi, ricerca per nome e, per i distintivi, un
+    filtro per branca (L/C, E/G, R/S, ricavata dal nome), di base quella del figlio/a; ciò che è
+    solo di una branca che il gruppo non ha (nessuna unità attiva) non compare;
+  - **il carrello vive nella pagina**: chiudendo prima di inviare si perde; nulla sul telefono
+    né sul server finché non si invia.
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

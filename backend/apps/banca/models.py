@@ -76,8 +76,15 @@ class RigaBanca(ModelloTracciato):
     operazione = models.CharField(max_length=200)
     # The bank's long text: personal data, see the module docstring.
     dettaglio = models.TextField(blank=True)
-    # Positive for money in, negative for money out.
+    # Positive for money in, negative for money out: what the line changes on the account.
     importo = _euro()
+    # The fee kept before the money reached the account (negative or zero): PayPal's on a
+    # payment received, Nexi's on a POS payout (DEC-494, DEC-495). The money moved was
+    # `lordo`; confirming records the fee as an outflow of its own.
+    commissione = _euro(default=0)
+    # The treasurer changed which POS payments make this payout (DEC-495): the app no
+    # longer matches it by itself.
+    pos_a_mano_il = models.DateTimeField(null=True, blank=True)
     # Date, amount and long text (which carries the bank's code of the operation):
     # a line loaded twice is recognised.
     impronta = models.CharField(max_length=64, unique=True)
@@ -94,3 +101,35 @@ class RigaBanca(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"{self.data:%d/%m/%Y} {self.operazione} {self.importo}"
+
+    @property
+    def lordo(self):
+        return self.importo - self.commissione
+
+
+class TransazionePOS(ModelloTracciato):
+    """One card payment taken by the group's POS, from Nexi's list (DEC-495). Nexi pays
+    several of them into the bank account at once, without its fee: `riga` is that
+    payout's line in the statement, proposed by the app and changeable by the treasurer
+    until the line is confirmed. No card number is kept."""
+
+    cassa = models.ForeignKey(Cassa, on_delete=models.PROTECT, related_name="transazioni_pos")
+    data = models.DateField()
+    # When Nexi accounted it: the payout comes on or after this day.
+    data_contabile = models.DateField()
+    importo = _euro()
+    commissione = _euro()
+    netto = _euro()
+    circuito = models.CharField(max_length=60, blank=True)
+    impronta = models.CharField(max_length=64, unique=True)
+    riga = models.ForeignKey(
+        RigaBanca, null=True, blank=True, on_delete=models.SET_NULL, related_name="transazioni_pos"
+    )
+
+    class Meta:
+        verbose_name = "pagamento con il POS"
+        verbose_name_plural = "pagamenti con il POS"
+        ordering = ["data", "pk"]
+
+    def __str__(self) -> str:
+        return f"POS {self.data:%d/%m/%Y} {self.importo}"

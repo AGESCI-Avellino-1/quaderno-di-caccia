@@ -12,6 +12,7 @@ import {
   type ConfermaRiga,
   type RigaBanca,
   type RigheBanca,
+  type TransazionePOS,
   type Unita,
   type VoceModelloD,
 } from '@/api/qdc'
@@ -22,13 +23,18 @@ import { useErrore } from '@/composables/useErrore'
 // The bank statement (DEC-93, DEC-221…DEC-224): the group treasurer and the
 // capigruppo load the bank's movements and confirm, line by line, what each one is in
 // the cash book. The app proposes; nothing is recorded without a confirmation. Online
-// only: the bank's text holds personal data and is never stored on the device.
+// only: the bank's text holds personal data and is never stored on the device. The
+// PayPal account loads PayPal's activity the same way (DEC-494); on the bank account,
+// Nexi's list of POS payments explains the bank's POS payouts (DEC-495).
 const { errore, inCorso, esegui } = useErrore()
 const conti = ref<Cassa[]>([])
-const contanti = ref<Cassa[]>([])
-// Where money paid into the account may come from: a cash box or PayPal (DEC-465).
-const origini = ref<Cassa[]>([])
+const casse = ref<Cassa[]>([])
 const conto = ref<number | null>(null)
+const contoScelto = computed(() => conti.value.find((c) => c.id === conto.value) ?? null)
+const suPaypal = computed(() => contoScelto.value?.tipo === 'PAYPAL')
+// Where money paid into the account may come from, or go to: a cash box, PayPal, the
+// bank (DEC-465, DEC-494); never the account itself.
+const altreCasse = computed(() => casse.value.filter((c) => c.id !== conto.value))
 const dati = ref<RigheBanca | null>(null)
 const carte = ref<CarteUnita | null>(null)
 const unita = ref<Unita[]>([])
@@ -39,11 +45,10 @@ const esito = ref('')
 const avviso = ref('')
 
 onMounted(async () => {
-  const casse = await esegui(() => api.casse())
-  if (!casse) return
-  conti.value = casse.filter((c) => c.tipo === 'BANCA' && c.attiva)
-  contanti.value = casse.filter((c) => c.tipo === 'CONTANTI' && c.attiva)
-  origini.value = casse.filter((c) => (c.tipo === 'CONTANTI' || c.tipo === 'PAYPAL') && c.attiva)
+  const tutte = await esegui(() => api.casse())
+  if (!tutte) return
+  casse.value = tutte.filter((c) => c.attiva)
+  conti.value = casse.value.filter((c) => c.tipo === 'BANCA' || c.tipo === 'PAYPAL')
   conto.value = conti.value[0]?.id ?? null
   unita.value = (await esegui(() => api.unita())) ?? []
   carte.value = (await esegui(() => api.carteUnita())) ?? null
@@ -68,10 +73,17 @@ async function carica() {
   const f = file.value
   const fatto = await esegui(() => api.caricaEstratto(conto.value!, f))
   if (!fatto) return
+  const gia = fatto.righe_gia_presenti
   esito.value =
-    `Caricate ${fatto.righe_nuove} righe nuove` +
-    (fatto.righe_gia_presenti ? `, ${fatto.righe_gia_presenti} erano già state caricate` : '') +
-    '.'
+    fatto.formato === 'pos'
+      ? `Caricati ${fatto.righe_nuove} pagamenti con il POS` +
+        (gia ? `, ${gia} erano già stati caricati` : '') +
+        '.'
+      : `Caricate ${fatto.righe_nuove} righe nuove` +
+        (gia ? `, ${gia} erano già state caricate` : '') +
+        '.'
+  if (fatto.abbinate)
+    esito.value += ` ${fatto.abbinate} accrediti del POS hanno ritrovato i loro pagamenti.`
   file.value = null
   await caricaRighe()
 }
@@ -101,7 +113,7 @@ function prepara(r: RigaBanca) {
     voce_id: r.uscita?.voce_id ?? '',
     unita_id: r.uscita?.unita_id ?? null,
     cassa_destinazione_id: r.uscita?.cassa_destinazione_id ?? null,
-    cassa_origine_id: null,
+    cassa_origine_id: r.cassa_origine_id,
   }
 }
 
@@ -173,6 +185,41 @@ function girocontoInEntrata(r: RigaBanca) {
 
 const totaleScelto = (r: RigaBanca) =>
   Object.values(scelte[r.id]?.importi ?? {}).reduce((t, i) => t + (Number(i) || 0), 0)
+const commissione = (r: RigaBanca) => Number(r.commissione) !== 0
+// What the family paid beyond the fees on PayPal: the "Quota PayPal" (DEC-254).
+const quotaPaypal = (r: RigaBanca) => Math.round((Number(r.lordo) - totaleScelto(r)) * 100) / 100
+const quoteGiuste = (r: RigaBanca) =>
+  totaleScelto(r) > 0 &&
+  (suPaypal.value ? quotaPaypal(r) >= 0 : totaleScelto(r) === Number(r.lordo))
+
+// --- The POS payments of a payout (DEC-495): the app proposes, the treasurer may change ---
+const posInModifica = ref<number | null>(null)
+const posScelti = ref<number[]>([])
+const posPossibili = (r: RigaBanca) => [...r.transazioni_pos, ...r.pos_liberi]
+const nettoPos = (t: TransazionePOS) => Number(t.importo) - Number(t.commissione)
+const sommaScelti = (r: RigaBanca) =>
+  Math.round(
+    posPossibili(r)
+      .filter((t) => posScelti.value.includes(t.id))
+      .reduce((somma, t) => somma + nettoPos(t), 0) * 100,
+  ) / 100
+const posGiusti = (r: RigaBanca) =>
+  posScelti.value.length === 0 || sommaScelti(r) === Number(r.importo)
+
+function modificaPos(r: RigaBanca) {
+  posInModifica.value = r.id
+  posScelti.value = r.transazioni_pos.map((t) => t.id)
+}
+async function salvaPos(r: RigaBanca) {
+  esito.value = ''
+  const fatto = await esegui(() => api.cambiaPosRiga(r.id, posScelti.value))
+  if (!fatto) return
+  posInModifica.value = null
+  esito.value = posScelti.value.length
+    ? 'Pagamenti del POS cambiati.'
+    : "Tolti i pagamenti del POS da quest'accredito."
+  await caricaRighe()
+}
 
 // --- Cards ------------------------------------------------------------------------------
 const carta = reactive({ unita_id: null as number | null, ultime_cifre: '' })
@@ -193,13 +240,14 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
 <template>
   <section style="max-width: 60rem">
     <div class="d-flex flex-wrap align-items-center gap-3 mb-1">
-      <h1 class="h4 mb-0">Estratto conto della banca</h1>
+      <h1 class="h4 mb-0">Estratto conto</h1>
       <RouterLink :to="{ name: 'cassa' }" class="small">Prima nota</RouterLink>
     </div>
     <p class="fg-2 small">
-      Carica i movimenti scaricati dalla banca («Lista movimenti», file Excel) e conferma cosa è
-      ogni riga: un pagamento di quote, un movimento già registrato, un versamento, una spesa o un
-      prelievo con la carta di un'unità. Nulla entra in prima nota senza la tua conferma.
+      Carica i movimenti scaricati dalla banca («Lista movimenti», file Excel) o da PayPal (le
+      attività, file CSV) e conferma cosa è ogni riga: un pagamento di quote, un movimento già
+      registrato, un versamento, una spesa o un prelievo con la carta di un'unità. Nulla entra in
+      prima nota senza la tua conferma.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="avviso" class="alert theme-warning small" role="status">
@@ -209,7 +257,8 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
       <div>{{ esito }}</div>
     </div>
     <p v-if="!inCorso && !conti.length" class="small">
-      Non c'è un conto bancario in prima nota: lo configurano i capigruppo o il tesoriere di gruppo.
+      Non c'è un conto bancario o PayPal in prima nota: lo configurano i capigruppo o il tesoriere
+      di gruppo.
     </p>
 
     <template v-if="conti.length">
@@ -227,11 +276,13 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             </select>
           </div>
           <div class="col-12 md:col-6">
-            <label class="form-label small" for="banca-file">File della banca</label>
+            <label class="form-label small" for="banca-file">
+              {{ suPaypal ? 'File delle attività di PayPal' : 'File della banca o del POS' }}
+            </label>
             <input
               id="banca-file"
               type="file"
-              accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
               class="form-control form-control-sm"
               required
               @change="file = ($event.target as HTMLInputElement).files?.[0] ?? null"
@@ -245,6 +296,11 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
         </div>
         <p class="small fg-2 mt-1 mb-0">
           Le righe già caricate non si ripetono; il file non viene conservato.
+          <template v-if="!suPaypal">
+            Se il gruppo ha un POS Nexi, carica qui anche l'elenco delle sue transazioni (file CSV):
+            l'app ritrova di quali pagamenti è fatto ogni accredito del POS e registra la
+            commissione.
+          </template>
         </p>
       </form>
 
@@ -280,6 +336,73 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             <strong :class="entrata(r) ? 'fg-success' : ''">{{ euro(r.importo) }}</strong>
           </div>
           <p class="small fg-2 mb-3 text-break">{{ r.dettaglio }}</p>
+          <p v-if="commissione(r)" class="small mb-3">
+            {{ entrata(r) ? 'Ricevuti' : 'Pagati' }} {{ euro(r.lordo) }},
+            {{ suPaypal ? 'trattenuti da PayPal' : 'commissioni del POS' }}
+            {{ euro(-Number(r.commissione)) }}: confermando, la commissione si registra come uscita.
+          </p>
+          <div v-if="r.transazioni_pos.length || r.pos_liberi.length" class="mb-3">
+            <table
+              v-if="posInModifica !== r.id && r.transazioni_pos.length"
+              class="table table-sm small mb-1"
+            >
+              <caption class="small">
+                Pagamenti con il POS in questo accredito,
+                {{
+                  r.pos_a_mano ? 'scelti a mano' : "trovati dall'app"
+                }}
+              </caption>
+              <tbody>
+                <tr v-for="t in r.transazioni_pos" :key="t.id">
+                  <td>{{ data(t.data) }}</td>
+                  <td>{{ t.circuito }}</td>
+                  <td class="text-end">{{ euro(t.importo) }}</td>
+                  <td class="text-end fg-2">commissione {{ euro(t.commissione) }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-else-if="posInModifica !== r.id" class="small mb-1">
+              Nessun pagamento con il POS abbinato a quest'accredito.
+            </p>
+            <fieldset v-if="posInModifica === r.id" class="mb-1">
+              <legend class="small">Di quali pagamenti con il POS è fatto quest'accredito?</legend>
+              <div v-for="t in posPossibili(r)" :key="t.id" class="form-field">
+                <input
+                  :id="`pos-${r.id}-${t.id}`"
+                  v-model="posScelti"
+                  type="checkbox"
+                  class="check"
+                  :value="t.id"
+                />
+                <label :for="`pos-${r.id}-${t.id}`" class="small">
+                  {{ data(t.data) }} · {{ t.circuito }} · {{ euro(t.importo) }} (netto
+                  {{ euro(String(nettoPos(t))) }})
+                </label>
+              </div>
+              <p class="small mb-1" :class="posGiusti(r) ? '' : 'fg-danger'">
+                Netto scelto {{ euro(String(sommaScelti(r))) }} su {{ euro(r.importo)
+                }}<template v-if="!posScelti.length"
+                  >: nessun pagamento, l'accredito si registra senza commissione</template
+                >.
+              </p>
+              <div class="d-flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-solid theme-primary"
+                  :disabled="inCorso || !posGiusti(r)"
+                  @click="salvaPos(r)"
+                >
+                  Salva
+                </button>
+                <button type="button" class="btn btn-sm btn-link" @click="posInModifica = null">
+                  Lascia stare
+                </button>
+              </div>
+            </fieldset>
+            <button v-else type="button" class="btn btn-sm btn-link px-0" @click="modificaPos(r)">
+              Cambia i pagamenti del POS
+            </button>
+          </div>
 
           <div v-for="(g, n) in r.registrati" :key="n" class="d-flex flex-wrap gap-3 mb-3">
             <span class="small">
@@ -335,11 +458,16 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
                   class="form-control form-control-sm"
                 />
               </div>
-              <span class="small">Totale {{ euro(totaleScelto(r)) }} su {{ euro(r.importo) }}</span>
+              <span class="small">
+                Totale {{ euro(totaleScelto(r)) }} su {{ euro(r.lordo)
+                }}<template v-if="suPaypal && totaleScelto(r) > 0 && quotaPaypal(r) > 0"
+                  >; {{ euro(quotaPaypal(r)) }} come «Quota PayPal»</template
+                >
+              </span>
               <button
                 type="button"
                 class="btn btn-sm btn-solid theme-primary"
-                :disabled="inCorso || totaleScelto(r) !== Number(r.importo)"
+                :disabled="inCorso || !quoteGiuste(r)"
                 @click="pagaQuote(r)"
               >
                 Registra il pagamento
@@ -352,13 +480,13 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             class="d-flex flex-wrap align-items-end gap-3 mb-3"
           >
             <div>
-              <label class="form-label small" :for="`giro-${r.id}`">Prelievo verso la cassa</label>
+              <label class="form-label small" :for="`giro-${r.id}`">Giroconto verso</label>
               <select
                 :id="`giro-${r.id}`"
                 v-model="scelte[r.id]!.cassa_destinazione_id"
                 class="form-control form-control-sm"
               >
-                <option v-for="c in contanti" :key="c.id" :value="c.id">{{ c.nome }}</option>
+                <option v-for="c in altreCasse" :key="c.id" :value="c.id">{{ c.nome }}</option>
               </select>
             </div>
             <button
@@ -372,7 +500,7 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
           </div>
 
           <div
-            v-if="entrata(r) && origini.length && scelte[r.id]"
+            v-if="entrata(r) && altreCasse.length && scelte[r.id]"
             class="d-flex flex-wrap align-items-end gap-3 mb-3"
           >
             <div>
@@ -385,7 +513,7 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
                 class="form-control form-control-sm"
               >
                 <option :value="null">—</option>
-                <option v-for="c in origini" :key="c.id" :value="c.id">{{ c.nome }}</option>
+                <option v-for="c in altreCasse" :key="c.id" :value="c.id">{{ c.nome }}</option>
               </select>
             </div>
             <button
@@ -397,8 +525,9 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
               Registra il giroconto
             </button>
             <div class="form-text w-100">
-              Contanti versati in banca o soldi spostati da PayPal: non è un'entrata. Se il
-              giroconto è già in prima nota, lo trovi qui sopra tra quelli da collegare.
+              Contanti versati, soldi spostati da PayPal o, sul conto PayPal, presi dalla banca: non
+              è un'entrata. Se il giroconto è già in prima nota, lo trovi qui sopra tra quelli da
+              collegare.
             </div>
           </div>
 
@@ -456,7 +585,7 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
         </article>
       </template>
 
-      <section v-if="carte" class="mt-7">
+      <section v-if="carte && !suPaypal" class="mt-7">
         <h2 class="h5">Carte delle unità</h2>
         <p class="small fg-2">
           Con le ultime quattro cifre della carta, l'app riconosce l'unità di un prelievo o di un

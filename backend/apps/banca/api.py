@@ -1,5 +1,5 @@
-"""The bank statement (see models): loading, the lines to match with their proposals,
-the confirmations; the debit cards of the units. Who: apps.permessi.policy. Online
+"""The bank statement (see models): loading (the bank's, PayPal's, Nexi's POS payments),
+the lines to match with their proposals, the confirmations; the debit cards of the units. Who: apps.permessi.policy. Online
 only."""
 
 from datetime import date, datetime
@@ -35,7 +35,7 @@ def _gestore(request) -> None:
 
 
 def _conto(cassa_id: int) -> Cassa:
-    return get_object_or_404(Cassa, pk=cassa_id, tipo=TipoCassa.BANCA)
+    return get_object_or_404(Cassa, pk=cassa_id, tipo__in=(TipoCassa.BANCA, TipoCassa.PAYPAL))
 
 
 def _esegui(funzione, *argomenti, **opzioni):
@@ -117,21 +117,26 @@ class SaldoOut(Schema):
 
 
 class EsitoOut(Schema):
+    # "banca", "paypal" or "pos": for the POS the lines are Nexi's payments.
+    formato: str
     righe_nuove: int
     righe_gia_presenti: int
-    saldo_iniziale: Decimal
-    saldo_finale: Decimal
-    data_finale: date | None
+    saldo_iniziale: Decimal | None = None
+    saldo_finale: Decimal | None = None
+    data_finale: date | None = None
+    # POS payouts of the bank that found their payments (DEC-495).
+    abbinate: int = 0
 
 
 @router.post("/banca/{cassa_id}/estratti", response={201: EsitoOut})
 def carica(request, cassa_id: int, file: File[UploadedFile]):
-    """The bank's "Lista Movimenti" (XLSX). The file itself is not kept."""
+    """The bank's "Lista Movimenti" (XLSX), PayPal's activity or Nexi's POS payments
+    (CSV), recognised from the content. The file itself is not kept."""
     _gestore(request)
     if file.size > DIMENSIONE_MASSIMA:
         raise HttpError(400, "Il file è troppo grande.")
-    estratto = _esegui(servizi.carica, _conto(cassa_id), file.read(), request.auth)
-    return Status(201, estratto)
+    esito = _esegui(servizi.carica_file, _conto(cassa_id), file.read(), request.auth)
+    return Status(201, esito)
 
 
 # --- Lines to match ---------------------------------------------------------------------
@@ -163,12 +168,29 @@ class UscitaProposta(Schema):
     cassa_destinazione_id: int | None = None
 
 
+class TransazionePOSOut(Schema):
+    id: int
+    data: date
+    importo: Decimal
+    commissione: Decimal
+    circuito: str
+
+
 class RigaOut(Schema):
     id: int
     data: date
     operazione: str
     dettaglio: str
     importo: Decimal
+    # The fee kept on the way (negative or zero) and the money moved before it.
+    commissione: Decimal
+    lordo: Decimal
+    # Nexi's payments a POS payout is made of (DEC-495), and those the treasurer may add.
+    transazioni_pos: list[TransazionePOSOut]
+    pos_liberi: list[TransazionePOSOut] = []
+    pos_a_mano: bool = False
+    # For money in: the box it comes from, proposed for money between bank and PayPal.
+    cassa_origine_id: int | None = None
     ordinante: str
     registrati: list[RegistratoProposto]
     famiglie: list[FamigliaProposta]
@@ -194,7 +216,9 @@ def _riga_out(riga: RigaBanca) -> dict:
                 p["cassa_destinazione"].pk if p.get("cassa_destinazione") else None
             ),
         }
+        origine = None
     else:
+        origine = servizi.proposta_entrata(riga)["cassa_origine"]
         famiglie = [
             {
                 "quote": [
@@ -216,6 +240,12 @@ def _riga_out(riga: RigaBanca) -> dict:
         "operazione": riga.operazione,
         "dettaglio": riga.dettaglio,
         "importo": riga.importo,
+        "commissione": riga.commissione,
+        "lordo": riga.lordo,
+        "transazioni_pos": list(riga.transazioni_pos.order_by("data", "pk")),
+        "pos_liberi": servizi.pos_liberi(riga),
+        "pos_a_mano": riga.pos_a_mano_il is not None,
+        "cassa_origine_id": origine.pk if origine else None,
         "ordinante": servizi.ordinante(riga),
         "registrati": servizi.movimenti_registrati(riga),
         "famiglie": famiglie,
@@ -235,6 +265,18 @@ def righe(request, cassa_id: int):
     }
 
 
+class PosIn(Schema):
+    transazioni: list[int] = []
+
+
+@router.post("/banca/righe/{riga_id}/pos", response=RigaOut)
+def cambia_pos(request, riga_id: int, dati: PosIn):
+    """The treasurer changes which POS payments make a payout (DEC-495)."""
+    _gestore(request)
+    riga = get_object_or_404(RigaBanca, pk=riga_id)
+    return _riga_out(_esegui(servizi.cambia_pos, riga, dati.transazioni))
+
+
 class QuotaIn(Schema):
     quota_id: int
     importo: Decimal
@@ -242,8 +284,8 @@ class QuotaIn(Schema):
 
 class ConfermaIn(Schema):
     # "collega": movements recorded by hand; "quote": a fee payment; "movimento": a new
-    # income or outflow; "giroconto": to a cash box, or, for money in, from a cash box or
-    # the PayPal account (`cassa_origine_id`, DEC-465).
+    # income or outflow; "giroconto": to another box, or, for money in, from another box
+    # (`cassa_origine_id`, DEC-465, DEC-494).
     azione: str
     movimenti: list[int] = []
     quote: list[QuotaIn] = []
@@ -299,33 +341,30 @@ def _conferma(request, riga_id: int, dati: ConfermaIn):
             evento=evento,
         )
     if dati.azione == "giroconto" and dati.cassa_origine_id:
-        origine = get_object_or_404(
-            Cassa,
-            pk=dati.cassa_origine_id,
-            tipo__in=(TipoCassa.CONTANTI, TipoCassa.PAYPAL),
-            attiva=True,
-        )
+        origine = get_object_or_404(Cassa, pk=dati.cassa_origine_id, attiva=True)
+        predefinita = {
+            TipoCassa.PAYPAL: "Trasferimento da PayPal",
+            TipoCassa.CONTANTI: "Versamento di contanti",
+        }.get(origine.tipo, f"Trasferimento da «{origine.nome}»")
         return _esegui(
             servizi.nuovo_movimento,
             riga,
             utente=utente,
-            descrizione=dati.descrizione
-            or (
-                "Trasferimento da PayPal"
-                if origine.tipo == TipoCassa.PAYPAL
-                else "Versamento di contanti"
-            ),
+            descrizione=dati.descrizione or predefinita,
             cassa_origine=origine,
         )
     if dati.azione == "giroconto":
-        destinazione = get_object_or_404(
-            Cassa, pk=dati.cassa_destinazione_id, tipo=TipoCassa.CONTANTI, attiva=True
+        destinazione = get_object_or_404(Cassa, pk=dati.cassa_destinazione_id, attiva=True)
+        predefinita = (
+            "Prelievo con la carta"
+            if destinazione.tipo == TipoCassa.CONTANTI
+            else f"Trasferimento verso «{destinazione.nome}»"
         )
         return _esegui(
             servizi.nuovo_movimento,
             riga,
             utente=utente,
-            descrizione=dati.descrizione or "Prelievo con la carta",
+            descrizione=dati.descrizione or predefinita,
             unita=destinazione.unita,
             cassa_destinazione=destinazione,
         )

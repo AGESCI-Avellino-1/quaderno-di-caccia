@@ -91,3 +91,40 @@ bonifici fatti dalle famiglie del gruppo.
 - **Unità del movimento.** Per i pagamenti con carta di unità (DEC-85) bisogna capire
   dal file quale carta è stata usata: nell'esempio non c'è un campo dedicato, forse è
   nella descrizione estesa.
+
+## PayPal e POS Nexi (DEC-494, DEC-495, issue #145)
+
+Struttura letta il 02/12/2026 sugli export reali del gruppo (in `ignored/lettoriprimanota/`,
+mai nei test: i test usano i file sintetici di `backend/tests/estratto_sintetico.py`).
+
+### PayPal: file delle attività (CSV)
+
+- UTF-8 con BOM, separatore virgola, ogni valore tra virgolette, intestazioni in italiano
+  (con il conto in un'altra lingua cambiano: per ora non si leggono).
+- Colonne usate: `Data` (`gg/mm/aaaa`), `Nome`, `Tipo`, `Valuta`, `Lordo`, `Tariffa`,
+  `Netto` (importi `1.612,51`, negativi col segno), `Codice transazione`, `Titolo oggetto`,
+  `Oggetto`, `Messaggio`, `N° ordine commerciante`, `Saldo` (dopo il movimento),
+  `Impatto sul saldo` (`Accredito`, `Addebito`, `Memo`).
+- Lordo + tariffa = netto; saldo precedente + netto = saldo. Nell'esempio le righe vanno
+  dalla più vecchia; il lettore accetta anche l'ordine inverso.
+- Tipi visti: `Pagamento da cellulare` (pagamenti ricevuti, con tariffa), `Pagamento Express
+  Checkout` e `Pagamento su sito web` (pagamenti fatti, quasi tutti iscrizioni BuonaCaccia
+  alla Regione), `Bonifico bancario sul conto PayPal ` (con lo spazio finale, stato `In
+  sospeso`: PayPal preleva dalla banca quello che il saldo non copre, stessa ora del
+  pagamento), `Rimborso di pagamento`, `Trasferimento avviato dall'utente` (verso la banca).
+  Il file non indica mai il conto bancario.
+- In banca (estratto trimestrale in PDF) i prelievi di PayPal compaiono come righe con
+  `COD DISP.: … NOME: PayPal`, un trasferimento da PayPal con `MITT.: PayPal Europe S.a.r.l.`.
+
+### Nexi: elenco delle transazioni del POS (CSV)
+
+- UTF-8 con BOM, separatore punto e virgola, righe CRLF.
+- Colonne usate: `Data` e `Data Contabilizzazione` (`gg.mm.aaaa`), `N. autorizzazione`,
+  `Importo`, `Stato transazione` (si tengono solo le `Contabilizzata`), `Circuito`,
+  `Commissione calcolata arrotondata`, `Netto transazione arrotondato`, `Omnichannel ID`
+  (codice unico). `Numero Carta` (ultime quattro cifre) non si conserva.
+- In banca Nexi accredita «Accredito POS al netto esente» o «… a pagamento», un accredito
+  per circuito e giorno, qualche giorno dopo la contabilizzazione (fino a 8 giorni
+  nell'esempio). Sul 2025/26 tutti gli accrediti si ritrovano come somma esatta dei netti.
+  Il formato della «Lista movimenti» Excel di questo conto non è stato ancora visto: la riga
+  si riconosce da `Descrizione` che inizia con «Accredito POS» [da verificare sul file Excel].

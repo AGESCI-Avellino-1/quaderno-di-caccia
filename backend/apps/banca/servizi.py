@@ -1,4 +1,6 @@
-"""Loading a statement and turning its lines into cash book movements (DEC-221…DEC-224).
+"""Loading a statement and turning its lines into cash book movements (DEC-221…DEC-224):
+the bank's, PayPal's (DEC-494), and Nexi's list of POS payments, which explains the bank's
+POS payouts (DEC-495).
 
 Proposals only: nothing enters the cash book until the treasurer confirms. The bank's
 text holds personal data: never logged."""
@@ -11,18 +13,20 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Case, Q, Sum, When
 from django.utils import timezone
 
 from apps.anagrafica.models import Persona
 from apps.cassa import servizi as cassa_servizi
-from apps.cassa.catalogo import USCITA, catalogo_del_giorno
+from apps.cassa.catalogo import TRATTENUTA_PAYPAL, USCITA, catalogo_del_giorno
 from apps.cassa.models import Cassa, Movimento, TipoCassa, TipoMovimento
 from apps.quote.models import MetodoPagamento, Quota
+from apps.quote.segnalazioni import movimenti_paypal
 from apps.quote.servizi import Riga, famiglia, invia_ricevuta, registra_pagamento
 
 from . import estratto as lettore
-from .models import CartaUnita, EstrattoConto, RigaBanca
+from . import nexi, paypal
+from .models import CartaUnita, EstrattoConto, RigaBanca, TransazionePOS
 
 ZERO = Decimal("0.00")
 # A movement recorded by hand may carry a date a few days off the bank's.
@@ -30,17 +34,75 @@ TOLLERANZA = timedelta(days=10)
 # Bank operations whose cost goes to "Oneri e servizi bancari" (DEC-223).
 SPESE_BANCARIE = ("COSTO ", "COMMISSIONE", "CANONE", "BOLLO", "SPESE")
 CARTA = re.compile(r"CARTA\s+(?:N\.\s*)?(\d{4})\b")
+# The bank's line for a payout of POS payments ("Accredito POS al netto…").
+ACCREDITO_POS = "ACCREDITO POS"
+# Nexi pays a day's payments some days after it accounted them.
+ATTESA_POS = timedelta(days=15)
+FORMATO_IGNOTO = (
+    "File non riconosciuto: si caricano la «Lista movimenti» della banca (Excel), le attività "
+    "di PayPal (CSV) e le transazioni del POS Nexi (CSV)."
+)
 
 
 # --- Loading ---------------------------------------------------------------------------
 
 
+def _testo(contenuto: bytes) -> str:
+    try:
+        return contenuto.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return ""
+
+
+def formato(contenuto: bytes) -> str:
+    """ "banca" (the bank's Excel), "paypal" or "pos" (Nexi), from the file itself."""
+    if contenuto.startswith(b"PK"):
+        return "banca"
+    testo = _testo(contenuto[:4096])
+    if paypal.riconosce(testo):
+        return "paypal"
+    if nexi.riconosce(testo):
+        return "pos"
+    raise ValidationError(FORMATO_IGNOTO)
+
+
+def carica_file(cassa: Cassa, contenuto: bytes, utente) -> dict:
+    """Any of the three files, on the account it belongs to."""
+    tipo = formato(contenuto)
+    if tipo == "pos":
+        nuove, presenti = carica_pos(cassa, contenuto)
+        return {
+            "formato": tipo,
+            "righe_nuove": nuove,
+            "righe_gia_presenti": presenti,
+            "abbinate": abbina_pos(cassa),
+        }
+    estratto = carica(cassa, contenuto, utente)
+    return {
+        "formato": tipo,
+        "righe_nuove": estratto.righe_nuove,
+        "righe_gia_presenti": estratto.righe_gia_presenti,
+        "saldo_iniziale": estratto.saldo_iniziale,
+        "saldo_finale": estratto.saldo_finale,
+        "data_finale": estratto.data_finale,
+        "abbinate": abbina_pos(cassa) if cassa.tipo == TipoCassa.BANCA else 0,
+    }
+
+
 def carica(cassa: Cassa, contenuto: bytes, utente) -> EstrattoConto:
     """Store the lines not loaded yet; a line before the account's initial balance is
     already in it and is not stored."""
-    if cassa.tipo != TipoCassa.BANCA:
-        raise ValidationError("L'estratto conto va sul conto bancario.")
-    letto = lettore.leggi(contenuto)
+    tipo = formato(contenuto)
+    if tipo == "paypal":
+        if cassa.tipo != TipoCassa.PAYPAL:
+            raise ValidationError("Le attività di PayPal vanno sul conto PayPal.")
+        letto = paypal.leggi(contenuto)
+    elif tipo == "banca":
+        if cassa.tipo != TipoCassa.BANCA:
+            raise ValidationError("L'estratto conto della banca va sul conto bancario.")
+        letto = lettore.leggi(contenuto)
+    else:
+        raise ValidationError("Le transazioni del POS vanno sul conto bancario dove arrivano.")
     with transaction.atomic():
         estratto = EstrattoConto.objects.create(
             cassa=cassa,
@@ -63,7 +125,8 @@ def carica(cassa: Cassa, contenuto: bytes, utente) -> EstrattoConto:
                 data_valuta=m.data_valuta,
                 operazione=m.operazione,
                 dettaglio=m.dettaglio,
-                importo=m.importo,
+                importo=m.importo + m.commissione,
+                commissione=m.commissione,
                 impronta=m.impronta,
             )
             for m in letto.movimenti
@@ -74,6 +137,141 @@ def carica(cassa: Cassa, contenuto: bytes, utente) -> EstrattoConto:
         estratto.righe_gia_presenti = len(presenti)
         estratto.save(update_fields=["righe_nuove", "righe_gia_presenti"])
     return estratto
+
+
+def carica_pos(cassa: Cassa, contenuto: bytes) -> tuple[int, int]:
+    """Nexi's payments not loaded yet, on the bank account where Nexi pays them."""
+    if cassa.tipo != TipoCassa.BANCA:
+        raise ValidationError("Le transazioni del POS vanno sul conto bancario dove arrivano.")
+    lette = nexi.leggi(contenuto)
+    presenti = set(
+        TransazionePOS.objects.filter(impronta__in=[t.impronta for t in lette]).values_list(
+            "impronta", flat=True
+        )
+    )
+    nuove = [
+        TransazionePOS(
+            cassa=cassa,
+            data=t.data,
+            data_contabile=t.data_contabile,
+            importo=t.importo,
+            commissione=t.commissione,
+            netto=t.netto,
+            circuito=t.circuito,
+            impronta=t.impronta,
+        )
+        for t in lette
+        if t.impronta not in presenti
+    ]
+    TransazionePOS.objects.bulk_create(nuove)
+    return len(nuove), len(presenti)
+
+
+def _sottoinsieme(transazioni: list[TransazionePOS], obiettivo: Decimal):
+    """The earliest payments whose net amounts add up to `obiettivo`, or None."""
+    centesimi = int(obiettivo * 100)
+    raggiunti: dict[int, list[int]] = {0: []}
+    for i, t in enumerate(transazioni):
+        valore = int(t.netto * 100)
+        for somma, scelti in list(raggiunti.items()):
+            nuova = somma + valore
+            if nuova <= centesimi and nuova not in raggiunti:
+                raggiunti[nuova] = [*scelti, i]
+        if centesimi in raggiunti:
+            return [transazioni[k] for k in raggiunti[centesimi]]
+    return None
+
+
+def _transazioni_dell_accredito(riga: RigaBanca, libere: list[TransazionePOS]):
+    """Nexi pays each card circuit apart (seen in the group's statements, 2025/26): one
+    circuit first, then any mix."""
+    candidate = [t for t in libere if riga.data - ATTESA_POS <= t.data_contabile <= riga.data]
+    for circuito in dict.fromkeys(t.circuito for t in candidate):
+        trovate = _sottoinsieme([t for t in candidate if t.circuito == circuito], riga.importo)
+        if trovate:
+            return trovate
+    return _sottoinsieme(candidate, riga.importo)
+
+
+@transaction.atomic
+def abbina_pos(cassa: Cassa) -> int:
+    """Each POS payout of the bank still to confirm, and not changed by hand, gets the
+    payments it is made of and their fee (DEC-495). A proposal: the treasurer may change it
+    until the line is confirmed (`cambia_pos`). The larger payouts of a day first: they
+    leave fewer ways."""
+    libere = list(
+        TransazionePOS.objects.filter(cassa=cassa, riga__isnull=True).order_by(
+            "data_contabile", "data", "pk"
+        )
+    )
+    accrediti = (
+        da_abbinare(cassa)
+        .filter(
+            operazione__istartswith=ACCREDITO_POS,
+            transazioni_pos__isnull=True,
+            pos_a_mano_il__isnull=True,
+        )
+        .order_by("data", "-importo", "pk")
+    )
+    abbinate = 0
+    for riga in accrediti:
+        trovate = _transazioni_dell_accredito(riga, libere)
+        if not trovate:
+            continue
+        lordo = sum((t.importo for t in trovate), ZERO)
+        riga.commissione = riga.importo - lordo
+        riga.save(update_fields=["commissione"])
+        TransazionePOS.objects.filter(pk__in=[t.pk for t in trovate]).update(riga=riga)
+        libere = [t for t in libere if t not in trovate]
+        abbinate += 1
+    return abbinate
+
+
+def e_accredito_pos(riga: RigaBanca) -> bool:
+    return riga.operazione.upper().startswith(ACCREDITO_POS) and riga.importo > ZERO
+
+
+def pos_liberi(riga: RigaBanca) -> list[TransazionePOS]:
+    """The POS payments the treasurer may add to a payout: not in another line, accounted
+    in the month before it (DEC-495)."""
+    if not e_accredito_pos(riga):
+        return []
+    return list(
+        TransazionePOS.objects.filter(
+            cassa=riga.cassa,
+            riga__isnull=True,
+            data_contabile__range=(riga.data - timedelta(days=31), riga.data),
+        ).order_by("data", "pk")
+    )
+
+
+@transaction.atomic
+def cambia_pos(riga: RigaBanca, transazione_ids: list[int]) -> RigaBanca:
+    """The treasurer's choice of the payments a POS payout is made of, until the line is
+    confirmed (DEC-495): their net amounts must make the bank's; none clears the match. The
+    app does not match the line again by itself."""
+    if not e_accredito_pos(riga):
+        raise ValidationError("Solo un accredito del POS è fatto di pagamenti con il POS.")
+    if not da_abbinare(riga.cassa).filter(pk=riga.pk).exists():
+        raise ValidationError("La riga è già in prima nota: scollegala prima di cambiarla.")
+    scelte = list(
+        TransazionePOS.objects.select_for_update().filter(
+            Q(riga__isnull=True) | Q(riga=riga), cassa=riga.cassa, pk__in=transazione_ids
+        )
+    )
+    if len(scelte) != len(set(transazione_ids)):
+        raise ValidationError("Pagamenti del POS non trovati o già in un altro accredito.")
+    if scelte and sum((t.netto for t in scelte), ZERO) != riga.importo:
+        raise ValidationError(
+            "La somma dei pagamenti scelti, tolte le commissioni, deve essere uguale "
+            "all'accredito della banca."
+        )
+    riga.transazioni_pos.update(riga=None)
+    TransazionePOS.objects.filter(pk__in=[t.pk for t in scelte]).update(riga=riga)
+    riga.commissione = riga.importo - sum((t.importo for t in scelte), ZERO) if scelte else ZERO
+    riga.pos_a_mano_il = timezone.now()
+    riga.save(update_fields=["commissione", "pos_a_mano_il"])
+    return riga
 
 
 def da_abbinare(cassa: Cassa):
@@ -103,8 +301,10 @@ def unita_della_carta(riga: RigaBanca):
     return carta.first().unita if carta.exists() else None
 
 
-def _gia_collegati():
-    return RigaBanca.objects.filter(movimenti__isnull=False).values("movimenti")
+def _gia_collegati(cassa: Cassa):
+    """Movements already on a line of this account. A transfer between the bank and PayPal
+    sits on one line of each (DEC-494)."""
+    return RigaBanca.objects.filter(cassa=cassa, movimenti__isnull=False).values("movimenti")
 
 
 def _sul_conto(cassa: Cassa) -> Q:
@@ -131,14 +331,18 @@ def movimenti_registrati(riga: RigaBanca) -> list[dict]:
             storno__isnull=True,
             storno_di__isnull=True,
         )
-        .exclude(pk__in=_gia_collegati())
+        .exclude(pk__in=_gia_collegati(riga.cassa))
         .exclude(tipo=TipoMovimento.RETTIFICA)
     )
+    importi = {riga.importo, riga.lordo}
     proposte = []
-    for m in vicini.filter(pagamento__isnull=True, cassa=riga.cassa, effetto=riga.importo):
+    pos = _pagamenti_pos(riga, vicini)
+    if pos:
+        proposte.append(pos)
+    for m in vicini.filter(pagamento__isnull=True, cassa=riga.cassa, effetto__in=importi):
         proposte.append({"movimenti": [m.pk], "descrizione": m.descrizione, "data": m.data})
     # A transfer into the account recorded from the other box (DEC-465).
-    for m in vicini.filter(cassa_destinazione=riga.cassa, importo=riga.importo):
+    for m in vicini.filter(cassa_destinazione=riga.cassa, importo__in=importi):
         proposte.append(
             {
                 "movimenti": [m.pk],
@@ -150,7 +354,7 @@ def movimenti_registrati(riga: RigaBanca) -> list[dict]:
         vicini.filter(pagamento__isnull=False, cassa=riga.cassa)
         .values("pagamento")
         .annotate(totale=Sum("effetto"))
-        .filter(totale=riga.importo)
+        .filter(totale__in=importi)
     )
     for p in pagamenti:
         movimenti = list(vicini.filter(pagamento=p["pagamento"], cassa=riga.cassa))
@@ -163,6 +367,40 @@ def movimenti_registrati(riga: RigaBanca) -> list[dict]:
             }
         )
     return proposte
+
+
+def _pagamenti_pos(riga: RigaBanca, vicini) -> dict | None:
+    """A POS payout: the payments recorded by hand (by card, DEC-462), one for each of
+    Nexi's, same amount and close date; all of them or no proposal."""
+    transazioni = list(riga.transazioni_pos.order_by("data", "pk"))
+    if not transazioni:
+        return None
+    usati: set[int] = set()
+    scelti: list[Movimento] = []
+    numeri: list[str] = []
+    for t in transazioni:
+        intorno = vicini.filter(
+            cassa=riga.cassa, data__range=(t.data - TOLLERANZA, t.data + TOLLERANZA)
+        ).exclude(pk__in=usati)
+        gruppi = (
+            intorno.filter(pagamento__isnull=False)
+            .values("pagamento")
+            .annotate(totale=Sum("effetto"))
+            .filter(totale=t.importo)
+            .order_by(Case(When(pagamento__metodo=MetodoPagamento.CARTA, then=0), default=1))
+        )
+        if gruppi:
+            movimenti = list(intorno.filter(pagamento=gruppi[0]["pagamento"]))
+            numeri.append(str(movimenti[0].pagamento.numero))
+        else:
+            singolo = intorno.filter(pagamento__isnull=True, effetto=t.importo).first()
+            if singolo is None:
+                return None
+            movimenti = [singolo]
+        usati.update(m.pk for m in movimenti)
+        scelti.extend(movimenti)
+    descrizione = "Pagamenti con il POS" + (f", ricevute n. {', '.join(numeri)}" if numeri else "")
+    return {"movimenti": [m.pk for m in scelti], "descrizione": descrizione, "data": riga.data}
 
 
 @dataclass
@@ -203,7 +441,7 @@ def quote_proposte(riga: RigaBanca, quante: int = 5) -> list[dict]:
         totale = sum((q.residuo for q in fam.quote), ZERO)
         # Among fees of the same amount, the one of the member named in the bank's text,
         # then the one whose type is named ("censimento"); else the earliest due.
-        stesso_importo = [q for q in fam.quote if q.residuo == riga.importo]
+        stesso_importo = [q for q in fam.quote if q.residuo == riga.lordo]
         singola = (
             max(
                 stesso_importo,
@@ -215,7 +453,7 @@ def quote_proposte(riga: RigaBanca, quante: int = 5) -> list[dict]:
             if stesso_importo
             else None
         )
-        if totale == riga.importo:
+        if totale == riga.lordo:
             fam.punti += 3
             ripartizione = [(q, q.residuo) for q in fam.quote]
         elif singola is not None:
@@ -237,17 +475,56 @@ def quote_proposte(riga: RigaBanca, quante: int = 5) -> list[dict]:
 
 
 def ordinante(riga: RigaBanca) -> str:
-    """Who sent a transfer, as the bank writes it (to fill "versato da")."""
+    """Who sent a transfer, as the bank or PayPal writes it (to fill "versato da")."""
+    if riga.cassa.tipo == TipoCassa.PAYPAL:
+        trovato = re.match(r"Nome:\s*(.+?)(?:\s·\s|$)", riga.dettaglio)
+        return trovato.group(1).strip()[:200] if trovato else ""
     trovato = re.search(r"ORD\.:\s*(.+?)(?:\s{2,}|$)", riga.dettaglio) or re.search(
         r"MITT\.:\s*(.+?)\s+BENEF\.:", riga.dettaglio
     )
     return trovato.group(1).strip()[:200] if trovato else ""
 
 
+def _conto_di(tipo: str) -> Cassa | None:
+    """The group's account of that kind, when there is only one."""
+    conti = list(Cassa.objects.filter(attiva=True, tipo=tipo)[:2])
+    return conti[0] if len(conti) == 1 else None
+
+
+def _verso_l_altro_conto(riga: RigaBanca) -> bool:
+    """Money between the bank and PayPal (DEC-494): PayPal taking from the bank what its
+    balance lacks, or sending its balance to the bank."""
+    if riga.cassa.tipo == TipoCassa.PAYPAL:
+        operazione = riga.operazione.upper()
+        return operazione.startswith("BONIFICO BANCARIO SUL CONTO PAYPAL") or (
+            "TRASFERIMENTO" in operazione and riga.importo < 0
+        )
+    return "PAYPAL" in riga.dettaglio.upper()
+
+
+def _altro_conto(riga: RigaBanca) -> Cassa | None:
+    return _conto_di(TipoCassa.BANCA if riga.cassa.tipo == TipoCassa.PAYPAL else TipoCassa.PAYPAL)
+
+
+def proposta_entrata(riga: RigaBanca) -> dict:
+    """For money in: the box it comes from when it is money moved between the bank and
+    PayPal (DEC-465, DEC-494)."""
+    if riga.importo > ZERO and _verso_l_altro_conto(riga):
+        return {"cassa_origine": _altro_conto(riga)}
+    return {"cassa_origine": None}
+
+
 def proposta_uscita(riga: RigaBanca) -> dict:
     """For money out: a transfer to the unit's cash for a withdrawal with its card, the
-    bank charges category for costs and fees, the unit of a card (DEC-223, DEC-224)."""
+    bank charges category for costs and fees, the unit of a card (DEC-223, DEC-224);
+    money moved between the bank and PayPal (DEC-494)."""
     operazione = riga.operazione.upper()
+    if _verso_l_altro_conto(riga):
+        return {
+            "tipo": TipoMovimento.GIROCONTO,
+            "unita": None,
+            "cassa_destinazione": _altro_conto(riga),
+        }
     unita = unita_della_carta(riga)
     if operazione.startswith("PRELIEVO"):
         contanti = (
@@ -265,6 +542,25 @@ def proposta_uscita(riga: RigaBanca) -> dict:
 # --- Confirmations ---------------------------------------------------------------------
 
 
+def _commissione(riga: RigaBanca, utente) -> Movimento:
+    """The fee kept on the way, an outflow of its own: "Trattenuta PayPal" (DEC-254) or the
+    bank charges for Nexi's (DEC-495)."""
+    if riga.cassa.tipo == TipoCassa.PAYPAL:
+        voce, descrizione = TRATTENUTA_PAYPAL, "Trattenuta PayPal"
+    else:
+        voce = catalogo_del_giorno(riga.data).cerca(USCITA, "A.2", "Oneri e servizi bancari").id
+        descrizione = "Commissioni del POS"
+    return cassa_servizi.registra(
+        cassa=riga.cassa,
+        tipo=TipoMovimento.USCITA,
+        data=riga.data,
+        importo=-riga.commissione,
+        descrizione=descrizione,
+        utente=utente,
+        voce_id=voce,
+    )
+
+
 def _libera(riga: RigaBanca) -> None:
     if riga.pk in da_abbinare(riga.cassa).values_list("pk", flat=True):
         riga.movimenti.clear()
@@ -273,7 +569,12 @@ def _libera(riga: RigaBanca) -> None:
 
 
 def _conferma(riga: RigaBanca, movimenti: list[Movimento], utente) -> RigaBanca:
-    if sum((effetto_sul_conto(m, riga.cassa) for m in movimenti), ZERO) != riga.importo:
+    """The movements must make the line's amount; when they make the money moved before
+    the fee, the fee is recorded with them."""
+    totale = sum((effetto_sul_conto(m, riga.cassa) for m in movimenti), ZERO)
+    if riga.commissione and totale == riga.lordo:
+        movimenti = [*movimenti, _commissione(riga, utente)]
+    elif totale != riga.importo:
         raise ValidationError("L'importo non corrisponde a quello della banca.")
     riga.movimenti.set(movimenti)
     riga.confermata_il = timezone.now()
@@ -292,7 +593,7 @@ def collega(riga: RigaBanca, movimento_ids: list[int], utente) -> RigaBanca:
             pk__in=movimento_ids,
             storno__isnull=True,
             storno_di__isnull=True,
-        ).exclude(pk__in=_gia_collegati())
+        ).exclude(pk__in=_gia_collegati(riga.cassa))
     )
     if len(movimenti) != len(set(movimento_ids)):
         raise ValidationError("Movimenti non trovati o già collegati ad altre righe della banca.")
@@ -303,20 +604,32 @@ def collega(riga: RigaBanca, movimento_ids: list[int], utente) -> RigaBanca:
 def paga_quote(riga: RigaBanca, righe: list[Riga], versato_da: str, utente) -> RigaBanca:
     """A transfer for fees: the payment with its receipt, in the cash book on this
     account with the bank's date (DEC-152, DEC-222); the receipt is emailed as for any
-    other payment (DEC-84)."""
+    other payment (DEC-84). On PayPal what the family paid beyond the fees is the "Quota
+    PayPal" and what PayPal kept the "Trattenuta PayPal" (DEC-254, DEC-494); a POS payout
+    is a card payment, its fee recorded with it (DEC-495)."""
     _libera(riga)
-    if riga.importo <= ZERO:
+    if riga.lordo <= ZERO:
         raise ValidationError("Solo un accredito può pagare delle quote.")
-    if sum((r.importo for r in righe), ZERO) != riga.importo:
+    totale = sum((r.importo for r in righe), ZERO)
+    su_paypal = riga.cassa.tipo == TipoCassa.PAYPAL
+    if totale > riga.lordo or (totale != riga.lordo and not su_paypal):
         raise ValidationError("La somma delle quote deve essere uguale all'importo ricevuto.")
+    if su_paypal:
+        metodo = MetodoPagamento.PAYPAL
+    elif riga.transazioni_pos.exists():
+        metodo = MetodoPagamento.CARTA
+    else:
+        metodo = MetodoPagamento.BONIFICO
     pagamento = registra_pagamento(
         data=riga.data,
-        metodo=MetodoPagamento.BONIFICO,
-        versato_da=versato_da or ordinante(riga) or "Bonifico",
+        metodo=metodo,
+        versato_da=versato_da or ordinante(riga) or metodo.label,
         righe=righe,
         utente=utente,
         cassa=riga.cassa,
     )
+    if su_paypal:
+        movimenti_paypal(pagamento, riga.lordo - totale, riga.importo, utente)
     movimenti = list(Movimento.objects.filter(pagamento=pagamento, cassa=riga.cassa))
     if not movimenti:
         raise ValidationError("Il conto bancario non è configurato in prima nota.")
@@ -337,14 +650,16 @@ def nuovo_movimento(
     cassa_origine: Cassa | None = None,
     evento=None,
 ) -> RigaBanca:
-    """An income, an outflow, a transfer to a cash box, or a transfer into the account from
-    another box (cash paid in, PayPal moved to the bank, DEC-465), with the bank's date and
-    amount."""
+    """An income, an outflow, a transfer to another box, or a transfer into the account
+    from another box (cash paid in, PayPal moved to the bank, DEC-465, DEC-494), with the
+    bank's date and the money moved; a fee kept on the way is recorded with it."""
     _libera(riga)
     cassa = riga.cassa
     if cassa_destinazione is not None:
         if riga.importo >= ZERO:
             raise ValidationError("Un giroconto verso una cassa è un'uscita dal conto.")
+        if cassa_destinazione.pk == riga.cassa_id:
+            raise ValidationError("Scegli la cassa dove vanno i soldi.")
         tipo = TipoMovimento.GIROCONTO
     elif cassa_origine is not None:
         if riga.importo <= ZERO:
@@ -354,12 +669,12 @@ def nuovo_movimento(
         tipo, cassa, cassa_destinazione = TipoMovimento.GIROCONTO, cassa_origine, riga.cassa
         unita = cassa_origine.unita
     else:
-        tipo = TipoMovimento.ENTRATA if riga.importo > ZERO else TipoMovimento.USCITA
+        tipo = TipoMovimento.ENTRATA if riga.lordo > ZERO else TipoMovimento.USCITA
     movimento = cassa_servizi.registra(
         cassa=cassa,
         tipo=tipo,
         data=riga.data,
-        importo=abs(riga.importo),
+        importo=abs(riga.lordo),
         descrizione=descrizione or riga.operazione.capitalize(),
         utente=utente,
         voce_id=voce_id,

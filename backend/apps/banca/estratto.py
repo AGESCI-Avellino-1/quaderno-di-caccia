@@ -25,11 +25,20 @@ class Movimento:
     data_valuta: date | None
     operazione: str
     dettaglio: str
+    # Money in or out, before the fee kept by whoever moved it (PayPal): the line's
+    # effect on the account is `importo + commissione`.
     importo: Decimal
+    commissione: Decimal = Decimal("0.00")
+    # The operation's own code, when the file gives one (PayPal): it alone tells a line
+    # loaded twice.
+    codice: str = ""
 
     @property
     def impronta(self) -> str:
-        testo = f"{self.data.isoformat()}|{self.importo}|{self.dettaglio.strip()}"
+        if self.codice:
+            testo = f"codice|{self.codice}"
+        else:
+            testo = f"{self.data.isoformat()}|{self.importo}|{self.dettaglio.strip()}"
         return hashlib.sha256(testo.encode()).hexdigest()
 
 

@@ -165,8 +165,9 @@ aggiorni l'app, una funzione nuova di questo tipo arriva **spenta**.
   i suoi modelli di email non compaiono in **Modelli delle email**.
 - Quello che contiene non si perde: riaccendendola torna tutto com'era.
 
-Oggi ci sono il [Babbo Natale segreto](../babbo-natale) e il libro delle
-[cerimonie e tradizioni](../cerimonie).
+Oggi ci sono il [Babbo Natale segreto](../babbo-natale), il libro delle
+[cerimonie e tradizioni](../cerimonie) e gli [ordini allo ScoutShop](../scoutshop) di uniformi e
+distintivi.
 
 ## Privacy policy e termini
 

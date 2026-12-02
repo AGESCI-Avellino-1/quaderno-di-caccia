@@ -67,6 +67,7 @@ export const PAGINE: Record<string, Pagina> = {
   'storia-squadriglie': { titolo: 'Storia delle squadriglie' },
   tribu: { titolo: 'La mia tribù' },
   'babbo-natale': { titolo: 'Babbo Natale segreto' },
+  scoutshop: { titolo: 'Uniformi e distintivi' },
   'scambio-regali': { titolo: 'Scambio di regali', sopra: 'babbo-natale' },
   correzioni: { titolo: 'Correzioni da inoltrare' },
   quote: { titolo: 'Quote' },

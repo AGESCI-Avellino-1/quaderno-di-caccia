@@ -125,6 +125,8 @@ def _catalogo(file: Path) -> Catalogo:
 def voce_quota(categoria: str, giorno: date | None = None) -> Voce:
     """Fee payments: national and group fee in A.1, the monthly unit fee in A.2."""
     voci = catalogo_del_giorno(giorno or date.today())
+    if categoria == "SCOUTSHOP":  # the cost of an order paid back (DEC-470, DEC-486)
+        return voci.voce(RIMBORSO_SCOUTSHOP) or voci.cerca(ENTRATA, "A.3")
     if categoria == "CENSIMENTO":
         return voci.cerca(ENTRATA, "A.1", "Quota associativa nazionale")
     if categoria == "GRUPPO":

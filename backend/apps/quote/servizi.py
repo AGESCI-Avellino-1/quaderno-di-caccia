@@ -92,8 +92,8 @@ def emetti(tipo: TipoQuota, oggi: date | None = None) -> list[Quota]:
     by who belonged at any time from the start of the year to today."""
     if tipo.categoria == CategoriaQuota.EVENTO:
         return emetti_evento(tipo)
-    if tipo.categoria == CategoriaQuota.BUONACACCIA:
-        return []  # one by one, at registration (apps.buonacaccia)
+    if tipo.categoria in (CategoriaQuota.BUONACACCIA, CategoriaQuota.SCOUTSHOP):
+        return []  # one by one, at registration or confirmation (apps.buonacaccia, scoutshop)
     oggi = oggi or date.today()
     anno = tipo.anno_associativo
     nuove = []
@@ -320,7 +320,11 @@ def togli_quota_evento(tipo: TipoQuota, utente) -> None:
 
 def imposta_importo(quota: Quota, importo: Decimal) -> None:
     """DEC-77: the amount of an event's fee may change per person, down to zero."""
-    if quota.tipo.categoria not in (CategoriaQuota.EVENTO, CategoriaQuota.BUONACACCIA):
+    if quota.tipo.categoria not in (
+        CategoriaQuota.EVENTO,
+        CategoriaQuota.BUONACACCIA,
+        CategoriaQuota.SCOUTSHOP,
+    ):
         raise ValidationError("Solo le quote degli eventi si cambiano per persona.")
     controlla_anno_aperto(quota.periodo)
     if importo < 0:

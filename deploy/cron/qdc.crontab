@@ -15,6 +15,7 @@
 #   allinea_inviti         invitees of what is to come follow who is in the units (a safety net)
 #   avvisa_compleanni      the day's birthdays as a push notification, to ragazzi/e and capi
 #   promemoria_privacy     a week before the year's privacy deadline and on the day, to who owes it
+#   promemoria_scoutshop   ScoutShop requests the staff has not confirmed after a week
 #   backup-db.sh           database and uploaded files, kept 30 days (copy them elsewhere,
 #                          encrypted: a backup on the same server is lost with it)
 #
@@ -30,6 +31,7 @@
 45 7 * * *  cd /srv/qdc && docker compose exec -T web python manage.py promemoria_verbali
 50 7 * * *  cd /srv/qdc && docker compose exec -T web python manage.py promemoria_fine_anno
 55 7 * * *  cd /srv/qdc && docker compose exec -T web python manage.py promemoria_privacy
+0 9 * * *   cd /srv/qdc && docker compose exec -T web python manage.py promemoria_scoutshop
 10 3 * * *  cd /srv/qdc && docker compose exec -T web python manage.py pulisci_documenti
 50 3 * * *  cd /srv/qdc && docker compose exec -T web python manage.py allinea_inviti
 0 8 * * *   cd /srv/qdc && docker compose exec -T web python manage.py avvisa_compleanni

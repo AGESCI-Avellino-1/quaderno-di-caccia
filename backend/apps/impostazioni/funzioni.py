@@ -17,6 +17,7 @@ from .models import Impostazioni
 
 BABBO_NATALE = "babbo_natale"
 CERIMONIE = "cerimonie"
+SCOUTSHOP = "scoutshop"
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,19 @@ _FUNZIONI = (
         "Cerimonie e tradizioni",
         "Il libro delle cerimonie e delle tradizioni del gruppo, con la cerimonia del totem: i "
         "capi leggono tutto, i ragazzi/e solo le voci scelte per loro, i genitori niente.",
+    ),
+    Funzione(
+        SCOUTSHOP,
+        "Ordini ScoutShop",
+        "Uniformi e distintivi persi da ricomprare, dal catalogo dello ScoutShop Campania: le "
+        "famiglie chiedono, lo staff conferma e ordina, la famiglia rimborsa con una quota.",
+        (
+            "scoutshop_nuova",
+            "scoutshop_da_confermare",
+            "scoutshop_confermata",
+            "scoutshop_pronta",
+            "scoutshop_cambiata",
+        ),
     ),
 )
 FUNZIONI: dict[str, Funzione] = {f.chiave: f for f in _FUNZIONI}

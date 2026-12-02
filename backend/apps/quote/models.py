@@ -62,6 +62,9 @@ class CategoriaQuota(models.TextChoices):
     # DEC-163: one fee per registration, amount and due date set by who registered the
     # member, no family discount; issued by apps.buonacaccia, never by `emetti`.
     BUONACACCIA = "BUONACACCIA", "Quota di un evento su BuonaCaccia"
+    # DEC-486: one per ScoutShop request, the cost paid back, no family discount; issued by
+    # apps.scoutshop, never by `emetti`; reminded as the others.
+    SCOUTSHOP = "SCOUTSHOP", "Ordine ScoutShop"
 
 
 class Destinatari(models.TextChoices):
@@ -117,6 +120,8 @@ class TipoQuota(ModelloTracciato):
             errori.append("La quota nazionale non ha lo sconto per la famiglia.")
         if self.importo is not None and self.sconto_famiglia > self.importo:
             errori.append("Lo sconto per la famiglia non può superare l'importo.")
+        if self.categoria == CategoriaQuota.SCOUTSHOP and self.sconto_famiglia:
+            errori.append("Le quote degli ordini ScoutShop non hanno lo sconto famiglia.")
         if self.categoria == CategoriaQuota.BUONACACCIA:
             if self.evento_id is None:
                 errori.append("La quota di un evento va collegata all'evento.")

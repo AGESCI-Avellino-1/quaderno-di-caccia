@@ -387,6 +387,13 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/cassa',
           descrizione: 'Casse, movimenti, rimborsi e rendiconto',
         },
+        // DEC-483, only while the group keeps it switched on (DEC-421).
+        !!p.scoutshop_gestisce && {
+          nome: 'Ordini ScoutShop',
+          icona: 'bag',
+          to: '/scoutshop',
+          descrizione: 'Uniformi e distintivi chiesti dalle famiglie, ordini e consegne',
+        },
         p.gestisce_quote && {
           nome: 'Estratto conto',
           icona: 'bank',
@@ -541,6 +548,12 @@ export function vociProfilo(p: Profilo): Voce[] {
       icona: 'wallet2',
       to: '/mie-quote',
       descrizione: 'Quote da pagare, pagamenti e ricevute',
+    },
+    !!p.scoutshop && {
+      nome: 'Uniformi e distintivi',
+      icona: 'bag',
+      to: '/scoutshop',
+      descrizione: "Chiedi allo staff un capo dell'uniforme o un distintivo da ricomprare",
     },
     p.capo &&
       !p.capo_in_attesa && {

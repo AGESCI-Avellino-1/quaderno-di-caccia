@@ -1,0 +1,545 @@
+"""ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
+confirmations and orders. A feature the group may switch off (DEC-421). Online only."""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from ninja import Router, Schema, Status
+from ninja.errors import HttpError
+
+from apps.anagrafica.models import Persona
+from apps.impostazioni import funzioni
+from apps.permessi import policy
+
+from . import servizi, sito
+from .models import (
+    AggiornamentoCatalogo,
+    ArticoloShop,
+    CategoriaShop,
+    RichiestaShop,
+    StatoRichiesta,
+)
+
+router = Router(tags=["scoutshop"])
+
+
+def _attiva() -> None:
+    funzioni.richiedi(funzioni.SCOUTSHOP)
+
+
+def _esegui(funzione, *argomenti, **opzioni):
+    try:
+        return funzione(*argomenti, **opzioni)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+
+
+# --- Catalog -----------------------------------------------------------------------------------
+
+
+class Taglia(Schema):
+    id: int | None = None
+    taglia: str
+    prezzo: Decimal
+    disponibile: bool = True
+
+
+class ArticoloOut(Schema):
+    id: int
+    categoria: CategoriaShop
+    nome: str
+    link: str
+    prezzo: Decimal | None
+    disponibile: bool
+    taglie: list[Taglia]
+    attivo: bool
+    corretto_a_mano: bool
+
+
+def _articolo_out(a: ArticoloShop) -> dict:
+    return {
+        "id": a.pk,
+        "categoria": a.categoria,
+        "nome": a.nome,
+        "link": a.link,
+        "prezzo": a.prezzo,
+        "disponibile": a.disponibile,
+        "taglie": a.taglie,
+        "attivo": a.attivo,
+        "corretto_a_mano": a.corretto_a_mano_il is not None,
+    }
+
+
+@router.get("/scoutshop/catalogo", response=list[ArticoloOut])
+def catalogo(request, tutti: bool = False):
+    """The active items for who may ask; also the inactive ones for who keeps the catalog."""
+    _attiva()
+    articoli = ArticoloShop.objects.all()
+    if not (tutti and policy.puo_aggiornare_catalogo_shop(request.auth)):
+        articoli = articoli.filter(attivo=True)
+    return [_articolo_out(a) for a in articoli]
+
+
+class ArticoloIn(Schema):
+    nome: str
+    categoria: CategoriaShop
+    prezzo: Decimal | None = None
+    disponibile: bool = True
+    taglie: list[Taglia] = []
+    attivo: bool = True
+
+
+def _gestore_catalogo(request) -> None:
+    _attiva()
+    if not policy.puo_aggiornare_catalogo_shop(request.auth):
+        raise HttpError(403, "Il catalogo lo tengono gli staff e i capigruppo.")
+
+
+def _salva_articolo(articolo: ArticoloShop, dati: ArticoloIn) -> dict:
+    if not dati.nome.strip():
+        raise HttpError(400, "Scrivi il nome dell'articolo.")
+    if not dati.taglie and dati.prezzo is None:
+        raise HttpError(400, "Indica il prezzo, o le taglie con il loro prezzo.")
+    if any(t.prezzo < 0 for t in dati.taglie) or (dati.prezzo is not None and dati.prezzo < 0):
+        raise HttpError(400, "Il prezzo non può essere negativo.")
+    articolo.nome = dati.nome.strip()[:200]
+    articolo.categoria = dati.categoria
+    articolo.prezzo = None if dati.taglie else dati.prezzo
+    articolo.disponibile = dati.disponibile
+    articolo.taglie = [
+        {**t.dict(), "prezzo": str(t.prezzo), "taglia": t.taglia.strip()} for t in dati.taglie
+    ]
+    articolo.attivo = dati.attivo
+    articolo.corretto_a_mano_il = timezone.now()
+    articolo.save()
+    return _articolo_out(articolo)
+
+
+@router.post("/scoutshop/catalogo", response={201: ArticoloOut})
+def nuovo_articolo(request, dati: ArticoloIn):
+    """An item written by hand (DEC-484)."""
+    _gestore_catalogo(request)
+    return Status(201, _salva_articolo(ArticoloShop(), dati))
+
+
+@router.put("/scoutshop/catalogo/{articolo_id}", response=ArticoloOut)
+def correggi_articolo(request, articolo_id: int, dati: ArticoloIn):
+    _gestore_catalogo(request)
+    return _salva_articolo(get_object_or_404(ArticoloShop, pk=articolo_id), dati)
+
+
+class PrezzoCambiato(Schema):
+    nome: str
+    prima: str
+    dopo: str
+
+
+class AggiornamentoOut(Schema):
+    id: int
+    avviato_il: datetime
+    finito: bool
+    errore: str
+    applicato: bool
+    nuovi: list[str] = []
+    prezzi: list[PrezzoCambiato] = []
+    esauriti: list[str] = []
+    tolti: list[str] = []
+
+
+def _aggiornamento_out(a: AggiornamentoCatalogo | None) -> dict | None:
+    if a is None:
+        return None
+    uscita = {
+        "id": a.pk,
+        "avviato_il": a.avviato_il,
+        "finito": a.finito_il is not None,
+        "errore": a.errore,
+        "applicato": a.applicato_il is not None,
+    }
+    if a.finito_il and not a.errore and not a.applicato_il:
+        uscita.update(sito.anteprima(a))
+    return uscita
+
+
+@router.get("/scoutshop/aggiornamento", response=AggiornamentoOut | None)
+def ultimo_aggiornamento(request):
+    _gestore_catalogo(request)
+    return _aggiornamento_out(AggiornamentoCatalogo.objects.first())
+
+
+@router.post("/scoutshop/aggiornamento", response={202: AggiornamentoOut})
+def aggiorna_dal_sito(request):
+    """Reads the site in the background (DEC-484): ask again for the preview."""
+    _gestore_catalogo(request)
+    return Status(202, _aggiornamento_out(sito.avvia(request.auth)))
+
+
+@router.post("/scoutshop/aggiornamento/{aggiornamento_id}/applica", response=AggiornamentoOut)
+def applica_aggiornamento(request, aggiornamento_id: int):
+    _gestore_catalogo(request)
+    aggiornamento = get_object_or_404(AggiornamentoCatalogo, pk=aggiornamento_id)
+    if aggiornamento.finito_il is None or aggiornamento.errore or aggiornamento.applicato_il:
+        raise HttpError(400, "Questa lettura del sito non si può applicare.")
+    sito.applica(aggiornamento)
+    return _aggiornamento_out(aggiornamento)
+
+
+# --- Requests ----------------------------------------------------------------------------------
+
+
+class RichiestaOut(Schema):
+    id: int
+    persona_id: int
+    persona: str
+    unita: str | None
+    unita_id: int | None = None
+    nome_articolo: str
+    link: str
+    taglia: str
+    quantita: int
+    prezzo: Decimal
+    totale: Decimal
+    stato: StatoRichiesta
+    stato_nome: str
+    quando_pagare: str
+    scadenza_quota: date | None
+    # The fee: amount still to pay; None when there is none yet.
+    da_pagare: Decimal | None
+    pagata: bool
+    note: str
+    motivo_annullamento: str
+    dallo_staff: bool
+    creata_il: datetime
+    ordine_id: int | None
+    puo_annullare: bool  # the family, until confirmed
+
+
+def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
+    quota = r.quota if r.quota_id and not r.quota.annullata_il else None
+    return {
+        "id": r.pk,
+        "persona_id": r.persona_id,
+        "persona": f"{r.persona.nome} {r.persona.cognome}",
+        "unita": str(r.unita) if r.unita_id else None,
+        "unita_id": r.unita_id,
+        "nome_articolo": r.nome_articolo,
+        "link": r.articolo.link if r.articolo_id else "",
+        "taglia": r.taglia,
+        "quantita": r.quantita,
+        "prezzo": r.prezzo,
+        "totale": r.totale,
+        "stato": r.stato,
+        "stato_nome": r.get_stato_display(),
+        "quando_pagare": r.quando_pagare,
+        "scadenza_quota": r.scadenza_quota,
+        "da_pagare": quota.residuo if quota else None,
+        "pagata": bool(quota and quota.residuo <= 0),
+        "note": r.note,
+        "motivo_annullamento": r.motivo_annullamento,
+        "dallo_staff": r.dallo_staff,
+        "creata_il": r.creato_il,
+        "ordine_id": r.ordine_id,
+        "puo_annullare": per_la_famiglia and r.stato == StatoRichiesta.INVIATA,
+    }
+
+
+class PerChi(Schema):
+    id: int
+    nome: str
+
+
+class MieRichiesteOut(Schema):
+    richieste: list[RichiestaOut]
+    # Who the user may ask for: themself (an adult member), their minor children.
+    per_chi: list[PerChi]
+    # The units whose requests the user handles (staff, capigruppo).
+    gestisce: bool
+
+
+def _per_chi(user) -> list[Persona]:
+    propria = policy.persona_di(user)
+    candidati = list(policy.tutelati(user))
+    if propria is not None:
+        candidati.insert(0, propria)
+    return [
+        p
+        for p in candidati
+        if policy.puo_chiedere_shop(user, p) and servizi._unita_di(p) is not None
+    ]
+
+
+@router.get("/scoutshop/mie", response=MieRichiesteOut)
+def mie_richieste(request):
+    """The family's page: its requests with state, price and fee (DEC-485)."""
+    _attiva()
+    user = request.auth
+    propria = policy.persona_di(user)
+    persone = {p.pk for p in policy.tutelati(user)}
+    if propria is not None:
+        persone.add(propria.pk)
+    richieste = RichiestaShop.objects.filter(persona_id__in=persone).select_related(
+        "persona", "unita", "articolo", "quota__tipo"
+    )
+    return {
+        "richieste": [_richiesta_out(r, per_la_famiglia=True) for r in richieste],
+        "per_chi": [{"id": p.pk, "nome": f"{p.nome} {p.cognome}"} for p in _per_chi(user)],
+        "gestisce": policy.unita_shop(user) != set(),
+    }
+
+
+class RichiestaIn(Schema):
+    persona_id: int
+    articolo_id: int
+    taglia: str = ""
+    quantita: int = 1
+    note: str = ""
+
+
+@router.post("/scoutshop/richieste", response={201: RichiestaOut})
+def nuova_richiesta(request, dati: RichiestaIn):
+    """A family for its member, or the staff for a family (DEC-485)."""
+    _attiva()
+    persona = get_object_or_404(Persona, pk=dati.persona_id)
+    articolo = get_object_or_404(ArticoloShop, pk=dati.articolo_id)
+    famiglia = policy.puo_chiedere_shop(request.auth, persona)
+    staff = not famiglia and policy.puo_gestire_shop(
+        request.auth, getattr(servizi._unita_di(persona), "pk", None)
+    )
+    if not (famiglia or staff):
+        raise HttpError(403, "Chiedono i genitori per i figli minorenni e i soci adulti per sé.")
+    richiesta = _esegui(
+        servizi.chiedi,
+        persona=persona,
+        articolo=articolo,
+        taglia=dati.taglia,
+        quantita=dati.quantita,
+        utente=request.auth,
+        dallo_staff=staff,
+        note=dati.note,
+    )
+    return Status(201, _richiesta_out(richiesta, per_la_famiglia=famiglia))
+
+
+@router.delete("/scoutshop/richieste/{richiesta_id}", response=RichiestaOut)
+def annulla_mia(request, richiesta_id: int):
+    _attiva()
+    richiesta = get_object_or_404(RichiestaShop, pk=richiesta_id)
+    if not policy.puo_chiedere_shop(request.auth, richiesta.persona):
+        raise HttpError(404, "Richiesta non trovata.")
+    _esegui(servizi.annulla_dalla_famiglia, richiesta)
+    return _richiesta_out(richiesta, per_la_famiglia=True)
+
+
+# --- The staff ---------------------------------------------------------------------------------
+
+
+def _da_gestire(request, richiesta_id: int) -> RichiestaShop:
+    _attiva()
+    richiesta = get_object_or_404(
+        RichiestaShop.objects.select_related("persona", "unita", "articolo", "quota"),
+        pk=richiesta_id,
+    )
+    if not policy.puo_gestire_shop(request.auth, richiesta.unita_id):
+        raise HttpError(404, "Richiesta non trovata.")
+    return richiesta
+
+
+class SociOut(Schema):
+    id: int
+    nome: str
+    unita: str
+
+
+class GestioneOut(Schema):
+    richieste: list[RichiestaOut]
+    # The members the user may write a request for.
+    soci: list[SociOut]
+    puo_ordinare_per_il_gruppo: bool
+    puo_aggiornare_catalogo: bool
+
+
+@router.get("/scoutshop/gestione", response=GestioneOut)
+def gestione(request, anche_chiuse: bool = False):
+    """The requests of the units the user serves; all of them for the capigruppo."""
+    _attiva()
+    unita = policy.unita_shop(request.auth)
+    if unita == set():
+        raise HttpError(403, "Le richieste le gestiscono gli staff e i capigruppo.")
+    richieste = RichiestaShop.objects.select_related("persona", "unita", "articolo", "quota")
+    if unita is not None:
+        richieste = richieste.filter(unita_id__in=unita)
+    if not anche_chiuse:
+        richieste = richieste.exclude(
+            stato__in=[StatoRichiesta.CONSEGNATA, StatoRichiesta.ANNULLATA]
+        )
+    from apps.anagrafica.models import Appartenenza
+
+    appartenenze = Appartenenza.objects.attive().select_related("persona", "unita")
+    if unita is not None:
+        appartenenze = appartenenze.filter(unita_id__in=unita)
+    soci = {
+        a.persona_id: {
+            "id": a.persona_id,
+            "nome": f"{a.persona.cognome} {a.persona.nome}",
+            "unita": str(a.unita),
+        }
+        for a in appartenenze.order_by("persona__cognome", "persona__nome")
+    }
+    return {
+        "richieste": [_richiesta_out(r) for r in richieste.order_by("stato", "creato_il")],
+        "soci": list(soci.values()),
+        "puo_ordinare_per_il_gruppo": unita is None,
+        "puo_aggiornare_catalogo": policy.puo_aggiornare_catalogo_shop(request.auth),
+    }
+
+
+class ConfermaIn(Schema):
+    quando_pagare: str  # SUBITO, CONSEGNA
+    scadenza: date | None = None
+    prezzo: Decimal | None = None
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/conferma", response=RichiestaOut)
+def conferma(request, richiesta_id: int, dati: ConfermaIn):
+    richiesta = _da_gestire(request, richiesta_id)
+    _esegui(
+        servizi.conferma,
+        richiesta,
+        utente=request.auth,
+        quando_pagare=dati.quando_pagare,
+        scadenza=dati.scadenza,
+        prezzo=dati.prezzo,
+    )
+    return _richiesta_out(richiesta)
+
+
+class MotivoIn(Schema):
+    motivo: str
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/annulla", response=RichiestaOut)
+def annulla(request, richiesta_id: int, dati: MotivoIn):
+    richiesta = _da_gestire(request, richiesta_id)
+    _esegui(servizi.annulla, richiesta, dati.motivo)
+    return _richiesta_out(richiesta)
+
+
+class PrezzoIn(Schema):
+    prezzo: Decimal
+    motivo: str
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/prezzo", response=RichiestaOut)
+def cambia_prezzo(request, richiesta_id: int, dati: PrezzoIn):
+    richiesta = _da_gestire(request, richiesta_id)
+    _esegui(servizi.cambia_prezzo, richiesta, dati.prezzo, dati.motivo)
+    return _richiesta_out(richiesta)
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/pronta", response=RichiestaOut)
+def pronta(request, richiesta_id: int):
+    richiesta = _da_gestire(request, richiesta_id)
+    _esegui(servizi.segna_pronta, richiesta)
+    return _richiesta_out(richiesta)
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/consegnata", response=RichiestaOut)
+def consegnata(request, richiesta_id: int):
+    richiesta = _da_gestire(request, richiesta_id)
+    _esegui(servizi.consegna, richiesta)
+    return _richiesta_out(richiesta)
+
+
+class OrdineIn(Schema):
+    richieste: list[int]
+    data: date
+    importo: Decimal
+    cassa_id: int
+    # True: the group's order, several units together (the capigruppo).
+    del_gruppo: bool = False
+    giustificativo: str = ""
+
+
+class OrdineOut(Schema):
+    id: int
+    data: date
+    importo: Decimal
+    richieste: int
+
+
+@router.post("/scoutshop/ordini", response={201: OrdineOut})
+def ordina(request, dati: OrdineIn):
+    """Confirmed requests ordered at once; the outflow is the amount paid (DEC-488)."""
+    from apps.cassa.models import CASSE_DI_GRUPPO, Cassa
+    from apps.cassa.servizi import giustificativo_da_testo
+
+    _attiva()
+    richieste = list(
+        RichiestaShop.objects.filter(pk__in=dati.richieste).select_related("unita", "persona")
+    )
+    if len(richieste) != len(set(dati.richieste)) or not richieste:
+        raise HttpError(404, "Richiesta non trovata.")
+    if not all(policy.puo_gestire_shop(request.auth, r.unita_id) for r in richieste):
+        raise HttpError(404, "Richiesta non trovata.")
+    unita_richieste = {r.unita_id for r in richieste}
+    if dati.del_gruppo:
+        if policy.unita_shop(request.auth) is not None:
+            raise HttpError(403, "Gli ordini del gruppo li fanno i capigruppo.")
+        unita = None
+    else:
+        if len(unita_richieste) > 1:
+            raise HttpError(400, "Richieste di più unità: fai un ordine del gruppo.")
+        unita = richieste[0].unita
+    cassa = get_object_or_404(Cassa, pk=dati.cassa_id, attiva=True)
+    # A unit's order: its cash box, or a group account for the unit (DEC-488).
+    if unita is not None and not (
+        cassa.tipo in CASSE_DI_GRUPPO or cassa.unita_id in servizi_coppia(unita.pk)
+    ):
+        raise HttpError(400, "Scegli la cassa dell'unità o il conto del gruppo.")
+    file = _esegui(giustificativo_da_testo, dati.giustificativo)
+    ordine = _esegui(
+        servizi.ordina,
+        richieste,
+        unita=unita,
+        data=dati.data,
+        importo=dati.importo,
+        cassa=cassa,
+        utente=request.auth,
+        giustificativo=file,
+    )
+    return Status(
+        201,
+        {
+            "id": ordine.pk,
+            "data": ordine.data,
+            "importo": ordine.importo,
+            "richieste": len(richieste),
+        },
+    )
+
+
+def servizi_coppia(unita_id: int) -> set[int]:
+    from apps.cassa.servizi import coppia
+
+    return coppia(unita_id)
+
+
+@router.get("/scoutshop/casse", response=list[PerChi])
+def casse_per_ordinare(request, del_gruppo: bool = False, unita_id: int | None = None):
+    """The boxes an order may be paid from: the unit's cash box and the group's accounts; for
+    the group's order every active box."""
+    from apps.cassa.models import CASSE_DI_GRUPPO, Cassa
+
+    _attiva()
+    if policy.unita_shop(request.auth) == set():
+        raise HttpError(403, "Gli ordini li fanno gli staff e i capigruppo.")
+    casse = Cassa.objects.filter(attiva=True)
+    if not del_gruppo:
+        if unita_id is None or not policy.puo_gestire_shop(request.auth, unita_id):
+            raise HttpError(404, "Unità non trovata.")
+        casse = casse.filter(Q(tipo__in=CASSE_DI_GRUPPO) | Q(unita_id__in=servizi_coppia(unita_id)))
+    return [{"id": c.pk, "nome": c.nome} for c in casse]

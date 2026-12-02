@@ -127,7 +127,13 @@ def tipi_quota(request, anno: int | None = None):
     # An event's fee is set on the event (DEC-77), a BuonaCaccia one at registration.
     tipi = (
         TipoQuota.objects.filter(anno=_anno(anno))
-        .exclude(categoria__in=[CategoriaQuota.EVENTO, CategoriaQuota.BUONACACCIA])
+        .exclude(
+            categoria__in=[
+                CategoriaQuota.EVENTO,
+                CategoriaQuota.BUONACACCIA,
+                CategoriaQuota.SCOUTSHOP,
+            ]
+        )
         .prefetch_related("unita")
     )
     return [_tipo_out(t) for t in tipi]

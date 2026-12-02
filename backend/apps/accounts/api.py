@@ -125,6 +125,9 @@ class Profilo(Schema):
     funzioni: list[str] = []
     # Babbo Natale segreto (DEC-422): who organises, who takes part (or whose child does).
     babbo_natale: bool = False
+    # ScoutShop orders (DEC-483): who may ask (for themself or a minor child), who handles them.
+    scoutshop: bool = False
+    scoutshop_gestisce: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
     cerimonie: bool = False
     # The «Verbali» page (DEC-460): who reads at least one set of minutes.
@@ -249,6 +252,8 @@ def _funzioni(user) -> dict:
     return {
         "funzioni": sorted(attive),
         "babbo_natale": funzioni.BABBO_NATALE in attive and policy.vede_babbo_natale(user),
+        "scoutshop": funzioni.SCOUTSHOP in attive and policy.chiede_allo_shop(user),
+        "scoutshop_gestisce": funzioni.SCOUTSHOP in attive and policy.unita_shop(user) != set(),
         "cerimonie": funzioni.CERIMONIE in attive
         and (policy.puo_scrivere_voci(user) or policy.voci_visibili(user).exists()),
     }

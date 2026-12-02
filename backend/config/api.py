@@ -39,6 +39,7 @@ from apps.privacy.api import router as privacy_router
 from apps.progressione.api import router as progressione_router
 from apps.quote.api import router as quote_router
 from apps.sanitaria.api import router as sanitaria_router
+from apps.scoutshop.api import router as scoutshop_router
 from apps.tribu.api import router as tribu_router
 from apps.verbali.api import router as verbali_router
 
@@ -83,6 +84,7 @@ api.add_router("/", notifiche_router)
 api.add_router("/", verbali_router)
 api.add_router("/", banca_router)
 api.add_router("/", babbonatale_router)
+api.add_router("/", scoutshop_router)
 api.add_router("/", cerimonie_router)
 api.add_router("/", impostazioni_router)
 api.add_router("/", attesa_router)

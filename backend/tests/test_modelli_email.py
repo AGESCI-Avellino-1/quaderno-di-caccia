@@ -302,5 +302,7 @@ def test_elenco_nell_ordine_dei_gruppi(capogruppo):
 
     elenco = _client(capogruppo.utente).get(URL).json()
     gruppi = list(dict.fromkeys(m["gruppo"] for m in elenco))
-    # Babbo Natale segreto is off: its group is not there (DEC-421).
-    assert gruppi == [nome for nome, _ in GRUPPI if nome != "Babbo Natale segreto"]
+    # Babbo Natale segreto and the ScoutShop orders are off: their groups are not there
+    # (DEC-421).
+    spente = {"Babbo Natale segreto", "Ordini ScoutShop"}
+    assert gruppi == [nome for nome, _ in GRUPPI if nome not in spente]

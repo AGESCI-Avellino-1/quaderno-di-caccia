@@ -93,6 +93,7 @@ def test_chi_accende_e_spegne(capogruppo, capo, ragazza):
     assert [f["chiave"] for f in impostazioni["funzioni"]] == [
         funzioni.BABBO_NATALE,
         funzioni.CERIMONIE,
+        funzioni.SCOUTSHOP,
     ]
     assert not any(f["attiva"] for f in impostazioni["funzioni"])
     for chi in (capo, ragazza):

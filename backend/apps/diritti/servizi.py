@@ -304,6 +304,17 @@ def fascicolo(persona: Persona) -> dict:
             }
             for q in Quota.objects.filter(persona=persona).select_related("tipo", "agevolazione")
         ],
+        "ordini_scoutshop": [
+            {
+                "Articolo": r.nome_articolo,
+                "Taglia": r.taglia,
+                "Quantità": r.quantita,
+                "Prezzo": str(r.prezzo),
+                "Stato": r.get_stato_display(),
+                "Richiesta il": come_testo(r.creato_il.date()),
+            }
+            for r in persona.richieste_shop.all()
+        ],
         "email_scelte": (
             {
                 "Eventi": p.eventi,
@@ -698,6 +709,13 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
         for firmata in firmate:
             firmata.file.delete(save=False)
             firmata.delete()
+        # ScoutShop requests (DEC-489): sizes and items are the person's; orders and their
+        # outflows stay, without them.
+        from apps.scoutshop.models import RichiestaShop
+
+        richieste_shop = list(RichiestaShop.objects.filter(persona=persona))
+        _cancella_storico(richieste_shop)
+        RichiestaShop.objects.filter(pk__in=[r.pk for r in richieste_shop]).delete()
         iscrizioni = list(RichiestaIscrizione.objects.filter(persona=persona))
         for richiesta in iscrizioni:
             allegati = list(richiesta.allegati.all())

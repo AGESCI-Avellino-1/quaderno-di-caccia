@@ -6,6 +6,7 @@
 import arrowLeftRight from 'bootstrap-icons/icons/arrow-left-right.svg?raw'
 import award from 'bootstrap-icons/icons/award.svg?raw'
 import backpack from 'bootstrap-icons/icons/backpack.svg?raw'
+import bag from 'bootstrap-icons/icons/bag.svg?raw'
 import bank from 'bootstrap-icons/icons/bank.svg?raw'
 import bank2 from 'bootstrap-icons/icons/bank2.svg?raw'
 import book from 'bootstrap-icons/icons/book.svg?raw'
@@ -100,6 +101,7 @@ export const ICONE = {
   'arrow-left-right': arrowLeftRight,
   award: award,
   backpack: backpack,
+  bag: bag,
   bank: bank,
   bank2: bank2,
   book: book,

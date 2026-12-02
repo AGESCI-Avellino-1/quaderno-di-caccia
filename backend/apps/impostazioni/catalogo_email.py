@@ -543,6 +543,75 @@ _TIPI = [
             _link("la prima nota"),
         ),
     ),
+    # --- ScoutShop orders (DEC-487) ---------------------------------------------------------
+    TipoEmail(
+        "scoutshop_nuova",
+        "Nuova richiesta allo ScoutShop",
+        "Allo staff dell'unità, quando una famiglia chiede un'uniforme o un distintivo.",
+        "[Nome sito]: nuova richiesta allo ScoutShop",
+        "<p>Ciao,</p><p>c'è una nuova richiesta per [Persona]: [Articolo], [Importo]. "
+        "Confermala o annullala qui:<br>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            Segnaposto("Importo", "il prezzo", "25,90 €"),
+            _link("la pagina degli ordini"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_da_confermare",
+        "Richiesta allo ScoutShop da confermare",
+        "Allo staff dell'unità, una volta, se una richiesta aspetta da più di una settimana.",
+        "[Nome sito]: richiesta allo ScoutShop da confermare",
+        "<p>Ciao,</p><p>la richiesta per [Persona] ([Articolo]) aspetta da più di una "
+        "settimana. Confermala o annullala qui:<br>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            _link("la pagina degli ordini"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_confermata",
+        "Richiesta allo ScoutShop confermata",
+        "Alla famiglia, quando lo staff conferma la richiesta.",
+        "[Nome sito]: richiesta confermata",
+        "<p>Ciao,</p><p>lo staff ha confermato la richiesta per [Persona]: [Articolo], "
+        "[Importo]. Da pagare: [Scadenza].</p><p>La trovi qui:<br>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            Segnaposto("Importo", "il totale", "25,90 €", True),
+            Segnaposto("Scadenza", "entro quando pagare, o alla consegna", "30/12/2026"),
+            _link("la pagina degli ordini"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_pronta",
+        "Articolo dello ScoutShop pronto",
+        "Alla famiglia, quando l'articolo è arrivato ed è pronto per il ritiro.",
+        "[Nome sito]: pronto per il ritiro",
+        "<p>Ciao,</p><p>[Articolo] per [Persona] è arrivato: è pronto per il ritiro dallo "
+        "staff.</p><p>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            _link("la pagina degli ordini"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_cambiata",
+        "Richiesta allo ScoutShop annullata o cambiata",
+        "Alla famiglia, quando lo staff annulla la richiesta o ne cambia il prezzo.",
+        "[Nome sito]: richiesta cambiata",
+        "<p>Ciao,</p><p>la richiesta per [Persona] ([Articolo]) [Cosa].</p><p>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            Segnaposto("Cosa", "cosa è cambiato e perché", "è stata annullata: esaurita", True),
+            _link("la pagina degli ordini"),
+        ),
+    ),
     # --- Patrols ----------------------------------------------------------------------------
     TipoEmail(
         "animale_squadriglia",
@@ -936,6 +1005,16 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "pagamento_non_confermato",
             "spesa_da_rimborsare",
             "pagamento_fuori_prima_nota",
+        ),
+    ),
+    (
+        "Ordini ScoutShop",
+        (
+            "scoutshop_nuova",
+            "scoutshop_da_confermare",
+            "scoutshop_confermata",
+            "scoutshop_pronta",
+            "scoutshop_cambiata",
         ),
     ),
     ("Bacheca e documenti", ("avviso_bacheca", "documento_nuovo", "documento_in_scadenza")),

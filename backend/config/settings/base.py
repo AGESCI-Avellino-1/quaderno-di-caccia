@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "apps.attesa",
     "apps.tribu",
     "apps.babbonatale",
+    "apps.scoutshop",
     "apps.cerimonie",
     "apps.aggiornamenti",
     "apps.privacy",

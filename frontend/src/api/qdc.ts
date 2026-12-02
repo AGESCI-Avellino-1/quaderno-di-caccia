@@ -159,6 +159,9 @@ export interface Profilo {
   funzioni?: string[]
   /** Babbo Natale segreto (DEC-422): who organises, who takes part or whose child does. */
   babbo_natale?: boolean
+  /** ScoutShop orders (DEC-483): who may ask, who handles the requests. */
+  scoutshop?: boolean
+  scoutshop_gestisce?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
   cerimonie?: boolean
   /** The «Verbali» page (DEC-460): who reads at least one set of minutes. */
@@ -2630,6 +2633,85 @@ export interface ModelloD {
   uscite: string
   rettifiche: string
   saldi: Cassa[]
+}
+
+// --- ScoutShop orders (DEC-483…DEC-489) ---------------------------------------------------------
+
+export interface TagliaShop {
+  id?: number | null
+  taglia: string
+  prezzo: string
+  disponibile: boolean
+}
+export interface ArticoloShop {
+  id: number
+  categoria: 'UNIFORME' | 'DISTINTIVI'
+  nome: string
+  link: string
+  prezzo: string | null
+  disponibile: boolean
+  taglie: TagliaShop[]
+  attivo: boolean
+  corretto_a_mano: boolean
+}
+export type ArticoloShopIn = Omit<ArticoloShop, 'id' | 'link' | 'corretto_a_mano'>
+export type StatoRichiestaShop =
+  'INVIATA' | 'CONFERMATA' | 'ORDINATA' | 'PRONTA' | 'CONSEGNATA' | 'ANNULLATA'
+export interface RichiestaShop {
+  id: number
+  persona_id: number
+  persona: string
+  unita: string | null
+  unita_id: number | null
+  nome_articolo: string
+  link: string
+  taglia: string
+  quantita: number
+  prezzo: string
+  totale: string
+  stato: StatoRichiestaShop
+  stato_nome: string
+  quando_pagare: '' | 'SUBITO' | 'CONSEGNA'
+  scadenza_quota: string | null
+  /** Still to pay on its fee; null when there is no fee yet. */
+  da_pagare: string | null
+  pagata: boolean
+  note: string
+  motivo_annullamento: string
+  dallo_staff: boolean
+  creata_il: string
+  ordine_id: number | null
+  puo_annullare: boolean
+}
+export interface MieRichiesteShop {
+  richieste: RichiestaShop[]
+  per_chi: { id: number; nome: string }[]
+  gestisce: boolean
+}
+export interface GestioneShop {
+  richieste: RichiestaShop[]
+  soci: { id: number; nome: string; unita: string }[]
+  puo_ordinare_per_il_gruppo: boolean
+  puo_aggiornare_catalogo: boolean
+}
+export interface AggiornamentoShop {
+  id: number
+  avviato_il: string
+  finito: boolean
+  errore: string
+  applicato: boolean
+  nuovi: string[]
+  prezzi: { nome: string; prima: string; dopo: string }[]
+  esauriti: string[]
+  tolti: string[]
+}
+export interface OrdineShopIn {
+  richieste: number[]
+  data: string
+  importo: string
+  cassa_id: number
+  del_gruppo: boolean
+  giustificativo?: string
 }
 
 /** The complete Modello D (DEC-477): the year and the one before, side by side. */
@@ -5478,6 +5560,59 @@ export const api = {
       metodo: 'PUT',
       corpo: dati,
     }),
+  catalogoShop: (tutti = false) =>
+    richiesta<ArticoloShop[]>(`/api/v1/scoutshop/catalogo${tutti ? '?tutti=true' : ''}`),
+  nuovoArticoloShop: (dati: ArticoloShopIn) =>
+    richiesta<ArticoloShop>('/api/v1/scoutshop/catalogo', { metodo: 'POST', corpo: dati }),
+  correggiArticoloShop: (id: number, dati: ArticoloShopIn) =>
+    richiesta<ArticoloShop>(`/api/v1/scoutshop/catalogo/${id}`, { metodo: 'PUT', corpo: dati }),
+  aggiornamentoShop: () => richiesta<AggiornamentoShop | null>('/api/v1/scoutshop/aggiornamento'),
+  aggiornaShopDalSito: () =>
+    richiesta<AggiornamentoShop>('/api/v1/scoutshop/aggiornamento', { metodo: 'POST' }),
+  applicaAggiornamentoShop: (id: number) =>
+    richiesta<AggiornamentoShop>(`/api/v1/scoutshop/aggiornamento/${id}/applica`, {
+      metodo: 'POST',
+    }),
+  mieRichiesteShop: () => richiesta<MieRichiesteShop>('/api/v1/scoutshop/mie'),
+  chiediShop: (dati: {
+    persona_id: number
+    articolo_id: number
+    taglia: string
+    quantita: number
+    note: string
+  }) => richiesta<RichiestaShop>('/api/v1/scoutshop/richieste', { metodo: 'POST', corpo: dati }),
+  annullaMiaShop: (id: number) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}`, { metodo: 'DELETE' }),
+  gestioneShop: (ancheChiuse = false) =>
+    richiesta<GestioneShop>(`/api/v1/scoutshop/gestione${ancheChiuse ? '?anche_chiuse=true' : ''}`),
+  confermaShop: (
+    id: number,
+    dati: { quando_pagare: string; scadenza?: string | null; prezzo?: string | null },
+  ) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/conferma`, {
+      metodo: 'POST',
+      corpo: dati,
+    }),
+  annullaShop: (id: number, motivo: string) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/annulla`, {
+      metodo: 'POST',
+      corpo: { motivo },
+    }),
+  prezzoShop: (id: number, prezzo: string, motivo: string) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/prezzo`, {
+      metodo: 'POST',
+      corpo: { prezzo, motivo },
+    }),
+  prontaShop: (id: number) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/pronta`, { metodo: 'POST' }),
+  consegnataShop: (id: number) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/consegnata`, { metodo: 'POST' }),
+  casseShop: (delGruppo: boolean, unita_id: number | null) =>
+    richiesta<{ id: number; nome: string }[]>(
+      `/api/v1/scoutshop/casse?del_gruppo=${delGruppo}${unita_id ? `&unita_id=${unita_id}` : ''}`,
+    ),
+  ordinaShop: (dati: OrdineShopIn) =>
+    richiesta<{ id: number }>('/api/v1/scoutshop/ordini', { metodo: 'POST', corpo: dati }),
   modelloDCompleto: (anno: number) =>
     richiesta<RendicontoCompleto>(`/api/v1/modello-d/completo?anno=${anno}`),
   modelloD: (anno?: number) =>

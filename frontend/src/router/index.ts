@@ -325,6 +325,12 @@ const router = createRouter({
       props: (rotta) => ({ id: Number(rotta.params.id) }),
     },
     {
+      // ScoutShop orders (DEC-483): the API answers 404 while the feature is off (DEC-421).
+      path: '/scoutshop',
+      name: 'scoutshop',
+      component: () => import('@/views/ScoutShopView.vue'),
+    },
+    {
       // Babbo Natale segreto (DEC-422): the API decides, and answers 404 while the feature is
       // off (DEC-421).
       path: '/babbo-natale',

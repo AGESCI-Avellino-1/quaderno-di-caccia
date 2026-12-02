@@ -287,3 +287,18 @@ def test_quote_esterne_solo_tesorieri_e_capigruppo(
     assert policy.puo_gestire_quote_esterne(capogruppo.utente)
     for chi in (capo, csq, ragazza, genitore, estraneo):
         assert not policy.puo_gestire_quote_esterne(chi.utente), chi
+
+
+def test_ordini_scoutshop(capogruppo, capo, csq, ragazza, genitore, estraneo, reparto):
+    # DEC-485: parents for their minor children, adults for themselves, never a minor; the
+    # unit's staff and the capigruppo handle the requests and keep the catalog.
+    assert policy.puo_chiedere_shop(genitore.utente, ragazza)
+    assert policy.puo_chiedere_shop(capo.utente, capo)
+    for chi in (ragazza, csq, capo, estraneo, capogruppo):
+        assert not policy.puo_chiedere_shop(chi.utente, ragazza), chi
+    assert policy.unita_shop(capogruppo.utente) is None
+    assert policy.puo_gestire_shop(capo.utente, reparto.pk)
+    assert policy.puo_aggiornare_catalogo_shop(capo.utente)
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert not policy.puo_gestire_shop(chi.utente, reparto.pk), chi
+        assert not policy.puo_aggiornare_catalogo_shop(chi.utente), chi

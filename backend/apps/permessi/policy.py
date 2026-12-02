@@ -3060,3 +3060,48 @@ def puo_vedere_modulistica_privacy(user) -> bool:
 def puo_cambiare_moduli_privacy(user) -> bool:
     """Replacing the AGESCI forms with the group's own, and back (DEC-447)."""
     return e_capogruppo(user) and not e_capo_in_attesa(user)
+
+
+# --- ScoutShop orders (DEC-485) -------------------------------------------------------------
+
+
+def puo_chiedere_shop(user, persona: Persona) -> bool:
+    """Parents ask for their minor children, adult members for themselves; never a minor."""
+    propria = persona_di(user)
+    if propria is None:
+        return False
+    if propria.pk == persona.pk:
+        return not persona.e_minorenne()
+    return persona.e_minorenne() and tutelati(user).filter(pk=persona.pk).exists()
+
+
+def unita_shop(user) -> set[int] | None:
+    """The units whose requests the user handles: None = all (the capigruppo); otherwise
+    the units the user serves on the staff (linked ones included)."""
+    if e_capo_in_attesa(user):
+        return set()
+    if e_capogruppo(user):
+        return None
+    return _unita_servite(user)
+
+
+def puo_gestire_shop(user, unita_id: int | None) -> bool:
+    unita = unita_shop(user)
+    return unita is None or (unita_id is not None and unita_id in unita)
+
+
+def puo_aggiornare_catalogo_shop(user) -> bool:
+    """One catalog for the group, kept by the staffs and the capigruppo."""
+    unita = unita_shop(user)
+    return unita is None or bool(unita)
+
+
+def chiede_allo_shop(user) -> bool:
+    """For the menu: an adult member, or a parent of a minor member."""
+    propria = persona_di(user)
+    if propria is None:
+        return False
+    soci = Appartenenza.objects.attive().values("persona_id")
+    if not propria.e_minorenne() and Appartenenza.objects.attive().filter(persona=propria).exists():
+        return True
+    return any(p.e_minorenne() for p in tutelati(user).filter(pk__in=soci))

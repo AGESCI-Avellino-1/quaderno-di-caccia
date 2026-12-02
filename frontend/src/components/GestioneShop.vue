@@ -1,0 +1,416 @@
+<script setup lang="ts">
+import { computed, reactive, ref, watch } from 'vue'
+
+import { api, euro, type ArticoloShop, type GestioneShop, type RichiestaShop } from '@/api/qdc'
+import NuovaRichiestaShop from '@/components/NuovaRichiestaShop.vue'
+import { useErrore } from '@/composables/useErrore'
+import { leggiGiustificativo } from '@/offline/giustificativo'
+
+// The staff's side of the ScoutShop orders (DEC-485…DEC-488): confirm (price, when the family
+// pays), cancel until ordered, order several at once with the amount really paid, mark ready
+// and delivered. The capigruppo see every unit and may order for the group. Online only.
+const props = defineProps<{ catalogo: ArticoloShop[] }>()
+const { errore, inCorso, esegui } = useErrore()
+const dati = ref<GestioneShop | null>(null)
+const ancheChiuse = ref(false)
+const esito = ref('')
+const oggi = () => new Date().toLocaleDateString('sv')
+const traDueSettimane = () => new Date(Date.now() + 14 * 86400000).toLocaleDateString('sv')
+
+async function carica() {
+  dati.value = (await esegui(() => api.gestioneShop(ancheChiuse.value))) ?? null
+}
+watch(ancheChiuse, carica, { immediate: true })
+
+const STATI = ['INVIATA', 'CONFERMATA', 'ORDINATA', 'PRONTA', 'CONSEGNATA', 'ANNULLATA'] as const
+const TITOLI: Record<string, string> = {
+  INVIATA: 'Da confermare',
+  CONFERMATA: 'Confermate, da ordinare',
+  ORDINATA: 'Ordinate',
+  PRONTA: 'Pronte per il ritiro',
+  CONSEGNATA: 'Consegnate',
+  ANNULLATA: 'Annullate',
+}
+const perStato = computed(() =>
+  STATI.map((s) => [s, (dati.value?.richieste ?? []).filter((r) => r.stato === s)] as const).filter(
+    ([, r]) => r.length,
+  ),
+)
+
+// --- One request ------------------------------------------------------------------------
+const aperta = reactive({
+  id: 0,
+  azione: '' as '' | 'conferma' | 'annulla' | 'prezzo',
+  quando_pagare: 'SUBITO',
+  scadenza: traDueSettimane(),
+  prezzo: '',
+  motivo: '',
+})
+function apri(r: RichiestaShop, azione: typeof aperta.azione) {
+  Object.assign(aperta, {
+    id: r.id,
+    azione,
+    quando_pagare: 'SUBITO',
+    scadenza: traDueSettimane(),
+    prezzo: r.prezzo,
+    motivo: '',
+  })
+}
+async function fatto(promessa: () => Promise<unknown>, messaggio: string) {
+  esito.value = ''
+  if ((await esegui(promessa)) === undefined) return
+  aperta.id = 0
+  esito.value = messaggio
+  await carica()
+}
+function conferma(r: RichiestaShop) {
+  return fatto(
+    () =>
+      api.confermaShop(r.id, {
+        quando_pagare: aperta.quando_pagare,
+        scadenza: aperta.quando_pagare === 'SUBITO' ? aperta.scadenza : null,
+        prezzo: aperta.prezzo,
+      }),
+    'Richiesta confermata: la famiglia riceve un avviso.',
+  )
+}
+const annulla = (r: RichiestaShop) =>
+  fatto(() => api.annullaShop(r.id, aperta.motivo), 'Richiesta annullata.')
+const cambiaPrezzo = (r: RichiestaShop) =>
+  fatto(() => api.prezzoShop(r.id, aperta.prezzo, aperta.motivo), 'Prezzo cambiato.')
+const pronta = (r: RichiestaShop) =>
+  fatto(() => api.prontaShop(r.id), 'Segnata pronta: la famiglia riceve un avviso.')
+const consegnata = (r: RichiestaShop) =>
+  fatto(() => api.consegnataShop(r.id), 'Segnata consegnata.')
+
+// --- The order ----------------------------------------------------------------------------
+const scelte = reactive<Record<number, boolean>>({})
+const daOrdinare = computed(() =>
+  (dati.value?.richieste ?? []).filter((r) => r.stato === 'CONFERMATA' && scelte[r.id]),
+)
+const piuUnita = computed(() => new Set(daOrdinare.value.map((r) => r.unita_id)).size > 1)
+const ordine = reactive({
+  data: oggi(),
+  importo: '',
+  cassa_id: null as number | null,
+  del_gruppo: false,
+  giustificativo: '',
+})
+const casse = ref<{ id: number; nome: string }[]>([])
+watch(
+  () => [daOrdinare.value.length, piuUnita.value, ordine.del_gruppo] as const,
+  async () => {
+    ordine.importo = daOrdinare.value.reduce((t, r) => t + Number(r.totale), 0).toFixed(2)
+    if (piuUnita.value) ordine.del_gruppo = true
+    const primo = daOrdinare.value[0]
+    if (!primo) return
+    casse.value =
+      (await esegui(() =>
+        api.casseShop(ordine.del_gruppo, ordine.del_gruppo ? null : primo.unita_id),
+      )) ?? []
+    if (!casse.value.some((c) => c.id === ordine.cassa_id))
+      ordine.cassa_id = casse.value[0]?.id ?? null
+  },
+)
+async function scegliFattura(evento: Event) {
+  const file = (evento.target as HTMLInputElement).files?.[0]
+  ordine.giustificativo = file ? ((await esegui(() => leggiGiustificativo(file))) ?? '') : ''
+}
+async function ordina() {
+  if (ordine.cassa_id === null) return
+  await fatto(
+    () =>
+      api.ordinaShop({
+        richieste: daOrdinare.value.map((r) => r.id),
+        data: ordine.data,
+        importo: Number(ordine.importo).toFixed(2),
+        cassa_id: ordine.cassa_id!,
+        del_gruppo: ordine.del_gruppo,
+        giustificativo: ordine.giustificativo,
+      }),
+    "Ordine registrato: l'uscita è in prima nota.",
+  )
+  for (const chiave of Object.keys(scelte)) delete scelte[Number(chiave)]
+}
+
+const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
+const perChi = computed(() =>
+  (dati.value?.soci ?? []).map((s) => ({ id: s.id, nome: `${s.nome} (${s.unita})` })),
+)
+</script>
+
+<template>
+  <section v-if="dati">
+    <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
+    <div v-if="esito" class="alert theme-success small" role="status">
+      <div>{{ esito }}</div>
+    </div>
+    <div class="form-field mb-3">
+      <input id="shop-chiuse" v-model="ancheChiuse" type="checkbox" class="check" />
+      <label for="shop-chiuse" class="small">Anche le consegnate e le annullate</label>
+    </div>
+    <p v-if="!perStato.length" class="small fg-2">Nessuna richiesta aperta.</p>
+
+    <section v-for="[stato, richieste] in perStato" :key="stato" class="mb-5">
+      <h2 class="h6">{{ TITOLI[stato] }} ({{ richieste.length }})</h2>
+      <ul class="list-group">
+        <li v-for="r in richieste" :key="r.id" class="list-group-item">
+          <div class="d-flex flex-wrap align-items-baseline gap-3">
+            <input
+              v-if="stato === 'CONFERMATA'"
+              :id="`ordina-${r.id}`"
+              v-model="scelte[r.id]"
+              type="checkbox"
+              class="check"
+              :aria-label="`Ordina ${r.nome_articolo} per ${r.persona}`"
+            />
+            <strong>{{ r.persona }}</strong>
+            <span>
+              {{ r.nome_articolo }} {{ r.taglia }}
+              <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
+            </span>
+            <span class="ms-auto">{{ euro(r.totale) }}</span>
+          </div>
+          <div class="small fg-2">
+            {{ r.unita }} · chiesta il {{ data(r.creata_il) }}
+            <template v-if="r.dallo_staff"> dallo staff</template>
+            <template v-if="r.note"> · «{{ r.note }}»</template>
+            <template v-if="r.da_pagare !== null">
+              · quota {{ r.pagata ? 'pagata' : `da pagare ${euro(r.da_pagare)}` }}</template
+            >
+            <template v-else-if="r.quando_pagare === 'CONSEGNA'"> · si paga alla consegna</template>
+            <template v-if="r.motivo_annullamento"> · {{ r.motivo_annullamento }}</template>
+          </div>
+
+          <div v-if="aperta.id !== r.id" class="d-flex flex-wrap gap-1 mt-1">
+            <button
+              v-if="stato === 'INVIATA'"
+              type="button"
+              class="btn btn-sm btn-solid theme-primary"
+              @click="apri(r, 'conferma')"
+            >
+              Conferma…
+            </button>
+            <button
+              v-if="stato === 'ORDINATA'"
+              type="button"
+              class="btn btn-sm btn-outline theme-primary"
+              :disabled="inCorso"
+              @click="pronta(r)"
+            >
+              Pronta per il ritiro
+            </button>
+            <button
+              v-if="stato === 'ORDINATA' || stato === 'PRONTA'"
+              type="button"
+              class="btn btn-sm btn-outline theme-primary"
+              :disabled="inCorso"
+              @click="consegnata(r)"
+            >
+              Consegnata
+            </button>
+            <button
+              v-if="['CONFERMATA', 'ORDINATA', 'PRONTA'].includes(stato)"
+              type="button"
+              class="btn btn-sm btn-link"
+              @click="apri(r, 'prezzo')"
+            >
+              Cambia prezzo…
+            </button>
+            <button
+              v-if="stato === 'INVIATA' || stato === 'CONFERMATA'"
+              type="button"
+              class="btn btn-sm btn-link"
+              @click="apri(r, 'annulla')"
+            >
+              Annulla…
+            </button>
+          </div>
+
+          <form
+            v-else-if="aperta.azione === 'conferma'"
+            class="row g-3 align-items-end mt-1"
+            @submit.prevent="conferma(r)"
+          >
+            <div class="col-6 md:col-3">
+              <label class="form-label small" :for="`prezzo-${r.id}`">Prezzo al pezzo (€)</label>
+              <input
+                :id="`prezzo-${r.id}`"
+                v-model="aperta.prezzo"
+                type="number"
+                step="0.01"
+                min="0"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+            <div class="col-6 md:col-4">
+              <label class="form-label small" :for="`quando-${r.id}`">La famiglia paga</label>
+              <select
+                :id="`quando-${r.id}`"
+                v-model="aperta.quando_pagare"
+                class="form-control form-control-sm"
+              >
+                <option value="SUBITO">Prima dell'ordine</option>
+                <option value="CONSEGNA">Alla consegna</option>
+              </select>
+            </div>
+            <div v-if="aperta.quando_pagare === 'SUBITO'" class="col-6 md:col-3">
+              <label class="form-label small" :for="`scadenza-${r.id}`">Entro il</label>
+              <input
+                :id="`scadenza-${r.id}`"
+                v-model="aperta.scadenza"
+                type="date"
+                :min="oggi()"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+            <div class="col-12 d-flex gap-3">
+              <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+                Conferma
+              </button>
+              <button type="button" class="btn btn-sm btn-link" @click="aperta.id = 0">
+                Lascia stare
+              </button>
+            </div>
+          </form>
+
+          <form
+            v-else
+            class="row g-3 align-items-end mt-1"
+            @submit.prevent="aperta.azione === 'annulla' ? annulla(r) : cambiaPrezzo(r)"
+          >
+            <div v-if="aperta.azione === 'prezzo'" class="col-6 md:col-3">
+              <label class="form-label small" :for="`nuovo-prezzo-${r.id}`"
+                >Nuovo prezzo al pezzo (€)</label
+              >
+              <input
+                :id="`nuovo-prezzo-${r.id}`"
+                v-model="aperta.prezzo"
+                type="number"
+                step="0.01"
+                min="0"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+            <div class="col-12 md:col-6">
+              <label class="form-label small" :for="`motivo-${r.id}`"
+                >Motivo (lo legge la famiglia)</label
+              >
+              <input
+                :id="`motivo-${r.id}`"
+                v-model="aperta.motivo"
+                maxlength="300"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+            <div class="col-12 d-flex gap-3">
+              <button
+                type="submit"
+                class="btn btn-sm btn-solid"
+                :class="aperta.azione === 'annulla' ? 'theme-danger' : 'theme-primary'"
+                :disabled="inCorso"
+              >
+                {{ aperta.azione === 'annulla' ? 'Annulla la richiesta' : 'Cambia il prezzo' }}
+              </button>
+              <button type="button" class="btn btn-sm btn-link" @click="aperta.id = 0">
+                Lascia stare
+              </button>
+            </div>
+          </form>
+        </li>
+      </ul>
+    </section>
+
+    <form v-if="daOrdinare.length" class="card card-body mb-5" @submit.prevent="ordina">
+      <h2 class="h6">Ordine allo ScoutShop ({{ daOrdinare.length }} richieste)</h2>
+      <p class="form-text">
+        Scrivi quanto hai pagato davvero allo ScoutShop (con spedizione e sconti): diventa un'uscita
+        in prima nota alla voce «Acquisti per ordini ScoutShop».
+      </p>
+      <div class="row g-3 align-items-end">
+        <div v-if="dati.puo_ordinare_per_il_gruppo" class="col-12">
+          <div class="form-field">
+            <input
+              id="shop-gruppo"
+              v-model="ordine.del_gruppo"
+              type="checkbox"
+              class="check"
+              :disabled="piuUnita"
+            />
+            <label for="shop-gruppo" class="small"
+              >Ordine del gruppo (più unità insieme, cassa del gruppo)</label
+            >
+          </div>
+        </div>
+        <div class="col-6 md:col-3">
+          <label class="form-label small" for="ordine-data">Data</label>
+          <input
+            id="ordine-data"
+            v-model="ordine.data"
+            type="date"
+            :max="oggi()"
+            class="form-control form-control-sm"
+            required
+          />
+        </div>
+        <div class="col-6 md:col-3">
+          <label class="form-label small" for="ordine-importo">Pagato (€)</label>
+          <input
+            id="ordine-importo"
+            v-model="ordine.importo"
+            type="number"
+            step="0.01"
+            min="0.01"
+            class="form-control form-control-sm"
+            required
+          />
+        </div>
+        <div class="col-12 md:col-6">
+          <label class="form-label small" for="ordine-cassa">Da quale cassa</label>
+          <select
+            id="ordine-cassa"
+            v-model="ordine.cassa_id"
+            class="form-control form-control-sm"
+            required
+          >
+            <option v-for="c in casse" :key="c.id" :value="c.id">{{ c.nome }}</option>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label small" for="ordine-fattura"
+            >Fattura o ricevuta (facoltativa)</label
+          >
+          <input
+            id="ordine-fattura"
+            type="file"
+            accept="image/*,application/pdf"
+            class="form-control form-control-sm"
+            @change="scegliFattura"
+          />
+        </div>
+      </div>
+      <p v-if="piuUnita && !dati.puo_ordinare_per_il_gruppo" class="small fg-danger mt-1 mb-0">
+        Hai scelto richieste di più unità: l'ordine del gruppo lo fanno i capigruppo.
+      </p>
+      <button
+        type="submit"
+        class="btn btn-sm btn-solid theme-primary align-self-start mt-3"
+        :disabled="inCorso || (piuUnita && !dati.puo_ordinare_per_il_gruppo)"
+      >
+        Registra l'ordine
+      </button>
+    </form>
+
+    <NuovaRichiestaShop
+      v-if="perChi.length && props.catalogo.length"
+      :per-chi="perChi"
+      :catalogo="props.catalogo"
+      per-una-famiglia
+      @inviata="carica"
+    />
+  </section>
+</template>

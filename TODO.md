@@ -21,14 +21,16 @@ Nessuna segnalazione di sicurezza aperta.
 Dal file dei desiderata del maintainer (nota «Desiderata» in Apple Note). Un desiderata diventa una
 issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata realizzati».
 
-| Desiderata | Cosa                                                                                                                                             | Stato                                                                                                                                                                                                                                                      | Difficoltà |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                         | In attesa del Consiglio generale 2027 (forse su BuonaStrada)                                                                                                                                                                                               | Media      |
-| D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                    | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
-| D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                             | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
-| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                             | PayPal e Nexi fatti con l'issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) ([v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)); formato configurabile e IA facoltativa da fare a parte | Media      |
-| D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine                                                    | Issue [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148); sviluppata il 03/12 (DEC-497…DEC-500), in verifica                                                                                                                       | Media      |
-| D14        | Persone: il codice socio di un genitore che è anche capo dopo i nomi dei figli, separato da « - », non dopo il badge dell'account (allineamento) | Raccolto il 03/12 (`PersoneView.vue`)                                                                                                                                                                                                                      | Bassa      |
+| Desiderata | Cosa                                                                                                                                               | Stato                                                                                                                                                                                                                                                      | Difficoltà |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                           | In attesa del Consiglio generale 2027 (forse su BuonaStrada)                                                                                                                                                                                               | Media      |
+| D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                      | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
+| D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                               | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
+| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                               | PayPal e Nexi fatti con l'issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) ([v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)); formato configurabile e IA facoltativa da fare a parte | Media      |
+| D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine                                                      | Issue [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148); sviluppata il 03/12 (DEC-497…DEC-500), in verifica                                                                                                                       | Media      |
+| D14        | Persone: il codice socio di un genitore che è anche capo dopo i nomi dei figli, separato da « - », non dopo il badge dell'account (allineamento)   | Raccolto il 03/12 (`PersoneView.vue`)                                                                                                                                                                                                                      | Bassa      |
+| D15        | ScoutShop: catalogo aggiornato da solo ogni notte (prezzi e disponibilità), email ai capigruppo per gli articoli nuovi                             | Valutato il 03/12, da decidere i dettagli                                                                                                                                                                                                                  | Media      |
+| D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Valutato il 03/12, da decidere i dettagli                                                                                                                                                                                                                  | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -97,6 +99,27 @@ Come verificarla (funzione «Ordini ScoutShop» accesa):
    nomi; un articolo esaurito o tolto dal catalogo dopo la richiesta finisce in fondo. **Stampa**:
    sulla carta niente menu, briciole né barra dei cookie (vale anche per la stampa del
    fascicolo).
+
+**D15. Catalogo dello ScoutShop aggiornato da solo** (maintainer, 03/12, dalla nota). Oggi
+«Aggiorna dal sito» è solo a mano: la lettura del 02/12 in produzione è durata 4 min 20 s per 210
+articoli (circa 400 richieste, una per taglia, con mezzo secondo di pausa). Proposta: un comando
+del cron ogni notte (per esempio alle 4) che applica da solo prezzi e disponibilità; per gli
+articoli nuovi un'email ai capigruppo, che li aggiungono con l'anteprima di oggi. Una volta a
+settimana lascerebbe gli esauriti segnati come disponibili per giorni; più volte al giorno non
+serve. [da verificare con il maintainer: gli articoli tolti dal sito (togliere da soli o solo
+avvisare); un articolo corretto a mano (non toccarlo o aggiornarlo comunque); dirlo alla
+cooperativa, che aveva dato l'ok alla lettura del catalogo (DEC-484)]
+
+**D16. Articolo esaurito allo ScoutShop** (maintainer, 03/12, dalla nota). Un avviso per le
+famiglie (nel Negozio e nell'email di conferma): se l'articolo è esaurito si può annullare quella
+parte della richiesta, con il rimborso se già pagata, o aspettare che torni disponibile; con una
+variazione di prezzo significativa si chiede un'integrazione. Funzioni: lo staff segna una
+richiesta «mancante allo ScoutShop», anche dopo l'ordine; chi aspetta torna tra le richieste da
+ordinare; il rimborso è la restituzione dalla ricevuta (DEC-472), l'integrazione il cambio di
+prezzo (DEC-486). [da verificare con il maintainer: chi sceglie tra annullare e aspettare (la
+famiglia nell'app o lo staff); cosa è una variazione significativa (soglia in euro o in
+percentuale); un tempo massimo di attesa; cosa succede all'uscita dell'ordine per la parte non
+arrivata]
 
 ### Da verificare sul server (senza issue)
 

@@ -41,6 +41,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D18        | ScoutShop: voci generiche nel kit (camicia, pantalone… con le versioni uomo/donna/junior) e ricerca al posto delle tendine lunghe                                                                                                          | Issue [#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155); sviluppata il 03/12 (DEC-505), in verifica                                | Media      |
 | D19        | ScoutShop: articoli del gruppo (es. distintivo Avellino 1) comprati in blocco e rivenduti uno alla volta, senza un'uscita per ogni richiesta                                                                                               | Issue [#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156); sviluppata il 03/12 (DEC-506), in verifica                                | Media      |
 | D20        | Icona dell'app piccola nel Dock del Mac: margine dell'8% delle icone (`scripts/icone.ts`), bianco intorno al logo del gruppo e riquadro che macOS aggiunge alle web app; provare icona senza margine e logo ritagliato, su Safari e Chrome | Raccolto il 03/12                                                                                                                                           | Bassa      |
+| D21        | ScoutShop: la categoria «Abbigliamento» del sito nel catalogo, terza scheda del Negozio; un articolo tolto a mano resta fuori                                                                                                              | Raccolto e valutato il 03/12 (dettagli sotto)                                                                                                               | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -199,6 +200,16 @@ si confermano con la quota come oggi ma si consegnano dalla scorta, senza ordine
 blocco è una richiesta per il gruppo ordinata come le altre (un'uscita A.1), che consegnata riempie
 la scorta. Conto della scorta (correggibile a mano) e soglia: sotto, l'articolo compare nell'elenco
 per l'ordine come da ricomprare.
+
+**D21. ScoutShop: categoria Abbigliamento** (maintainer, 03/12). La categoria del sito
+<https://www.scoutshopcampania.it/categoria-prodotto/abbigliamento/> (id 363 dell'API pubblica, 55
+prodotti il 03/12: giacche, pile, t-shirt, pantaloncini, guanti, ma anche casula, stola, polo
+Rotary, magliette delle route; 4 sono anche nell'Uniforme) entra nel catalogo come terza
+categoria: letta come le altre (anteprima e lettura notturna, circa 150 richieste in più), terza
+scheda del Negozio, con voci, kit, richieste e quote come le altre; un prodotto in più categorie
+si legge una volta, nella prima. Gli articoli che al gruppo non servono si tolgono a mano («Nel
+catalogo»). Da correggere insieme: oggi un articolo tolto a mano ma ancora sul sito risulta
+«nuovo» ogni notte e **Applica** lo rimette; deve restare fuori finché non lo si rimette a mano.
 
 ### Da verificare sul server (senza issue)
 

@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 
-import { api, type ArticoloShop, type KitShop, type KitShopIn, type VoceShop } from '@/api/qdc'
+import {
+  api,
+  nomeCategoriaShop,
+  type ArticoloShop,
+  type KitShop,
+  type KitShopIn,
+  type VoceShop,
+} from '@/api/qdc'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import type { Opzione } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
@@ -91,7 +98,7 @@ const daAggiungere = computed<Opzione<string>[]>(() => [
     .map((a) => ({
       id: `a:${a.id}`,
       nome: a.nome,
-      dettaglio: a.categoria === 'UNIFORME' ? 'uniforme' : 'distintivo',
+      dettaglio: nomeCategoriaShop(a.categoria).toLowerCase(),
     })),
 ])
 function aggiungi() {

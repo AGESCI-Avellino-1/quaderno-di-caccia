@@ -1,4 +1,4 @@
-# Uniformi e distintivi
+# Uniformi, distintivi e abbigliamento
 
 Per un capo dell'uniforme o per un distintivo perso da ricomprare, la famiglia lo chiede
 nell'app, lo staff raccoglie le richieste, le ordina allo **ScoutShop Campania** e le consegna;
@@ -13,7 +13,7 @@ dà il gruppo, fuori dall'app.
 I genitori chiedono per i figli minorenni, i soci adulti (rover, scolte, capi) per sé. Nel menu,
 in **ScoutShop**, tocca **Negozio**:
 
-1. Scegli **Uniforme** o **Distintivi**. Puoi cercare per nome e, per i distintivi, scegliere
+1. Scegli **Uniforme**, **Distintivi** o **Abbigliamento**. Puoi cercare per nome e, per i distintivi, scegliere
    la branca (di base quella di tuo figlio/a). Con **Vedi sul sito dello ScoutShop** trovi la
    pagina dell'articolo.
 2. Su un articolo tocca **Scegli**, poi la taglia, per chi (se in famiglia sono più di uno) e
@@ -139,7 +139,7 @@ Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in 
   pagina del catalogo, da applicare. Un articolo corretto a mano resta come l'hai corretto; se sul
   sito cambia, l'email lo dice. Se il sito non risponde per tre notti di fila, i capigruppo
   ricevono un avviso.
-- **Aggiorna dal sito** legge dal sito dello ScoutShop le uniformi e i distintivi (nome, taglie,
+- **Aggiorna dal sito** legge dal sito dello ScoutShop le uniformi, i distintivi e l'abbigliamento (nome, taglie,
   prezzi, disponibilità, link). Ci vuole qualche minuto; poi l'app mostra cosa cambia. La prima
   volta dice solo quanti articoli entrano, con l'elenco da aprire; le volte dopo, una sezione da
   aprire per gli articoli nuovi, i prezzi cambiati, gli esauriti e quelli non più sul sito. Tocca
@@ -148,6 +148,9 @@ Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in 
   50–54: 38,50 €».
 - Gli articoli di una sola branca (per esempio le specialità L/C) le famiglie non li vedono se il
   gruppo non ha unità di quella branca.
+- Un articolo che al gruppo non serve (per esempio dell'abbigliamento) si toglie con **Correggi**,
+  togliendo **Nel catalogo**: le famiglie non lo vedono più e né la lettura di ogni notte né
+  **Applica** lo rimettono; torna solo se lo rimetti tu.
 - **Correggi** cambia un articolo a mano; **Aggiungi a mano** ne aggiunge uno. Le taglie si
   scrivono così: `XS: 25,90; S: 26,90`.
 

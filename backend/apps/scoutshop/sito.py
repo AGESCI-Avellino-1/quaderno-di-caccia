@@ -27,8 +27,13 @@ log = logging.getLogger(__name__)
 
 SITO = "https://www.scoutshopcampania.it"
 API = f"{SITO}/wp-json/wc/store/v1/products"
-# The shop's categories: "Uniforme Scout AGESCI" and "Distintivi AGESCI" (read 02/12/2026).
-CATEGORIE = {340: CategoriaShop.UNIFORME, 343: CategoriaShop.DISTINTIVI}
+# The shop's categories: "Uniforme Scout AGESCI" and "Distintivi AGESCI" (read 02/12/2026),
+# "Abbigliamento" (read 03/12/2026, DEC-507). A product in more than one is read in the first.
+CATEGORIE = {
+    340: CategoriaShop.UNIFORME,
+    343: CategoriaShop.DISTINTIVI,
+    363: CategoriaShop.ABBIGLIAMENTO,
+}
 PAUSA = 0.5  # seconds between two requests
 # A reading still running after this long was interrupted (a restart of the server): it is
 # closed as failed, so a new one can start (DEC-484).
@@ -58,12 +63,16 @@ def leggi(get=None) -> list[dict]:
     """Every product of the two categories, with its sizes."""
     get = get or _get
     letti = []
+    gia_letti: set[int] = set()
     for id_categoria, categoria in CATEGORIE.items():
         pagina, pagine = 1, 1
         while pagina <= pagine:
             risposta = get(API, category=id_categoria, per_page=100, page=pagina)
             pagine = int(risposta.headers.get("X-WP-TotalPages", 1))
             for prodotto in risposta.json():
+                if prodotto["id"] in gia_letti:
+                    continue  # already read in an earlier category (DEC-507)
+                gia_letti.add(prodotto["id"])
                 taglie = []
                 for variante in prodotto.get("variations") or []:
                     dettaglio = get(f"{API}/{variante['id']}").json()
@@ -155,6 +164,12 @@ def _esauriti(dati: dict) -> set[str]:
     return set() if dati.get("disponibile") else {""}
 
 
+def tolto_a_mano(articolo: ArticoloShop) -> bool:
+    """Taken away from the catalog by hand: it stays away while still on the site, until put
+    back by hand (DEC-507)."""
+    return not articolo.attivo and articolo.corretto_a_mano_il is not None
+
+
 def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
     """New products, changed prices, sold out and gone, against the catalog loaded. The
     first reading (no item from the site yet) is said as such: the page shows how many per
@@ -165,6 +180,8 @@ def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
     for dati in aggiornamento.letti:
         visti.add(dati["codice_sito"])
         articolo = attuali.get(dati["codice_sito"])
+        if articolo is not None and tolto_a_mano(articolo):
+            continue
         if articolo is None or not articolo.attivo:
             nuovi.append(
                 {
@@ -203,6 +220,10 @@ def applica(aggiornamento: AggiornamentoCatalogo) -> None:
     visti = set()
     for dati in aggiornamento.letti:
         visti.add(dati["codice_sito"])
+        if ArticoloShop.objects.filter(
+            codice_sito=dati["codice_sito"], attivo=False, corretto_a_mano_il__isnull=False
+        ).exists():
+            continue  # taken away by hand: it stays away (DEC-507)
         ArticoloShop.objects.update_or_create(
             codice_sito=dati["codice_sito"],
             defaults={
@@ -249,6 +270,8 @@ def applica_prezzi_e_disponibilita(aggiornamento: AggiornamentoCatalogo) -> dict
     for dati in aggiornamento.letti:
         visti.add(dati["codice_sito"])
         articolo = attuali.get(dati["codice_sito"])
+        if articolo is not None and tolto_a_mano(articolo):
+            continue
         if articolo is None or not articolo.attivo:
             nuovi.append(dati["nome"])
             continue

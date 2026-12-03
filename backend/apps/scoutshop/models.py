@@ -26,6 +26,7 @@ def _euro(**campi) -> models.DecimalField:
 class CategoriaShop(models.TextChoices):
     UNIFORME = "UNIFORME", "Uniforme"
     DISTINTIVI = "DISTINTIVI", "Distintivi"
+    ABBIGLIAMENTO = "ABBIGLIAMENTO", "Abbigliamento"  # DEC-507
 
 
 class ArticoloShop(ModelloTracciato):
@@ -33,7 +34,7 @@ class ArticoloShop(ModelloTracciato):
     "disponibile": true}], empty for a product without sizes (then `prezzo`)."""
 
     codice_sito = models.PositiveIntegerField(null=True, blank=True, unique=True)
-    categoria = models.CharField(max_length=10, choices=CategoriaShop.choices)
+    categoria = models.CharField(max_length=15, choices=CategoriaShop.choices)
     nome = models.CharField(max_length=200)
     link = models.URLField(max_length=500, blank=True)
     prezzo = _euro(null=True, blank=True)
@@ -240,7 +241,7 @@ class VoceShop(ModelloTracciato):
     women, junior), each with its sizes. An item is in one generic item at most."""
 
     nome = models.CharField(max_length=120)
-    categoria = models.CharField(max_length=10, choices=CategoriaShop.choices)
+    categoria = models.CharField(max_length=15, choices=CategoriaShop.choices)
     articoli = models.ManyToManyField(ArticoloShop, related_name="voci", blank=True)
 
     class Meta:

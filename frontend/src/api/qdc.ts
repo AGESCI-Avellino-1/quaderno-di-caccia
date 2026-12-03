@@ -2719,6 +2719,16 @@ export interface ModelloD {
 
 // --- ScoutShop orders (DEC-483…DEC-489) ---------------------------------------------------------
 
+/** The shop's categories, Abbigliamento since DEC-507. */
+export type CategoriaShop = 'UNIFORME' | 'DISTINTIVI' | 'ABBIGLIAMENTO'
+export const CATEGORIE_SHOP: [CategoriaShop, string][] = [
+  ['UNIFORME', 'Uniforme'],
+  ['DISTINTIVI', 'Distintivi'],
+  ['ABBIGLIAMENTO', 'Abbigliamento'],
+]
+export const nomeCategoriaShop = (c: CategoriaShop) =>
+  CATEGORIE_SHOP.find(([k]) => k === c)?.[1] ?? c
+
 export interface TagliaShop {
   id?: number | null
   taglia: string
@@ -2727,7 +2737,7 @@ export interface TagliaShop {
 }
 export interface ArticoloShop {
   id: number
-  categoria: 'UNIFORME' | 'DISTINTIVI'
+  categoria: CategoriaShop
   nome: string
   link: string
   prezzo: string | null
@@ -2750,7 +2760,7 @@ export type ArticoloShopIn = Omit<
 export interface VoceShop {
   id: number
   nome: string
-  categoria: 'UNIFORME' | 'DISTINTIVI'
+  categoria: CategoriaShop
   articoli: ArticoloShop[]
 }
 /** Who a family may ask for, with the branch of their unit (null for the Co.Ca.). */
@@ -2840,7 +2850,7 @@ export interface AggiornamentoShop {
   primo: boolean
   nuovi: {
     nome: string
-    categoria: 'UNIFORME' | 'DISTINTIVI'
+    categoria: CategoriaShop
     prezzo: string | null
     taglie: TagliaShop[]
   }[]

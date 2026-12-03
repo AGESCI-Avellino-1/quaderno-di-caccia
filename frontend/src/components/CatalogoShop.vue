@@ -9,6 +9,9 @@ import {
   type ArticoloShopIn,
   type TagliaShop,
   type VoceShop,
+  type CategoriaShop,
+  CATEGORIE_SHOP,
+  nomeCategoriaShop,
 } from '@/api/qdc'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
@@ -51,7 +54,7 @@ async function applica() {
 // The preview, readable (DEC-496): counts in the titles, one line per item.
 const prezzoDi = (a: { prezzo: string | null; taglie: TagliaShop[] }) =>
   a.taglie.length ? descriviTaglie(a.taglie) : euro(a.prezzo ?? '0')
-const nuoviDi = (categoria: 'UNIFORME' | 'DISTINTIVI') =>
+const nuoviDi = (categoria: CategoriaShop) =>
   lettura.value?.nuovi.filter((n) => n.categoria === categoria) ?? []
 const niente = computed(
   () =>
@@ -121,7 +124,7 @@ const voci = ref<VoceShop[]>([])
 const voce = ref<{
   id: number | null
   nome: string
-  categoria: 'UNIFORME' | 'DISTINTIVI'
+  categoria: CategoriaShop
   articoli: number[]
 } | null>(null)
 function apriVoce(v: VoceShop | null) {
@@ -183,7 +186,7 @@ async function correggiScorta() {
       <div>{{ esito }}</div>
     </div>
     <p class="small fg-2">
-      Uno solo per il gruppo: dal sito dello ScoutShop Campania, solo uniformi e distintivi, con
+      Uno solo per il gruppo: dal sito dello ScoutShop Campania, uniformi, distintivi e abbigliamento, con
       nome, taglie, prezzo, disponibilità e link alla pagina del prodotto. Ogni notte l'app legge il
       sito e aggiorna da sola prezzi e disponibilità; gli articoli nuovi li aggiungi tu da qui (i
       capigruppo ricevono un'email) e quelli corretti a mano restano come sono.
@@ -212,14 +215,13 @@ async function correggiScorta() {
       <template v-if="lettura.primo">
         <h2 class="h6">Primo caricamento dal sito</h2>
         <p class="small mb-3">
-          Il catalogo è vuoto: applicando entrano {{ nuoviDi('UNIFORME').length }} articoli
-          dell'uniforme e {{ nuoviDi('DISTINTIVI').length }} distintivi.
+          Il catalogo è vuoto: applicando entrano
+          {{
+            CATEGORIE_SHOP.map(([c, n]) => `${nuoviDi(c).length} di ${n.toLowerCase()}`).join(', ')
+          }}.
         </p>
         <SezioneApribile
-          v-for="[categoria, titolo] in [
-            ['UNIFORME', 'Uniforme'],
-            ['DISTINTIVI', 'Distintivi'],
-          ] as const"
+          v-for="[categoria, titolo] in CATEGORIE_SHOP"
           :key="categoria"
           :titolo="`${titolo} (${nuoviDi(categoria).length})`"
           class="mb-1"
@@ -318,8 +320,7 @@ async function correggiScorta() {
             v-model="modifica.categoria"
             class="form-control form-control-sm"
           >
-            <option value="UNIFORME">Uniforme</option>
-            <option value="DISTINTIVI">Distintivi</option>
+            <option v-for="[c, n] in CATEGORIE_SHOP" :key="c" :value="c">{{ n }}</option>
           </select>
         </div>
         <div class="col-12 md:col-8">
@@ -437,8 +438,7 @@ async function correggiScorta() {
               class="form-control form-control-sm"
               @change="voce.articoli = []"
             >
-              <option value="UNIFORME">Uniforme</option>
-              <option value="DISTINTIVI">Distintivi</option>
+              <option v-for="[c, n] in CATEGORIE_SHOP" :key="c" :value="c">{{ n }}</option>
             </select>
           </div>
           <div class="col-12">
@@ -483,9 +483,7 @@ async function correggiScorta() {
         class="list-group-item small d-flex flex-wrap align-items-baseline gap-3"
         :class="{ 'fg-2': !a.attivo }"
       >
-        <span class="badge theme-secondary">{{
-          a.categoria === 'UNIFORME' ? 'Uniforme' : 'Distintivi'
-        }}</span>
+        <span class="badge theme-secondary">{{ nomeCategoriaShop(a.categoria) }}</span>
         <a v-if="a.link" :href="a.link" target="_blank" rel="noopener">{{ a.nome }}</a>
         <span v-else>{{ a.nome }}</span>
         <span>{{ a.taglie.length ? `Taglie ${prezzoDi(a)}` : prezzoDi(a) }}</span>

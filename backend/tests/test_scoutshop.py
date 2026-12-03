@@ -1082,3 +1082,73 @@ def test_articolo_del_gruppo_e_scorta(
     assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{altra}/consegnata").status_code == 200
     # Below the threshold: to buy again.
     assert _json(capo, "get", "/api/v1/scoutshop/elenco").json()["da_ricomprare"][0]["scorta"] == 3
+
+
+# --- Abbigliamento, and items taken away by hand (DEC-507) -------------------------------------
+
+
+def _get_con_abbigliamento(url, **parametri):
+    if parametri.get("category") == 363:
+        return _Risposta(
+            [
+                # Also in the uniform: read once, in the first category.
+                {
+                    "id": 24114,
+                    "name": "Calze &#8211; Scout Tech",
+                    "permalink": "",
+                    "is_in_stock": True,
+                    "prices": {"price": "910", "currency_minor_unit": 2},
+                    "variations": [],
+                },
+                {
+                    "id": 900,
+                    "name": "Micropile Junior Scout Tech",
+                    "permalink": "https://www.scoutshopcampania.it/prodotto/micropile/",
+                    "is_in_stock": True,
+                    "prices": {"price": "3500", "currency_minor_unit": 2},
+                    "variations": [],
+                },
+            ]
+        )
+    return _get_finto(url, **parametri)
+
+
+def test_abbigliamento_letto_una_volta(capo):
+    letti = sito.leggi(get=_get_con_abbigliamento)
+    assert [d["codice_sito"] for d in letti].count(24114) == 1
+    calze = next(d for d in letti if d["codice_sito"] == 24114)
+    assert calze["categoria"] == CategoriaShop.UNIFORME
+    micropile = next(d for d in letti if d["codice_sito"] == 900)
+    assert micropile["categoria"] == CategoriaShop.ABBIGLIAMENTO
+
+
+def test_articolo_tolto_a_mano_resta_fuori(monkeypatch, capo, capogruppo):
+    from django.core.management import call_command
+
+    monkeypatch.setattr(sito, "_get", _get_con_abbigliamento)
+    sito.applica(_lettura())
+    micropile = ArticoloShop.objects.get(codice_sito=900)
+    assert micropile.attivo and micropile.categoria == CategoriaShop.ABBIGLIAMENTO
+    # Taken away by hand: «Nel catalogo» off.
+    dati = {"nome": micropile.nome, "categoria": "ABBIGLIAMENTO", "prezzo": "35", "attivo": False}
+    url = f"/api/v1/scoutshop/catalogo/{micropile.pk}"
+    assert _json(capo, "put", url, dati).status_code == 200
+    # The night does not call it new; «Applica» does not put it back.
+    mail.outbox.clear()
+    call_command("aggiorna_catalogo_scoutshop")
+    assert not [m for m in mail.outbox if "Micropile" in m.body]
+    lettura = AggiornamentoCatalogo.objects.first()
+    assert "Micropile Junior Scout Tech" not in [
+        n["nome"] for n in sito.anteprima(lettura)["nuovi"]
+    ]
+    sito.applica(lettura)
+    micropile.refresh_from_db()
+    assert not micropile.attivo
+    # Put back by hand, it is in the catalog again.
+    assert _json(capo, "put", url, {**dati, "attivo": True}).status_code == 200
+    assert ArticoloShop.objects.get(pk=micropile.pk).attivo
+
+
+def _lettura():
+    lettura = AggiornamentoCatalogo.objects.create(letti=sito.leggi())
+    return lettura

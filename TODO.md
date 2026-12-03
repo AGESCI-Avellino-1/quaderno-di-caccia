@@ -12,7 +12,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                      | Titolo                                                                               | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- | ------- | ---------- | ------ |
 | [#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155) | ScoutShop: voci generiche (camicia, pantalone…) e ricerca degli articoli (D18)       | Funzione   | Medio   | Media      | VER    |
-| [#157](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/157) | ScoutShop: la categoria Abbigliamento nel catalogo (D21)                             | Funzione   | Basso   | Bassa      | WIP    |
+| [#157](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/157) | ScoutShop: la categoria Abbigliamento nel catalogo (D21)                             | Funzione   | Basso   | Bassa      | VER    |
 | [#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156) | ScoutShop: articoli del gruppo comprati in blocco e scorta (D19)                     | Funzione   | Medio   | Media      | VER    |
 | [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154) | ScoutShop chiuso per aggiornamento (D17)                                             | Funzione   | Medio   | Bassa      | VER    |
 | [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |

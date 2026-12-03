@@ -8,6 +8,8 @@ import {
   type KitShop,
   type PerChiShop,
   type VoceShop,
+  type CategoriaShop,
+  CATEGORIE_SHOP,
 } from '@/api/qdc'
 import SceltaVersioneTaglia from '@/components/SceltaVersioneTaglia.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -31,7 +33,7 @@ const emit = defineEmits<{ inviata: [] }>()
 const { errore, inCorso, esegui } = useErrore()
 
 const NOMI_BRANCA: Record<string, string> = { LC: 'L/C', EG: 'E/G', RS: 'R/S' }
-const scheda = ref<'UNIFORME' | 'DISTINTIVI'>('UNIFORME')
+const scheda = ref<CategoriaShop>('UNIFORME')
 const cerca = ref('')
 const branchePerChi = [...new Set(props.perChi.map((p) => p.branca).filter((b) => b))]
 const branca = ref<string>(branchePerChi.length === 1 ? branchePerChi[0]! : '')
@@ -45,7 +47,7 @@ const brancheCatalogo = computed(() =>
 interface Scheda {
   chiave: string
   nome: string
-  categoria: 'UNIFORME' | 'DISTINTIVI'
+  categoria: CategoriaShop
   versioni: ArticoloShop[]
   voce: boolean
 }
@@ -364,10 +366,7 @@ async function invia() {
 
     <nav class="d-flex flex-wrap gap-3 mb-3" aria-label="Categorie">
       <button
-        v-for="[chiave, titolo] in [
-          ['UNIFORME', 'Uniforme'],
-          ['DISTINTIVI', 'Distintivi'],
-        ] as const"
+        v-for="[chiave, titolo] in CATEGORIE_SHOP"
         :key="chiave"
         type="button"
         class="btn btn-sm"

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, reactive } from 'vue'
 
-import { api, euro, type ArticoloShop } from '@/api/qdc'
+import { api, CATEGORIE_SHOP, euro, type ArticoloShop, type CategoriaShop } from '@/api/qdc'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import { useErrore } from '@/composables/useErrore'
 import { ordinaTaglie } from '@/scoutshop/taglie'
@@ -19,7 +19,7 @@ const emit = defineEmits<{ inviata: [] }>()
 const { errore, inCorso, esegui } = useErrore()
 const modulo = reactive({
   persona_id: props.perChi.length === 1 ? props.perChi[0]!.id : (null as number | null),
-  categoria: 'UNIFORME' as 'UNIFORME' | 'DISTINTIVI',
+  categoria: 'UNIFORME' as CategoriaShop,
   articolo_id: null as number | null,
   taglia: '',
   quantita: 1,
@@ -85,8 +85,7 @@ async function invia() {
           class="form-control form-control-sm"
           @change="modulo.articolo_id = null"
         >
-          <option value="UNIFORME">Uniforme</option>
-          <option value="DISTINTIVI">Distintivi</option>
+          <option v-for="[c, n] in CATEGORIE_SHOP" :key="c" :value="c">{{ n }}</option>
         </select>
       </div>
       <div class="col-12">

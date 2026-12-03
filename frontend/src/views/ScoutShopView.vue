@@ -34,7 +34,7 @@ const voci = ref<VoceShop[]>([])
 const chiusoPerMe = computed(() => !!mie.value?.chiuso && !mie.value.puo_chiudere)
 const esito = ref('')
 const TITOLI = {
-  negozio: 'Uniformi e distintivi',
+  negozio: 'Uniformi, distintivi e abbigliamento',
   mie: 'Le mie richieste',
   gestione: 'Richieste da gestire',
   catalogo: 'Catalogo dello ScoutShop',

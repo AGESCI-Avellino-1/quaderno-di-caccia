@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 02/12/2026 (ultima versione: v2.0.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 03/12/2026 (ultima versione: v2.0.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -15,7 +15,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142) | Conti: storni con la data dell'originale, giroconti abbinati all'estratto conto, voci per anno, pagamenti fuori dalla prima nota (D11) | Correzione | Medio   | Media      | VER    |
 | [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143) | Nuovi movimenti: restituire una quota, anticipo BuonaCaccia, censimenti, formazione capi, autofinanziamento, differenze di cassa (D11) | Funzione   | Medio   | Alta       | VER    |
 | [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144) | Modello D completo: voci 2025/26, saldi, anno precedente, risultato, PDF ed Excel (D11)                                                | Funzione   | Medio   | Alta       | VER    |
-| [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | Ordini di uniformi e distintivi dallo ScoutShop Campania (D3)                                                                          | Funzione   | Medio   | Media      | VER    |
 | [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140) | Ammissione dei soci secondo le linee guida AGESCI: ordine della lista d'attesa, delibera della Co.Ca., quota, capi in servizio (D10)   | Funzione   | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
@@ -27,7 +26,6 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 
 | Desiderata | Cosa                                                                                                                                                                                           | Stato                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Difficoltà |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| D3         | Ordini di uniformi e distintivi dallo ScoutShop Campania                                                                                                                                       | Issue [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141); valutato il 02/12 con il maintainer, tutto deciso (dettagli sotto)                                                                                                                                                                                                                                                                                                                                           | Media      |
 | D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                                       | In attesa del Consiglio generale 2027 (forse su BuonaStrada)                                                                                                                                                                                                                                                                                                                                                                                                                                   | Media      |
 | D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                                                                  | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Bassa      |
 | D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                                                                           | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Bassa      |
@@ -37,81 +35,6 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D10.5      | Ammissione: il massimo dipende da capi in servizio per branca e loro formazione                                                                                                                | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; nei criteri, accanto al massimo di ogni unità, mostrare quanti capi ha lo staff e il loro livello di formazione                                                                                                                                                                                                                                                                                    | Bassa      |
 | D11        | Gestione economica e Modello D completo (vademecum 2025/26)                                                                                                                                    | Issue [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142), [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143), [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144); deciso il 02/12 (dettagli sotto)                                                                                                                                                                                                                     | Alta       |
 | D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                                                                           | Issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) per PayPal e Nexi (sviluppata il 02/12, in verifica); formato configurabile e IA dopo, da fare a parte                                                                                                                                                                                                                                                                                                        | Media      |
-
-**D3. Ordini di uniformi e distintivi dallo ScoutShop Campania.** Valutato di nuovo il 02/12 con il
-maintainer: fattibile, difficoltà media (una funzione nuova, che si può spegnere come Babbo Natale
-segreto).
-
-- ScoutShop (letto il 02/12): negozio WooCommerce della coop. Nuova Pino Vesuviano, Napoli; carrello
-  con carta o PayPal (bonifico: spedizione dopo il pagamento), spedizione gratuita sopra 50 €
-  (49,99 nella barra del sito), ritiro in negozio. Nessun ordine di gruppo, listino o fattura al
-  gruppo. Interessano solo «Uniforme Scout AGESCI» (circa 50 articoli, con taglie e prezzo che
-  cambia con la taglia) e «Distintivi AGESCI» (circa 175, prezzo unico 1–2 €).
-- **Decisioni del maintainer (02/12):**
-  - i distintivi della prima consegna li compra e consegna il gruppo, **fuori dall'app**; nell'app
-    solo quello che pagano le famiglie: uniformi e distintivi persi da ricomprare;
-  - **ordine cumulativo, i soldi passano dal gruppo**: le famiglie rimborsano con una quota;
-  - gestisce **lo staff di ogni unità**: raccoglie e conferma le richieste dei suoi; l'ordine allo
-    ScoutShop lo fa l'unità con la sua cassa, oppure gli ordini di più unità si uniscono in uno
-    solo del gruppo, con la cassa di gruppo;
-  - **quando si paga lo decide lo staff** per ogni ordine: prima di ordinare o alla consegna;
-  - chiedono un articolo **i genitori** per il figlio/a minorenne e **i soci adulti** per sé, non i
-    ragazzi/e minorenni;
-  - **catalogo dal sito dello ScoutShop**, con il loro consenso (maintainer, 02/12: d'accordo, ma
-    non tecnici, quindi niente elenco da parte loro): un pulsante «Aggiorna dal sito» legge le due
-    categorie dall'API pubblica di WooCommerce (`/wp-json/wc/store/v1/products`, provata il 02/12:
-    41 + 169 articoli, prezzo e disponibilità per ogni taglia), con una pausa tra le richieste;
-    anteprima di nuovi, prezzi cambiati ed esauriti, applicata solo dopo la conferma; solo nome,
-    taglie, prezzo, disponibilità e link (niente immagini né descrizioni); correggibile a mano; se
-    il sito non risponde resta il catalogo già caricato;
-  - il catalogo, uno solo per il gruppo, lo aggiornano dal sito e lo correggono **gli staff e i
-    capigruppo**;
-  - lo staff può **inserire una richiesta per conto di una famiglia** (a voce, telefono, carta): la
-    famiglia la vede e ne riceve la quota.
-- Flusso: richiesta (articolo, taglia, quantità) → lo staff conferma, anche correggendo il prezzo →
-  quota alla famiglia, subito o alla consegna → «ordinato» (ordine dell'unità o del gruppo, uscita
-  in prima nota) → «arrivato, pronto per il ritiro» (avviso alla famiglia) → «consegnato». Articolo
-  mancante o prezzo diverso: quota non pagata corretta; se già pagata, rimborso parziale (c'è già)
-  o quota in più.
-- **Prima nota** (maintainer, 02/12): è il rimborso al costo di quanto anticipato dal gruppo, senza
-  guadagno (spesso ci si rimette in commissioni), non una vendita: l'acquisto allo ScoutShop è
-  un'uscita A.1 «Materie prime… merci», il rimborso delle famiglie un'entrata A.3 «Entrate per
-  prestazioni e cessioni ad associati e fondatori» (maintainer, 02/12), con la ricevuta dell'app.
-- **Dettagli decisi prima di partire** (maintainer, 02/12): la famiglia annulla da sola una
-  richiesta finché lo staff non la conferma, poi la annulla lo staff finché l'ordine non è partito;
-  la famiglia vede articolo, taglia, quantità, prezzo, stato e quota; avvisi (email e notifica)
-  allo staff per una nuova richiesta e alla famiglia per conferma, pronta per il ritiro, annullata
-  o cambiata; promemoria allo staff per le richieste da confermare da più di 7 giorni; la quota è un
-  tipo nuovo «ScoutShop», senza sconto famiglia, con scadenza dello staff e i promemoria delle
-  quote, incassata in A.3 «Rimborso ordini ScoutShop»; all'invio dell'ordine lo staff scrive
-  l'importo pagato davvero (proposta la somma dei prezzi), data, cassa e, se vuole, la foto della
-  fattura: uscita A.1 «Acquisti per ordini ScoutShop».
-- **Corretto il 02/12 (DEC-496)** (segnalato dal maintainer in verifica, 02/12): l'anteprima di «Aggiorna dal
-  sito» al primo caricamento è incomprensibile. Il catalogo è vuoto, quindi tutti i circa 210
-  articoli finiscono in una sola riga «Nuovi: …» separata da virgole
-  (`CatalogoShop.vue`, `scoutshop/sito.anteprima`). Proposta: al primo caricamento solo i conteggi
-  per categoria (uniformi, distintivi) con l'elenco apribile in tabella (nome, taglie, prezzo); negli
-  aggiornamenti successivi una sezione apribile per tipo di cambiamento (nuovi, prezzi, esauriti,
-  tolti) con il numero nel titolo e una riga per articolo.
-- **Corretto il 02/12 (DEC-496)** (segnalato dal maintainer in verifica, 02/12): nel catalogo taglie e prezzi non
-  si leggono («42 37,80 € · 44 37,80 €…», taglie nell'ordine del sito: 62, 58, 60, 64, 42…).
-  Proposta: taglie in ordine (numeri crescenti, poi le altre), raggruppate quando hanno lo stesso
-  prezzo: «taglie 42–48: 37,80 € · 50–54: 38,50 € (52 esaurita)»; un prezzo unico senza taglie
-  resta com'è.
-- **Rifatto il 02/12 (DEC-496)** (maintainer in verifica, 02/12): la richiesta della famiglia («Uniformi e
-  distintivi») va fatta come un negozio. Card per prodotto (anche senza immagini), si sceglie la
-  taglia, si aggiunge al carrello, poi si invia la richiesta. Oggi è un modulo con tre menu a
-  tendina (per chi, cosa, articolo) e un articolo per volta. Deciso dal maintainer (02/12):
-  - **un carrello per la famiglia**: aggiungendo un articolo si scelgono taglia e per chi (un
-    figlio/a o sé); con un solo socio la scelta non compare; l'invio fa una richiesta per riga;
-  - **per cercare**: due schede, Uniforme e Distintivi, ricerca per nome e, per i distintivi, un
-    filtro per branca (L/C, E/G, R/S, ricavata dal nome), di base quella del figlio/a; ciò che è
-    solo di una branca che il gruppo non ha (nessuna unità attiva) non compare;
-  - **il carrello vive nella pagina**: chiudendo prima di inviare si perde; nulla sul telefono
-    né sul server finché non si invia;
-  - **un gruppo «ScoutShop» nel menu principale** (maintainer, 02/12): Negozio, Le mie richieste,
-    Richieste da gestire e Catalogo (questi due per staff e capigruppo); tolte le voci nel menu
-    del profilo e in Gestione economica.
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -276,17 +199,18 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 
 ## Desiderata realizzati
 
-| Desiderata | Cosa                                                                             | Issue                                                                      | Analisi | Release                                                                                 |
-| ---------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------- |
-| D1         | «La mia tribù»: colore della branca, nome di chi ha il totem a scelta del gruppo | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | DEC-454 | [v1.62.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.0) |
-| D2         | Modulo privacy: censiti nell'anno, scadenza con promemoria                       | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | DEC-455 | [v1.62.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.1) |
-| D4         | Censimento: tabella di riscontro e delegato censimenti                           | [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132) | DEC-458 | [v1.64.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.64.0) |
-| D5.1       | Crescere protetti: niente confidenze nelle note, testo fuori dal registro        | [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | DEC-456 | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
-| D5.2       | Crescere protetti: «A chi rivolgersi»                                            | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | DEC-457 | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
-| D6         | Pagina «Verbali» divisa per riunione, filtro per anno                            | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | DEC-460 | [v1.65.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.65.0) |
-| D7         | Prima nota: spostare movimenti nella cassa giusta                                | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | DEC-462 | [v1.67.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.67.0) |
-| D8         | Prima nota: i soldi di ogni unità nel conto comune                               | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | DEC-463 | [v1.68.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.68.0) |
-| D9         | Pagamento segnalato su quote già pagate: collegarlo alla ricevuta                | [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | DEC-464 | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |
+| Desiderata | Cosa                                                                             | Issue                                                                      | Analisi                  | Release                                                                                 |
+| ---------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| D1         | «La mia tribù»: colore della branca, nome di chi ha il totem a scelta del gruppo | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | DEC-454                  | [v1.62.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.0) |
+| D2         | Modulo privacy: censiti nell'anno, scadenza con promemoria                       | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | DEC-455                  | [v1.62.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.1) |
+| D3         | Ordini di uniformi e distintivi dallo ScoutShop Campania                         | [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | DEC-483…DEC-489, DEC-496 | [v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)   |
+| D4         | Censimento: tabella di riscontro e delegato censimenti                           | [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132) | DEC-458                  | [v1.64.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.64.0) |
+| D5.1       | Crescere protetti: niente confidenze nelle note, testo fuori dal registro        | [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | DEC-456                  | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
+| D5.2       | Crescere protetti: «A chi rivolgersi»                                            | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | DEC-457                  | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
+| D6         | Pagina «Verbali» divisa per riunione, filtro per anno                            | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | DEC-460                  | [v1.65.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.65.0) |
+| D7         | Prima nota: spostare movimenti nella cassa giusta                                | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | DEC-462                  | [v1.67.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.67.0) |
+| D8         | Prima nota: i soldi di ogni unità nel conto comune                               | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | DEC-463                  | [v1.68.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.68.0) |
+| D9         | Pagamento segnalato su quote già pagate: collegarlo alla ricevuta                | [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | DEC-464                  | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |
 
 Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'analisi.
 
@@ -294,6 +218,7 @@ Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'a
 
 | Issue                                                                      | Titolo                                                                                                                                                                                                                                            | Release                                                                                 |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | Ordini di uniformi e distintivi dallo ScoutShop Campania: catalogo dal sito, richieste delle famiglie, ordini, quote e prima nota (DEC-483…DEC-489, DEC-496)                                                                                      | [v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)   |
 | [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato (DEC-464)                                                                                                                                                         | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |
 | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463)                                                                                                                                                                      | [v1.68.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.68.0) |
 | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | Prima nota: spostare movimenti nella cassa giusta, anche molti insieme; modo del pagamento in vista (DEC-462)                                                                                                                                     | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |

@@ -68,6 +68,31 @@ registra senza commissione. Confermando:
 
 In tutti e due i casi la commissione diventa un'uscita negli oneri bancari.
 
+## Il file di un'altra banca
+
+L'app conosce da sola la «Lista movimenti» di Intesa Sanpaolo. Se il conto è in un'altra
+banca, indica una volta come è fatto il suo file e poi lo carichi come gli altri:
+
+1. Sotto **Carica** tocca **È il file di un'altra banca?** e scegli un file di esempio
+   scaricato dalla banca (Excel o CSV). Nelle **prime righe del file** vedi com'è.
+2. Scrivi la **riga delle intestazioni** (quella con i nomi delle colonne), il **formato delle
+   date** e se i decimali sono con la virgola o il punto.
+3. Scegli quale colonna è la **data**, la **descrizione** e gli importi: una colonna con
+   l'importo (negativo per le uscite) oppure due colonne, accrediti e addebiti. Se il file li
+   ha, anche il dettaglio, la data valuta e il saldo dopo ogni riga.
+4. Tocca **Anteprima**: vedi le prime righe lette, dalla più vecchia. Se va bene, tocca
+   **Salva il formato**.
+
+Se il file della banca ha il saldo dopo ogni riga, l'app controlla i saldi come per Intesa.
+Se non lo ha, quando carichi puoi scrivere il **saldo iniziale** e il **saldo finale** del
+periodo: l'app controlla che i movimenti tornino. Se li lasci vuoti, il controllo si salta e
+il confronto con la prima nota non c'è.
+
+Se il gruppo ha acceso l'**IA per l'estratto conto** nelle [impostazioni](impostazioni),
+dopo aver scelto il file c'è anche **Proponi con l'IA**: riempie il modulo da solo e ti mostra
+l'anteprima, da controllare prima di salvare. All'IA vanno solo i nomi delle colonne e due righe
+in cui ogni testo è sostituito: nessun nome, causale o numero di conto.
+
 ## Le carte delle unità
 
 Se le unità hanno una carta del conto, in **Carte delle unità** i capigruppo scrivono le

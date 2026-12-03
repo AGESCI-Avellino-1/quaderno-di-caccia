@@ -14,7 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |
 | [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152) | ScoutShop: catalogo aggiornato da solo ogni notte (D15)                              | Funzione   | Medio   | Bassa      | VER    |
 | [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151) | Persone: il codice socio dopo i nomi dei figli, non dopo il badge dell'account (D14) | Correzione | Basso   | Bassa      | VER    |
-| [#150](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/150) | Estratto conto: formato configurabile per le altre banche e IA facoltativa (D12)     | Funzione   | Medio   | Alta       | WIP    |
+| [#150](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/150) | Estratto conto: formato configurabile per le altre banche e IA facoltativa (D12)     | Funzione   | Medio   | Alta       | VER    |
 | [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13)             | Funzione   | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
@@ -121,6 +121,13 @@ giorni; più volte al giorno non serve.
   fila un avviso ai capigruppo. [scelte di Claude, da confermare in verifica]
 - La cooperativa: l'ok già dato alla lettura del catalogo (DEC-484) basta anche per quella di
   ogni notte (maintainer, 03/12).
+
+**#150 (D12), come verificarla**: in **Estratto conto**, sul conto bancario, **È il file di
+un'altra banca?**: un file di esempio, riga delle intestazioni, colonne, **Anteprima**, **Salva
+il formato**; poi **Carica** quel file (senza colonna del saldo compaiono i due saldi facoltativi).
+L'IA: accendere «IA per l'estratto conto» nelle Funzioni facoltative e impostare il servizio
+(Claude con la chiave del gruppo, o uno compatibile con OpenAI); compare **Proponi con l'IA**.
+Decisioni in DEC-503.
 
 **D16. Articolo esaurito allo ScoutShop** (issue #153; maintainer, 03/12, dalla nota; valutato il 03/12,
 tutto deciso).

@@ -13,6 +13,11 @@ class ImpostazioniConfig(AppConfig):
         # The SMTP password stays out of the audit log, even encrypted (DEC-277).
         auditlog.register(
             models.Impostazioni,
-            exclude_fields=["smtp_password", "gmail_client_secret", "gmail_refresh_token"],
+            exclude_fields=[
+                "smtp_password",
+                "gmail_client_secret",
+                "gmail_refresh_token",
+                "ia_chiave",
+            ],
         )
         auditlog.register(models.ModelloEmail)

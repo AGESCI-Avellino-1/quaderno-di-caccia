@@ -18,6 +18,7 @@ from .models import Impostazioni
 BABBO_NATALE = "babbo_natale"
 CERIMONIE = "cerimonie"
 SCOUTSHOP = "scoutshop"
+IA_ESTRATTO = "ia_estratto"
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,16 @@ _FUNZIONI = (
             "scoutshop_scelta",
             "scoutshop_mancante_attesa",
         ),
+    ),
+)
+_FUNZIONI += (
+    Funzione(
+        IA_ESTRATTO,
+        "IA per l'estratto conto",
+        "Per il file di una banca che l'app non conosce, un servizio di intelligenza "
+        "artificiale propone quali colonne sono data, descrizione e importi. Riceve solo le "
+        "intestazioni e due righe senza testi (restano date e importi): nessun nome o "
+        "descrizione. Va impostato il servizio, con la sua chiave, più sotto.",
     ),
 )
 FUNZIONI: dict[str, Funzione] = {f.chiave: f for f in _FUNZIONI}

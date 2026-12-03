@@ -166,8 +166,22 @@ aggiorni l'app, una funzione nuova di questo tipo arriva **spenta**.
 - Quello che contiene non si perde: riaccendendola torna tutto com'era.
 
 Oggi ci sono il [Babbo Natale segreto](../babbo-natale), il libro delle
-[cerimonie e tradizioni](../cerimonie) e gli [ordini allo ScoutShop](../scoutshop) di uniformi e
-distintivi.
+[cerimonie e tradizioni](../cerimonie), gli [ordini allo ScoutShop](../scoutshop) di uniformi e
+distintivi e l'**IA per l'estratto conto** (sotto).
+
+## Servizio di intelligenza artificiale
+
+Serve all'**IA per l'estratto conto**: per il file di una banca che l'app non conosce, propone
+quali colonne sono data, descrizione e importi ([estratto conto](estratto-conto)). In **Servizio
+di intelligenza artificiale** i capigruppo e l'amministratore tecnico scelgono:
+
+- **Claude (Anthropic)**, con la chiave del gruppo; il modello si può lasciare vuoto;
+- oppure un servizio **compatibile con OpenAI**, anche installato su un computer del gruppo
+  (per esempio Ollama): l'indirizzo, il modello e, se serve, la chiave.
+
+La chiave si conserva cifrata e non si vede più; per cambiarla scrivine una nuova. Il servizio
+lo paga il gruppo. All'IA vanno solo i nomi delle colonne e due righe in cui ogni testo è
+sostituito da «testo»: restano date e importi, nessun nome né causale.
 
 ## Privacy policy e termini
 

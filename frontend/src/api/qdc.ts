@@ -2432,8 +2432,11 @@ export interface CarteUnita {
 }
 
 export interface EsitoEstratto {
-  /** Recognised from the file: the bank's, PayPal's, or Nexi's POS payments (DEC-494, DEC-495). */
-  formato: 'banca' | 'paypal' | 'pos'
+  /** Recognised from the file: the bank's, PayPal's, Nexi's POS payments (DEC-494, DEC-495),
+   * or another bank's with the account's own format (DEC-503). */
+  formato: 'banca' | 'paypal' | 'pos' | 'configurato'
+  /** A file without balances loaded without them: nothing to compare (DEC-503). */
+  senza_controllo_saldi: boolean
   righe_nuove: number
   righe_gia_presenti: number
   saldo_iniziale: string | null
@@ -2441,6 +2444,51 @@ export interface EsitoEstratto {
   data_finale: string | null
   /** POS payouts of the bank that found their payments. */
   abbinate: number
+}
+
+/** How to read another bank's file (DEC-503): columns by the text of their header. */
+export interface FormatoEstratto {
+  riga_intestazione: number
+  colonna_data: string
+  colonna_descrizione: string
+  colonna_dettaglio: string
+  colonna_importo: string
+  colonna_accrediti: string
+  colonna_addebiti: string
+  colonna_data_valuta: string
+  colonna_saldo: string
+  formato_data: string
+  separatore_decimali: ',' | '.'
+}
+export interface FormatoConto {
+  formato: FormatoEstratto | null
+  formati_data: { valore: string; nome: string }[]
+  /** The optional AI is on and set. */
+  ia: boolean
+}
+export interface AnteprimaFormato {
+  /** The first lines of the file, to choose the header's. */
+  inizio: string[][]
+  intestazioni: string[]
+  movimenti: {
+    data: string
+    descrizione: string
+    dettaglio: string
+    importo: string
+    saldo: string | null
+  }[]
+  letti: number
+  errore: string
+  proposta: FormatoEstratto | null
+}
+/** The service of the optional AI (DEC-503); the key is never sent back. */
+export interface ServizioIA {
+  servizio: '' | 'anthropic' | 'openai'
+  indirizzo: string
+  modello: string
+  chiave_salvata: boolean
+  modello_predefinito: string
+  segreti_disponibili: boolean
 }
 
 export interface RigaBanca {
@@ -5596,11 +5644,36 @@ export const api = {
     }),
   togliCarta: (id: number) =>
     richiesta<CarteUnita>(`/api/v1/banca/carte/${id}`, { metodo: 'DELETE' }),
-  caricaEstratto: (cassa: number, file: File) =>
+  caricaEstratto: (cassa: number, file: File, saldi: Record<string, string> = {}) =>
     richiesta<EsitoEstratto>(`/api/v1/banca/${cassa}/estratti`, {
+      metodo: 'POST',
+      corpo: conFile(saldi, file),
+    }),
+  formatoConto: (cassa: number) => richiesta<FormatoConto>(`/api/v1/banca/${cassa}/formato`),
+  salvaFormatoConto: (cassa: number, formato: FormatoEstratto) =>
+    richiesta<FormatoConto>(`/api/v1/banca/${cassa}/formato`, { metodo: 'PUT', corpo: formato }),
+  togliFormatoConto: (cassa: number) =>
+    richiesta<FormatoConto>(`/api/v1/banca/${cassa}/formato`, { metodo: 'DELETE' }),
+  anteprimaFormato: (cassa: number, file: File, formato: FormatoEstratto | null) =>
+    richiesta<AnteprimaFormato>(`/api/v1/banca/${cassa}/formato/anteprima`, {
+      metodo: 'POST',
+      corpo: conFile(
+        formato ? Object.fromEntries(Object.entries(formato).map(([k, v]) => [k, String(v)])) : {},
+        file,
+      ),
+    }),
+  proponiFormato: (cassa: number, file: File) =>
+    richiesta<AnteprimaFormato>(`/api/v1/banca/${cassa}/formato/proposta`, {
       metodo: 'POST',
       corpo: conFile({}, file),
     }),
+  servizioIA: () => richiesta<ServizioIA>('/api/v1/impostazioni/ia'),
+  salvaServizioIA: (dati: {
+    servizio: string
+    indirizzo: string
+    modello: string
+    chiave: string
+  }) => richiesta<ServizioIA>('/api/v1/impostazioni/ia', { metodo: 'PUT', corpo: dati }),
   righeBanca: (cassa: number) => richiesta<RigheBanca>(`/api/v1/banca/${cassa}/righe`),
   cambiaPosRiga: (id: number, transazioni: number[]) =>
     richiesta<RigaBanca>(`/api/v1/banca/righe/${id}/pos`, {

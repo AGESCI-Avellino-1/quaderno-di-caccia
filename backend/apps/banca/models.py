@@ -133,3 +133,48 @@ class TransazionePOS(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"POS {self.data:%d/%m/%Y} {self.importo}"
+
+
+class FormatoData(models.TextChoices):
+    GG_MM_AAAA = "%d/%m/%Y", "gg/mm/aaaa"
+    GG_MM_AA = "%d/%m/%y", "gg/mm/aa"
+    GG_PUNTO = "%d.%m.%Y", "gg.mm.aaaa"
+    GG_TRATTINO = "%d-%m-%Y", "gg-mm-aaaa"
+    ISO = "%Y-%m-%d", "aaaa-mm-gg"
+    MM_GG_AAAA = "%m/%d/%Y", "mm/gg/aaaa"
+
+
+class FormatoEstratto(ModelloTracciato):
+    """How to read the statement of a bank the app does not know (DEC-503): one per bank
+    account, used for a file that is none of the ready formats. Columns are found by their
+    header's text, so their order may change."""
+
+    cassa = models.OneToOneField(Cassa, on_delete=models.CASCADE, related_name="formato_estratto")
+    # 1 = the first line of the file.
+    riga_intestazione = models.PositiveSmallIntegerField(default=1)
+    colonna_data = models.CharField(max_length=100)
+    colonna_descrizione = models.CharField(max_length=100)
+    colonna_dettaglio = models.CharField(max_length=100, blank=True)
+    # Either one signed amount, or money in and money out in two columns.
+    colonna_importo = models.CharField(max_length=100, blank=True)
+    colonna_accrediti = models.CharField(max_length=100, blank=True)
+    colonna_addebiti = models.CharField(max_length=100, blank=True)
+    colonna_data_valuta = models.CharField(max_length=100, blank=True)
+    # The balance after each line: the balances are checked as for the ready formats.
+    colonna_saldo = models.CharField(max_length=100, blank=True)
+    formato_data = models.CharField(
+        max_length=10, choices=FormatoData.choices, default=FormatoData.GG_MM_AAAA
+    )
+    separatore_decimali = models.CharField(
+        max_length=1, choices=[(",", "virgola"), (".", "punto")], default=","
+    )
+    configurato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "formato dell'estratto conto"
+        verbose_name_plural = "formati dell'estratto conto"
+
+    def __str__(self) -> str:
+        return f"Formato dell'estratto di {self.cassa}"

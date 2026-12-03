@@ -1,6 +1,6 @@
 """Loading a statement and turning its lines into cash book movements (DEC-221…DEC-224):
-the bank's, PayPal's (DEC-494), and Nexi's list of POS payments, which explains the bank's
-POS payouts (DEC-495).
+the bank's, PayPal's (DEC-494), Nexi's list of POS payments, which explains the bank's
+POS payouts (DEC-495), and another bank's with the account's own format (DEC-503).
 
 Proposals only: nothing enters the cash book until the treasurer confirms. The bank's
 text holds personal data: never logged."""
@@ -24,8 +24,8 @@ from apps.quote.models import MetodoPagamento, Quota
 from apps.quote.segnalazioni import movimenti_paypal
 from apps.quote.servizi import Riga, famiglia, invia_ricevuta, registra_pagamento
 
+from . import configurabile, nexi, paypal
 from . import estratto as lettore
-from . import nexi, paypal
 from .models import CartaUnita, EstrattoConto, RigaBanca, TransazionePOS
 
 ZERO = Decimal("0.00")
@@ -40,8 +40,16 @@ ACCREDITO_POS = "ACCREDITO POS"
 ATTESA_POS = timedelta(days=15)
 FORMATO_IGNOTO = (
     "File non riconosciuto: si caricano la «Lista movimenti» della banca (Excel), le attività "
-    "di PayPal (CSV) e le transazioni del POS Nexi (CSV)."
+    "di PayPal (CSV) e le transazioni del POS Nexi (CSV). Per un'altra banca, configura il "
+    "formato del conto."
 )
+
+
+def formato_del_conto(cassa: Cassa):
+    """The account's own format (DEC-503), if any."""
+    from .models import FormatoEstratto
+
+    return FormatoEstratto.objects.filter(cassa=cassa).first()
 
 
 # --- Loading ---------------------------------------------------------------------------
@@ -54,8 +62,9 @@ def _testo(contenuto: bytes) -> str:
         return ""
 
 
-def formato(contenuto: bytes) -> str:
-    """ "banca" (the bank's Excel), "paypal" or "pos" (Nexi), from the file itself."""
+def formato(contenuto: bytes, cassa: Cassa | None = None) -> str:
+    """ "banca" (an Excel: Intesa's, or another bank's with the account's format), "paypal",
+    "pos" (Nexi), or "configurato" (a CSV of another bank, DEC-503), from the file itself."""
     if contenuto.startswith(b"PK"):
         return "banca"
     testo = _testo(contenuto[:4096])
@@ -63,12 +72,21 @@ def formato(contenuto: bytes) -> str:
         return "paypal"
     if nexi.riconosce(testo):
         return "pos"
+    if cassa is not None and formato_del_conto(cassa) is not None:
+        return "configurato"
     raise ValidationError(FORMATO_IGNOTO)
 
 
-def carica_file(cassa: Cassa, contenuto: bytes, utente) -> dict:
-    """Any of the three files, on the account it belongs to."""
-    tipo = formato(contenuto)
+def carica_file(
+    cassa: Cassa,
+    contenuto: bytes,
+    utente,
+    saldo_iniziale: Decimal | None = None,
+    saldo_finale: Decimal | None = None,
+) -> dict:
+    """Any of the files, on the account it belongs to. Balances written by hand are used
+    only for a file without them (DEC-503)."""
+    tipo = formato(contenuto, cassa)
     if tipo == "pos":
         nuove, presenti = carica_pos(cassa, contenuto)
         return {
@@ -77,9 +95,10 @@ def carica_file(cassa: Cassa, contenuto: bytes, utente) -> dict:
             "righe_gia_presenti": presenti,
             "abbinate": abbina_pos(cassa),
         }
-    estratto = carica(cassa, contenuto, utente)
+    estratto = carica(cassa, contenuto, utente, saldo_iniziale, saldo_finale)
     return {
         "formato": tipo,
+        "senza_controllo_saldi": estratto.data_finale is None,
         "righe_nuove": estratto.righe_nuove,
         "righe_gia_presenti": estratto.righe_gia_presenti,
         "saldo_iniziale": estratto.saldo_iniziale,
@@ -89,18 +108,53 @@ def carica_file(cassa: Cassa, contenuto: bytes, utente) -> dict:
     }
 
 
-def carica(cassa: Cassa, contenuto: bytes, utente) -> EstrattoConto:
+def _saldi_a_mano(letto, saldo_iniziale: Decimal | None, saldo_finale: Decimal | None):
+    """A file without balances (DEC-503): those written by hand are checked against its
+    lines; without them the check is skipped (no final date, so no comparison later)."""
+    if (saldo_iniziale is None) != (saldo_finale is None):
+        raise ValidationError("Scrivi tutti e due i saldi, o nessuno.")
+    if saldo_iniziale is None:
+        letto.saldo_iniziale = letto.saldo_finale = ZERO
+        letto.data_finale = None
+        return
+    if saldo_iniziale + sum((m.importo for m in letto.movimenti), ZERO) != saldo_finale:
+        raise ValidationError(
+            "I movimenti del file non tornano con i saldi che hai scritto: controllali."
+        )
+    letto.saldo_iniziale, letto.saldo_finale = saldo_iniziale, saldo_finale
+
+
+def carica(
+    cassa: Cassa,
+    contenuto: bytes,
+    utente,
+    saldo_iniziale: Decimal | None = None,
+    saldo_finale: Decimal | None = None,
+) -> EstrattoConto:
     """Store the lines not loaded yet; a line before the account's initial balance is
     already in it and is not stored."""
-    tipo = formato(contenuto)
+    tipo = formato(contenuto, cassa)
     if tipo == "paypal":
         if cassa.tipo != TipoCassa.PAYPAL:
             raise ValidationError("Le attività di PayPal vanno sul conto PayPal.")
         letto = paypal.leggi(contenuto)
-    elif tipo == "banca":
+    elif tipo in ("banca", "configurato"):
         if cassa.tipo != TipoCassa.BANCA:
             raise ValidationError("L'estratto conto della banca va sul conto bancario.")
-        letto = lettore.leggi(contenuto)
+        proprio = formato_del_conto(cassa)
+        try:
+            if tipo == "configurato":
+                raise ValidationError(FORMATO_IGNOTO)
+            letto = lettore.leggi(contenuto)
+        except ValidationError as errore:
+            # Not Intesa's at all: the account's own format, if it has one (DEC-503). An
+            # Intesa file with wrong balances keeps its own message.
+            altro = errore.messages not in ([lettore.NON_E_LISTA_MOVIMENTI], [FORMATO_IGNOTO])
+            if proprio is None or altro:
+                raise
+            letto = configurabile.leggi(contenuto, proprio)
+        if letto.saldo_iniziale is None:
+            _saldi_a_mano(letto, saldo_iniziale, saldo_finale)
     else:
         raise ValidationError("Le transazioni del POS vanno sul conto bancario dove arrivano.")
     with transaction.atomic():

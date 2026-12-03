@@ -1,5 +1,5 @@
-"""The bank statement (see models): loading (the bank's, PayPal's, Nexi's POS payments),
-the lines to match with their proposals, the confirmations; the debit cards of the units. Who: apps.permessi.policy. Online
+"""The bank statement (see models): loading (the bank's, PayPal's, Nexi's POS payments,
+another bank's with the account's own format and the optional AI, DEC-503), the lines to match with their proposals, the confirmations; the debit cards of the units. Who: apps.permessi.policy. Online
 only."""
 
 from datetime import date, datetime
@@ -7,20 +7,21 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404
-from ninja import File, Router, Schema, Status
+from ninja import File, Form, Router, Schema, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 
 from apps.cassa import servizi as cassa_servizi
 from apps.cassa.models import Cassa, TipoCassa
 from apps.eventi.models import Evento
+from apps.impostazioni import funzioni
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
 from apps.quote.models import Quota
 from apps.quote.servizi import Riga
 
-from . import servizi
-from .models import CartaUnita, RigaBanca
+from . import configurabile, ia, servizi
+from .models import CartaUnita, FormatoData, FormatoEstratto, RigaBanca
 
 router = Router(tags=["banca"])
 
@@ -117,8 +118,10 @@ class SaldoOut(Schema):
 
 
 class EsitoOut(Schema):
-    # "banca", "paypal" or "pos": for the POS the lines are Nexi's payments.
+    # "banca", "paypal", "pos" (the lines are Nexi's payments) or "configurato" (DEC-503).
     formato: str
+    # A file without balances loaded without them: nothing to compare (DEC-503).
+    senza_controllo_saldi: bool = False
     righe_nuove: int
     righe_gia_presenti: int
     saldo_iniziale: Decimal | None = None
@@ -128,15 +131,162 @@ class EsitoOut(Schema):
     abbinate: int = 0
 
 
+class SaldiForm(Schema):
+    # For a file without balances (DEC-503): both, or neither to skip the check.
+    saldo_iniziale: Decimal | None = None
+    saldo_finale: Decimal | None = None
+
+
 @router.post("/banca/{cassa_id}/estratti", response={201: EsitoOut})
-def carica(request, cassa_id: int, file: File[UploadedFile]):
+def carica(request, cassa_id: int, file: File[UploadedFile], saldi: Form[SaldiForm] = None):
     """The bank's "Lista Movimenti" (XLSX), PayPal's activity or Nexi's POS payments
-    (CSV), recognised from the content. The file itself is not kept."""
+    (CSV), recognised from the content, or another bank's file with the account's own
+    format (DEC-503). The file itself is not kept."""
     _gestore(request)
     if file.size > DIMENSIONE_MASSIMA:
         raise HttpError(400, "Il file è troppo grande.")
-    esito = _esegui(servizi.carica_file, _conto(cassa_id), file.read(), request.auth)
+    saldi = saldi or SaldiForm()
+    esito = _esegui(
+        servizi.carica_file,
+        _conto(cassa_id),
+        file.read(),
+        request.auth,
+        saldi.saldo_iniziale,
+        saldi.saldo_finale,
+    )
     return Status(201, esito)
+
+
+# --- The account's own format and the optional AI (DEC-503) ---------------------------------
+
+
+class FormatoIO(Schema):
+    riga_intestazione: int = 1
+    colonna_data: str = ""
+    colonna_descrizione: str = ""
+    colonna_dettaglio: str = ""
+    colonna_importo: str = ""
+    colonna_accrediti: str = ""
+    colonna_addebiti: str = ""
+    colonna_data_valuta: str = ""
+    colonna_saldo: str = ""
+    formato_data: str = FormatoData.GG_MM_AAAA
+    separatore_decimali: str = ","
+
+
+class FormatoContoOut(Schema):
+    formato: FormatoIO | None
+    formati_data: list[dict]
+    # The optional AI is on and set (DEC-503).
+    ia: bool
+
+
+class MovimentoLetto(Schema):
+    data: date
+    descrizione: str
+    dettaglio: str
+    importo: Decimal
+    saldo: Decimal | None = None
+
+
+class AnteprimaFormatoOut(Schema):
+    inizio: list[list[str]]
+    intestazioni: list[str]
+    movimenti: list[MovimentoLetto]
+    letti: int
+    errore: str
+    # What the AI proposed, when asked.
+    proposta: FormatoIO | None = None
+
+
+CAMPI_FORMATO = list(FormatoIO.model_fields)
+
+
+def _conto_bancario(cassa_id: int) -> Cassa:
+    return get_object_or_404(Cassa, pk=cassa_id, tipo=TipoCassa.BANCA)
+
+
+def _formato_da(cassa: Cassa, dati: FormatoIO) -> FormatoEstratto:
+    if dati.formato_data not in FormatoData.values:
+        raise HttpError(400, "Scegli il formato delle date.")
+    if dati.separatore_decimali not in (",", "."):
+        raise HttpError(400, "Scegli il separatore dei decimali.")
+    valori = {c: getattr(dati, c) for c in CAMPI_FORMATO}
+    for campo, valore in valori.items():
+        if isinstance(valore, str):
+            valori[campo] = valore.strip()[:100]
+    return FormatoEstratto(cassa=cassa, **valori)
+
+
+def _ia_pronta() -> bool:
+    from apps.impostazioni.models import Impostazioni
+
+    return funzioni.attiva(funzioni.IA_ESTRATTO) and bool(Impostazioni.carica().ia_servizio)
+
+
+@router.get("/banca/{cassa_id}/formato", response=FormatoContoOut)
+def formato_del_conto(request, cassa_id: int):
+    _gestore(request)
+    cassa = _conto_bancario(cassa_id)
+    formato = servizi.formato_del_conto(cassa)
+    return {
+        "formato": {c: getattr(formato, c) for c in CAMPI_FORMATO} if formato else None,
+        "formati_data": [{"valore": v, "nome": n} for v, n in FormatoData.choices],
+        "ia": _ia_pronta(),
+    }
+
+
+@router.put("/banca/{cassa_id}/formato", response=FormatoContoOut)
+def salva_formato(request, cassa_id: int, dati: FormatoIO):
+    """The account's own format, checked; it replaces the one before."""
+    _gestore(request)
+    cassa = _conto_bancario(cassa_id)
+    nuovo = _formato_da(cassa, dati)
+    _esegui(configurabile.controlla, nuovo)
+    formato, _ = FormatoEstratto.objects.get_or_create(
+        cassa=cassa, defaults={c: getattr(nuovo, c) for c in CAMPI_FORMATO}
+    )
+    for campo in CAMPI_FORMATO:
+        setattr(formato, campo, getattr(nuovo, campo))
+    formato.configurato_da = request.auth
+    formato.save()
+    return formato_del_conto(request, cassa_id)
+
+
+@router.delete("/banca/{cassa_id}/formato", response=FormatoContoOut)
+def togli_formato(request, cassa_id: int):
+    _gestore(request)
+    FormatoEstratto.objects.filter(cassa=_conto_bancario(cassa_id)).delete()
+    return formato_del_conto(request, cassa_id)
+
+
+@router.post("/banca/{cassa_id}/formato/anteprima", response=AnteprimaFormatoOut)
+def anteprima_formato(
+    request, cassa_id: int, file: File[UploadedFile], dati: Form[FormatoIO] = None
+):
+    """A sample file read with the format being written: its first lines, its headers and
+    what the format reads from it. Nothing is stored."""
+    _gestore(request)
+    if file.size > DIMENSIONE_MASSIMA:
+        raise HttpError(400, "Il file è troppo grande.")
+    cassa = _conto_bancario(cassa_id)
+    formato = _formato_da(cassa, dati) if dati and dati.colonna_data else None
+    return _esegui(configurabile.anteprima, file.read(), formato)
+
+
+@router.post("/banca/{cassa_id}/formato/proposta", response=AnteprimaFormatoOut)
+def proponi_formato(request, cassa_id: int, file: File[UploadedFile]):
+    """The AI's proposal (DEC-503), with the preview of what it reads: to check, not saved."""
+    _gestore(request)
+    funzioni.richiedi(funzioni.IA_ESTRATTO)
+    if file.size > DIMENSIONE_MASSIMA:
+        raise HttpError(400, "Il file è troppo grande.")
+    cassa = _conto_bancario(cassa_id)
+    contenuto = file.read()
+    proposta = _esegui(ia.proponi, contenuto)
+    formato = _formato_da(cassa, FormatoIO(**proposta))
+    esito = _esegui(configurabile.anteprima, contenuto, formato)
+    return {**esito, "proposta": proposta}
 
 
 # --- Lines to match ---------------------------------------------------------------------

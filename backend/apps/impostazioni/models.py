@@ -128,6 +128,16 @@ class Impostazioni(ModelloTracciato):
     coda_blocco = models.PositiveSmallIntegerField(default=20)
     coda_pausa_minuti = models.PositiveSmallIntegerField(default=2)
     coda_massimo_giorno = models.PositiveIntegerField(default=400)
+    # The optional AI (DEC-503): Claude, or a service with OpenAI's interface (also a local
+    # one); the key encrypted like the SMTP password and never sent back.
+    ia_servizio = models.CharField(
+        max_length=10,
+        blank=True,
+        choices=[("anthropic", "Claude (Anthropic)"), ("openai", "Compatibile con OpenAI")],
+    )
+    ia_indirizzo = models.URLField(max_length=300, blank=True)
+    ia_modello = models.CharField(max_length=100, blank=True)
+    ia_chiave = models.TextField(blank=True)
 
     class Meta:
         verbose_name = "impostazioni"

@@ -13,6 +13,7 @@ import ManutenzioneSito from '@/components/ManutenzioneSito.vue'
 import PagamentiGruppo from '@/components/PagamentiGruppo.vue'
 import CodaEmail from '@/components/CodaEmail.vue'
 import ServerPosta from '@/components/ServerPosta.vue'
+import ServizioIA from '@/components/ServizioIA.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import TestiSchedaSanitaria from '@/components/TestiSchedaSanitaria.vue'
 import TestiTribu from '@/components/TestiTribu.vue'
@@ -246,6 +247,7 @@ useGruppiPagina('impostazioni', () =>
             :impostazioni="dati"
             @aggiornate="dati = $event"
           />
+          <ServizioIA v-if="dati.puo_modificare" />
         </GruppoPagina>
         <GruppoPagina v-if="mostra('email')" chiave="email" titolo="Email">
           <section v-if="dati.puo_modificare" class="mb-7">

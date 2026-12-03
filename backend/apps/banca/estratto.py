@@ -17,6 +17,7 @@ INTESTAZIONE = ("Data contabile", "Descrizione", "Accrediti", "Addebiti", "Descr
 SALDO_INIZIALE = "Saldo contabile iniziale in Euro"
 SALDO_FINALE = "Saldo contabile finale in Euro"
 NON_CONTABILIZZATE = "Operazioni non contabilizzate"
+NON_E_LISTA_MOVIMENTI = "Non è un estratto conto della banca nel formato atteso (Lista Movimenti)."
 
 
 @dataclass
@@ -73,7 +74,7 @@ def _data(valore) -> date | None:
 
 
 def leggi(contenuto: bytes) -> Estratto:
-    errore = "Non è un estratto conto della banca nel formato atteso (Lista Movimenti)."
+    errore = NON_E_LISTA_MOVIMENTI
     try:
         foglio = openpyxl.load_workbook(
             io.BytesIO(contenuto), read_only=True, data_only=True

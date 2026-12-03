@@ -1202,3 +1202,71 @@ def riprova_coda(request):
         raise HttpError(403, "L'invio delle email lo imposta l'amministratore tecnico.")
     coda.riprova_abbandonate()
     return _impostazioni(request)
+
+
+# --- The optional AI of the bank statement (DEC-503) -------------------------------------------
+
+
+class IaOut(Schema):
+    servizio: str  # "", "anthropic", "openai"
+    indirizzo: str
+    modello: str
+    chiave_salvata: bool
+    modello_predefinito: str
+    # The key can be stored only with QDC_CHIAVE_SEGRETI.
+    segreti_disponibili: bool
+
+
+class IaIn(Schema):
+    servizio: str = ""
+    indirizzo: str = ""
+    modello: str = ""
+    # Empty: the one saved stays.
+    chiave: str = ""
+
+
+def _ia_out() -> dict:
+    from apps.banca.ia import MODELLO_CLAUDE
+
+    imp = Impostazioni.carica()
+    return {
+        "servizio": imp.ia_servizio,
+        "indirizzo": imp.ia_indirizzo,
+        "modello": imp.ia_modello,
+        "chiave_salvata": bool(imp.ia_chiave),
+        "modello_predefinito": MODELLO_CLAUDE,
+        "segreti_disponibili": segreti.disponibile(),
+    }
+
+
+@router.get("/impostazioni/ia", response=IaOut)
+def ia(request):
+    if not policy.puo_modificare_impostazioni(request.auth):
+        raise HttpError(403, "Il servizio di IA lo impostano i capigruppo.")
+    return _ia_out()
+
+
+@router.put("/impostazioni/ia", response=IaOut)
+def salva_ia(request, dati: IaIn):
+    """Claude or a service with OpenAI's interface; the key encrypted, never sent back."""
+    if not policy.puo_modificare_impostazioni(request.auth):
+        raise HttpError(403, "Il servizio di IA lo impostano i capigruppo.")
+    if dati.servizio not in ("", "anthropic", "openai"):
+        raise HttpError(400, "Scegli il servizio di IA.")
+    indirizzo = dati.indirizzo.strip()
+    if indirizzo and not indirizzo.startswith(("https://", "http://")):
+        raise HttpError(400, "L'indirizzo del servizio comincia con https:// (o http://).")
+    if dati.servizio == "openai" and not dati.modello.strip():
+        raise HttpError(400, "Indica il modello del servizio.")
+    imp = Impostazioni.carica()
+    if dati.servizio != imp.ia_servizio and not dati.chiave:
+        imp.ia_chiave = ""  # another service: its own key
+    imp.ia_servizio = dati.servizio
+    imp.ia_indirizzo = indirizzo[:300] if dati.servizio == "openai" else ""
+    imp.ia_modello = dati.modello.strip()[:100]
+    if not dati.servizio:
+        imp.ia_chiave = ""
+    elif dati.chiave:
+        imp.ia_chiave = _cifra(dati.chiave.strip())
+    imp.save()
+    return _ia_out()

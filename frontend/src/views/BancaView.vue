@@ -15,8 +15,10 @@ import {
   type TransazionePOS,
   type Unita,
   type VoceModelloD,
+  type FormatoConto,
 } from '@/api/qdc'
 import CampoImporto from '@/components/CampoImporto.vue'
+import FormatoEstrattoConto from '@/components/FormatoEstrattoConto.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import { useErrore } from '@/composables/useErrore'
 
@@ -25,7 +27,8 @@ import { useErrore } from '@/composables/useErrore'
 // the cash book. The app proposes; nothing is recorded without a confirmation. Online
 // only: the bank's text holds personal data and is never stored on the device. The
 // PayPal account loads PayPal's activity the same way (DEC-494); on the bank account,
-// Nexi's list of POS payments explains the bank's POS payouts (DEC-495).
+// Nexi's list of POS payments explains the bank's POS payouts (DEC-495); another bank's
+// file is read with the account's own format (DEC-503).
 const { errore, inCorso, esegui } = useErrore()
 const conti = ref<Cassa[]>([])
 const casse = ref<Cassa[]>([])
@@ -55,8 +58,25 @@ onMounted(async () => {
   await caricaRighe()
 })
 
+// --- Another bank's format (DEC-503) ------------------------------------------------------
+const mostraFormato = ref(false)
+const formatoConto = ref<FormatoConto | null>(null)
+// A format without the balance's column: the balances may be written by hand.
+const saldiAMano = computed(
+  () =>
+    !suPaypal.value && !!formatoConto.value?.formato && !formatoConto.value.formato.colonna_saldo,
+)
+const saldi = reactive({ saldo_iniziale: '', saldo_finale: '' })
+async function caricaFormato() {
+  formatoConto.value =
+    conto.value !== null && !suPaypal.value
+      ? ((await esegui(() => api.formatoConto(conto.value!))) ?? null)
+      : null
+}
+
 async function caricaRighe() {
   if (conto.value === null) return
+  await caricaFormato()
   const letto = await esegui(() => api.righeBanca(conto.value!))
   if (!letto) return
   dati.value = letto
@@ -71,8 +91,13 @@ const file = ref<File | null>(null)
 async function carica() {
   if (!file.value || conto.value === null) return
   const f = file.value
-  const fatto = await esegui(() => api.caricaEstratto(conto.value!, f))
+  const conSaldi: Record<string, string> =
+    saldiAMano.value && saldi.saldo_iniziale !== '' && saldi.saldo_finale !== ''
+      ? { saldo_iniziale: String(saldi.saldo_iniziale), saldo_finale: String(saldi.saldo_finale) }
+      : {}
+  const fatto = await esegui(() => api.caricaEstratto(conto.value!, f, conSaldi))
   if (!fatto) return
+  saldi.saldo_iniziale = saldi.saldo_finale = ''
   const gia = fatto.righe_gia_presenti
   esito.value =
     fatto.formato === 'pos'
@@ -84,6 +109,8 @@ async function carica() {
         '.'
   if (fatto.abbinate)
     esito.value += ` ${fatto.abbinate} accrediti del POS hanno ritrovato i loro pagamenti.`
+  if (fatto.senza_controllo_saldi)
+    esito.value += ' Il file non ha i saldi: questa volta il controllo dei saldi è saltato.'
   file.value = null
   await caricaRighe()
 }
@@ -294,6 +321,32 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             </button>
           </div>
         </div>
+        <div v-if="saldiAMano" class="row g-3 align-items-end mt-1">
+          <div class="col-6 md:col-3">
+            <label class="form-label small" for="banca-saldo-iniziale">Saldo iniziale (€)</label>
+            <input
+              id="banca-saldo-iniziale"
+              v-model="saldi.saldo_iniziale"
+              type="number"
+              step="0.01"
+              class="form-control form-control-sm"
+            />
+          </div>
+          <div class="col-6 md:col-3">
+            <label class="form-label small" for="banca-saldo-finale">Saldo finale (€)</label>
+            <input
+              id="banca-saldo-finale"
+              v-model="saldi.saldo_finale"
+              type="number"
+              step="0.01"
+              class="form-control form-control-sm"
+            />
+          </div>
+          <p class="col-12 form-text my-0">
+            Il file di questa banca non ha i saldi: se li scrivi, l'app controlla che i movimenti
+            tornino; altrimenti il controllo si salta.
+          </p>
+        </div>
         <p class="small fg-2 mt-1 mb-0">
           Le righe già caricate non si ripetono; il file non viene conservato.
           <template v-if="!suPaypal">
@@ -301,8 +354,27 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             l'app ritrova di quali pagamenti è fatto ogni accredito del POS e registra la
             commissione.
           </template>
+          <button
+            v-if="!suPaypal"
+            type="button"
+            class="btn btn-sm btn-link px-0"
+            @click="mostraFormato = !mostraFormato"
+          >
+            {{
+              mostraFormato
+                ? 'Chiudi il formato'
+                : formatoConto?.formato
+                  ? 'Il formato della banca di questo conto'
+                  : "È il file di un'altra banca?"
+            }}
+          </button>
         </p>
       </form>
+      <FormatoEstrattoConto
+        v-if="mostraFormato && !suPaypal && conto !== null"
+        :cassa="conto"
+        @cambiato="caricaFormato"
+      />
 
       <template v-if="dati">
         <div

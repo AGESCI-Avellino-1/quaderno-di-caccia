@@ -34,7 +34,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D14        | Persone: il codice socio di un genitore che è anche capo dopo i nomi dei figli, separato da « - », non dopo il badge dell'account (allineamento)   | Issue [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151); niente da decidere                                                        | Bassa      |
 | D15        | ScoutShop: catalogo aggiornato da solo ogni notte (prezzi e disponibilità), email ai capigruppo per gli articoli nuovi                             | Issue [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Issue [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
-| D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                           | Raccolto il 03/12, da valutare (dettagli sotto)                                                                                                             | Bassa      |
+| D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                           | Valutato il 03/12 (DEC-504); si parte dopo il passaggio a OrbStack/Docker                                                                                   | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -163,15 +163,12 @@ Come verificare #152 e #153 (funzione «Ordini ScoutShop» accesa):
    ScoutShop**: registrato, in prima nota c'è un'uscita negativa alla voce «Acquisti per ordini
    ScoutShop».
 
-**D17. ScoutShop chiuso per manutenzione** (maintainer, 03/12). Mentre si aggiorna il catalogo, si
-preparano i kit o si gestiscono gli ordini, chi gestisce lo ScoutShop lo «chiude»: staff e
-capigruppo continuano a usarlo, le famiglie (e i soci adulti) vedono un messaggio che è in
-manutenzione/aggiornamento invece del Negozio. Come la manutenzione dell'intera app
-(`impostazioni/manutenzione.py`, DEC-268), ma solo per lo ScoutShop. [da verificare: chi lo chiude
-e riapre (capigruppo, o anche lo staff, visto che il catalogo è uno solo per il gruppo); un
-messaggio scritto da chi chiude o fisso; se le famiglie vedono ancora «Le mie richieste» (in
-sola lettura) o niente; se una richiesta già inviata si può annullare mentre è chiuso; se il
-catalogo notturno (D15) continua; una riapertura a una data fissata]
+**D17. ScoutShop chiuso per aggiornamento** (maintainer, 03/12; valutato il 03/12, tutto deciso:
+DEC-504). Lo chiudono e riaprono (solo a mano) staff e capigruppo, che continuano a usarlo; le
+famiglie vedono un messaggio fisso con una nota facoltativa di chi chiude, non fanno richieste
+nuove ma vedono «Le mie richieste» (e annullano quelle non confermate). Continuano la lettura
+notturna del catalogo, gli avvisi e le richieste scritte dallo staff. **In attesa**: si parte
+dopo il passaggio del maintainer da Podman a OrbStack/Docker (03/12).
 
 ### Da verificare sul server (senza issue)
 

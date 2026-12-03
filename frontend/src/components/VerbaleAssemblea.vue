@@ -162,7 +162,7 @@ async function salva() {
             v-model="dati.risultato"
             inputmode="decimal"
             class="form-control form-control-sm"
-            placeholder="150.50"
+            placeholder="140,31"
           />
         </div>
         <div class="form-field mb-3">

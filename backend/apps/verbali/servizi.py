@@ -385,6 +385,10 @@ def salva_dati_verbale(verbale: Verbale, dati: dict, autore: Persona | None) -> 
     presenti = set(presenti_segnati(verbale.evento).values_list("pk", flat=True))
     if not set(dati.get("scrutatori", [])) <= presenti:
         raise ValidationError("Gli scrutatori si scelgono tra i presenti segnati.")
+    for campo, nome in modelli.IMPORTI.items():
+        # Written the Italian way (140,31): a text that is no number would become «…».
+        if dati.get(campo) not in ("", None) and modelli.numero_euro(dati[campo]) is None:
+            raise ValidationError(f"Scrivi {nome} come numero, per esempio 140,31.")
     dati = dict(dati)
     presidente_id = dati.pop("presidente_id", None)
     segretari_ids = dati.pop("segretari_ids", None)

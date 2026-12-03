@@ -67,15 +67,16 @@ describe('Soci', () => {
   // DEC-427
   it('orders by surname, by name or by codice socio, and keeps it in the address', async () => {
     const { pagina, router } = await monta('/soci')
+    // The codice socio after the name, before the account's badge (#151).
     const righe = () => pagina.findAll('.list-group-item .me-auto').map((r) => r.text())
-    expect(righe()).toEqual(['Abate Marco', 'Bianchi Zeno', 'Verdi Anna'])
+    expect(righe()).toEqual(['Abate Marco - 100', 'Bianchi Zeno - 2000', 'Verdi Anna'])
     const chip = (nome: string) => pagina.findAll('button').find((b) => b.text() === nome)!
     await chip('Nome').trigger('click')
-    expect(righe()).toEqual(['Anna Verdi', 'Marco Abate', 'Zeno Bianchi'])
+    expect(righe()).toEqual(['Anna Verdi', 'Marco Abate - 100', 'Zeno Bianchi - 2000'])
     await chip('Codice socio').trigger('click')
     await flushPromises()
     // Numbers in order, who has none last.
-    expect(righe()).toEqual(['Abate Marco', 'Bianchi Zeno', 'Verdi Anna'])
+    expect(righe()).toEqual(['Abate Marco - 100', 'Bianchi Zeno - 2000', 'Verdi Anna'])
     expect(router.currentRoute.value.query.ordine).toBe('codice')
   })
 })

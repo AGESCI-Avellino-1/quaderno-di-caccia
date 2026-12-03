@@ -244,7 +244,14 @@ watch(
           class="list-group-item list-group-item-action d-flex align-items-center gap-3"
         >
           <Avatar :nome="`${p.nome} ${p.cognome}`" dimensione="sm" tenue aria-hidden="true" />
-          <span class="me-auto">{{ nomeIn(p) }}</span>
+          <!-- The codice socio after the name (and the children), the badge last: the badges
+               stay aligned whether a row has a codice or not (#151). -->
+          <span class="me-auto"
+            >{{ nomeIn(p)
+            }}<template v-if="p.codice_socio">
+              - <span class="fg-2 small">{{ p.codice_socio }}</span></template
+            ></span
+          >
           <span
             v-if="etichettaAccesso(p)"
             class="badge"
@@ -252,7 +259,6 @@ watch(
             data-accesso
             >{{ etichettaAccesso(p)!.testo }}</span
           >
-          <span v-if="p.codice_socio" class="fg-2 small">{{ p.codice_socio }}</span>
         </RouterLink>
       </template>
       <p v-if="!visibili.length" class="fg-2">

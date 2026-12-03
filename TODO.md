@@ -9,9 +9,10 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                                   | Tipo     | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- | ------- | ---------- | ------ |
-| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13) | Funzione | Medio   | Media      | VER    |
+| Issue                                                                      | Titolo                                                                                                                           | Tipo       | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
+| [#149](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/149) | Verbale dell'assemblea: il risultato di bilancio scritto con la virgola non compare (anche quota di gruppo e totale delle quote) | Correzione | Medio   | Bassa      | VER    |
+| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13)                                                         | Funzione   | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
 

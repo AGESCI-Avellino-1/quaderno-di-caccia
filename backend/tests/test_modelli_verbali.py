@@ -252,6 +252,41 @@ def test_unanimita_senza_numeri(capogruppo, capo, assemblea):
     assert "voti favorevoli" not in modelli.testo_assemblea(testo)
 
 
+@pytest.mark.parametrize(
+    "scritto, letto",
+    [
+        ("140,31", "140,31"),
+        ("140.31", "140,31"),
+        ("1.234,5", "1234,50"),
+        ("-50", "-50,00"),
+        ("€ 12", "12,00"),
+        ("dieci", None),
+        ("", None),
+    ],
+)
+def test_importo_scritto_all_italiana(scritto, letto):
+    numero = modelli.numero_euro(scritto)
+    assert (f"{numero:.2f}".replace(".", ",") if numero is not None else None) == letto
+
+
+def test_risultato_con_la_virgola_nei_due_verbali(capogruppo, capo, assemblea):
+    # A result written the Italian way reaches both texts (it became «…» before).
+    _convocazione(assemblea, capogruppo)
+    _segna(assemblea, capo)
+    _verbale_compilato(assemblea, capogruppo, capo, risultato="140,31", bilancio_separato=True)
+    verbale = Verbale.objects.get(evento=assemblea)
+    assert "euro 140,31" in modelli.testo_assemblea(verbale)
+    assert "euro 140,31" in modelli.testo_bilancio(verbale)
+    assert "risultato di bilancio" not in " ".join(modelli.mancanti_bilancio(verbale))
+    # Not a number: refused when saved; one saved before is among the missing data.
+    corpo = {"risultato": "circa cento"}
+    risposta = _put(capogruppo, _url(assemblea, "/verbale/modello"), corpo)
+    assert risposta.status_code == 400 and "140,31" in risposta.json()["detail"]
+    verbale.dati["assemblea"]["risultato"] = "circa cento"
+    verbale.save()
+    assert any("scritto come numero" in m for m in modelli.mancanti_bilancio(verbale))
+
+
 def test_solo_i_punti_scelti(capogruppo, capo, assemblea):
     _convocazione(assemblea, capogruppo, punti=("REGOLAMENTO",))
     _segna(assemblea, capo)

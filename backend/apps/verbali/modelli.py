@@ -287,11 +287,44 @@ def _esito(voti: dict | None, presenti: int) -> str:
     )
 
 
-def _importo(valore) -> str:
+# The amounts of the assembly's minutes: written by hand, the Italian way.
+IMPORTI = {
+    "risultato": "risultato di bilancio",
+    "quota_gruppo": "quota di gruppo",
+    "quota_totale": "totale delle quote",
+}
+
+
+def numero_euro(valore) -> Decimal | None:
+    """An amount as people write it: «140,31», «1.234,56», «-50», «140.31»; None when it is
+    not a number."""
+    testo = str(valore if valore is not None else "").strip().replace("€", "").replace(" ", "")
+    if not testo:
+        return None
+    if "," in testo:  # the comma is the decimal separator, dots group the thousands
+        testo = testo.replace(".", "").replace(",", ".")
     try:
-        return f"{Decimal(str(valore)):.2f}".replace(".", ",")
+        numero = Decimal(testo)
     except InvalidOperation:
+        return None
+    return numero if numero.is_finite() else None
+
+
+def _importo(valore) -> str:
+    numero = numero_euro(valore)
+    if numero is None:
         return VUOTO
+    return f"{numero:.2f}".replace(".", ",")
+
+
+def _importo_mancante(dati: dict, campo: str) -> str | None:
+    """What to add to the missing data for an amount: empty, or not a number."""
+    valore = dati.get(campo)
+    if valore in ("", None):
+        return IMPORTI[campo]
+    if numero_euro(valore) is None:
+        return f"{IMPORTI[campo]} scritto come numero (per esempio 140,31)"
+    return None
 
 
 def _persone(ids: list[int]) -> list[Persona]:
@@ -381,16 +414,14 @@ def mancanti_verbale(verbale: Verbale) -> list[str]:
         for punto, nome in DELIBERE.items()
         if punto in punti and not _voti_validi(voti.get(punto))
     ]
-    if BILANCIO in punti and dati.get("risultato") in ("", None):
-        mancanti.append("risultato di bilancio")
+    if BILANCIO in punti and (manca := _importo_mancante(dati, "risultato")):
+        mancanti.append(manca)
     if QUOTA in punti:
-        for campo, nome in (
-            ("quota_gruppo", "quota di gruppo"),
-            ("quota_totale", "totale delle quote"),
-            ("quota_modalita", "modalità e termini delle quote"),
-        ):
-            if dati.get(campo) in ("", None):
-                mancanti.append(nome)
+        mancanti += [
+            m for c in ("quota_gruppo", "quota_totale") if (m := _importo_mancante(dati, c))
+        ]
+        if dati.get("quota_modalita") in ("", None):
+            mancanti.append("modalità e termini delle quote")
     return mancanti
 
 
@@ -532,8 +563,8 @@ def mancanti_bilancio(verbale: Verbale) -> list[str]:
         mancanti.append("almeno uno scrutatore")
     if not _voti_validi(dati.get("voti", {}).get(BILANCIO)):
         mancanti.append("voti: bilancio")
-    if dati.get("risultato") in ("", None):
-        mancanti.append("risultato di bilancio")
+    if manca := _importo_mancante(dati, "risultato"):
+        mancanti.append(manca)
     presidente, segretari = _cariche(verbale)
     if not presidente or not segretari:
         mancanti.append("presidente e segretario dell'assemblea")

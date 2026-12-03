@@ -9,7 +9,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ### Issue aperte
 
-Nessuna issue aperta.
+| Issue                                                                      | Titolo                                                                   | Tipo     | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- | ------- | ---------- | ------ |
+| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13) | Funzione | Medio   | Media      | WIP    |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -24,7 +26,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                 | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
 | D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                          | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
 | D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)          | PayPal e Nexi fatti con l'issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) ([v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)); formato configurabile e IA facoltativa da fare a parte | Media      |
-| D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine | Da valutare con il maintainer (03/12), i tre punti sono tutti qui                                                                                                                                                                                          | Media      |
+| D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine | Issue [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148); dettagli da decidere con il maintainer (03/12)                                                                                                                           | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -74,7 +76,7 @@ PayPal e del POS Nexi.
   della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
 
 **D13. ScoutShop: ordini a nome dell'unità, kit ed elenco per l'ordine** (maintainer, 03/12; si
-aggiunge a D3, issue #141).
+aggiunge a D3, issue #141; diventa l'issue #148).
 
 1. **Richieste a nome dell'unità.** Staff e capigruppo chiedono il materiale che serve all'unità
    (soprattutto distintivi) a nome dell'unità, non di una persona: nessuna quota, il costo è

@@ -230,6 +230,8 @@ function tuttiPresenti() {
 }
 
 const presenzeInviate = ref(0)
+// The assembly's minutes saved: the linked ones (the budget's) read their preview again.
+const verbaleSalvato = ref(0)
 
 async function salvaPresenze() {
   if (!evento.value) return
@@ -573,8 +575,14 @@ useGruppiPagina('evento', () => {
           :key="evento.id"
           :evento="evento.id"
           :presenze="presenzeInviate"
+          @dati-salvati="verbaleSalvato++"
         />
-        <VerbaliCollegati v-if="riunione" :key="`collegati-${evento.id}`" :evento="evento.id" />
+        <VerbaliCollegati
+          v-if="riunione"
+          :key="`collegati-${evento.id}`"
+          :evento="evento.id"
+          :aggiornato="verbaleSalvato"
+        />
       </GruppoPagina>
       <GruppoPagina v-if="evento.livello === 'ESTERNO'" chiave="buonacaccia" titolo="BuonaCaccia">
         <EventoBC v-if="evento.livello === 'ESTERNO'" :evento="evento.id" @cambiato="carica" />

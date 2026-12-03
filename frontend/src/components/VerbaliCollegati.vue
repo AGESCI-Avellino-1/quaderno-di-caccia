@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import {
   api,
@@ -15,8 +15,9 @@ import { useErrore } from '@/composables/useErrore'
 
 // Separate minutes of the same meeting from a template, produced only when needed, with
 // their own state and PDF (DEC-339). Online only. The text is asked for when opened: reading
-// the Co.Ca.'s goes to the access log (DEC-329).
-const props = defineProps<{ evento: number }>()
+// the Co.Ca.'s goes to the access log (DEC-329). The budget's are written with the assembly's
+// data: when those are saved (`aggiornato` changes) the open previews are read again.
+const props = defineProps<{ evento: number; aggiornato?: number }>()
 const { errore, inCorso, esegui } = useErrore()
 const collegati = ref<VerbaleCollegato[]>([])
 const daAggiungere = ref<string[]>([])
@@ -47,6 +48,20 @@ onMounted(async () => {
     caricato.value = false
   }
 })
+
+watch(
+  () => props.aggiornato,
+  async () => {
+    await esegui(async () => {
+      await leggi()
+      for (const tipo of Object.keys(aperti.value)) {
+        if (!collegati.value.some((c) => c.tipo === tipo)) delete aperti.value[tipo]
+        else aperti.value[tipo] = await api.verbaleCollegato(props.evento, tipo)
+      }
+      return true
+    })
+  },
+)
 
 function apriDati(collegato: VerbaleCollegato) {
   aperti.value[collegato.tipo] = collegato

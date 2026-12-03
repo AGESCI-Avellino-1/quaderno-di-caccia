@@ -19,6 +19,8 @@ const props = defineProps<{
   /** Changes when the page sends the attendance: who is present comes again (#135). */
   presenze?: number
 }>()
+// The assembly's data saved: the minutes written with them (the budget's) show them again.
+const emit = defineEmits<{ datiSalvati: [] }>()
 const { errore, inCorso, esegui } = useErrore()
 const verbale = ref<Verbale | null>(null)
 const aperto = ref(false)
@@ -206,6 +208,7 @@ const quando = (iso: string) => new Date(iso).toLocaleString('it-IT')
         :key="giro"
         :evento="evento"
         :presenze="presenze"
+        @salvato="emit('datiSalvati')"
       />
       <form v-if="verbale.puo_scrivere" class="mb-3" @submit.prevent="salva">
         <div v-if="verbale.segnaposto?.length" class="mb-3">

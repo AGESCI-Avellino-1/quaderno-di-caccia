@@ -3113,6 +3113,18 @@ def puo_gestire_shop(user, unita_id: int | None) -> bool:
     return unita is None or (unita_id is not None and unita_id in unita)
 
 
+def puo_chiedere_per_unita_shop(user, unita_id: int | None) -> bool:
+    """What a unit needs (DEC-497): its staff, the capigruppo; `unita_id` None = the group's
+    own, the capigruppo only."""
+    return puo_gestire_shop(user, unita_id)
+
+
+def puo_gestire_kit_shop(user, unita_id: int | None) -> bool:
+    """A unit's kit: its staff and the capigruppo; a branch's or the group's kit
+    (`unita_id` None): the capigruppo only (DEC-498)."""
+    return puo_gestire_shop(user, unita_id)
+
+
 def puo_aggiornare_catalogo_shop(user) -> bool:
     """One catalog for the group, kept by the staffs and the capigruppo."""
     unita = unita_shop(user)

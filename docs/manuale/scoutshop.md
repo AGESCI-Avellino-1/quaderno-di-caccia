@@ -24,6 +24,14 @@ in **ScoutShop**, tocca **Negozio**:
 
 Il carrello non si salva: se chiudi l'app prima di inviarlo, si perde.
 
+In cima al Negozio possono esserci dei **kit**, preparati dallo staff: quello che serve, per
+esempio a chi entra nell'unità. Se tuo figlio/a è entrato quest'anno, il kit per chi entra è il
+primo, con la scritta «per chi è appena entrato». Tocca **Scegli dal kit**: gli articoli che si
+prendono solo allo ScoutShop (camicia, distintivi) sono già spuntati, quelli **facoltativi** no,
+perché puoi comprarli anche altrove (per esempio un normale maglione di lana blu). Togli ciò che
+hai già, scegli le taglie e tocca **Aggiungi al carrello**. Il kit non è uno sconto: è solo una
+lista pronta.
+
 In **ScoutShop**, **Le mie richieste** mostra le tue richieste con il prezzo e lo stato: **Inviata**, **Confermata**,
 **Ordinata**, **Pronta per il ritiro**, **Consegnata** o **Annullata**. Finché lo staff non la
 conferma puoi toccare **Annulla la richiesta**; dopo, chiedi allo staff.
@@ -56,6 +64,33 @@ e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per
 Se una richiesta aspetta la conferma da più di una settimana, lo staff riceve un promemoria.
 In fondo alla pagina puoi scrivere una **Richiesta per una famiglia** che te l'ha chiesta a voce
 o per telefono.
+
+### Le richieste per l'unità
+
+Sotto c'è **Richiesta per l'unità**: il materiale che serve all'unità, per esempio i distintivi
+da consegnare. Scegli l'unità (i capigruppo anche «Il gruppo»), l'articolo, la taglia e la
+quantità, e tocca **Aggiungi alle richieste da ordinare**. La richiesta è già confermata e non
+ha quota: serve a tenere tutto quello da comprare nello stesso posto. Si ordina con le altre;
+l'uscita dell'ordine resta una sola e la sua descrizione dice quanto è per le unità, che nessuna
+famiglia rimborsa.
+
+### L'elenco per l'ordine
+
+Quando ci sono richieste confermate, in cima alla pagina compare **Elenco per l'ordine**: tutto
+quello da comprare, una riga per articolo e taglia con la quantità, il prezzo e il totale, e
+sotto per chi è. I capigruppo scelgono tutto il gruppo o una unità. Gli articoli che nel
+frattempo non sono più disponibili sullo ScoutShop (tolti dal sito, esauriti, taglia esaurita)
+stanno in fondo, a parte. Tocca **Stampa** per stamparlo o salvarlo come PDF.
+
+## I kit
+
+In **ScoutShop**, **Kit**, lo staff prepara i kit della sua unità e i capigruppo anche quelli di
+una branca o di tutto il gruppo. Tocca **Nuovo kit**: scrivi il nome (per esempio «Nuovo
+esploratore»), per chi è, se vuoi una descrizione, e aggiungi gli articoli dal catalogo con la
+quantità. Spunta **facoltativo** per ciò che si può comprare anche altrove; con le frecce cambi
+l'ordine. Se spunti **Per chi entra**, le famiglie di chi è entrato nel gruppo quest'anno lo
+trovano in cima al Negozio. Le famiglie vedono i kit dell'unità del figlio/a, della sua branca e
+del gruppo.
 
 ## Il catalogo
 

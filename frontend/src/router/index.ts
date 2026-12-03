@@ -326,7 +326,7 @@ const router = createRouter({
     },
     {
       // ScoutShop orders (DEC-483): the API answers 404 while the feature is off (DEC-421).
-      // One page, four views from the ScoutShop menu (DEC-496): the shop, the family's
+      // One page, one view per entry of the ScoutShop menu (DEC-496): the shop, the family's
       // requests, the staff's requests, the catalog.
       path: '/scoutshop',
       name: 'scoutshop',
@@ -350,6 +350,18 @@ const router = createRouter({
       name: 'scoutshop-catalogo',
       component: () => import('@/views/ScoutShopView.vue'),
       props: { vista: 'catalogo' },
+    },
+    {
+      path: '/scoutshop/kit',
+      name: 'scoutshop-kit',
+      component: () => import('@/views/ScoutShopView.vue'),
+      props: { vista: 'kit' },
+    },
+    {
+      path: '/scoutshop/elenco',
+      name: 'scoutshop-elenco',
+      component: () => import('@/views/ScoutShopView.vue'),
+      props: { vista: 'elenco' },
     },
     {
       // Babbo Natale segreto (DEC-422): the API decides, and answers 404 while the feature is

@@ -7,7 +7,10 @@
   write a request for a family; the staff confirms (also correcting the price), orders
   (the unit, or several units together as the group), marks it ready and delivered;
 - the family pays back the cost with a fee of its own type, now or at delivery as the staff
-  decides; the purchase is an outflow A.1, the fee an income A.3 (DEC-470).
+  decides; the purchase is an outflow A.1, the fee an income A.3 (DEC-470);
+- the staff and the capigruppo also ask what a unit (or the group) needs, without a fee
+  (DEC-497), prepare kits of what a member needs (DEC-498, DEC-499) and see the list of what
+  to order (DEC-500).
 """
 
 from django.conf import settings
@@ -111,10 +114,16 @@ class OrdineShop(ModelloTracciato):
 
 
 class RichiestaShop(ModelloTracciato):
-    """One item asked for one member. Name, size and price are copied: the catalog changes."""
+    """One item asked for one member, or for a unit or the group with no member (DEC-497).
+    Name, size and price are copied: the catalog changes."""
 
+    # None: what the unit (or, without a unit, the group) needs; no fee, no family (DEC-497).
     persona = models.ForeignKey(
-        "anagrafica.Persona", on_delete=models.PROTECT, related_name="richieste_shop"
+        "anagrafica.Persona",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="richieste_shop",
     )
     # The member's unit when asked: whose staff handles it.
     unita = models.ForeignKey(
@@ -160,8 +169,62 @@ class RichiestaShop(ModelloTracciato):
         ordering = ["-creato_il"]
 
     def __str__(self) -> str:
-        return f"{self.nome_articolo} per {self.persona}"
+        return f"{self.nome_articolo} per {self.per_chi}"
+
+    @property
+    def per_chi(self) -> str:
+        """The member's name, or the unit's (the group's) for a request of its own."""
+        if self.persona_id:
+            return f"{self.persona.nome} {self.persona.cognome}"
+        return str(self.unita) if self.unita_id else "Gruppo"
 
     @property
     def totale(self):
         return self.prezzo * self.quantita
+
+
+class KitShop(ModelloTracciato):
+    """What a member needs, for instance a new one (DEC-498): a list, never a discount.
+    A unit's kit (`unita`), a branch's (`branca`) or, with neither, the group's."""
+
+    nome = models.CharField(max_length=120)
+    descrizione = models.CharField(max_length=300, blank=True)
+    unita = models.ForeignKey(
+        "organizzazione.Unita", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    branca = models.CharField(max_length=4, blank=True)  # organizzazione.Branca, not COCA
+    # Shown first to the families of who entered the group this year (DEC-499).
+    per_chi_entra = models.BooleanField(default=False)
+    creato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "kit dello ScoutShop"
+        verbose_name_plural = "kit dello ScoutShop"
+        ordering = ["nome", "pk"]
+
+    def __str__(self) -> str:
+        return self.nome
+
+
+class RigaKitShop(models.Model):
+    """One item of a kit. Optional = not needed from the ScoutShop: it may be bought
+    elsewhere, as the blue wool jumper (DEC-498)."""
+
+    kit = models.ForeignKey(KitShop, on_delete=models.CASCADE, related_name="righe")
+    articolo = models.ForeignKey(ArticoloShop, on_delete=models.PROTECT, related_name="+")
+    quantita = models.PositiveSmallIntegerField(default=1)
+    facoltativo = models.BooleanField(default=False)
+    posizione = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "articolo di un kit"
+        verbose_name_plural = "articoli dei kit"
+        ordering = ["posizione", "pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["kit", "articolo"], name="articolo_una_volta_nel_kit")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.articolo} nel kit {self.kit}"

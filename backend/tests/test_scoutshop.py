@@ -412,3 +412,265 @@ def test_carrello(camicia, genitore, ragazza, capo, estraneo, django_capture_on_
     assert messaggio.to == [capo.utente.email]
     assert "Camicia uniforme S" in messaggio.body and "31,90" in messaggio.body
     assert "/scoutshop/gestione" in messaggio.body
+
+
+# --- Requests of a unit or of the group (DEC-497) ----------------------------------------------
+
+
+@pytest.fixture
+def branco(gruppo):
+    from apps.organizzazione.models import Composizione, TipoUnita, Unita
+
+    return Unita.objects.create(
+        gruppo=gruppo, nome="Branco Prova", tipo=TipoUnita.BRANCO, composizione=Composizione.MISTA
+    )
+
+
+@pytest.fixture
+def promessa(db):
+    return ArticoloShop.objects.create(
+        categoria=CategoriaShop.DISTINTIVI, nome="Promessa Scout ricamata", prezzo="2.50"
+    )
+
+
+def _per_unita(chi, unita, articolo, quantita=10, taglia=""):
+    return _json(
+        chi,
+        "post",
+        "/api/v1/scoutshop/richieste-unita",
+        {
+            "unita_id": unita.pk if unita else None,
+            "articolo_id": articolo.pk,
+            "taglia": taglia,
+            "quantita": quantita,
+        },
+    )
+
+
+def test_richiesta_dell_unita(
+    promessa,
+    camicia,
+    banca,
+    reparto,
+    branco,
+    genitore,
+    ragazza,
+    capo,
+    capogruppo,
+    estraneo,
+    django_capture_on_commit_callbacks,
+):
+    # Who asks: the unit's staff for its unit, the capigruppo also for the group.
+    assert _per_unita(genitore, reparto, promessa).status_code == 403
+    assert _per_unita(estraneo, reparto, promessa).status_code == 403
+    assert _per_unita(capo, branco, promessa).status_code == 403
+    assert _per_unita(capo, None, promessa).status_code == 403
+    assert _per_unita(capogruppo, None, promessa).status_code == 201
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _per_unita(capo, reparto, promessa)
+    assert risposta.status_code == 201, risposta.content
+    dati = risposta.json()
+    assert dati["della_unita"] and dati["persona_id"] is None
+    assert dati["stato"] == "CONFERMATA" and dati["da_pagare"] is None
+    assert dati["persona"] == str(reparto) and dati["totale"] == "25.00"
+    assert not mail.outbox  # no family, nobody to tell
+    unita_rid = dati["id"]
+    # Already confirmed: nothing to confirm.
+    conferma = _json(
+        capo,
+        "post",
+        f"/api/v1/scoutshop/richieste/{unita_rid}/conferma",
+        {"quando_pagare": "CONSEGNA"},
+    )
+    assert conferma.status_code == 400
+    # The staff sees the unit's request, not the group's; the capigruppo both.
+    del_capo = _json(capo, "get", "/api/v1/scoutshop/gestione").json()
+    assert [r["id"] for r in del_capo["richieste"]] == [unita_rid]
+    assert [u["nome"] for u in del_capo["unita"]] == [str(reparto)]
+    assert len(_json(capogruppo, "get", "/api/v1/scoutshop/gestione").json()["richieste"]) == 2
+
+    # One order with a family's request: one outflow, the unit's part in its description.
+    rid = _chiedi(genitore, ragazza, camicia).json()["id"]
+    _json(
+        capo, "post", f"/api/v1/scoutshop/richieste/{rid}/conferma", {"quando_pagare": "CONSEGNA"}
+    )
+    risposta = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {
+            "richieste": [rid, unita_rid],
+            "data": str(OGGI),
+            "importo": "50.90",
+            "cassa_id": banca.pk,
+        },
+    )
+    assert risposta.status_code == 201, risposta.content
+    uscita = Movimento.objects.get(tipo=TipoMovimento.USCITA)
+    assert uscita.importo == Decimal("50.90") and uscita.voce_id == ACQUISTI_SCOUTSHOP
+    assert "25,00" in uscita.descrizione and "unità" in uscita.descrizione
+    with django_capture_on_commit_callbacks(execute=True):
+        assert (
+            _json(capo, "post", f"/api/v1/scoutshop/richieste/{unita_rid}/pronta").status_code
+            == 200
+        )
+        assert (
+            _json(capo, "post", f"/api/v1/scoutshop/richieste/{unita_rid}/consegnata").status_code
+            == 200
+        )
+    assert not mail.outbox
+    richiesta = RichiestaShop.objects.get(pk=unita_rid)
+    assert richiesta.stato == StatoRichiesta.CONSEGNATA and richiesta.quota_id is None
+
+
+def test_richiesta_del_gruppo_solo_con_ordine_del_gruppo(promessa, banca, capogruppo):
+    rid = _per_unita(capogruppo, None, promessa).json()["id"]
+    risposta = _json(
+        capogruppo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {
+            "richieste": [rid],
+            "data": str(OGGI),
+            "importo": "25.00",
+            "cassa_id": banca.pk,
+            "del_gruppo": True,
+        },
+    )
+    assert risposta.status_code == 201, risposta.content
+    risposta = _json(
+        capogruppo, "post", f"/api/v1/scoutshop/richieste/{rid}/annulla", {"motivo": "x"}
+    )
+    assert risposta.status_code == 400  # ordered
+
+
+def test_annullare_una_richiesta_dell_unita(promessa, reparto, capo):
+    rid = _per_unita(capo, reparto, promessa).json()["id"]
+    url = f"/api/v1/scoutshop/richieste/{rid}/annulla"
+    assert _json(capo, "post", url, {"motivo": " "}).status_code == 400
+    assert _json(capo, "post", url, {"motivo": "Doppia"}).status_code == 200
+    assert RichiestaShop.objects.get(pk=rid).stato == StatoRichiesta.ANNULLATA
+
+
+# --- Kits (DEC-498, DEC-499) -------------------------------------------------------------------
+
+
+def _kit(chi, nome, righe, metodo="post", url="/api/v1/scoutshop/kit", **altro):
+    return _json(chi, metodo, url, {"nome": nome, "righe": righe, **altro})
+
+
+def test_kit(
+    camicia, promessa, reparto, branco, genitore, ragazza, capo, capogruppo, estraneo, gruppo
+):
+    from apps.anagrafica.models import Appartenenza, RelazioneTutela, RuoloAppartenenza
+    from tests.conftest import crea_persona, nato_anni_fa
+
+    maglione = ArticoloShop.objects.create(
+        categoria=CategoriaShop.UNIFORME, nome="Maglione blu", prezzo="30.00"
+    )
+    righe = [
+        {"articolo_id": camicia.pk, "quantita": 1},
+        {"articolo_id": promessa.pk, "quantita": 2},
+        {"articolo_id": maglione.pk, "facoltativo": True},
+    ]
+    # Who prepares: the staff for its unit; a branch's or the group's kit, the capigruppo.
+    assert _kit(genitore, "Nuovo", righe, unita_id=reparto.pk).status_code == 403
+    assert _kit(estraneo, "Nuovo", righe, unita_id=reparto.pk).status_code == 403
+    assert _kit(capo, "Nuovo", righe, unita_id=branco.pk).status_code == 403
+    assert _kit(capo, "Nuovo", righe).status_code == 403
+    assert _kit(capo, "Nuovo", righe, branca="EG").status_code == 403
+    # Checked: a name, items once, a unit or a branch.
+    assert _kit(capo, " ", righe, unita_id=reparto.pk).status_code == 400
+    assert _kit(capo, "Doppio", righe + righe[:1], unita_id=reparto.pk).status_code == 400
+    assert _kit(capogruppo, "Due", righe, unita_id=reparto.pk, branca="EG").status_code == 400
+    assert _kit(capogruppo, "Vuoto", [], branca="EG").status_code == 400
+
+    del_reparto = _kit(capo, "Nuovo esploratore", righe, unita_id=reparto.pk)
+    assert del_reparto.status_code == 201, del_reparto.content
+    assert del_reparto.json()["di_chi"] == str(reparto)
+    assert [r["facoltativo"] for r in del_reparto.json()["righe"]] == [False, False, True]
+    entra = _kit(capogruppo, "Chi entra in E/G", righe[:2], branca="EG", per_chi_entra=True)
+    assert entra.status_code == 201 and entra.json()["di_chi"] == "Branca E/G"
+    assert _kit(capogruppo, "Lupetto", righe[:1], branca="LC").status_code == 201
+    assert _kit(capogruppo, "Di tutti", righe[2:]).status_code == 201
+
+    # The staff changes only its unit's kits; the capigruppo every one.
+    assert len(_json(capo, "get", "/api/v1/scoutshop/kit/gestione").json()) == 1
+    assert len(_json(capogruppo, "get", "/api/v1/scoutshop/kit/gestione").json()) == 4
+    assert _json(genitore, "get", "/api/v1/scoutshop/kit/gestione").status_code == 403
+    url_entra = f"/api/v1/scoutshop/kit/{entra.json()['id']}"
+    assert _kit(capo, "Mio", righe, "put", url_entra, unita_id=reparto.pk).status_code == 404
+    url = f"/api/v1/scoutshop/kit/{del_reparto.json()['id']}"
+    cambiato = _kit(capo, "Nuova esploratrice", righe[:2], "put", url, unita_id=reparto.pk)
+    assert cambiato.status_code == 200 and len(cambiato.json()["righe"]) == 2
+
+    # The family: the kits of the unit, its branch and the group, not the L/C one.
+    kit = _json(genitore, "get", "/api/v1/scoutshop/kit").json()
+    assert {k["nome"] for k in kit} == {"Nuova esploratrice", "Chi entra in E/G", "Di tutti"}
+    assert all(k["per"] == [ragazza.pk] and not k["in_evidenza"] for k in kit)
+    assert _json(estraneo, "get", "/api/v1/scoutshop/kit").json() == []
+
+    # A brother who entered this year: the kit for who enters comes first, for him.
+    fratello = crea_persona("Luca", "Esploratore", data_nascita=nato_anni_fa(12))
+    Appartenenza.objects.create(
+        persona=fratello, unita=reparto, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=OGGI
+    )
+    RelazioneTutela.objects.create(tutore=genitore, minore=fratello, tipo="GENITORE")
+    kit = _json(genitore, "get", "/api/v1/scoutshop/kit").json()
+    assert kit[0]["nome"] == "Chi entra in E/G" and kit[0]["in_evidenza"] == [fratello.pk]
+    assert set(kit[0]["per"]) == {ragazza.pk, fratello.pk}
+
+    assert _json(capo, "delete", url).status_code == 204
+    assert _json(capo, "delete", url_entra).status_code == 404
+
+
+# --- The list for the order (DEC-500) ----------------------------------------------------------
+
+
+def test_elenco_per_l_ordine(
+    camicia, promessa, reparto, branco, genitore, ragazza, capo, capogruppo, estraneo
+):
+    from apps.anagrafica.models import RelazioneTutela
+
+    sorella = ArticoloShop.objects.create(
+        categoria=CategoriaShop.DISTINTIVI, nome="Distintivo tolto", prezzo="1.00"
+    )
+    for articolo, taglia in ((camicia, "XS"), (camicia, "XS"), (sorella, "")):
+        rid = _chiedi(genitore, ragazza, articolo, taglia=taglia).json()["id"]
+        _json(
+            capo,
+            "post",
+            f"/api/v1/scoutshop/richieste/{rid}/conferma",
+            {"quando_pagare": "CONSEGNA"},
+        )
+    _chiedi(genitore, ragazza, camicia, taglia="S")  # not confirmed: not in the list
+    _per_unita(capo, reparto, promessa, quantita=4)
+    _per_unita(capogruppo, branco, promessa, quantita=6)
+    sorella.attivo = False  # no longer on the shop since it was asked
+    sorella.save()
+    camicia.taglie[0]["disponibile"] = False  # XS sold out
+    camicia.save()
+
+    elenco = _json(capo, "get", "/api/v1/scoutshop/elenco").json()
+    assert elenco["titolo"] == "Le tue unità" and elenco["totale"] == "62.80"
+    righe = [
+        (r["nome_articolo"], r["taglia"], r["quantita"], r["disponibile"]) for r in elenco["righe"]
+    ]
+    assert righe == [
+        ("Promessa Scout ricamata", "", 4, True),
+        ("Distintivo tolto", "", 1, False),
+        ("Camicia uniforme", "XS", 2, False),
+    ]
+    camicie = elenco["righe"][2]
+    assert camicie["prezzi"] == ["25.90"] and camicie["totale"] == "51.80"
+    assert [p["nome"] for p in camicie["per_chi"]] == ["Giulia Esploratrice"] * 2
+    assert elenco["righe"][0]["per_chi"][0]["della_unita"]
+
+    tutto = _json(capogruppo, "get", "/api/v1/scoutshop/elenco").json()
+    assert tutto["titolo"] == "Tutto il gruppo" and tutto["righe"][0]["quantita"] == 10
+    del_branco = _json(capogruppo, "get", f"/api/v1/scoutshop/elenco?unita_id={branco.pk}").json()
+    assert [r["quantita"] for r in del_branco["righe"]] == [6]
+    assert _json(capo, "get", f"/api/v1/scoutshop/elenco?unita_id={branco.pk}").status_code == 404
+    assert _json(genitore, "get", "/api/v1/scoutshop/elenco").status_code == 403
+    assert _json(estraneo, "get", "/api/v1/scoutshop/elenco").status_code == 403
+    assert RelazioneTutela.objects.exists()

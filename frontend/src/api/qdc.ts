@@ -2701,8 +2701,11 @@ export type StatoRichiestaShop =
   'INVIATA' | 'CONFERMATA' | 'ORDINATA' | 'PRONTA' | 'CONSEGNATA' | 'ANNULLATA'
 export interface RichiestaShop {
   id: number
-  persona_id: number
+  /** null: the unit's (or the group's) own request, no fee (DEC-497). */
+  persona_id: number | null
+  /** The member's name, or the unit's for its own request. */
   persona: string
+  della_unita: boolean
   unita: string | null
   unita_id: number | null
   nome_articolo: string
@@ -2733,6 +2736,8 @@ export interface MieRichiesteShop {
 export interface GestioneShop {
   richieste: RichiestaShop[]
   soci: { id: number; nome: string; unita: string }[]
+  /** The units the user may ask for and prepare kits for (DEC-497, DEC-498). */
+  unita: { id: number; nome: string }[]
   puo_ordinare_per_il_gruppo: boolean
   puo_aggiornare_catalogo: boolean
 }
@@ -2753,6 +2758,45 @@ export interface AggiornamentoShop {
   prezzi: { nome: string; prima: string; dopo: string }[]
   esauriti: string[]
   tolti: string[]
+}
+/** A kit (DEC-498): what a member needs, some items optional (bought elsewhere too). */
+export interface KitShop {
+  id: number
+  nome: string
+  descrizione: string
+  unita_id: number | null
+  branca: '' | 'LC' | 'EG' | 'RS'
+  /** "Reparto …", "Branca E/G", "Gruppo". */
+  di_chi: string
+  per_chi_entra: boolean
+  righe: { articolo: ArticoloShop; quantita: number; facoltativo: boolean }[]
+  /** For the family: the members it is for, and those it is shown first to (DEC-499). */
+  per: number[]
+  in_evidenza: number[]
+}
+export interface KitShopIn {
+  nome: string
+  descrizione: string
+  unita_id: number | null
+  branca: '' | 'LC' | 'EG' | 'RS'
+  per_chi_entra: boolean
+  righe: { articolo_id: number; quantita: number; facoltativo: boolean }[]
+}
+/** The list for the order (DEC-500): one row per item and size. */
+export interface ElencoShop {
+  titolo: string
+  totale: string
+  righe: {
+    nome_articolo: string
+    taglia: string
+    link: string
+    categoria: string
+    disponibile: boolean
+    quantita: number
+    prezzi: string[]
+    totale: string
+    per_chi: { nome: string; unita: string; quantita: number; della_unita: boolean }[]
+  }[]
 }
 export interface OrdineShopIn {
   richieste: number[]
@@ -5649,6 +5693,24 @@ export const api = {
     note: string
   }) => richiesta<RichiestaShop>('/api/v1/scoutshop/richieste', { metodo: 'POST', corpo: dati }),
   /** The family's cart: one request per line, all or none (DEC-496). */
+  chiediPerUnitaShop: (dati: {
+    unita_id: number | null
+    articolo_id: number
+    taglia: string
+    quantita: number
+    note: string
+  }) =>
+    richiesta<RichiestaShop>('/api/v1/scoutshop/richieste-unita', { metodo: 'POST', corpo: dati }),
+  elencoShop: (unita_id: number | null) =>
+    richiesta<ElencoShop>(`/api/v1/scoutshop/elenco${unita_id ? `?unita_id=${unita_id}` : ''}`),
+  kitShop: () => richiesta<KitShop[]>('/api/v1/scoutshop/kit'),
+  kitDaGestireShop: () => richiesta<KitShop[]>('/api/v1/scoutshop/kit/gestione'),
+  nuovoKitShop: (dati: KitShopIn) =>
+    richiesta<KitShop>('/api/v1/scoutshop/kit', { metodo: 'POST', corpo: dati }),
+  cambiaKitShop: (id: number, dati: KitShopIn) =>
+    richiesta<KitShop>(`/api/v1/scoutshop/kit/${id}`, { metodo: 'PUT', corpo: dati }),
+  togliKitShop: (id: number) =>
+    richiesta<void>(`/api/v1/scoutshop/kit/${id}`, { metodo: 'DELETE' }),
   inviaCarrelloShop: (
     righe: {
       persona_id: number

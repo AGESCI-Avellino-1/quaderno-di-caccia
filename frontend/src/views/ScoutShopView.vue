@@ -2,31 +2,41 @@
 import { onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, euro, type ArticoloShop, type MieRichiesteShop } from '@/api/qdc'
+import { api, euro, type ArticoloShop, type KitShop, type MieRichiesteShop } from '@/api/qdc'
 import CatalogoShop from '@/components/CatalogoShop.vue'
+import ElencoShop from '@/components/ElencoShop.vue'
+import GestioneKitShop from '@/components/GestioneKitShop.vue'
 import GestioneShop from '@/components/GestioneShop.vue'
 import NegozioShop from '@/components/NegozioShop.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // Uniforms and lost badges from the ScoutShop Campania (DEC-483…DEC-489): the family asks
 // and follows its requests; the staff and the capigruppo handle them and keep the catalog.
-// The first badges are the group's, outside the app. Online only. Four views, one per entry
-// of the ScoutShop menu (DEC-496).
-const props = defineProps<{ vista: 'negozio' | 'mie' | 'gestione' | 'catalogo' }>()
+// The first badges are the group's, outside the app. Online only. One view per entry of the
+// ScoutShop menu (DEC-496), plus the kits (DEC-498) and the list for the order (DEC-500).
+const props = defineProps<{
+  vista: 'negozio' | 'mie' | 'gestione' | 'catalogo' | 'kit' | 'elenco'
+}>()
 const { errore, inCorso, esegui } = useErrore()
 const mie = ref<MieRichiesteShop | null>(null)
 const catalogo = ref<ArticoloShop[]>([])
+const kit = ref<KitShop[]>([])
 const esito = ref('')
 const TITOLI = {
   negozio: 'Uniformi e distintivi',
   mie: 'Le mie richieste',
   gestione: 'Richieste da gestire',
   catalogo: 'Catalogo dello ScoutShop',
+  kit: 'Kit',
+  elenco: "Elenco per l'ordine",
 }
 
 async function carica() {
+  if (props.vista === 'elenco') return // the list loads by itself
   mie.value = (await esegui(() => api.mieRichiesteShop())) ?? null
   if (props.vista !== 'mie') catalogo.value = (await esegui(() => api.catalogoShop())) ?? []
+  if (props.vista === 'negozio' && mie.value?.per_chi.length)
+    kit.value = (await esegui(() => api.kitShop())) ?? []
 }
 onMounted(carica)
 watch(() => props.vista, carica)
@@ -48,7 +58,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       Un capo dell'uniforme o un distintivo perso da ricomprare, dal catalogo dello ScoutShop
       Campania: scegli, metti nel carrello e invia la richiesta. Lo staff la raccoglie, ordina e te
       la consegna; tu rimborsi il costo con una quota. I distintivi della prima consegna li dà il
-      gruppo.
+      gruppo. Nei kit trovi in una volta quello che serve, per esempio a chi entra.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">
@@ -60,6 +70,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         v-if="mie.per_chi.length && catalogo.length"
         :per-chi="mie.per_chi"
         :catalogo="catalogo"
+        :kit="kit"
         @inviata="carica"
       />
       <p v-else-if="mie.per_chi.length && !inCorso" class="small fg-2">
@@ -122,5 +133,10 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
     </template>
     <GestioneShop v-if="vista === 'gestione'" :catalogo="catalogo" />
     <CatalogoShop v-if="vista === 'catalogo'" @cambiato="carica" />
+    <GestioneKitShop v-if="vista === 'kit' && catalogo.length" :catalogo="catalogo" />
+    <p v-else-if="vista === 'kit' && !inCorso" class="small fg-2">
+      Prima prepara il catalogo: i kit si fanno con i suoi articoli.
+    </p>
+    <ElencoShop v-if="vista === 'elenco'" />
   </section>
 </template>

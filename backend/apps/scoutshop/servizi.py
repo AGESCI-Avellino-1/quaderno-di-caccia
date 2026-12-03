@@ -1,4 +1,6 @@
-"""Requests, confirmations, orders and deliveries of the ScoutShop orders (DEC-485…DEC-489).
+"""Requests, confirmations, orders and deliveries of the ScoutShop orders (DEC-485…DEC-489),
+the requests of a unit or of the group (DEC-497), the kits (DEC-498, DEC-499) and the list of
+what to order (DEC-500).
 
 Flow: inviata → confermata (fee now, or at delivery) → ordinata (an order of the unit or of
 the group, its outflow) → pronta per il ritiro → consegnata; annullata by the family until
@@ -21,7 +23,15 @@ from apps.impostazioni.email import invia
 from apps.notifiche.servizi import notifica
 from apps.organizzazione.models import Incarico, RuoloIncarico
 
-from .models import ArticoloShop, OrdineShop, QuandoPagare, RichiestaShop, StatoRichiesta
+from .models import (
+    ArticoloShop,
+    KitShop,
+    OrdineShop,
+    QuandoPagare,
+    RichiestaShop,
+    RigaKitShop,
+    StatoRichiesta,
+)
 
 GIORNI_PROMEMORIA = 7  # requests waiting for the staff longer than this (DEC-487)
 APERTE = (StatoRichiesta.INVIATA, StatoRichiesta.CONFERMATA)
@@ -73,7 +83,7 @@ def _valori(richiesta: RichiestaShop, link: str = LINK) -> dict[str, str]:
     if richiesta.quantita > 1:
         articolo += f" ({richiesta.quantita} pezzi)"
     return {
-        "Persona": f"{richiesta.persona.nome} {richiesta.persona.cognome}",
+        "Persona": richiesta.per_chi,
         "Articolo": articolo,
         "Importo": euro(richiesta.totale),
         "Link": f"{settings.FRONTEND_URL}{link}",
@@ -81,6 +91,8 @@ def _valori(richiesta: RichiestaShop, link: str = LINK) -> dict[str, str]:
 
 
 def _alla_famiglia(richiesta: RichiestaShop, tipo: str, titolo: str, **altri: str) -> None:
+    if richiesta.persona_id is None:
+        return  # a unit's own request: no family to tell (DEC-497)
     persone = famiglia_da_avvisare(richiesta.persona)
     notifica("avvisi", persone, titolo, LINK)
     invia(tipo, {**_valori(richiesta), **altri}, _indirizzi(persone))
@@ -101,6 +113,20 @@ def _unita_di(persona: Persona):
     return unita_del_socio(persona)
 
 
+def _prezzo(articolo: ArticoloShop, taglia: str) -> tuple[str, Decimal]:
+    """The size checked against the item and its price."""
+    if not articolo.attivo:
+        raise ValidationError("Questo articolo non è più nel catalogo.")
+    if articolo.taglie:
+        trovata = next((t for t in articolo.taglie if t["taglia"] == taglia), None)
+        if trovata is None:
+            raise ValidationError("Scegli una taglia dell'articolo.")
+        return taglia, Decimal(str(trovata["prezzo"]))
+    if articolo.prezzo is None:
+        raise ValidationError("L'articolo non ha un prezzo: chiedi allo staff.")
+    return "", articolo.prezzo
+
+
 @transaction.atomic
 def chiedi(
     *,
@@ -114,20 +140,9 @@ def chiedi(
     avvisa: bool = True,
 ) -> RichiestaShop:
     """A request for one member (DEC-485); the staff of their unit is told."""
-    if not articolo.attivo:
-        raise ValidationError("Questo articolo non è più nel catalogo.")
     if quantita < 1 or quantita > 20:
         raise ValidationError("La quantità va da 1 a 20.")
-    if articolo.taglie:
-        trovata = next((t for t in articolo.taglie if t["taglia"] == taglia), None)
-        if trovata is None:
-            raise ValidationError("Scegli una taglia dell'articolo.")
-        prezzo = Decimal(str(trovata["prezzo"]))
-    else:
-        taglia = ""
-        if articolo.prezzo is None:
-            raise ValidationError("L'articolo non ha un prezzo: chiedi allo staff.")
-        prezzo = articolo.prezzo
+    taglia, prezzo = _prezzo(articolo, taglia)
     unita = _unita_di(persona)
     if unita is None:
         raise ValidationError("Le richieste sono per i soci del gruppo.")
@@ -148,6 +163,37 @@ def chiedi(
             lambda: _allo_staff(richiesta, "scoutshop_nuova", "Nuova richiesta allo ScoutShop")
         )
     return richiesta
+
+
+@transaction.atomic
+def chiedi_per_unita(
+    *,
+    unita,
+    articolo: ArticoloShop,
+    taglia: str,
+    quantita: int,
+    utente,
+    note: str = "",
+) -> RichiestaShop:
+    """What a unit (or, `unita` None, the group) needs (DEC-497): confirmed at once, no fee,
+    nobody to tell."""
+    if quantita < 1 or quantita > 200:
+        raise ValidationError("La quantità va da 1 a 200.")
+    taglia, prezzo = _prezzo(articolo, taglia)
+    return RichiestaShop.objects.create(
+        persona=None,
+        unita=unita,
+        articolo=articolo,
+        nome_articolo=articolo.nome,
+        taglia=taglia,
+        quantita=quantita,
+        prezzo=prezzo,
+        richiesta_da=utente,
+        dallo_staff=True,
+        stato=StatoRichiesta.CONFERMATA,
+        confermata_il=timezone.now(),
+        note=note.strip()[:300],
+    )
 
 
 @transaction.atomic
@@ -228,6 +274,8 @@ def conferma(
     prezzo: Decimal | None = None,
 ) -> None:
     """The staff confirms, also correcting the price; the fee now or at delivery (DEC-486)."""
+    if richiesta.persona_id is None:
+        raise ValidationError("Le richieste dell'unità sono già confermate.")
     if richiesta.stato != StatoRichiesta.INVIATA:
         raise ValidationError("Si confermano solo le richieste inviate.")
     if quando_pagare not in QuandoPagare.values:
@@ -260,7 +308,7 @@ def annulla(richiesta: RichiestaShop, motivo: str) -> None:
     if richiesta.stato not in APERTE:
         raise ValidationError("Si annulla solo prima che l'ordine parta.")
     if not motivo.strip():
-        raise ValidationError("Indica il motivo: lo legge la famiglia.")
+        raise ValidationError("Indica il motivo dell'annullamento.")
     quota = richiesta.quota
     if quota is not None and not quota.annullata_il:
         if quota.pagato:
@@ -292,7 +340,7 @@ def cambia_prezzo(richiesta: RichiestaShop, prezzo: Decimal, motivo: str) -> Non
     if prezzo is None or prezzo < 0:
         raise ValidationError("Il prezzo non può essere negativo.")
     if not motivo.strip():
-        raise ValidationError("Indica il motivo: lo legge la famiglia.")
+        raise ValidationError("Indica il motivo del cambio di prezzo.")
     richiesta.prezzo = prezzo
     quota = richiesta.quota
     if quota is not None and not quota.annullata_il:
@@ -339,12 +387,20 @@ def ordina(
     if importo is None or importo <= 0:
         raise ValidationError("Indica quanto è stato pagato allo ScoutShop.")
     ordine = OrdineShop.objects.create(unita=unita, data=data, importo=importo, creato_da=utente)
+    descrizione = f"Ordine ScoutShop ({len(richieste)} richieste)"
+    # One outflow for the whole order; who pays nothing back is the unit's part (DEC-497).
+    delle_unita = proposta_importo([r for r in richieste if r.persona_id is None])
+    if delle_unita:
+        descrizione = (
+            f"Ordine ScoutShop ({len(richieste)} richieste, "
+            f"{euro(delle_unita)} per le unità e il gruppo)"
+        )
     ordine.uscita = cassa_servizi.registra(
         cassa=cassa,
         tipo=TipoMovimento.USCITA,
         data=data,
         importo=importo,
-        descrizione=f"Ordine ScoutShop ({len(richieste)} richieste)",
+        descrizione=descrizione,
         voce_id=ACQUISTI_SCOUTSHOP,
         unita=unita,
         giustificativo=giustificativo,
@@ -404,3 +460,147 @@ def promemoria(oggi: date | None = None) -> int:
         _allo_staff(richiesta, "scoutshop_da_confermare", "Richiesta ScoutShop da confermare")
         fatti += 1
     return fatti
+
+
+# --- Kits (DEC-498, DEC-499) -------------------------------------------------------------------
+
+BRANCHE_KIT = ("LC", "EG", "RS")
+
+
+@transaction.atomic
+def salva_kit(
+    kit: KitShop,
+    *,
+    nome: str,
+    descrizione: str,
+    unita,
+    branca: str,
+    per_chi_entra: bool,
+    righe: list[dict],
+    utente,
+) -> KitShop:
+    """A unit's, a branch's or the group's kit; its items replaced as given, in that order.
+    `righe`: [{"articolo": ArticoloShop, "quantita": int, "facoltativo": bool}]."""
+    if not nome.strip():
+        raise ValidationError("Scrivi il nome del kit.")
+    if branca and branca not in BRANCHE_KIT:
+        raise ValidationError("Scegli la branca tra L/C, E/G e R/S.")
+    if unita is not None and branca:
+        raise ValidationError("Un kit è di un'unità o di una branca, non di entrambe.")
+    if not righe:
+        raise ValidationError("Metti almeno un articolo nel kit.")
+    if len({r["articolo"].pk for r in righe}) != len(righe):
+        raise ValidationError("Ogni articolo compare una volta sola nel kit.")
+    if any(not 1 <= r["quantita"] <= 20 for r in righe):
+        raise ValidationError("La quantità va da 1 a 20.")
+    kit.nome = nome.strip()[:120]
+    kit.descrizione = descrizione.strip()[:300]
+    kit.unita = unita
+    kit.branca = branca
+    kit.per_chi_entra = per_chi_entra
+    if kit.pk is None:
+        kit.creato_da = utente
+    kit.save()
+    kit.righe.all().delete()
+    RigaKitShop.objects.bulk_create(
+        RigaKitShop(
+            kit=kit,
+            articolo=r["articolo"],
+            quantita=r["quantita"],
+            facoltativo=r["facoltativo"],
+            posizione=n,
+        )
+        for n, r in enumerate(righe)
+    )
+    return kit
+
+
+def kit_della_persona(persona: Persona):
+    """The kits a member's family sees: of their unit (and the reparto linked to it), of its
+    branch and of the group (DEC-498)."""
+    from django.db.models import Q
+
+    from apps.organizzazione.models import Branca, reparti_insieme
+
+    unita = _unita_di(persona)
+    if unita is None:
+        return KitShop.objects.none()
+    filtro = Q(unita=None, branca="") | Q(unita_id__in={u.pk for u in reparti_insieme(unita)})
+    filtro |= Q(unita=unita)
+    if unita.branca != Branca.COCA:
+        filtro |= Q(unita=None, branca=unita.branca.value)
+    return KitShop.objects.filter(filtro)
+
+
+def entrato_quest_anno(persona: Persona) -> bool:
+    """Their first period in a unit of the group began in the current associative year
+    (DEC-499)."""
+    from apps.anagrafica.models import Appartenenza
+
+    prima = (
+        Appartenenza.objects.filter(persona=persona)
+        .order_by("data_inizio")
+        .values_list("data_inizio", flat=True)
+        .first()
+    )
+    return prima is not None and prima >= AnnoAssociativo.corrente().inizio
+
+
+# --- The list for the order (DEC-500) ----------------------------------------------------------
+
+
+def disponibile(articolo: ArticoloShop | None, taglia: str) -> bool:
+    """Still on the shop: in the catalog, not sold out, its size not sold out."""
+    if articolo is None or not articolo.attivo:
+        return False
+    if articolo.taglie:
+        trovata = next((t for t in articolo.taglie if t["taglia"] == taglia), None)
+        return trovata is not None and trovata.get("disponibile", True)
+    return articolo.disponibile
+
+
+def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
+    """One row per item and size: total quantity, prices and for whom; what is no longer
+    available goes last."""
+    righe: dict[tuple[str, str], dict] = {}
+    for r in richieste:
+        chiave = (r.nome_articolo, r.taglia)
+        riga = righe.get(chiave)
+        if riga is None:
+            articolo = r.articolo
+            ordine_taglia = 0
+            if articolo is not None and articolo.taglie:
+                nomi = [t["taglia"] for t in articolo.taglie]
+                ordine_taglia = nomi.index(r.taglia) if r.taglia in nomi else len(nomi)
+            riga = righe[chiave] = {
+                "nome_articolo": r.nome_articolo,
+                "taglia": r.taglia,
+                "link": articolo.link if articolo is not None else "",
+                "categoria": articolo.categoria if articolo is not None else "",
+                "disponibile": disponibile(articolo, r.taglia),
+                "quantita": 0,
+                "prezzi": set(),
+                "totale": Decimal("0"),
+                "per_chi": [],
+                "_ordine": ordine_taglia,
+            }
+        riga["quantita"] += r.quantita
+        riga["prezzi"].add(r.prezzo)
+        riga["totale"] += r.totale
+        riga["per_chi"].append(
+            {
+                "nome": r.per_chi,
+                "unita": str(r.unita) if r.unita_id and r.persona_id else "",
+                "quantita": r.quantita,
+                "della_unita": r.persona_id is None,
+            }
+        )
+    uscita = sorted(
+        righe.values(),
+        key=lambda x: (not x["disponibile"], x["categoria"], x["nome_articolo"], x["_ordine"]),
+    )
+    for riga in uscita:
+        del riga["_ordine"]
+        riga["prezzi"] = sorted(riga["prezzi"])
+        riga["per_chi"].sort(key=lambda p: (not p["della_unita"], p["nome"]))
+    return uscita

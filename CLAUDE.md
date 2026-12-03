@@ -490,6 +490,6 @@ implements them:
   `funzioni`. The first is Babbo Natale segreto (`apps/babbonatale`, DEC-422); then the book of ceremonies
   and traditions (`apps/cerimonie`, DEC-437, built: entries, who writes, readers added by hand or
   by conditions, the register of who lived each, attachments, the texts offline, the totem
-  ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees).
+  ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order).
 - Device revocation and idempotency work with the browser session only; the store app
   (X-Session-Token, DEC-105) will need the same checks.

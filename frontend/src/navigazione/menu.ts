@@ -426,6 +426,12 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/scoutshop/catalogo',
           descrizione: 'Gli articoli dal sito dello ScoutShop, aggiornati e corretti',
         },
+        !!p.scoutshop_gestisce && {
+          nome: 'Kit',
+          icona: 'box-seam',
+          to: '/scoutshop/kit',
+          descrizione: 'Cosa serve, per esempio a chi entra: le famiglie scelgono dal kit',
+        },
       ]),
     },
     {

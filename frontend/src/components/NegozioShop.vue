@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 
-import { api, euro, type ArticoloShop, type PerChiShop } from '@/api/qdc'
+import { api, euro, type ArticoloShop, type KitShop, type PerChiShop } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
 import { descriviTaglie, ordinaTaglie, prezzoDa } from '@/scoutshop/taglie'
 
 // The family's shop (DEC-485, DEC-496): cards of the catalog in two tabs, a search and,
 // for the badges, the branch (by default the child's); a cart for the whole family, each
 // line for one member; sending makes one request per line. The cart lives in the page
-// only: nothing is kept on the device or the server until it is sent.
+// only: nothing is kept on the device or the server until it is sent. The kits (DEC-498,
+// DEC-499) put several items in the cart at once: the ones not optional already ticked.
 const props = defineProps<{
   perChi: PerChiShop[]
   catalogo: ArticoloShop[]
+  kit?: KitShop[]
 }>()
 const emit = defineEmits<{ inviata: [] }>()
 const { errore, inCorso, esegui } = useErrore()
@@ -89,6 +91,43 @@ function aggiungi(a: ArticoloShop) {
   aperto.value = null
 }
 
+// --- A kit -----------------------------------------------------------------------------------
+const kitAperto = ref<number | null>(null)
+const sceltaKit = reactive({
+  persona_id: null as number | null,
+  righe: [] as { scelto: boolean; taglia: string; quantita: number }[],
+})
+const nonSceglibile = (a: ArticoloShop) => !a.attivo || esaurito(a)
+function apriKit(k: KitShop) {
+  kitAperto.value = k.id
+  sceltaKit.persona_id = k.in_evidenza[0] ?? (k.per.length === 1 ? k.per[0]! : null)
+  sceltaKit.righe = k.righe.map((r) => ({
+    scelto: !r.facoltativo && !nonSceglibile(r.articolo),
+    taglia: '',
+    quantita: r.quantita,
+  }))
+}
+function aggiungiKit(k: KitShop) {
+  if (sceltaKit.persona_id === null) return
+  k.righe.forEach((r, n) => {
+    const s = sceltaKit.righe[n]!
+    if (!s.scelto || nonSceglibile(r.articolo)) return
+    const p = r.articolo.taglie.length
+      ? r.articolo.taglie.find((t) => t.taglia === s.taglia)?.prezzo
+      : r.articolo.prezzo
+    if (!p) return
+    carrello.value.push({
+      articolo: r.articolo,
+      taglia: s.taglia,
+      persona_id: sceltaKit.persona_id!,
+      quantita: s.quantita,
+      prezzo: Number(p),
+    })
+  })
+  esito.value = ''
+  kitAperto.value = null
+}
+
 async function invia() {
   const righe = carrello.value.map((r) => ({
     persona_id: r.persona_id,
@@ -155,6 +194,140 @@ async function invia() {
         annullarla. Il carrello non si salva: invialo prima di chiudere.
       </p>
     </div>
+
+    <section v-if="kit?.length" class="mb-5">
+      <h2 class="h6">Kit</h2>
+      <p class="form-text">
+        Quello che serve, preparato dallo staff: scegli le taglie e togli ciò che hai già. Gli
+        articoli facoltativi si possono comprare anche altrove.
+      </p>
+      <div class="row g-3">
+        <div
+          v-for="k in kit"
+          :key="k.id"
+          class="col-12"
+          :class="{ 'md:col-6': kitAperto !== k.id }"
+        >
+          <article class="card card-body h-100">
+            <h3 class="h6 mb-1">
+              {{ k.nome }}
+              <span v-if="k.in_evidenza.length" class="badge theme-info ms-1"
+                >per chi è appena entrato</span
+              >
+            </h3>
+            <p class="small fg-2 mb-1">
+              {{ k.di_chi }}<template v-if="k.descrizione"> · {{ k.descrizione }}</template>
+            </p>
+            <p v-if="kitAperto !== k.id" class="small mb-3">
+              <span v-for="(r, n) in k.righe" :key="r.articolo.id"
+                >{{ n ? ' · ' : '' }}{{ r.articolo.nome
+                }}<template v-if="r.quantita > 1"> ×{{ r.quantita }}</template
+                ><template v-if="r.facoltativo"> (facoltativo)</template></span
+              >
+            </p>
+
+            <form v-if="kitAperto === k.id" class="mt-1" @submit.prevent="aggiungiKit(k)">
+              <div v-if="k.per.length > 1" class="mb-3" style="max-width: 20rem">
+                <label class="form-label small" :for="`kit-per-${k.id}`">Per chi</label>
+                <select
+                  :id="`kit-per-${k.id}`"
+                  v-model="sceltaKit.persona_id"
+                  class="form-control form-control-sm"
+                  required
+                >
+                  <option v-for="id in k.per" :key="id" :value="id">{{ nomeDi(id) }}</option>
+                </select>
+              </div>
+              <ul class="list-group mb-3">
+                <li
+                  v-for="(r, n) in k.righe"
+                  :key="r.articolo.id"
+                  class="list-group-item small d-flex flex-wrap align-items-center gap-3"
+                >
+                  <span class="form-field mb-0 me-auto">
+                    <input
+                      :id="`kit-${k.id}-${n}`"
+                      v-model="sceltaKit.righe[n]!.scelto"
+                      type="checkbox"
+                      class="check"
+                      :disabled="nonSceglibile(r.articolo)"
+                    />
+                    <label :for="`kit-${k.id}-${n}`">
+                      <strong>{{ r.articolo.nome }}</strong>
+                      <span class="fg-2"> · {{ prezzoDa(r.articolo) }}</span>
+                      <span v-if="r.facoltativo" class="fg-2">
+                        · facoltativo, si può comprare anche altrove</span
+                      >
+                      <span v-if="!r.articolo.attivo" class="badge theme-warning ms-1"
+                        >non più disponibile</span
+                      >
+                      <span v-else-if="esaurito(r.articolo)" class="badge theme-warning ms-1"
+                        >esaurito</span
+                      >
+                    </label>
+                  </span>
+                  <template v-if="sceltaKit.righe[n]!.scelto">
+                    <span v-if="r.articolo.taglie.length" style="min-width: 8rem">
+                      <label class="visually-hidden" :for="`kit-taglia-${k.id}-${n}`">Taglia</label>
+                      <select
+                        :id="`kit-taglia-${k.id}-${n}`"
+                        v-model="sceltaKit.righe[n]!.taglia"
+                        class="form-control form-control-sm"
+                        required
+                      >
+                        <option value="" disabled>Taglia…</option>
+                        <option
+                          v-for="t in ordinaTaglie(r.articolo.taglie)"
+                          :key="t.taglia"
+                          :value="t.taglia"
+                        >
+                          {{ t.taglia }} · {{ euro(t.prezzo)
+                          }}{{ t.disponibile ? '' : ' · esaurita' }}
+                        </option>
+                      </select>
+                    </span>
+                    <span style="max-width: 5rem">
+                      <label class="visually-hidden" :for="`kit-quantita-${k.id}-${n}`"
+                        >Quantità</label
+                      >
+                      <input
+                        :id="`kit-quantita-${k.id}-${n}`"
+                        v-model.number="sceltaKit.righe[n]!.quantita"
+                        type="number"
+                        min="1"
+                        max="20"
+                        class="form-control form-control-sm"
+                        required
+                      />
+                    </span>
+                  </template>
+                </li>
+              </ul>
+              <div class="d-flex flex-wrap gap-3">
+                <button
+                  type="submit"
+                  class="btn btn-sm btn-solid theme-primary"
+                  :disabled="!sceltaKit.righe.some((s) => s.scelto)"
+                >
+                  Aggiungi al carrello
+                </button>
+                <button type="button" class="btn btn-sm btn-link" @click="kitAperto = null">
+                  Lascia stare
+                </button>
+              </div>
+            </form>
+            <button
+              v-else
+              type="button"
+              class="btn btn-sm btn-outline theme-primary mt-auto align-self-start"
+              @click="apriKit(k)"
+            >
+              Scegli dal kit
+            </button>
+          </article>
+        </div>
+      </div>
+    </section>
 
     <nav class="d-flex flex-wrap gap-3 mb-3" aria-label="Categorie">
       <button

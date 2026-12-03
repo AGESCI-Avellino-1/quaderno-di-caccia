@@ -241,12 +241,34 @@ body {
 }
 
 // Printing (e.g. the full personal file, saved as PDF): only the page content.
+// The side menu is a Bootstrap drawer, shown with `display: flex !important` inside
+// @layer components: an !important outside the layers loses, one in an earlier layer wins.
+@layer layout {
+  @media print {
+    .ag-sidebar {
+      display: none !important;
+    }
+  }
+}
+
 @media print {
   .qdc-intestazione,
   .qdc-barra-offline,
   .qdc-barra-installazione,
-  .qdc-non-stampare {
+  .qdc-non-stampare,
+  .qdc-banner-cookie,
+  .qdc-piede,
+  nav[aria-label='Percorso'] {
     display: none !important;
+  }
+
+  // The whole page on paper, not only the part the window shows.
+  .qdc-cornice,
+  .qdc-colonna,
+  .qdc-scorrevole {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
   }
 
   body {

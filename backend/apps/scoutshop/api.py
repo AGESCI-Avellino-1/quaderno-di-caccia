@@ -1,5 +1,6 @@
 """ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
-confirmations and orders. A feature the group may switch off (DEC-421). Online only."""
+confirmations and orders; the requests of a unit (DEC-497), the kits (DEC-498, DEC-499), the
+list for the order (DEC-500). A feature the group may switch off (DEC-421). Online only."""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -22,6 +23,7 @@ from .models import (
     AggiornamentoCatalogo,
     ArticoloShop,
     CategoriaShop,
+    KitShop,
     RichiestaShop,
     StatoRichiesta,
 )
@@ -216,8 +218,10 @@ def applica_aggiornamento(request, aggiornamento_id: int):
 
 class RichiestaOut(Schema):
     id: int
-    persona_id: int
+    # None: the unit's (or the group's) own request (DEC-497).
+    persona_id: int | None
     persona: str
+    della_unita: bool = False
     unita: str | None
     unita_id: int | None = None
     nome_articolo: str
@@ -246,7 +250,8 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
     return {
         "id": r.pk,
         "persona_id": r.persona_id,
-        "persona": f"{r.persona.nome} {r.persona.cognome}",
+        "persona": r.per_chi,
+        "della_unita": r.persona_id is None,
         "unita": str(r.unita) if r.unita_id else None,
         "unita_id": r.unita_id,
         "nome_articolo": r.nome_articolo,
@@ -423,12 +428,27 @@ class SociOut(Schema):
     unita: str
 
 
+class UnitaShop(Schema):
+    id: int
+    nome: str
+
+
 class GestioneOut(Schema):
     richieste: list[RichiestaOut]
     # The members the user may write a request for.
     soci: list[SociOut]
+    # The units the user may ask for (DEC-497) and prepare kits for (DEC-498).
+    unita: list[UnitaShop] = []
     puo_ordinare_per_il_gruppo: bool
     puo_aggiornare_catalogo: bool
+
+
+def _unita_gestite(user) -> list[Unita]:
+    unita = policy.unita_shop(user)
+    attive = Unita.objects.filter(attiva=True)
+    if unita is not None:
+        attive = attive.filter(pk__in=unita)
+    return sorted(attive, key=str)
 
 
 @router.get("/scoutshop/gestione", response=GestioneOut)
@@ -461,8 +481,97 @@ def gestione(request, anche_chiuse: bool = False):
     return {
         "richieste": [_richiesta_out(r) for r in richieste.order_by("stato", "creato_il")],
         "soci": list(soci.values()),
+        "unita": [{"id": u.pk, "nome": str(u)} for u in _unita_gestite(request.auth)],
         "puo_ordinare_per_il_gruppo": unita is None,
         "puo_aggiornare_catalogo": policy.puo_aggiornare_catalogo_shop(request.auth),
+    }
+
+
+class RichiestaUnitaIn(Schema):
+    unita_id: int | None = None  # None: the group's own (the capigruppo)
+    articolo_id: int
+    taglia: str = ""
+    quantita: int = 1
+    note: str = ""
+
+
+@router.post("/scoutshop/richieste-unita", response={201: RichiestaOut})
+def nuova_richiesta_unita(request, dati: RichiestaUnitaIn):
+    """What a unit, or the group, needs: confirmed at once, no fee (DEC-497)."""
+    _attiva()
+    if not policy.puo_chiedere_per_unita_shop(request.auth, dati.unita_id):
+        raise HttpError(403, "Per un'unità chiedono il suo staff e i capigruppo.")
+    unita = None
+    if dati.unita_id is not None:
+        unita = get_object_or_404(Unita, pk=dati.unita_id, attiva=True)
+    articolo = get_object_or_404(ArticoloShop, pk=dati.articolo_id)
+    richiesta = _esegui(
+        servizi.chiedi_per_unita,
+        unita=unita,
+        articolo=articolo,
+        taglia=dati.taglia,
+        quantita=dati.quantita,
+        utente=request.auth,
+        note=dati.note,
+    )
+    return Status(201, _richiesta_out(richiesta))
+
+
+# --- The list for the order (DEC-500) ----------------------------------------------------------
+
+
+class PerChiElenco(Schema):
+    nome: str
+    unita: str
+    quantita: int
+    della_unita: bool
+
+
+class RigaElenco(Schema):
+    nome_articolo: str
+    taglia: str
+    link: str
+    categoria: str
+    disponibile: bool
+    quantita: int
+    prezzi: list[Decimal]
+    totale: Decimal
+    per_chi: list[PerChiElenco]
+
+
+class ElencoOut(Schema):
+    titolo: str
+    righe: list[RigaElenco]
+    totale: Decimal
+
+
+@router.get("/scoutshop/elenco", response=ElencoOut)
+def elenco_per_ordine(request, unita_id: int | None = None):
+    """The confirmed requests still to order, by item and size: of one unit, or of every unit
+    the user handles (for the capigruppo the whole group, its own requests too)."""
+    _attiva()
+    gestite = policy.unita_shop(request.auth)
+    if gestite == set():
+        raise HttpError(403, "L'elenco lo vedono gli staff e i capigruppo.")
+    richieste = RichiestaShop.objects.filter(stato=StatoRichiesta.CONFERMATA).select_related(
+        "persona", "unita", "articolo"
+    )
+    if unita_id is not None:
+        if not policy.puo_gestire_shop(request.auth, unita_id):
+            raise HttpError(404, "Unità non trovata.")
+        unita = get_object_or_404(Unita, pk=unita_id)
+        richieste = richieste.filter(unita_id=unita_id)
+        titolo = str(unita)
+    elif gestite is not None:
+        richieste = richieste.filter(unita_id__in=gestite)
+        titolo = "Le tue unità"
+    else:
+        titolo = "Tutto il gruppo"
+    lista = list(richieste)
+    return {
+        "titolo": titolo,
+        "righe": servizi.elenco_per_ordine(lista),
+        "totale": servizi.proposta_importo(lista),
     }
 
 
@@ -612,3 +721,161 @@ def casse_per_ordinare(request, del_gruppo: bool = False, unita_id: int | None =
             raise HttpError(404, "Unità non trovata.")
         casse = casse.filter(Q(tipo__in=CASSE_DI_GRUPPO) | Q(unita_id__in=servizi_coppia(unita_id)))
     return [{"id": c.pk, "nome": c.nome} for c in casse]
+
+
+# --- Kits (DEC-498, DEC-499) -------------------------------------------------------------------
+
+
+class RigaKitOut(Schema):
+    articolo: ArticoloOut
+    quantita: int
+    facoltativo: bool
+
+
+class KitOut(Schema):
+    id: int
+    nome: str
+    descrizione: str
+    unita_id: int | None
+    branca: str
+    # Whose kit: the unit's name, "Branca E/G", "Gruppo".
+    di_chi: str
+    per_chi_entra: bool
+    righe: list[RigaKitOut]
+    # For the family: the members it is for, and those it is shown first to (DEC-499).
+    per: list[int] = []
+    in_evidenza: list[int] = []
+
+
+NOMI_BRANCA = {"LC": "L/C", "EG": "E/G", "RS": "R/S"}
+
+
+def _kit_out(kit: KitShop, per: list[int] | None = None, in_evidenza=None) -> dict:
+    if kit.unita_id:
+        di_chi = str(kit.unita)
+    elif kit.branca:
+        di_chi = f"Branca {NOMI_BRANCA.get(kit.branca, kit.branca)}"
+    else:
+        di_chi = "Gruppo"
+    return {
+        "id": kit.pk,
+        "nome": kit.nome,
+        "descrizione": kit.descrizione,
+        "unita_id": kit.unita_id,
+        "branca": kit.branca,
+        "di_chi": di_chi,
+        "per_chi_entra": kit.per_chi_entra,
+        "righe": [
+            {
+                "articolo": _articolo_out(r.articolo),
+                "quantita": r.quantita,
+                "facoltativo": r.facoltativo,
+            }
+            for r in kit.righe.select_related("articolo")
+        ],
+        "per": per or [],
+        "in_evidenza": in_evidenza or [],
+    }
+
+
+@router.get("/scoutshop/kit", response=list[KitOut])
+def kit_per_la_famiglia(request):
+    """The kits for the members the user asks for: of their unit, branch and group; the ones
+    for who enters first, for a member who entered this year (DEC-498, DEC-499)."""
+    _attiva()
+    kit: dict[int, KitShop] = {}
+    per: dict[int, list[int]] = {}
+    evidenza: dict[int, list[int]] = {}
+    for persona in _per_chi(request.auth):
+        nuovo = servizi.entrato_quest_anno(persona)
+        for k in servizi.kit_della_persona(persona).select_related("unita"):
+            kit[k.pk] = k
+            per.setdefault(k.pk, []).append(persona.pk)
+            if k.per_chi_entra and nuovo:
+                evidenza.setdefault(k.pk, []).append(persona.pk)
+    ordinati = sorted(kit.values(), key=lambda k: (k.pk not in evidenza, k.nome))
+    return [_kit_out(k, per[k.pk], evidenza.get(k.pk)) for k in ordinati]
+
+
+@router.get("/scoutshop/kit/gestione", response=list[KitOut])
+def kit_da_gestire(request):
+    """The kits the user may change: of their units; every kit for the capigruppo."""
+    _attiva()
+    unita = policy.unita_shop(request.auth)
+    if unita == set():
+        raise HttpError(403, "I kit li preparano gli staff e i capigruppo.")
+    kit = KitShop.objects.select_related("unita")
+    if unita is not None:
+        kit = kit.filter(unita_id__in=unita)
+    return [_kit_out(k) for k in kit]
+
+
+class RigaKitIn(Schema):
+    articolo_id: int
+    quantita: int = 1
+    facoltativo: bool = False
+
+
+class KitIn(Schema):
+    nome: str
+    descrizione: str = ""
+    unita_id: int | None = None
+    branca: str = ""
+    per_chi_entra: bool = False
+    righe: list[RigaKitIn]
+
+
+def _salva_kit(request, kit: KitShop, dati: KitIn) -> KitShop:
+    if not policy.puo_gestire_kit_shop(request.auth, dati.unita_id):
+        raise HttpError(403, "I kit di una branca o del gruppo li preparano i capigruppo.")
+    unita = None
+    if dati.unita_id is not None:
+        unita = get_object_or_404(Unita, pk=dati.unita_id, attiva=True)
+    articoli = ArticoloShop.objects.in_bulk([r.articolo_id for r in dati.righe])
+    if any(r.articolo_id not in articoli for r in dati.righe):
+        raise HttpError(404, "Articolo non trovato.")
+    righe = [
+        {
+            "articolo": articoli[r.articolo_id],
+            "quantita": r.quantita,
+            "facoltativo": r.facoltativo,
+        }
+        for r in dati.righe
+    ]
+    return _esegui(
+        servizi.salva_kit,
+        kit,
+        nome=dati.nome,
+        descrizione=dati.descrizione,
+        unita=unita,
+        branca=dati.branca,
+        per_chi_entra=dati.per_chi_entra,
+        righe=righe,
+        utente=request.auth,
+    )
+
+
+def _kit_da_cambiare(request, kit_id: int) -> KitShop:
+    _attiva()
+    kit = get_object_or_404(KitShop.objects.select_related("unita"), pk=kit_id)
+    if not policy.puo_gestire_kit_shop(request.auth, kit.unita_id):
+        raise HttpError(404, "Kit non trovato.")
+    return kit
+
+
+@router.post("/scoutshop/kit", response={201: KitOut})
+def nuovo_kit(request, dati: KitIn):
+    _attiva()
+    return Status(201, _kit_out(_salva_kit(request, KitShop(), dati)))
+
+
+@router.put("/scoutshop/kit/{kit_id}", response=KitOut)
+def cambia_kit(request, kit_id: int, dati: KitIn):
+    kit = _kit_da_cambiare(request, kit_id)
+    return _kit_out(_salva_kit(request, kit, dati))
+
+
+@router.delete("/scoutshop/kit/{kit_id}", response={204: None})
+def togli_kit(request, kit_id: int):
+    _kit_da_cambiare(request, kit_id).delete()
+    return Status(204, None)

@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { api, euro, type ArticoloShop, type GestioneShop, type RichiestaShop } from '@/api/qdc'
 import NuovaRichiestaShop from '@/components/NuovaRichiestaShop.vue'
+import RichiestaUnitaShop from '@/components/RichiestaUnitaShop.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiGiustificativo } from '@/offline/giustificativo'
 
 // The staff's side of the ScoutShop orders (DEC-485…DEC-488): confirm (price, when the family
 // pays), cancel until ordered, order several at once with the amount really paid, mark ready
-// and delivered. The capigruppo see every unit and may order for the group. Online only.
+// and delivered. The capigruppo see every unit and may order for the group. The unit's own
+// requests (DEC-497) and the list for the order (DEC-500). Online only.
 const props = defineProps<{ catalogo: ArticoloShop[] }>()
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<GestioneShop | null>(null)
@@ -145,6 +148,13 @@ const perChi = computed(() =>
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
     </div>
+    <RouterLink
+      v-if="dati.richieste.some((r) => r.stato === 'CONFERMATA')"
+      :to="{ name: 'scoutshop-elenco' }"
+      class="btn btn-sm btn-outline theme-primary mb-3"
+    >
+      Elenco per l'ordine
+    </RouterLink>
     <div class="form-field mb-3">
       <input id="shop-chiuse" v-model="ancheChiuse" type="checkbox" class="check" />
       <label for="shop-chiuse" class="small">Anche le consegnate e le annullate</label>
@@ -165,6 +175,7 @@ const perChi = computed(() =>
               :aria-label="`Ordina ${r.nome_articolo} per ${r.persona}`"
             />
             <strong>{{ r.persona }}</strong>
+            <span v-if="r.della_unita" class="badge theme-secondary">per l'unità</span>
             <span>
               {{ r.nome_articolo }} {{ r.taglia }}
               <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
@@ -172,8 +183,9 @@ const perChi = computed(() =>
             <span class="ms-auto">{{ euro(r.totale) }}</span>
           </div>
           <div class="small fg-2">
-            {{ r.unita }} · chiesta il {{ data(r.creata_il) }}
-            <template v-if="r.dallo_staff"> dallo staff</template>
+            <template v-if="!r.della_unita">{{ r.unita }} · </template>chiesta il
+            {{ data(r.creata_il) }}
+            <template v-if="r.dallo_staff && !r.della_unita"> dallo staff</template>
             <template v-if="r.note"> · «{{ r.note }}»</template>
             <template v-if="r.da_pagare !== null">
               · quota {{ r.pagata ? 'pagata' : `da pagare ${euro(r.da_pagare)}` }}</template
@@ -296,9 +308,9 @@ const perChi = computed(() =>
               />
             </div>
             <div class="col-12 md:col-6">
-              <label class="form-label small" :for="`motivo-${r.id}`"
-                >Motivo (lo legge la famiglia)</label
-              >
+              <label class="form-label small" :for="`motivo-${r.id}`">{{
+                r.della_unita ? 'Motivo' : 'Motivo (lo legge la famiglia)'
+              }}</label>
               <input
                 :id="`motivo-${r.id}`"
                 v-model="aperta.motivo"
@@ -329,7 +341,8 @@ const perChi = computed(() =>
       <h2 class="h6">Ordine allo ScoutShop ({{ daOrdinare.length }} richieste)</h2>
       <p class="form-text">
         Scrivi quanto hai pagato davvero allo ScoutShop (con spedizione e sconti): diventa un'uscita
-        in prima nota alla voce «Acquisti per ordini ScoutShop».
+        in prima nota alla voce «Acquisti per ordini ScoutShop». La parte delle richieste per
+        l'unità non la rimborsa nessuno: la descrizione dell'uscita dice quant'è.
       </p>
       <div class="row g-3 align-items-end">
         <div v-if="dati.puo_ordinare_per_il_gruppo" class="col-12">
@@ -410,6 +423,13 @@ const perChi = computed(() =>
       :per-chi="perChi"
       :catalogo="props.catalogo"
       per-una-famiglia
+      @inviata="carica"
+    />
+    <RichiestaUnitaShop
+      v-if="(dati.unita.length || dati.puo_ordinare_per_il_gruppo) && props.catalogo.length"
+      :unita="dati.unita"
+      :per-il-gruppo="dati.puo_ordinare_per_il_gruppo"
+      :catalogo="props.catalogo"
       @inviata="carica"
     />
   </section>

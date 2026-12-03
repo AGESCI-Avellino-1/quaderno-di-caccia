@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- | ------- | ---------- | ------ |
-| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13) | Funzione | Medio   | Media      | WIP    |
+| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13) | Funzione | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -26,7 +26,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                    | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
 | D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                             | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
 | D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                             | PayPal e Nexi fatti con l'issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) ([v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)); formato configurabile e IA facoltativa da fare a parte | Media      |
-| D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine                                                    | Issue [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148); dettagli da decidere con il maintainer (03/12)                                                                                                                           | Media      |
+| D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine                                                    | Issue [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148); sviluppata il 03/12 (DEC-497…DEC-500), in verifica                                                                                                                       | Media      |
 | D14        | Persone: il codice socio di un genitore che è anche capo dopo i nomi dei figli, separato da « - », non dopo il badge dell'account (allineamento) | Raccolto il 03/12 (`PersoneView.vue`)                                                                                                                                                                                                                      | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
@@ -76,32 +76,26 @@ PayPal e del POS Nexi.
   con la conferma del tesoriere. Mandare dati delle righe a un servizio esterno è una decisione
   della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
 
-**D13. ScoutShop: ordini a nome dell'unità, kit ed elenco per l'ordine** (maintainer, 03/12; si
-aggiunge a D3, issue #141; diventa l'issue #148).
+**D13. ScoutShop: ordini a nome dell'unità, kit ed elenco per l'ordine** (maintainer, 03/12;
+issue #148). Decisioni nell'analisi: DEC-497 (richieste a nome dell'unità, una sola uscita
+dell'ordine), DEC-498 (kit dello staff per l'unità, dei capigruppo anche per branca e gruppo; i
+non facoltativi già spuntati), DEC-499 (kit per chi entra in cima al Negozio, senza email),
+DEC-500 (elenco per articolo e taglia, con i nomi, i non disponibili in fondo, stampa dal browser).
 
-1. **Richieste a nome dell'unità.** Staff e capigruppo chiedono il materiale che serve all'unità
-   (soprattutto distintivi) a nome dell'unità, non di una persona: nessuna quota, il costo è
-   un'uscita della prima nota. Non cambia DEC-483 (maintainer, 03/12): è solo un modo di tenere
-   traccia nell'app di tutto ciò che va comprato. Nota: oggi l'ordine (DEC-488) crea già un'unica
-   uscita A.1 «Acquisti per ordini ScoutShop» con l'importo pagato davvero, e le famiglie
-   rimborsano in A.3: la parte dell'unità è ciò che nessuno rimborsa. [da verificare con il
-   maintainer: la parte dell'unità va in un'altra voce del Modello D (uscita divisa in due righe) o
-   resta in A.1; come si abbina all'estratto conto un pagamento PayPal o in banca unico per un
-   ordine misto, «poi vediamo» (maintainer)]
-2. **Kit.** Staff o gruppo definiscono dei kit, non per fare sconti (non si può), ma per dire cosa
-   serve, per esempio a un nuovo censito: distintivi, camicia, maglione… Alcuni articoli sono
-   **facoltativi**: non serve comprarli allo ScoutShop (il maglione è un normale maglione di lana
-   blu, si prende ovunque; la camicia e i distintivi sono particolari e si prendono solo lì). I
-   genitori (o il socio adulto per sé) scelgono dal kit cosa comprare. [da verificare: chi
-   definisce i kit (staff della singola unità, capigruppo o entrambi); se un kit è per branca o
-   unità; se i facoltativi partono già scelti o no; se il kit viene proposto da solo a chi entra
-   (per esempio dopo l'accoglienza, DEC-121)]
-3. **Elenco per l'ordine.** Quando si procede all'ordine, l'elenco di tutto il materiale da
-   comprare (richieste delle famiglie e dell'unità), da vedere a video o stampare. Comprende anche
-   ciò che al momento dell'ordine non è più disponibile sullo ScoutShop (esaurito o non più sul
-   sito), segnalato come tale. [da verificare: raggruppato per articolo e taglia con le quantità,
-   o anche per persona; di una sola unità o, per i capigruppo, di tutto il gruppo; stampa come PDF
-   o dalla pagina]
+Come verificarla (funzione «Ordini ScoutShop» accesa):
+
+1. Da capo unità, in **ScoutShop → Kit**, crea un kit della tua unità con un articolo
+   facoltativo; da capogruppo, uno della branca E/G segnato «Per chi entra».
+2. Da genitore, in **Negozio**: i kit sono in cima, quello per chi entra per primo solo se il
+   figlio/a è entrato quest'anno; aprendo un kit i non facoltativi sono già spuntati; scegli le
+   taglie, metti nel carrello e invia.
+3. Da staff, in **Richieste da gestire**, in fondo **Richiesta per l'unità**: nasce già
+   confermata, senza quota né email. Ordinala con una richiesta di una famiglia: una sola uscita
+   in prima nota, la descrizione dice quanto è per le unità.
+4. **Elenco per l'ordine** (in cima a Richieste da gestire): righe per articolo e taglia con i
+   nomi; un articolo esaurito o tolto dal catalogo dopo la richiesta finisce in fondo. **Stampa**:
+   sulla carta niente menu, briciole né barra dei cookie (vale anche per la stampa del
+   fascicolo).
 
 ### Da verificare sul server (senza issue)
 

@@ -302,3 +302,16 @@ def test_ordini_scoutshop(capogruppo, capo, csq, ragazza, genitore, estraneo, re
     for chi in (csq, ragazza, genitore, estraneo):
         assert not policy.puo_gestire_shop(chi.utente, reparto.pk), chi
         assert not policy.puo_aggiornare_catalogo_shop(chi.utente), chi
+
+
+def test_scoutshop_unita_e_kit(capogruppo, capo, csq, ragazza, genitore, estraneo, reparto):
+    # DEC-497, DEC-498: the unit's staff asks and prepares kits for its unit; the group's own
+    # requests and the kits of a branch or of the group are the capigruppo's.
+    for funzione in (policy.puo_chiedere_per_unita_shop, policy.puo_gestire_kit_shop):
+        assert funzione(capo.utente, reparto.pk)
+        assert not funzione(capo.utente, None)
+        assert funzione(capogruppo.utente, reparto.pk)
+        assert funzione(capogruppo.utente, None)
+        for chi in (csq, ragazza, genitore, estraneo):
+            assert not funzione(chi.utente, reparto.pk), chi
+            assert not funzione(chi.utente, None), chi

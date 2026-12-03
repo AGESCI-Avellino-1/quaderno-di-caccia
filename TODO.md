@@ -36,7 +36,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D15        | ScoutShop: catalogo aggiornato da solo ogni notte (prezzi e disponibilità), email ai capigruppo per gli articoli nuovi                             | Issue [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Issue [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                           | Issue [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154); valutato il 03/12 (DEC-504), in sviluppo                                  | Bassa      |
-| D18        | ScoutShop: voci generiche nel kit (camicia, pantalone… con le versioni uomo/donna/junior) e ricerca al posto delle tendine lunghe                  | Raccolto il 03/12, da valutare (dettagli sotto)                                                                                                             | Media      |
+| D18        | ScoutShop: voci generiche nel kit (camicia, pantalone… con le versioni uomo/donna/junior) e ricerca al posto delle tendine lunghe                  | Valutato il 03/12 (DEC-505), tutto deciso                                                                                                                   | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -171,20 +171,14 @@ famiglie vedono un messaggio fisso con una nota facoltativa di chi chiude, non f
 nuove ma vedono «Le mie richieste» (e annullano quelle non confermate). Continuano la lettura
 notturna del catalogo, gli avvisi e le richieste scritte dallo staff. Issue #154, sviluppata il 03/12, in verifica: in Richieste da gestire **Chiudi per aggiornamento…**, poi da genitore il Negozio mostra il messaggio; **Riapri**.
 
-**D18. ScoutShop: voci generiche e ricerca** (maintainer, 03/12). Sullo ScoutShop lo stesso capo
-esiste in più versioni, ognuna con le sue taglie: camicia Uomo/Donna/Junior, pantalone corto
-uomo/donna/junior (gabardine o velluto), maglione Adulto/Junior, calzettoni Unisex/junior (letto
-il catalogo di produzione il 03/12: 41 articoli dell'uniforme, 169 distintivi). Alle famiglie
-interessa «una camicia, un pantalone»: la versione dipende da taglia e sesso. E le tendine degli
-articoli sono poco pratiche con tanti articoli.
-
-- Proposta: una riga del kit diventa una **voce generica** («Camicia») con le sue versioni dello
-  shop; il genitore sceglie in un solo menu versione e taglia; l'app propone la versione adatta dal
-  sesso e dall'età del figlio/a. [da verificare: la regola per proporre la versione (parole del
-  nome come donna/uomo/junior, o indicate dallo staff per ogni versione); se raggruppare le
-  versioni anche nelle card del Negozio o solo nei kit; da quale età junior]
-- Il campo con la ricerca (`SceltaDaElenco`, DEC-395) al posto delle tendine degli articoli: nella
-  composizione del kit, nella richiesta per una famiglia e in quella per l'unità.
+**D18. ScoutShop: voci generiche e ricerca** (maintainer, 03/12; valutato il 03/12, tutto deciso:
+DEC-505). Sullo ScoutShop lo stesso capo esiste in più versioni con le loro taglie (camicia
+Uomo/Donna/Junior, pantalone corto uomo/donna/junior, maglione Adulto/Junior, calzettoni; catalogo
+di produzione letto il 03/12: 41 articoli dell'uniforme, 169 distintivi). Nel Catalogo staff e
+capigruppo definiscono le **voci generiche** («Camicia») con le versioni; il Negozio mostra una card
+per voce e i kit usano le voci; il genitore sceglie versione e taglia in un menu raggruppato per
+versione, senza proposte dell'app. Ricerca al posto delle tendine degli articoli (kit, richiesta per
+una famiglia, per l'unità).
 
 ### Da verificare sul server (senza issue)
 

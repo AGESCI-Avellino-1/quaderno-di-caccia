@@ -37,6 +37,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Issue [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                           | Issue [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154); valutato il 03/12 (DEC-504), in sviluppo                                  | Bassa      |
 | D18        | ScoutShop: voci generiche nel kit (camicia, pantalone… con le versioni uomo/donna/junior) e ricerca al posto delle tendine lunghe                  | Valutato il 03/12 (DEC-505), tutto deciso                                                                                                                   | Media      |
+| D19        | ScoutShop: articoli del gruppo (es. distintivo Avellino 1) comprati in blocco e rivenduti uno alla volta, senza un'uscita per ogni richiesta       | Raccolto il 03/12, in valutazione                                                                                                                           | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -180,6 +181,16 @@ scelta multipla; il Negozio mostra una card
 per voce e i kit usano le voci; il genitore sceglie versione e taglia in un menu raggruppato per
 versione, senza proposte dell'app. Ricerca al posto delle tendine degli articoli (kit, richiesta per
 una famiglia, per l'unità).
+
+**D19. ScoutShop: articoli del gruppo** (maintainer, 03/12). Alcuni articoli sono del gruppo (oggi
+il distintivo Avellino 1): li ordiniamo comunque al magazzino, ma in blocco (100 pezzi), e li
+rivendiamo uno alla volta. La richiesta della famiglia non ha quindi un'uscita che le corrisponde:
+l'uscita è quella dell'acquisto in blocco. Proposta: l'acquisto in blocco è una richiesta per il
+gruppo (DEC-497) ordinata come le altre (un'uscita A.1); le richieste delle famiglie per un
+articolo del gruppo non vanno negli ordini allo shop, lo staff le consegna dalla scorta; la quota
+della famiglia entra come oggi in A.3 «Rimborso ordini ScoutShop». [da verificare: se tenere il
+conto della scorta (pezzi comprati meno consegnati, avviso quando sta finendo); il prezzo per pezzo;
+chi segna un articolo come del gruppo]
 
 ### Da verificare sul server (senza issue)
 

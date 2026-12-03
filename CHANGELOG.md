@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.3.0 — 3 dicembre 2026
+
+### Novità
+
+**Voci generiche dello ScoutShop** ([#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155)): sullo ScoutShop lo stesso capo ha più versioni (la camicia uomo, donna e junior, il pantalone corto, il maglione adulto e junior…). Nel **Catalogo**, in **Voci generiche**, si crea una voce («Camicia») scegliendone le versioni scrivendo. Nel Negozio la voce è una sola scheda e il genitore sceglie insieme versione e taglia; anche i kit possono contenere una voce. Gli articoli si cercano scrivendo anche nella composizione dei kit e nelle richieste dello staff, invece che in tendine lunghissime.
+
+**Articoli del gruppo** ([#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156)): un articolo come il distintivo del gruppo, comprato al magazzino in blocco e rivenduto uno alla volta, si aggiunge a mano come **Articolo del gruppo**, con il prezzo per pezzo e la soglia. Le richieste delle famiglie si confermano con la quota come le altre e si chiudono con **Consegnata dalla scorta**, senza ordini né uscite; l'acquisto in blocco è una richiesta per il gruppo, ordinata come le altre, che quando arriva riempie la scorta. La scorta si corregge a mano con il motivo e, sotto la soglia, l'articolo compare nell'elenco per l'ordine come da ricomprare.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.3.0
+```
+
+Con una migrazione del database (voci generiche, articoli del gruppo e scorta). Dopo l'aggiornamento, nel Catalogo dello ScoutShop crea le voci generiche e aggiungi gli articoli del gruppo con il loro conteggio iniziale.
+
+### Documentazione
+
+Il manuale spiega le voci generiche, gli articoli del gruppo e la scorta (ScoutShop).
+
+Provata con i test e nel browser con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.2.0 — 3 dicembre 2026
 
 ### Novità

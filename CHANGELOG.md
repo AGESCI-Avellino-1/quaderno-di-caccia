@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.5.0 — 3 dicembre 2026
+
+### Novità
+
+**Categorie dello ScoutShop scelte dal gruppo** ([#159](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/159)): nel **Catalogo**, in **Categorie lette dal sito**, si vedono tutte le categorie del sito dello ScoutShop, sottocategorie comprese, e si accendono quelle da leggere, scegliendo per ognuna la scheda del Negozio: Uniforme, Distintivi, Abbigliamento o la nuova **Altro**. Uniforme e distintivi si leggono sempre. Una categoria spenta esce dal catalogo alla lettura successiva; le richieste già fatte restano. Così entrano anche prodotti come la t-shirt AGESCI, che sul sito sta in «Scout › Abbigliamento Scout».
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.5.0
+```
+
+Con una migrazione del database (le categorie del sito, accese quelle lette finora). Dopo l'aggiornamento, nel Catalogo dello ScoutShop apri **Categorie lette dal sito**, tocca **Leggi le categorie dal sito**, accendi quelle che ti servono e poi tocca **Aggiorna dal sito** e **Applica**.
+
+### Documentazione
+
+Il manuale spiega come scegliere le categorie lette dal sito (ScoutShop).
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.4.0 — 3 dicembre 2026
 
 ### Novità

@@ -30,7 +30,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D13        | ScoutShop: ordini a nome dell'unità, kit (per esempio del nuovo censito), elenco per l'ordine                                                      | Issue [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148); sviluppata il 03/12 (DEC-497…DEC-500), in verifica                                                                                                                       | Media      |
 | D14        | Persone: il codice socio di un genitore che è anche capo dopo i nomi dei figli, separato da « - », non dopo il badge dell'account (allineamento)   | Raccolto il 03/12 (`PersoneView.vue`)                                                                                                                                                                                                                      | Bassa      |
 | D15        | ScoutShop: catalogo aggiornato da solo ogni notte (prezzi e disponibilità), email ai capigruppo per gli articoli nuovi                             | Valutato il 03/12, da decidere i dettagli                                                                                                                                                                                                                  | Media      |
-| D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Valutato il 03/12, da decidere i dettagli                                                                                                                                                                                                                  | Media      |
+| D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Valutato il 03/12, tutto deciso (dettagli sotto)                                                                                                                                                                                                           | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -100,26 +100,45 @@ Come verificarla (funzione «Ordini ScoutShop» accesa):
    sulla carta niente menu, briciole né barra dei cookie (vale anche per la stampa del
    fascicolo).
 
-**D15. Catalogo dello ScoutShop aggiornato da solo** (maintainer, 03/12, dalla nota). Oggi
-«Aggiorna dal sito» è solo a mano: la lettura del 02/12 in produzione è durata 4 min 20 s per 210
-articoli (circa 400 richieste, una per taglia, con mezzo secondo di pausa). Proposta: un comando
-del cron ogni notte (per esempio alle 4) che applica da solo prezzi e disponibilità; per gli
-articoli nuovi un'email ai capigruppo, che li aggiungono con l'anteprima di oggi. Una volta a
-settimana lascerebbe gli esauriti segnati come disponibili per giorni; più volte al giorno non
-serve. [da verificare con il maintainer: gli articoli tolti dal sito (togliere da soli o solo
-avvisare); un articolo corretto a mano (non toccarlo o aggiornarlo comunque); dirlo alla
-cooperativa, che aveva dato l'ok alla lettura del catalogo (DEC-484)]
+**D15. Catalogo dello ScoutShop aggiornato da solo** (maintainer, 03/12, dalla nota; valutato
+il 03/12, tutto deciso). Oggi «Aggiorna dal sito» è solo a mano: la lettura del 02/12 in
+produzione è durata 4 min 20 s per 210 articoli (circa 400 richieste, una per taglia, con mezzo
+secondo di pausa). Una volta a settimana lascerebbe gli esauriti segnati come disponibili per
+giorni; più volte al giorno non serve.
 
-**D16. Articolo esaurito allo ScoutShop** (maintainer, 03/12, dalla nota). Un avviso per le
-famiglie (nel Negozio e nell'email di conferma): se l'articolo è esaurito si può annullare quella
-parte della richiesta, con il rimborso se già pagata, o aspettare che torni disponibile; con una
-variazione di prezzo significativa si chiede un'integrazione. Funzioni: lo staff segna una
-richiesta «mancante allo ScoutShop», anche dopo l'ordine; chi aspetta torna tra le richieste da
-ordinare; il rimborso è la restituzione dalla ricevuta (DEC-472), l'integrazione il cambio di
-prezzo (DEC-486). [da verificare con il maintainer: chi sceglie tra annullare e aspettare (la
-famiglia nell'app o lo staff); cosa è una variazione significativa (soglia in euro o in
-percentuale); un tempo massimo di attesa; cosa succede all'uscita dell'ordine per la parte non
-arrivata]
+- **Ogni notte** (per esempio alle 4) un comando del cron legge il sito, finché la funzione
+  ScoutShop è accesa; applica da solo **prezzi e disponibilità**.
+- **Articoli tolti dal sito**: tolti da soli dal catalogo, come oggi (le richieste restano; nei
+  kit diventano «non più disponibili») (maintainer, 03/12).
+- **Articoli corretti a mano**: la notte non li tocca; l'email dice che sul sito sono cambiati.
+  La correzione si toglie con l'anteprima di «Aggiorna dal sito», come oggi (maintainer, 03/12).
+- **Articoli nuovi**: un'email ai capigruppo, che li aggiungono con l'anteprima di oggi.
+- L'email ai capigruppo parte solo se c'è qualcosa da dire: articoli nuovi, tolti, o corretti a
+  mano ma cambiati sul sito. Se il sito non risponde si riprova la notte dopo; dopo tre notti di
+  fila un avviso ai capigruppo. [scelte di Claude, da confermare in verifica]
+- La cooperativa: l'ok già dato alla lettura del catalogo (DEC-484) basta anche per quella di
+  ogni notte (maintainer, 03/12).
+
+**D16. Articolo esaurito allo ScoutShop** (maintainer, 03/12, dalla nota; valutato il 03/12,
+tutto deciso).
+
+- **Avviso per le famiglie** (nel Negozio e nell'email di conferma): se l'articolo è esaurito si
+  può annullare quella parte della richiesta, con il rimborso se già pagata, o aspettare che torni
+  disponibile; se il prezzo cambia si può chiedere un'integrazione.
+- Lo staff segna una richiesta **«mancante allo ScoutShop»**, anche dopo l'ordine; la famiglia
+  riceve un avviso.
+- **Chi sceglie tra annullare e aspettare**: la famiglia in «Le mie richieste», oppure lo staff al
+  suo posto se gliel'ha detto a voce (maintainer, 03/12). Annullare: la quota non pagata si
+  annulla, quella pagata si restituisce dalla ricevuta (DEC-472). Aspettare: la richiesta torna tra
+  quelle da ordinare, nell'elenco per l'ordine (DEC-500).
+- **Prezzo cambiato**: lo decide lo staff, senza soglie, con il cambio di prezzo di oggi (DEC-486)
+  (maintainer, 03/12).
+- **Attesa**: dopo 30 giorni ancora mancante, un promemoria (una volta) allo staff e alla famiglia
+  per decidere; niente si annulla da solo (maintainer, 03/12).
+- **Ordine già pagato**: la cooperativa rimborsa al gruppo la parte mancante (maintainer, 03/12):
+  in prima nota un'entrata collegata all'ordine, che ne riduce il costo. [da verificare in
+  sviluppo: la voce del Modello D di quell'entrata, probabilmente una rettifica dell'uscita A.1
+  invece di un'entrata]
 
 ### Da verificare sul server (senza issue)
 

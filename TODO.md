@@ -175,7 +175,8 @@ notturna del catalogo, gli avvisi e le richieste scritte dallo staff. Issue #154
 DEC-505). Sullo ScoutShop lo stesso capo esiste in più versioni con le loro taglie (camicia
 Uomo/Donna/Junior, pantalone corto uomo/donna/junior, maglione Adulto/Junior, calzettoni; catalogo
 di produzione letto il 03/12: 41 articoli dell'uniforme, 169 distintivi). Nel Catalogo staff e
-capigruppo definiscono le **voci generiche** («Camicia») con le versioni; il Negozio mostra una card
+capigruppo definiscono le **voci generiche** («Camicia») con le versioni, scelte con la ricerca a
+scelta multipla; il Negozio mostra una card
 per voce e i kit usano le voci; il genitore sceglie versione e taglia in un menu raggruppato per
 versione, senza proposte dell'app. Ricerca al posto delle tendine degli articoli (kit, richiesta per
 una famiglia, per l'unità).

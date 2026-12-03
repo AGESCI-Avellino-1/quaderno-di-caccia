@@ -9,13 +9,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                                                                                                 | Tipo       | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) | Movimenti da PayPal e dal POS Nexi nell'estratto conto (D12)                                                                           | Funzione   | Medio   | Media      | VER    |
-| [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142) | Conti: storni con la data dell'originale, giroconti abbinati all'estratto conto, voci per anno, pagamenti fuori dalla prima nota (D11) | Correzione | Medio   | Media      | VER    |
-| [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143) | Nuovi movimenti: restituire una quota, anticipo BuonaCaccia, censimenti, formazione capi, autofinanziamento, differenze di cassa (D11) | Funzione   | Medio   | Alta       | VER    |
-| [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144) | Modello D completo: voci 2025/26, saldi, anno precedente, risultato, PDF ed Excel (D11)                                                | Funzione   | Medio   | Alta       | VER    |
-| [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140) | Ammissione dei soci secondo le linee guida AGESCI: ordine della lista d'attesa, delibera della Co.Ca., quota, capi in servizio (D10)   | Funzione   | Medio   | Media      | VER    |
+| Issue                                                                      | Titolo                                                                                                                               | Tipo     | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------- | ------- | ---------- | ------ |
+| [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140) | Ammissione dei soci secondo le linee guida AGESCI: ordine della lista d'attesa, delibera della Co.Ca., quota, capi in servizio (D10) | Funzione | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -33,8 +29,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D10.2      | Ammissione: la decisione è della Co.Ca., annotata nel suo verbale                                                                                                                              | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; oggi accolgono lo staff o i capigruppo (DEC-122) senza riferimento alla delibera. Ipotesi: numero e data del verbale (o la riunione dei verbali) su accoglienza e rifiuto, le richieste aperte nell'ordine del giorno della Co.Ca.                                                                                                                                                                 | Media      |
 | D10.3      | Ammissione: la comunicazione di accoglienza indica quota di censimento e contributo, con i termini                                                                                             | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; l'email «Iscrizione accolta» parla solo di dati e moduli                                                                                                                                                                                                                                                                                                                                           | Bassa      |
 | D10.5      | Ammissione: il massimo dipende da capi in servizio per branca e loro formazione                                                                                                                | Issue [#140](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/140); Valutato; nei criteri, accanto al massimo di ogni unità, mostrare quanti capi ha lo staff e il loro livello di formazione                                                                                                                                                                                                                                                                                    | Bassa      |
-| D11        | Gestione economica e Modello D completo (vademecum 2025/26)                                                                                                                                    | Issue [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142), [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143), [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144); deciso il 02/12 (dettagli sotto)                                                                                                                                                                                                                     | Alta       |
-| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                                                                           | Issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) per PayPal e Nexi (sviluppata il 02/12, in verifica); formato configurabile e IA dopo, da fare a parte                                                                                                                                                                                                                                                                                                        | Media      |
+| D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)                                                                                                           | PayPal e Nexi fatti con l'issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) ([v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)); formato configurabile e IA facoltativa da fare a parte                                                                                                                                                                                                                                     | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -65,86 +60,11 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
-**D11. Gestione economica e Modello D completo** (maintainer, 02/12: analizzare tutta la gestione
-economica con il nuovo vademecum AGESCI e arrivare a produrre il Modello D). Oggi l'app prepara
-solo i totali per riga da ricopiare sull'app nazionale (scheda «Rendiconto» della Prima nota,
-`cassa.servizi.modello_d`); DEC-06 e DEC-254 dicono che il rendiconto ufficiale resta fuori
-dall'app: produrlo è una decisione nuova, che cambia queste due.
-
-1. **Vademecum aggiornato al 22/10/2026, vale dal bilancio 2025/26** (maintainer). Rispetto a
-   quello 2024–2025 che l'app usa: tutta la sezione B (attività diverse) è grigia, entrate e
-   uscite; voci scout nuove in uscite A.5 («Offerta per uso Parrocchia», «Donazione») e D.1–D.3
-   («Interessi passivi», «Ritenute, spese varie», «Imu, manutenzioni immobili uso investimento,
-   spese condominiali»); le sezioni di investimenti e disinvestimenti in immobilizzazioni e
-   finanziamenti (4 righe per parte), che l'app non ha. Va un file `modello_d_2025_2026.json`;
-   oggi però l'app usa sempre il catalogo più recente, qualunque anno si chieda, e il rendiconto
-   dice sempre «2024-2025»: il catalogo va scelto per anno.
-2. **Saldi di inizio e fine anno**: il rendiconto mostra solo i saldi di oggi; servono cassa e
-   banca al 1/10 e al 30/09 (da decidere dove va PayPal).
-3. **Rettifiche delle verifiche di cassa**: restano fuori dai totali (DEC-154), quindi saldo
-   iniziale + entrate − uscite non torna con il saldo finale. Da decidere come trattarle.
-4. **Anno precedente, avanzo/disavanzo, stampa**: il modulo ufficiale ha l'anno precedente
-   accanto; l'app non calcola il risultato e non esporta (né PDF né Excel).
-5. **Storni datati oggi**: annullare un pagamento o stornare un movimento dopo il 30/09 mette il
-   negativo nel nuovo anno e l'originale resta nel vecchio (`cassa.servizi.storna`).
-6. **Uscite che l'app non registra da sola**: anticipo a BuonaCaccia (solo una data, DEC-89 dice
-   A.2), censimenti versati a nazionale, zona e regione (U:A.5), quota di formazione capi; per un
-   evento di autofinanziamento nessuno propone la riga C.2; i rimborsi spese ai capi non si
-   collegano a un evento, quindi mancano nel suo rendiconto.
-7. **Restituire una quota a una famiglia**: non c'è; solo annullare il pagamento o un'uscita a
-   mano.
-8. **Estratto conto e giroconti in entrata**: un versamento di contanti o un trasferimento da
-   PayPal registrato come giroconto non si abbina alla riga dell'estratto; l'unica via è un
-   «nuovo movimento», che lo conterebbe due volte.
-9. **Pagamenti fuori dalla prima nota**: un pagamento registrato senza la cassa adatta (per
-   esempio PayPal senza la sua cassa) resta fuori finché non si riporta.
-10. **Righe senza voce scout** (per D3): una riga con voci scout si sceglie solo per voce; la A.3
-    ha solo «Quote raccolte per gestione basi», la A.1 delle uscite solo «acquisto materiale
-    vario». Per gli ordini ScoutShop serve una voce dell'app sotto A.3 (come «Quota PayPal» sotto
-    D.1).
-
-**Decisioni del maintainer (02/12):**
-
-- l'app produce **il Modello D completo** come quello ufficiale: tutte le sezioni, anno corrente e
-  precedente, avanzo/disavanzo, cassa e banca a inizio e fine anno; in **PDF ed Excel**, da
-  allegare e da cui ricopiare sull'app nazionale (cambia DEC-06 e DEC-254);
-- **PayPal** sta con la banca, nei «Depositi bancari e postali»;
-- le **differenze di cassa** hanno una voce fissa dell'app, «Differenza di cassa»: l'ammanco in
-  uscite A.5 «Uscite diverse di gestione», l'eccedenza in entrate A.10 «Altre entrate»; entrano
-  nei totali e i saldi tornano (cambia DEC-154);
-- uno **storno** prende la data dell'originale; se il suo anno è chiuso non si può (come oggi). Lo
-  storno corregge un errore (soldi mai arrivati); quando i soldi tornano davvero alla famiglia si
-  usa «Restituisci quota», qui sotto, con la data della restituzione;
-- l'app registra da sola: l'**anticipo a BuonaCaccia** quando lo staff segna l'iscrizione pagata
-  dal gruppo (A.2, DEC-89); il **versamento dei censimenti** a nazionale, zona e regione (A.5),
-  proposto dalle quote di censimento incassate; la **quota di formazione capi** pagata dal gruppo
-  [voce da verificare: proposta A.2 «Consulenze tecniche, formazione…»]; per un evento di
-  **autofinanziamento** entrate e uscite propongono la riga C.2;
-- **restituire una quota** a una famiglia, in tutto o in parte, con importo e motivo, dalla quota
-  pagata: un importo negativo nella stessa voce di entrata dell'incasso (come lo storno), la quota
-  torna dovuta per la differenza, email alla famiglia; **data: il giorno della restituzione**
-  (oggi o scelto), così resta nell'anno in cui i soldi escono e torna con l'estratto conto;
-- l'**anno precedente** del primo anno (2025/26, non in prima nota) si carica da un file
-  esportato dall'app nazionale [da verificare: che formato dà; serve un esempio dal maintainer].
-
-- **correzioni approvate**: voci del Modello D in base all'anno del bilancio (punto 1); un
-  giroconto in entrata si abbina alla riga dell'estratto conto, senza contarlo due volte (punto
-  8); avviso per i pagamenti rimasti fuori dalla prima nota (punto 9); il rimborso spese a un capo
-  si collega a un evento ed entra nel suo rendiconto (punto 6); voci dell'app «Rimborso ordini
-  ScoutShop» in entrate A.3 e «Acquisti per ordini ScoutShop» in uscite A.1 (punto 10, per D3).
-
 **D12. Movimenti da PayPal, POS Nexi e altre banche** (maintainer, 02/12). Oggi l'estratto conto
-si legge solo nel formato «Lista movimenti» di Intesa Sanpaolo (`banca/estratto.py`).
+si legge nel formato «Lista movimenti» di Intesa Sanpaolo (`banca/estratto.py`), più i file di
+PayPal e del POS Nexi.
 
-- **PayPal Business**: lettore del file «Attività» sulla cassa PayPal (DEC-254). La commissione
-  reale diventa la «Trattenuta PayPal»; i pagamenti «in verifica» (DEC-255) si abbinano dal file; il
-  trasferimento in banca è il giroconto di DEC-465; il saldo su ogni riga permette il controllo dei
-  saldi. [da verificare sui file: intestazioni in italiano e in inglese a seconda della lingua del
-  conto]
-- **POS Nexi**: non è una cassa. Nexi accredita in banca un importo unico per più incassi, già senza
-  commissioni; il file Nexi serve a scomporre quell'accredito dell'estratto Intesa nei singoli
-  pagamenti (quote pagate con carta) e nella commissione. [da verificare sui file: quale rapporto,
-  «transazioni» e/o «accrediti»]
+- **PayPal e POS Nexi**: fatti con l'issue #145 (DEC-494, DEC-495, v2.0.0).
 - **Altre banche** (scelta del maintainer, 02/12): lettori pronti per i formati diffusi (Intesa,
   PayPal, Nexi, poi quelli mandati dai gruppi con un esempio anonimizzato) **più un formato
   configurabile** nelle Impostazioni: il tesoriere carica un file di esempio e indica le colonne
@@ -157,9 +77,6 @@ si legge solo nel formato «Lista movimenti» di Intesa Sanpaolo (`banca/estratt
   l'IA per proporre la voce delle righe rimaste senza abbinamento, sempre senza dati personali e
   con la conferma del tesoriere. Mandare dati delle righe a un servizio esterno è una decisione
   della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
-- **Serve dal maintainer**: export PayPal e Nexi in `ignored/`, su un periodo con qualche
-  movimento e almeno un trasferimento o accredito in banca. Nel repository solo file di prova
-  inventati.
 
 ### Da verificare sul server (senza issue)
 
@@ -199,18 +116,19 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 
 ## Desiderata realizzati
 
-| Desiderata | Cosa                                                                             | Issue                                                                      | Analisi                  | Release                                                                                 |
-| ---------- | -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
-| D1         | «La mia tribù»: colore della branca, nome di chi ha il totem a scelta del gruppo | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128) | DEC-454                  | [v1.62.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.0) |
-| D2         | Modulo privacy: censiti nell'anno, scadenza con promemoria                       | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129) | DEC-455                  | [v1.62.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.1) |
-| D3         | Ordini di uniformi e distintivi dallo ScoutShop Campania                         | [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | DEC-483…DEC-489, DEC-496 | [v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)   |
-| D4         | Censimento: tabella di riscontro e delegato censimenti                           | [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132) | DEC-458                  | [v1.64.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.64.0) |
-| D5.1       | Crescere protetti: niente confidenze nelle note, testo fuori dal registro        | [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130) | DEC-456                  | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
-| D5.2       | Crescere protetti: «A chi rivolgersi»                                            | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131) | DEC-457                  | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
-| D6         | Pagina «Verbali» divisa per riunione, filtro per anno                            | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134) | DEC-460                  | [v1.65.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.65.0) |
-| D7         | Prima nota: spostare movimenti nella cassa giusta                                | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137) | DEC-462                  | [v1.67.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.67.0) |
-| D8         | Prima nota: i soldi di ogni unità nel conto comune                               | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | DEC-463                  | [v1.68.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.68.0) |
-| D9         | Pagamento segnalato su quote già pagate: collegarlo alla ricevuta                | [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | DEC-464                  | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |
+| Desiderata | Cosa                                                                             | Issue                                                                                                                                                                                                                              | Analisi                  | Release                                                                                 |
+| ---------- | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------- |
+| D1         | «La mia tribù»: colore della branca, nome di chi ha il totem a scelta del gruppo | [#128](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/128)                                                                                                                                                         | DEC-454                  | [v1.62.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.0) |
+| D2         | Modulo privacy: censiti nell'anno, scadenza con promemoria                       | [#129](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/129)                                                                                                                                                         | DEC-455                  | [v1.62.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.62.1) |
+| D3         | Ordini di uniformi e distintivi dallo ScoutShop Campania                         | [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141)                                                                                                                                                         | DEC-483…DEC-489, DEC-496 | [v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)   |
+| D4         | Censimento: tabella di riscontro e delegato censimenti                           | [#132](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/132)                                                                                                                                                         | DEC-458                  | [v1.64.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.64.0) |
+| D5.1       | Crescere protetti: niente confidenze nelle note, testo fuori dal registro        | [#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130)                                                                                                                                                         | DEC-456                  | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
+| D5.2       | Crescere protetti: «A chi rivolgersi»                                            | [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131)                                                                                                                                                         | DEC-457                  | [v1.63.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.63.0) |
+| D6         | Pagina «Verbali» divisa per riunione, filtro per anno                            | [#134](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/134)                                                                                                                                                         | DEC-460                  | [v1.65.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.65.0) |
+| D7         | Prima nota: spostare movimenti nella cassa giusta                                | [#137](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/137)                                                                                                                                                         | DEC-462                  | [v1.67.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.67.0) |
+| D8         | Prima nota: i soldi di ogni unità nel conto comune                               | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138)                                                                                                                                                         | DEC-463                  | [v1.68.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.68.0) |
+| D9         | Pagamento segnalato su quote già pagate: collegarlo alla ricevuta                | [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139)                                                                                                                                                         | DEC-464                  | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |
+| D11        | Gestione economica e Modello D completo (vademecum 2025/26)                      | [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142), [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143), [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144) | DEC-465…DEC-478          | [v1.71.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.71.1) |
 
 Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'analisi.
 
@@ -218,6 +136,10 @@ Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'a
 
 | Issue                                                                      | Titolo                                                                                                                                                                                                                                            | Release                                                                                 |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) | Movimenti da PayPal e dal POS Nexi nell'estratto conto (DEC-494, DEC-495)                                                                                                                                                                         | [v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)   |
+| [#144](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/144) | Modello D completo: voci 2025/26, saldi, anno precedente, risultato, PDF ed Excel (DEC-477, DEC-478)                                                                                                                                              | [v1.71.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.71.1) |
+| [#143](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/143) | Nuovi movimenti: restituire una quota, anticipo BuonaCaccia, censimenti, formazione capi, autofinanziamento, differenze di cassa (DEC-469…DEC-476)                                                                                                | [v1.71.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.71.1) |
+| [#142](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/142) | Conti: storni con la data dell'originale, giroconti abbinati all'estratto conto, voci per anno, pagamenti fuori dalla prima nota (DEC-465…DEC-468)                                                                                                | [v1.70.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.70.0) |
 | [#141](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/141) | Ordini di uniformi e distintivi dallo ScoutShop Campania: catalogo dal sito, richieste delle famiglie, ordini, quote e prima nota (DEC-483…DEC-489, DEC-496)                                                                                      | [v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)   |
 | [#139](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/139) | Pagamento segnalato su quote già pagate: collegarlo al pagamento già registrato (DEC-464)                                                                                                                                                         | [v1.69.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.69.0) |
 | [#138](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/138) | Prima nota: quanto è di ogni unità nel conto comune, con un avviso (DEC-463)                                                                                                                                                                      | [v1.68.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v1.68.0) |

@@ -11,6 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                               | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- | ------- | ---------- | ------ |
+| [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154) | ScoutShop chiuso per aggiornamento (D17)                                             | Funzione   | Medio   | Bassa      | WIP    |
 | [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |
 | [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152) | ScoutShop: catalogo aggiornato da solo ogni notte (D15)                              | Funzione   | Medio   | Bassa      | VER    |
 | [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151) | Persone: il codice socio dopo i nomi dei figli, non dopo il badge dell'account (D14) | Correzione | Basso   | Bassa      | VER    |
@@ -34,7 +35,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D14        | Persone: il codice socio di un genitore che è anche capo dopo i nomi dei figli, separato da « - », non dopo il badge dell'account (allineamento)   | Issue [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151); niente da decidere                                                        | Bassa      |
 | D15        | ScoutShop: catalogo aggiornato da solo ogni notte (prezzi e disponibilità), email ai capigruppo per gli articoli nuovi                             | Issue [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto | Issue [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
-| D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                           | Valutato il 03/12 (DEC-504); si parte dopo il passaggio a OrbStack/Docker                                                                                   | Bassa      |
+| D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                           | Issue [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154); valutato il 03/12 (DEC-504), in sviluppo                                  | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -167,8 +168,7 @@ Come verificare #152 e #153 (funzione «Ordini ScoutShop» accesa):
 DEC-504). Lo chiudono e riaprono (solo a mano) staff e capigruppo, che continuano a usarlo; le
 famiglie vedono un messaggio fisso con una nota facoltativa di chi chiude, non fanno richieste
 nuove ma vedono «Le mie richieste» (e annullano quelle non confermate). Continuano la lettura
-notturna del catalogo, gli avvisi e le richieste scritte dallo staff. **In attesa**: si parte
-dopo il passaggio del maintainer da Podman a OrbStack/Docker (03/12).
+notturna del catalogo, gli avvisi e le richieste scritte dallo staff. Issue #154, in sviluppo (03/12).
 
 ### Da verificare sul server (senza issue)
 

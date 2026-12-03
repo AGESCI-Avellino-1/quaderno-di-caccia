@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.4.0 — 3 dicembre 2026
+
+### Novità
+
+**Abbigliamento nello ScoutShop** ([#157](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/157)): il catalogo legge anche la categoria «Abbigliamento» del sito dello ScoutShop (giacche, pile, t-shirt, pantaloncini…), terza scheda del Negozio accanto a Uniforme e Distintivi, con voci, kit e richieste come le altre. Un prodotto che sul sito sta in più categorie si legge una volta sola.
+
+**Articoli tolti a mano**: un articolo tolto dal catalogo a mano (per esempio un capo d'abbigliamento che al gruppo non serve) resta fuori anche se è ancora sul sito: la lettura di ogni notte non lo segnala più come nuovo e «Applica» non lo rimette. Torna solo se lo rimetti tu.
+
+**Righe di solo testo** ([#158](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/158)): nei kit si possono scrivere le cose che servono ma non sono sullo ScoutShop (scarponcini, il fazzoletto del gruppo…): la famiglia le vede e le può spuntare come promemoria, ma non vanno nel carrello. Una voce generica può avere una **versione di solo testo** («Maglione di lana blu, comprato altrove»): una scelta in più nel menu, che non mette niente nel carrello.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.4.0
+```
+
+Con migrazioni del database (la categoria Abbigliamento, i testi nei kit e nelle voci). Dopo l'aggiornamento, nel Catalogo dello ScoutShop tocca **Aggiorna dal sito** e poi **Applica** per far entrare l'abbigliamento, e togli a mano quello che al gruppo non serve.
+
+### Documentazione
+
+Il manuale spiega l'abbigliamento, gli articoli tolti a mano e le righe di solo testo (ScoutShop).
+
+Provata con i test e nel browser con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.3.0 — 3 dicembre 2026
 
 ### Novità

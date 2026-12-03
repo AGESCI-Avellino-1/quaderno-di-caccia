@@ -159,7 +159,8 @@ describe('ScoutShopView', () => {
     expect(vista.text()).toContain('30,00 €')
   })
 
-  it('offers the version of text only, which puts nothing in the cart (DEC-508)', async () => {
+  // DEC-508
+  it('offers the version of text only, which puts nothing in the cart', async () => {
     VOCI = [
       {
         id: 2,

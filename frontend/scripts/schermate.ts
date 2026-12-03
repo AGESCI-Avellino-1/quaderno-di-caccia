@@ -1503,6 +1503,8 @@ const ENV_DJANGO = {
   QDC_FRONTEND_URL: APP,
   // As in production (DEC-311): the emails to many wait; nobody sends them here.
   QDC_EMAIL_IN_CODA: 'true',
+  // As in an installation: secrets can be stored, no warning in the settings' pages.
+  QDC_CHIAVE_SEGRETI: 'solo-per-le-schermate-del-manuale',
 }
 
 async function avviaServer(): Promise<void> {

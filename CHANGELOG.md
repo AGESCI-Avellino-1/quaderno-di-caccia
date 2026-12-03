@@ -5,6 +5,51 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.1.0 — 3 dicembre 2026
+
+Lo ScoutShop cresce (richieste per l'unità, kit, elenco per l'ordine, articoli esauriti,
+catalogo aggiornato ogni notte) e l'estratto conto legge anche il file di un'altra banca.
+
+### Novità
+
+**ScoutShop: richieste per l'unità, kit ed elenco per l'ordine** ([#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148)):
+
+- **Richiesta per l'unità**, in **Richieste da gestire**: il materiale che serve all'unità (per esempio i distintivi da consegnare), già confermata e senza quota. Si ordina con le altre; l'uscita dell'ordine resta una sola e la sua descrizione dice quanto è per le unità.
+- **Kit**, nuova voce del menu ScoutShop: lo staff prepara i kit della sua unità, i capigruppo anche per una branca o per tutto il gruppo. Le famiglie li trovano in cima al Negozio, con gli articoli da prendere allo ScoutShop già spuntati e i facoltativi (che si comprano anche altrove) da scegliere; il kit «per chi entra» è il primo per chi è entrato quest'anno.
+- **Elenco per l'ordine**: tutto quello da comprare, per articolo e taglia, con per chi è; in fondo quello che non è più disponibile. Si stampa dalla pagina.
+
+**Catalogo dello ScoutShop aggiornato ogni notte** ([#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152)): prezzi e disponibilità seguono il sito da soli, gli articoli tolti dal sito escono dal catalogo, quelli corretti a mano restano come sono. Gli articoli nuovi restano nell'anteprima del catalogo e i capigruppo ricevono un'email; se il sito non risponde per tre notti di fila, un avviso.
+
+**Articoli esauriti allo ScoutShop** ([#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153)): lo staff segna una richiesta **Mancante allo ScoutShop**, anche dopo l'ordine; la famiglia sceglie in **Le mie richieste** se aspettare o annullare (con il rimborso se l'ha pagata), oppure lo dice allo staff. Dopo un mese, un promemoria. Se l'ordine era già pagato, il rimborso della cooperativa si registra sull'ordine e in prima nota ne riduce il costo.
+
+**Estratto conto di un'altra banca** ([#150](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/150)): in **Estratto conto**, **È il file di un'altra banca?** permette di indicare una volta com'è fatto il file della banca del conto (Excel o CSV), con l'anteprima; poi si carica come gli altri. Se il file non ha i saldi si possono scrivere a mano. Facoltativa, l'**IA per l'estratto conto** propone le colonne: si accende nelle impostazioni, con Claude o un servizio compatibile con OpenAI e la chiave del gruppo; riceve solo le intestazioni e due righe senza testi.
+
+### Correzioni
+
+**Lista delle persone** ([#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151)): il codice socio sta dopo il nome (e i figli), separato da « - », e il badge dell'account resta allineato in fondo alla riga.
+
+**La stampa di una pagina** (elenco per l'ordine, fascicolo): sulla carta non escono più il menu laterale, le briciole di pane e la barra dei cookie.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.1.0
+```
+
+Con migrazioni del database (kit, richieste per l'unità, articoli esauriti, formato dell'estratto conto, servizio di IA). Un comando giornaliero nuovo, da aggiungere al cron dell'host come in `deploy/cron/qdc.crontab`:
+
+```
+10 4 * * *  cd /srv/qdc && docker compose exec -T web python manage.py aggiorna_catalogo_scoutshop
+```
+
+### Documentazione
+
+Il manuale spiega kit, richieste per l'unità, elenco per l'ordine, articoli esauriti e catalogo notturno (ScoutShop), il file di un'altra banca (estratto conto) e il servizio di IA (impostazioni); schermate delle impostazioni e dell'estratto conto aggiornate. La guida di installazione elenca il nuovo comando giornaliero.
+
+Provata con i test e nel browser con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.0.1 — 3 dicembre 2026
 
 ### Correzioni

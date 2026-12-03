@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.2.0 — 3 dicembre 2026
+
+### Novità
+
+**ScoutShop chiuso per aggiornamento** ([#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154)): mentre si aggiorna il catalogo, si preparano i kit o si gestiscono gli ordini, lo staff e i capigruppo possono chiudere lo ScoutShop alle famiglie con **Chiudi per aggiornamento…**, in cima alle pagine dello ScoutShop, e una nota facoltativa. Chi lo gestisce continua a usarlo; le famiglie e i soci adulti vedono «Lo ScoutShop è chiuso per aggiornamento: riapre a breve.» con la nota, non fanno richieste nuove ma vedono le loro e possono annullare quelle non confermate. Si riapre a mano con **Riapri**.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.2.0
+```
+
+Con una migrazione del database (lo stato di chiusura dello ScoutShop).
+
+### Documentazione
+
+Il manuale spiega come chiudere e riaprire lo ScoutShop.
+
+Provata con i test e nel browser con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.1.0 — 3 dicembre 2026
 
 Lo ScoutShop cresce (richieste per l'unità, kit, elenco per l'ordine, articoli esauriti,

@@ -5,6 +5,26 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.0.1 — 3 dicembre 2026
+
+### Correzioni
+
+**Il risultato di bilancio nel verbale dell'assemblea** ([#149](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/149)): scritto con la virgola, come si fa di solito (per esempio 140,31), non compariva né nel verbale dell'assemblea né in quello separato del bilancio, dove restava «…», e l'app non lo segnalava tra i dati mancanti. Ora gli importi si leggono come li scrivi (140,31, 1.234,56, anche negativi); un testo che non è un numero viene rifiutato quando salvi. Vale anche per la quota di gruppo e il totale delle quote. Un risultato già salvato con la virgola compare da solo dopo l'aggiornamento, senza riscriverlo.
+
+**L'anteprima del verbale del bilancio**: dopo aver salvato i dati del verbale dell'assemblea, l'anteprima del bilancio già aperta nei **Verbali collegati** si aggiorna da sola, senza ricaricare la pagina.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.0.1
+```
+
+Senza migrazioni del database.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.0.0 — 2 dicembre 2026
 
 Una versione nuova, non solo un aggiornamento: lo ScoutShop diventa un vero negozio e

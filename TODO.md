@@ -14,7 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |
 | [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152) | ScoutShop: catalogo aggiornato da solo ogni notte (D15)                              | Funzione   | Medio   | Bassa      | VER    |
 | [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151) | Persone: il codice socio dopo i nomi dei figli, non dopo il badge dell'account (D14) | Correzione | Basso   | Bassa      | VER    |
-| [#150](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/150) | Estratto conto: formato configurabile per le altre banche e IA facoltativa (D12)     | Funzione   | Medio   | Alta       | VAL    |
+| [#150](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/150) | Estratto conto: formato configurabile per le altre banche e IA facoltativa (D12)     | Funzione   | Medio   | Alta       | WIP    |
 | [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13)             | Funzione   | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.

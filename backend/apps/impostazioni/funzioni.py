@@ -57,6 +57,9 @@ _FUNZIONI = (
             "scoutshop_cambiata",
             "scoutshop_catalogo",
             "scoutshop_catalogo_fermo",
+            "scoutshop_mancante",
+            "scoutshop_scelta",
+            "scoutshop_mancante_attesa",
         ),
     ),
 )

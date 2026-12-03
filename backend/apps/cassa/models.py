@@ -157,6 +157,9 @@ class Movimento(ModelloTracciato):
         on_delete=models.PROTECT,
         related_name="movimento",
     )
+    # Money a supplier gave back for what it did not deliver: a negative outflow in the
+    # purchase's own category, so the purchase costs less (the ScoutShop, DEC-502).
+    rimborso_fornitore = models.BooleanField(default=False)
     registrato_da = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -190,6 +193,7 @@ class Movimento(ModelloTracciato):
             and not storno
             and self.restituzione_id is None
             and self.tipo != TipoMovimento.RETTIFICA
+            and not (self.rimborso_fornitore and self.tipo == TipoMovimento.USCITA)
         ):
             errori.append("L'importo deve essere positivo.")
         if self.tipo == TipoMovimento.GIROCONTO:

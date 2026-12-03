@@ -86,6 +86,13 @@ class StatoRichiesta(models.TextChoices):
     ANNULLATA = "ANNULLATA", "Annullata"
 
 
+class SceltaMancante(models.TextChoices):
+    """What to do with an item missing at the shop (DEC-502)."""
+
+    ASPETTA = "ASPETTA", "Aspetta che torni disponibile"
+    ANNULLA = "ANNULLA", "Annullare"
+
+
 class QuandoPagare(models.TextChoices):
     SUBITO = "SUBITO", "Prima dell'ordine"
     CONSEGNA = "CONSEGNA", "Alla consegna"
@@ -101,6 +108,11 @@ class OrdineShop(ModelloTracciato):
     data = models.DateField()
     importo = _euro()
     uscita = models.OneToOneField(
+        "cassa.Movimento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # What the shop gave back for the items it did not have (DEC-502): a negative outflow in
+    # the order's own category.
+    rimborso = models.OneToOneField(
         "cassa.Movimento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     creato_da = models.ForeignKey(
@@ -165,6 +177,14 @@ class RichiestaShop(ModelloTracciato):
     pronta_il = models.DateField(null=True, blank=True)
     consegnata_il = models.DateField(null=True, blank=True)
     promemoria_il = models.DateField(null=True, blank=True)
+    # Missing at the shop (DEC-502): since when, what the family (or the staff) chose, the
+    # order it was missing from, the reminder after 30 days.
+    mancante_il = models.DateField(null=True, blank=True)
+    scelta_mancante = models.CharField(max_length=8, choices=SceltaMancante.choices, blank=True)
+    ordine_mancante = models.ForeignKey(
+        OrdineShop, null=True, blank=True, on_delete=models.SET_NULL, related_name="mancanti"
+    )
+    promemoria_mancante_il = models.DateField(null=True, blank=True)
 
     class Meta:
         verbose_name = "richiesta allo ScoutShop"

@@ -1,6 +1,7 @@
 """ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
 confirmations and orders; the requests of a unit (DEC-497), the kits (DEC-498, DEC-499), the
-list for the order (DEC-500). A feature the group may switch off (DEC-421). Online only."""
+list for the order (DEC-500), the items missing at the shop (DEC-502). A feature the group may switch off (DEC-421). Online only.
+"""
 
 from datetime import date, datetime
 from decimal import Decimal
@@ -24,7 +25,9 @@ from .models import (
     ArticoloShop,
     CategoriaShop,
     KitShop,
+    OrdineShop,
     RichiestaShop,
+    SceltaMancante,
     StatoRichiesta,
 )
 
@@ -246,6 +249,9 @@ class RichiestaOut(Schema):
     creata_il: datetime
     ordine_id: int | None
     puo_annullare: bool  # the family, until confirmed
+    # Missing at the shop (DEC-502): since when, and what was chosen ("" = still to choose).
+    mancante_il: date | None = None
+    scelta_mancante: str = ""
 
 
 def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
@@ -275,6 +281,8 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
         "creata_il": r.creato_il,
         "ordine_id": r.ordine_id,
         "puo_annullare": per_la_famiglia and r.stato == StatoRichiesta.INVIATA,
+        "mancante_il": r.mancante_il if r.stato == StatoRichiesta.CONFERMATA else None,
+        "scelta_mancante": r.scelta_mancante,
     }
 
 
@@ -436,8 +444,20 @@ class UnitaShop(Schema):
     nome: str
 
 
+class OrdineDaRimborsare(Schema):
+    id: int
+    data: date
+    importo: Decimal
+    unita_id: int | None
+    mancanti: list[str]
+    # The prices of what is missing: what the shop should give back.
+    proposta: Decimal
+
+
 class GestioneOut(Schema):
     richieste: list[RichiestaOut]
+    # Orders with items the shop did not have, whose refund is not recorded yet (DEC-502).
+    ordini_da_rimborsare: list[OrdineDaRimborsare] = []
     # The members the user may write a request for.
     soci: list[SociOut]
     # The units the user may ask for (DEC-497) and prepare kits for (DEC-498).
@@ -485,9 +505,34 @@ def gestione(request, anche_chiuse: bool = False):
         "richieste": [_richiesta_out(r) for r in richieste.order_by("stato", "creato_il")],
         "soci": list(soci.values()),
         "unita": [{"id": u.pk, "nome": str(u)} for u in _unita_gestite(request.auth)],
+        "ordini_da_rimborsare": _ordini_da_rimborsare(request.auth),
         "puo_ordinare_per_il_gruppo": unita is None,
         "puo_aggiornare_catalogo": policy.puo_aggiornare_catalogo_shop(request.auth),
     }
+
+
+def _ordini_da_rimborsare(user) -> list[dict]:
+    ordini = (
+        OrdineShop.objects.filter(rimborso__isnull=True, mancanti__isnull=False)
+        .distinct()
+        .order_by("data", "pk")
+    )
+    uscita = []
+    for o in ordini:
+        if not policy.puo_gestire_shop(user, o.unita_id):
+            continue
+        mancanti = list(o.mancanti.all())
+        uscita.append(
+            {
+                "id": o.pk,
+                "data": o.data,
+                "importo": o.importo,
+                "unita_id": o.unita_id,
+                "mancanti": [f"{r.nome_articolo} {r.taglia}".strip() for r in mancanti],
+                "proposta": servizi.proposta_importo(mancanti),
+            }
+        )
+    return uscita
 
 
 class RichiestaUnitaIn(Schema):
@@ -528,6 +573,7 @@ class PerChiElenco(Schema):
     unita: str
     quantita: int
     della_unita: bool
+    mancante_il: date | None = None
 
 
 class RigaElenco(Schema):
@@ -556,8 +602,10 @@ def elenco_per_ordine(request, unita_id: int | None = None):
     gestite = policy.unita_shop(request.auth)
     if gestite == set():
         raise HttpError(403, "L'elenco lo vedono gli staff e i capigruppo.")
-    richieste = RichiestaShop.objects.filter(stato=StatoRichiesta.CONFERMATA).select_related(
-        "persona", "unita", "articolo"
+    richieste = (
+        RichiestaShop.objects.filter(stato=StatoRichiesta.CONFERMATA)
+        .exclude(scelta_mancante=SceltaMancante.ANNULLA)  # not to order (DEC-502)
+        .select_related("persona", "unita", "articolo")
     )
     if unita_id is not None:
         if not policy.puo_gestire_shop(request.auth, unita_id):
@@ -619,6 +667,36 @@ def cambia_prezzo(request, richiesta_id: int, dati: PrezzoIn):
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(servizi.cambia_prezzo, richiesta, dati.prezzo, dati.motivo)
     return _richiesta_out(richiesta)
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/mancante", response=RichiestaOut)
+def mancante(request, richiesta_id: int):
+    """The shop has not got it, also after the order (DEC-502)."""
+    richiesta = _da_gestire(request, richiesta_id)
+    _esegui(servizi.segna_mancante, richiesta)
+    return _richiesta_out(richiesta)
+
+
+class SceltaIn(Schema):
+    scelta: SceltaMancante
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/scelta", response=RichiestaOut)
+def scelta_mancante(request, richiesta_id: int, dati: SceltaIn):
+    """Wait or cancel an item missing at the shop: the family, or the staff for it (DEC-502)."""
+    _attiva()
+    richiesta = get_object_or_404(
+        RichiestaShop.objects.select_related("persona", "unita", "articolo", "quota"),
+        pk=richiesta_id,
+    )
+    famiglia = richiesta.persona_id is not None and policy.puo_chiedere_shop(
+        request.auth, richiesta.persona
+    )
+    if not famiglia and not policy.puo_gestire_shop(request.auth, richiesta.unita_id):
+        raise HttpError(404, "Richiesta non trovata.")
+    _esegui(servizi.scegli_mancante, richiesta, dati.scelta, dalla_famiglia=famiglia)
+    richiesta.refresh_from_db()
+    return _richiesta_out(richiesta, per_la_famiglia=famiglia)
 
 
 @router.post("/scoutshop/richieste/{richiesta_id}/pronta", response=RichiestaOut)
@@ -701,6 +779,42 @@ def ordina(request, dati: OrdineIn):
             "richieste": len(richieste),
         },
     )
+
+
+class RimborsoIn(Schema):
+    importo: Decimal
+    data: date
+    cassa_id: int
+
+
+@router.post("/scoutshop/ordini/{ordine_id}/rimborso", response=OrdineOut)
+def rimborso_ordine(request, ordine_id: int, dati: RimborsoIn):
+    """What the shop gave back for the missing items: a negative outflow (DEC-502)."""
+    from apps.cassa.models import CASSE_DI_GRUPPO, Cassa
+
+    _attiva()
+    ordine = get_object_or_404(OrdineShop, pk=ordine_id)
+    if not policy.puo_gestire_shop(request.auth, ordine.unita_id):
+        raise HttpError(404, "Ordine non trovato.")
+    cassa = get_object_or_404(Cassa, pk=dati.cassa_id, attiva=True)
+    if ordine.unita_id is not None and not (
+        cassa.tipo in CASSE_DI_GRUPPO or cassa.unita_id in servizi_coppia(ordine.unita_id)
+    ):
+        raise HttpError(400, "Scegli la cassa dell'unità o il conto del gruppo.")
+    _esegui(
+        servizi.rimborso_dallo_shop,
+        ordine,
+        importo=dati.importo,
+        data=dati.data,
+        cassa=cassa,
+        utente=request.auth,
+    )
+    return {
+        "id": ordine.pk,
+        "data": ordine.data,
+        "importo": ordine.importo,
+        "richieste": ordine.richieste.count(),
+    }
 
 
 def servizi_coppia(unita_id: int) -> set[int]:

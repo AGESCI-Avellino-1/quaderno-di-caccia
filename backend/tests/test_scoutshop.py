@@ -748,3 +748,133 @@ def test_lettura_di_notte_spenta(monkeypatch, capogruppo):
     monkeypatch.setattr(sito, "_get", _get_finto)
     call_command("aggiorna_catalogo_scoutshop")
     assert not AggiornamentoCatalogo.objects.exists()
+
+
+# --- Missing at the shop (DEC-502) -------------------------------------------------------------
+
+
+def _confermata(genitore, ragazza, capo, articolo, quando="CONSEGNA", **altro):
+    rid = _chiedi(genitore, ragazza, articolo).json()["id"]
+    corpo = {"quando_pagare": quando, **altro}
+    risposta = _json(capo, "post", f"/api/v1/scoutshop/richieste/{rid}/conferma", corpo)
+    assert risposta.status_code == 200, risposta.content
+    return rid
+
+
+def test_mancante_prima_dell_ordine_la_famiglia_aspetta(
+    camicia, genitore, ragazza, capo, estraneo, django_capture_on_commit_callbacks
+):
+    rid = _confermata(genitore, ragazza, capo, camicia)
+    url = f"/api/v1/scoutshop/richieste/{rid}"
+    assert _json(genitore, "post", f"{url}/mancante").status_code == 404  # the staff only
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _json(capo, "post", f"{url}/mancante")
+    assert risposta.status_code == 200 and risposta.json()["mancante_il"] == str(OGGI)
+    assert [m for m in mail.outbox if m.subject.endswith("articolo esaurito allo ScoutShop")]
+    assert _json(capo, "post", f"{url}/mancante").status_code == 400  # already
+    # Who chooses: the family, or the staff for it; nobody else.
+    assert _json(estraneo, "post", f"{url}/scelta", {"scelta": "ASPETTA"}).status_code == 404
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _json(genitore, "post", f"{url}/scelta", {"scelta": "ASPETTA"})
+    assert risposta.status_code == 200 and risposta.json()["scelta_mancante"] == "ASPETTA"
+    [allo_staff] = [m for m in mail.outbox if "la famiglia ha scelto" in m.subject]
+    assert allo_staff.to == [capo.utente.email] and "aspetta" in allo_staff.body
+    # Still among those to order, marked as missing before.
+    elenco = _json(capo, "get", "/api/v1/scoutshop/elenco").json()
+    assert elenco["righe"][0]["per_chi"][0]["mancante_il"] == str(OGGI)
+
+
+def test_mancante_dopo_l_ordine_e_rimborso_dello_shop(camicia, banca, genitore, ragazza, capo):
+    rid = _confermata(genitore, ragazza, capo, camicia)
+    ordine = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {"richieste": [rid], "data": str(OGGI), "importo": "30.00", "cassa_id": banca.pk},
+    ).json()
+    assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{rid}/mancante").status_code == 200
+    richiesta = RichiestaShop.objects.get(pk=rid)
+    assert richiesta.stato == StatoRichiesta.CONFERMATA and richiesta.ordine_id is None
+    assert richiesta.ordine_mancante_id == ordine["id"]
+    [da_rimborsare] = _json(capo, "get", "/api/v1/scoutshop/gestione").json()[
+        "ordini_da_rimborsare"
+    ]
+    assert da_rimborsare["proposta"] == "25.90" and da_rimborsare["mancanti"] == [
+        "Camicia uniforme XS"
+    ]
+    url = f"/api/v1/scoutshop/ordini/{ordine['id']}/rimborso"
+    corpo = {"importo": "25.90", "data": str(OGGI), "cassa_id": banca.pk}
+    assert _json(capo, "post", url, {**corpo, "importo": "31"}).status_code == 400
+    risposta = _json(capo, "post", url, corpo)
+    assert risposta.status_code == 200, risposta.content
+    assert _json(capo, "post", url, corpo).status_code == 400  # once
+    rimborso = Movimento.objects.get(importo=Decimal("-25.90"))
+    assert rimborso.tipo == TipoMovimento.USCITA and rimborso.voce_id == ACQUISTI_SCOUTSHOP
+    assert not _json(capo, "get", "/api/v1/scoutshop/gestione").json()["ordini_da_rimborsare"]
+    # Back on the shop and ordered again: no longer missing.
+    _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {"richieste": [rid], "data": str(OGGI), "importo": "25.90", "cassa_id": banca.pk},
+    )
+    richiesta.refresh_from_db()
+    assert richiesta.stato == StatoRichiesta.ORDINATA and richiesta.mancante_il is None
+
+
+def test_annullare_un_mancante(
+    camicia, banca, genitore, ragazza, capo, django_capture_on_commit_callbacks
+):
+    # Not paid: cancelled at once, the fee with it, no email to who cancelled.
+    rid = _confermata(
+        genitore, ragazza, capo, camicia, quando="SUBITO", scadenza=str(OGGI + timedelta(days=9))
+    )
+    _json(capo, "post", f"/api/v1/scoutshop/richieste/{rid}/mancante")
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _json(
+            genitore, "post", f"/api/v1/scoutshop/richieste/{rid}/scelta", {"scelta": "ANNULLA"}
+        )
+    assert risposta.json()["stato"] == "ANNULLATA"
+    assert RichiestaShop.objects.get(pk=rid).quota.annullata_il is not None
+    assert not [m for m in mail.outbox if genitore.utente.email in m.to]
+    # Paid: it waits for the staff to give the fee back; not ordered meanwhile.
+    rid = _confermata(
+        genitore, ragazza, capo, camicia, quando="SUBITO", scadenza=str(OGGI + timedelta(days=9))
+    )
+    richiesta = RichiestaShop.objects.get(pk=rid)
+    quote.registra_pagamento(
+        data=OGGI,
+        metodo=MetodoPagamento.BONIFICO,
+        versato_da="Mario Genitore",
+        righe=[quote.Riga(richiesta.quota, Decimal("25.90"))],
+        utente=capo.utente,
+    )
+    _json(capo, "post", f"/api/v1/scoutshop/richieste/{rid}/mancante")
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _json(
+            genitore, "post", f"/api/v1/scoutshop/richieste/{rid}/scelta", {"scelta": "ANNULLA"}
+        )
+    assert risposta.json()["stato"] == "CONFERMATA"
+    assert risposta.json()["scelta_mancante"] == "ANNULLA"
+    assert [m for m in mail.outbox if "restituisci la quota" in m.body]
+    assert not _json(capo, "get", "/api/v1/scoutshop/elenco").json()["righe"]
+    ordine = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {"richieste": [rid], "data": str(OGGI), "importo": "25.90", "cassa_id": banca.pk},
+    )
+    assert ordine.status_code == 400
+
+
+def test_promemoria_dopo_trenta_giorni(camicia, genitore, ragazza, capo):
+    rid = _confermata(genitore, ragazza, capo, camicia)
+    _json(capo, "post", f"/api/v1/scoutshop/richieste/{rid}/mancante")
+    RichiestaShop.objects.filter(pk=rid).update(mancante_il=OGGI - timedelta(days=30))
+    mail.outbox.clear()
+    servizi.promemoria(OGGI)
+    servizi.promemoria(OGGI)  # once
+    ancora = [m for m in mail.outbox if m.subject.endswith("articolo ancora esaurito")]
+    assert sorted(m.to[0] for m in ancora) == sorted([genitore.utente.email, capo.utente.email])
+    assert RichiestaShop.objects.get(pk=rid).stato == StatoRichiesta.CONFERMATA  # not cancelled

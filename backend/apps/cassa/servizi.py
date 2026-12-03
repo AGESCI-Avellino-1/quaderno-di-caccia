@@ -89,6 +89,7 @@ def registra(
     pagamento=None,
     evento=None,
     restituzione=None,
+    rimborso_fornitore: bool = False,
 ) -> Movimento:
     _controlla_data(data)
     if not cassa.attiva:
@@ -121,6 +122,7 @@ def registra(
         pagamento=pagamento,
         evento=evento,
         restituzione=restituzione,
+        rimborso_fornitore=rimborso_fornitore,
         registrato_da=utente,
     )
     if giustificativo is not None:

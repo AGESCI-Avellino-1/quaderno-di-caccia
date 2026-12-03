@@ -41,6 +41,17 @@ async function carica() {
 onMounted(carica)
 watch(() => props.vista, carica)
 
+// An item missing at the shop (DEC-502): the family waits or cancels.
+async function scegli(id: number, scelta: 'ASPETTA' | 'ANNULLA') {
+  esito.value = ''
+  if (!(await esegui(() => api.sceltaShop(id, scelta)))) return
+  esito.value =
+    scelta === 'ASPETTA'
+      ? "Va bene: lo staff la ordina quando l'articolo torna disponibile."
+      : 'Scelta inviata allo staff.'
+  await carica()
+}
+
 async function annulla(id: number) {
   esito.value = ''
   if (!(await esegui(() => api.annullaMiaShop(id)))) return
@@ -58,7 +69,10 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       Un capo dell'uniforme o un distintivo perso da ricomprare, dal catalogo dello ScoutShop
       Campania: scegli, metti nel carrello e invia la richiesta. Lo staff la raccoglie, ordina e te
       la consegna; tu rimborsi il costo con una quota. I distintivi della prima consegna li dà il
-      gruppo. Nei kit trovi in una volta quello che serve, per esempio a chi entra.
+      gruppo. Nei kit trovi in una volta quello che serve, per esempio a chi entra. Se allo
+      ScoutShop un articolo è esaurito puoi annullare la richiesta (con il rimborso, se l'hai già
+      pagata) o aspettare che torni; se intanto il prezzo cambia, lo staff può chiederti di
+      integrare.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">
@@ -114,6 +128,41 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
             </template>
             <template v-else-if="r.quando_pagare === 'CONSEGNA'"> · si paga alla consegna</template>
             <template v-if="r.motivo_annullamento"> · {{ r.motivo_annullamento }}</template>
+          </div>
+          <div v-if="r.mancante_il" class="alert theme-warning small mt-1 mb-0">
+            <div>
+              <template v-if="r.scelta_mancante === 'ANNULLA'">
+                Allo ScoutShop è esaurito e hai chiesto di annullarla: lo staff ti restituisce la
+                quota e la annulla.
+              </template>
+              <template v-else>
+                Allo ScoutShop è esaurito dal {{ data(r.mancante_il) }}.
+                {{
+                  r.scelta_mancante === 'ASPETTA'
+                    ? 'Stai aspettando che torni disponibile: puoi ancora annullarla.'
+                    : 'Vuoi aspettare che torni disponibile o annullare la richiesta?'
+                }}
+                <span class="d-flex flex-wrap gap-3 mt-1">
+                  <button
+                    v-if="r.scelta_mancante === ''"
+                    type="button"
+                    class="btn btn-sm btn-solid theme-primary"
+                    :disabled="inCorso"
+                    @click="scegli(r.id, 'ASPETTA')"
+                  >
+                    Aspetto
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline theme-danger"
+                    :disabled="inCorso"
+                    @click="scegli(r.id, 'ANNULLA')"
+                  >
+                    {{ r.pagata ? 'Annulla, con il rimborso' : 'Annulla la richiesta' }}
+                  </button>
+                </span>
+              </template>
+            </div>
           </div>
           <button
             v-if="r.puo_annullare"

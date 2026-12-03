@@ -11,7 +11,8 @@ import { leggiGiustificativo } from '@/offline/giustificativo'
 // The staff's side of the ScoutShop orders (DEC-485…DEC-488): confirm (price, when the family
 // pays), cancel until ordered, order several at once with the amount really paid, mark ready
 // and delivered. The capigruppo see every unit and may order for the group. The unit's own
-// requests (DEC-497) and the list for the order (DEC-500). Online only.
+// requests (DEC-497), the list for the order (DEC-500) and the items missing at the shop, with
+// what the shop gave back (DEC-502). Online only.
 const props = defineProps<{ catalogo: ArticoloShop[] }>()
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<GestioneShop | null>(null)
@@ -85,6 +86,42 @@ const pronta = (r: RichiestaShop) =>
   fatto(() => api.prontaShop(r.id), 'Segnata pronta: la famiglia riceve un avviso.')
 const consegnata = (r: RichiestaShop) =>
   fatto(() => api.consegnataShop(r.id), 'Segnata consegnata.')
+const mancante = (r: RichiestaShop) =>
+  fatto(
+    () => api.mancanteShop(r.id),
+    r.della_unita
+      ? 'Segnata mancante: torna tra le richieste da ordinare.'
+      : 'Segnata mancante: la famiglia riceve un avviso e sceglie se aspettare o annullare.',
+  )
+const aspetta = (r: RichiestaShop) =>
+  fatto(() => api.sceltaShop(r.id, 'ASPETTA'), "Segnato: si aspetta che l'articolo torni.")
+const SCELTE: Record<string, string> = {
+  '': 'da decidere se aspettare o annullare',
+  ASPETTA: 'si aspetta che torni disponibile',
+  ANNULLA: 'la famiglia vuole annullarla: restituisci la quota dalla ricevuta, poi annulla',
+}
+
+// --- What the shop gave back for the missing items (DEC-502) -----------------------------------
+const rimborso = reactive({ id: 0, importo: '', data: oggi(), cassa_id: null as number | null })
+const casseRimborso = ref<{ id: number; nome: string }[]>([])
+async function apriRimborso(o: GestioneShop['ordini_da_rimborsare'][number]) {
+  Object.assign(rimborso, { id: o.id, importo: o.proposta, data: oggi(), cassa_id: null })
+  casseRimborso.value = (await esegui(() => api.casseShop(o.unita_id === null, o.unita_id))) ?? []
+  rimborso.cassa_id = casseRimborso.value[0]?.id ?? null
+}
+async function registraRimborso() {
+  if (rimborso.cassa_id === null) return
+  await fatto(
+    () =>
+      api.rimborsoOrdineShop(rimborso.id, {
+        importo: Number(rimborso.importo).toFixed(2),
+        data: rimborso.data,
+        cassa_id: rimborso.cassa_id!,
+      }),
+    "Rimborso registrato: in prima nota riduce l'uscita dell'ordine.",
+  )
+  rimborso.id = 0
+}
 
 // --- The order ----------------------------------------------------------------------------
 const scelte = reactive<Record<number, boolean>>({})
@@ -167,7 +204,7 @@ const perChi = computed(() =>
         <li v-for="r in richieste" :key="r.id" class="list-group-item">
           <div class="d-flex flex-wrap align-items-baseline gap-3">
             <input
-              v-if="stato === 'CONFERMATA'"
+              v-if="stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA'"
               :id="`ordina-${r.id}`"
               v-model="scelte[r.id]"
               type="checkbox"
@@ -192,6 +229,10 @@ const perChi = computed(() =>
             >
             <template v-else-if="r.quando_pagare === 'CONSEGNA'"> · si paga alla consegna</template>
             <template v-if="r.motivo_annullamento"> · {{ r.motivo_annullamento }}</template>
+          </div>
+          <div v-if="r.mancante_il" class="small fg-danger">
+            Mancante allo ScoutShop dal {{ data(r.mancante_il)
+            }}<template v-if="!r.della_unita">: {{ SCELTE[r.scelta_mancante] }}</template>
           </div>
 
           <div v-if="aperta.id !== r.id" class="d-flex flex-wrap gap-1 mt-1">
@@ -220,6 +261,28 @@ const perChi = computed(() =>
               @click="consegnata(r)"
             >
               Consegnata
+            </button>
+            <button
+              v-if="
+                (stato === 'CONFERMATA' && !r.mancante_il) ||
+                stato === 'ORDINATA' ||
+                stato === 'PRONTA'
+              "
+              type="button"
+              class="btn btn-sm btn-outline theme-warning"
+              :disabled="inCorso"
+              @click="mancante(r)"
+            >
+              Mancante allo ScoutShop
+            </button>
+            <button
+              v-if="r.mancante_il && !r.della_unita && r.scelta_mancante === ''"
+              type="button"
+              class="btn btn-sm btn-outline theme-primary"
+              :disabled="inCorso"
+              @click="aspetta(r)"
+            >
+              La famiglia aspetta
             </button>
             <button
               v-if="['CONFERMATA', 'ORDINATA', 'PRONTA'].includes(stato)"
@@ -329,6 +392,82 @@ const perChi = computed(() =>
                 {{ aperta.azione === 'annulla' ? 'Annulla la richiesta' : 'Cambia il prezzo' }}
               </button>
               <button type="button" class="btn btn-sm btn-link" @click="aperta.id = 0">
+                Lascia stare
+              </button>
+            </div>
+          </form>
+        </li>
+      </ul>
+    </section>
+
+    <section v-if="dati.ordini_da_rimborsare.length" class="card card-body mb-5">
+      <h2 class="h6">Rimborsi dallo ScoutShop</h2>
+      <p class="form-text">
+        Ordini già pagati in cui allo ScoutShop mancava qualcosa: quando la cooperativa restituisce
+        i soldi, registrali qui. In prima nota diventano un'uscita negativa alla voce «Acquisti per
+        ordini ScoutShop», che riduce il costo dell'ordine.
+      </p>
+      <ul class="list-group">
+        <li v-for="o in dati.ordini_da_rimborsare" :key="o.id" class="list-group-item small">
+          <div class="d-flex flex-wrap align-items-baseline gap-3">
+            <strong>Ordine del {{ data(o.data) }}</strong>
+            <span>pagato {{ euro(o.importo) }}</span>
+            <span class="fg-2">mancano: {{ o.mancanti.join(', ') }}</span>
+            <button
+              v-if="rimborso.id !== o.id"
+              type="button"
+              class="btn btn-sm btn-link ms-auto"
+              @click="apriRimborso(o)"
+            >
+              Registra il rimborso…
+            </button>
+          </div>
+          <form
+            v-if="rimborso.id === o.id"
+            class="row g-3 align-items-end mt-1"
+            @submit.prevent="registraRimborso"
+          >
+            <div class="col-6 md:col-3">
+              <label class="form-label small" :for="`rimborso-importo-${o.id}`"
+                >Restituito (€)</label
+              >
+              <input
+                :id="`rimborso-importo-${o.id}`"
+                v-model="rimborso.importo"
+                type="number"
+                step="0.01"
+                min="0.01"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+            <div class="col-6 md:col-3">
+              <label class="form-label small" :for="`rimborso-data-${o.id}`">Data</label>
+              <input
+                :id="`rimborso-data-${o.id}`"
+                v-model="rimborso.data"
+                type="date"
+                :max="oggi()"
+                class="form-control form-control-sm"
+                required
+              />
+            </div>
+            <div class="col-12 md:col-6">
+              <label class="form-label small" :for="`rimborso-cassa-${o.id}`">In quale cassa</label>
+              <select
+                :id="`rimborso-cassa-${o.id}`"
+                v-model="rimborso.cassa_id"
+                class="form-control form-control-sm"
+                required
+              >
+                <option v-for="c in casseRimborso" :key="c.id" :value="c.id">{{ c.nome }}</option>
+              </select>
+            </div>
+            <div class="col-12 d-flex gap-3">
+              <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+                Registra il rimborso
+              </button>
+              <button type="button" class="btn btn-sm btn-link" @click="rimborso.id = 0">
                 Lascia stare
               </button>
             </div>

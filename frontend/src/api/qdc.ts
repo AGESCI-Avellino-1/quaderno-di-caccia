@@ -2727,6 +2727,9 @@ export interface RichiestaShop {
   creata_il: string
   ordine_id: number | null
   puo_annullare: boolean
+  /** Missing at the shop since (DEC-502); what was chosen: '' still to choose. */
+  mancante_il: string | null
+  scelta_mancante: '' | 'ASPETTA' | 'ANNULLA'
 }
 export interface MieRichiesteShop {
   richieste: RichiestaShop[]
@@ -2738,6 +2741,15 @@ export interface GestioneShop {
   soci: { id: number; nome: string; unita: string }[]
   /** The units the user may ask for and prepare kits for (DEC-497, DEC-498). */
   unita: { id: number; nome: string }[]
+  /** Orders with items the shop did not have, refund not recorded yet (DEC-502). */
+  ordini_da_rimborsare: {
+    id: number
+    data: string
+    importo: string
+    unita_id: number | null
+    mancanti: string[]
+    proposta: string
+  }[]
   puo_ordinare_per_il_gruppo: boolean
   puo_aggiornare_catalogo: boolean
 }
@@ -2797,7 +2809,14 @@ export interface ElencoShop {
     quantita: number
     prezzi: string[]
     totale: string
-    per_chi: { nome: string; unita: string; quantita: number; della_unita: boolean }[]
+    per_chi: {
+      nome: string
+      unita: string
+      quantita: number
+      della_unita: boolean
+      /** Missing at the shop before, waiting for it (DEC-502). */
+      mancante_il: string | null
+    }[]
   }[]
 }
 export interface OrdineShopIn {
@@ -5747,6 +5766,18 @@ export const api = {
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/prezzo`, {
       metodo: 'POST',
       corpo: { prezzo, motivo },
+    }),
+  mancanteShop: (id: number) =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/mancante`, { metodo: 'POST' }),
+  sceltaShop: (id: number, scelta: 'ASPETTA' | 'ANNULLA') =>
+    richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/scelta`, {
+      metodo: 'POST',
+      corpo: { scelta },
+    }),
+  rimborsoOrdineShop: (id: number, dati: { importo: string; data: string; cassa_id: number }) =>
+    richiesta<{ id: number }>(`/api/v1/scoutshop/ordini/${id}/rimborso`, {
+      metodo: 'POST',
+      corpo: dati,
     }),
   prontaShop: (id: number) =>
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/pronta`, { metodo: 'POST' }),

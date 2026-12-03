@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                               | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- | ------- | ---------- | ------ |
-| [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | WIP    |
+| [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |
 | [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152) | ScoutShop: catalogo aggiornato da solo ogni notte (D15)                              | Funzione   | Medio   | Bassa      | VER    |
 | [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151) | Persone: il codice socio dopo i nomi dei figli, non dopo il badge dell'account (D14) | Correzione | Basso   | Bassa      | VER    |
 | [#150](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/150) | Estratto conto: formato configurabile per le altre banche e IA facoltativa (D12)     | Funzione   | Medio   | Alta       | VAL    |
@@ -140,8 +140,20 @@ tutto deciso).
   per decidere; niente si annulla da solo (maintainer, 03/12).
 - **Ordine già pagato**: la cooperativa rimborsa al gruppo la parte mancante (maintainer, 03/12):
   in prima nota un'entrata collegata all'ordine, che ne riduce il costo. [da verificare in
-  sviluppo: la voce del Modello D di quell'entrata, probabilmente una rettifica dell'uscita A.1
-  invece di un'entrata]
+  sviluppo: la voce del Modello D di quell'entrata] → sviluppato come uscita negativa nella stessa
+  voce A.1 «Acquisti per ordini ScoutShop», come la restituzione di una quota è un'entrata
+  negativa (DEC-502; scelta di Claude, da confermare in verifica).
+
+Come verificare #152 e #153 (funzione «Ordini ScoutShop» accesa):
+
+1. #152: sul server, `manage.py aggiorna_catalogo_scoutshop` (alle 4:10 nel cron dopo la
+   release): prezzi e disponibilità del Catalogo seguono il sito; se ci sono articoli nuovi o
+   tolti arriva l'email ai capigruppo e gli articoli nuovi sono nell'anteprima del Catalogo.
+2. #153: su una richiesta confermata (o ordinata) tocca **Mancante allo ScoutShop**; il genitore
+   riceve l'email e in **Le mie richieste** sceglie **Aspetto** o **Annulla**; lo staff vede la
+   scelta. Se l'ordine era pagato, in **Richieste da gestire** compare **Rimborsi dallo
+   ScoutShop**: registrato, in prima nota c'è un'uscita negativa alla voce «Acquisti per ordini
+   ScoutShop».
 
 ### Da verificare sul server (senza issue)
 

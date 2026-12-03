@@ -1,6 +1,6 @@
 """Requests, confirmations, orders and deliveries of the ScoutShop orders (DEC-485…DEC-489),
-the requests of a unit or of the group (DEC-497), the kits (DEC-498, DEC-499) and the list of
-what to order (DEC-500).
+the requests of a unit or of the group (DEC-497), the kits (DEC-498, DEC-499), the list of
+what to order (DEC-500) and the items missing at the shop (DEC-502).
 
 Flow: inviata → confermata (fee now, or at delivery) → ordinata (an order of the unit or of
 the group, its outflow) → pronta per il ritiro → consegnata; annullata by the family until
@@ -30,10 +30,12 @@ from .models import (
     QuandoPagare,
     RichiestaShop,
     RigaKitShop,
+    SceltaMancante,
     StatoRichiesta,
 )
 
 GIORNI_PROMEMORIA = 7  # requests waiting for the staff longer than this (DEC-487)
+GIORNI_MANCANTE = 30  # still missing at the shop after this long: a reminder (DEC-502)
 APERTE = (StatoRichiesta.INVIATA, StatoRichiesta.CONFERMATA)
 # The pages of the ScoutShop menu (DEC-496): the family's requests, the staff's.
 LINK = "/scoutshop/richieste"
@@ -301,8 +303,9 @@ def conferma(
 
 
 @transaction.atomic
-def annulla(richiesta: RichiestaShop, motivo: str) -> None:
-    """The staff, until ordered; an unpaid fee goes with it (DEC-485)."""
+def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
+    """The staff, until ordered; an unpaid fee goes with it (DEC-485). `avvisa` False: the
+    family cancelled it themselves (DEC-502)."""
     from apps.quote.servizi import annulla_quota
 
     if richiesta.stato not in APERTE:
@@ -319,6 +322,8 @@ def annulla(richiesta: RichiestaShop, motivo: str) -> None:
     richiesta.stato = StatoRichiesta.ANNULLATA
     richiesta.motivo_annullamento = motivo.strip()[:300]
     richiesta.save()
+    if not avvisa:
+        return
     transaction.on_commit(
         lambda: _alla_famiglia(
             richiesta,
@@ -384,6 +389,10 @@ def ordina(
         raise ValidationError("Scegli le richieste da ordinare.")
     if any(r.stato != StatoRichiesta.CONFERMATA for r in richieste):
         raise ValidationError("Si ordinano solo richieste confermate.")
+    if any(r.scelta_mancante == SceltaMancante.ANNULLA for r in richieste):
+        raise ValidationError(
+            "Una richiesta è da annullare: la famiglia ha scelto di non aspettare l'articolo."
+        )
     if importo is None or importo <= 0:
         raise ValidationError("Indica quanto è stato pagato allo ScoutShop.")
     ordine = OrdineShop.objects.create(unita=unita, data=data, importo=importo, creato_da=utente)
@@ -410,7 +419,19 @@ def ordina(
     for r in richieste:
         r.ordine = ordine
         r.stato = StatoRichiesta.ORDINATA
-        r.save(update_fields=["ordine", "stato", "aggiornato_il"])
+        # Back on the shop: no longer missing (DEC-502).
+        r.mancante_il = r.promemoria_mancante_il = None
+        r.scelta_mancante = ""
+        r.save(
+            update_fields=[
+                "ordine",
+                "stato",
+                "mancante_il",
+                "promemoria_mancante_il",
+                "scelta_mancante",
+                "aggiornato_il",
+            ]
+        )
     return ordine
 
 
@@ -443,6 +464,104 @@ def consegna(richiesta: RichiestaShop) -> None:
     richiesta.save()
 
 
+# --- Missing at the shop (DEC-502) ------------------------------------------------------------
+
+
+@transaction.atomic
+def segna_mancante(richiesta: RichiestaShop) -> None:
+    """The shop has not got it, before or after the order: the request goes back among those
+    to order and the family chooses whether to wait or cancel."""
+    if richiesta.stato not in (
+        StatoRichiesta.CONFERMATA,
+        StatoRichiesta.ORDINATA,
+        StatoRichiesta.PRONTA,
+    ):
+        raise ValidationError("Si segna mancante una richiesta confermata e non consegnata.")
+    if richiesta.stato == StatoRichiesta.CONFERMATA and richiesta.mancante_il:
+        raise ValidationError("La richiesta è già segnata mancante.")
+    if richiesta.stato != StatoRichiesta.CONFERMATA:
+        richiesta.ordine_mancante = richiesta.ordine
+        richiesta.ordine = None
+        richiesta.pronta_il = None
+        richiesta.stato = StatoRichiesta.CONFERMATA
+    richiesta.mancante_il = timezone.localdate()
+    richiesta.scelta_mancante = ""
+    richiesta.promemoria_mancante_il = None
+    richiesta.save()
+    transaction.on_commit(
+        lambda: _alla_famiglia(richiesta, "scoutshop_mancante", "Articolo esaurito allo ScoutShop")
+    )
+
+
+@transaction.atomic
+def scegli_mancante(richiesta: RichiestaShop, scelta: str, *, dalla_famiglia: bool) -> None:
+    """Wait, or cancel: an unpaid fee is cancelled with the request; a paid one waits for the
+    staff to give it back from the receipt, then the staff cancels."""
+    if richiesta.stato != StatoRichiesta.CONFERMATA or not richiesta.mancante_il:
+        raise ValidationError("La richiesta non è segnata mancante allo ScoutShop.")
+    if scelta not in SceltaMancante.values:
+        raise ValidationError("Scegli se aspettare o annullare.")
+    quota = richiesta.quota
+    pagata = quota is not None and not quota.annullata_il and quota.pagato > 0
+    if scelta == SceltaMancante.ANNULLA and not pagata:
+        motivo = "Esaurito allo ScoutShop: " + (
+            "annullata dalla famiglia" if dalla_famiglia else "annullata dallo staff"
+        )
+        annulla(richiesta, motivo, avvisa=not dalla_famiglia)
+    else:
+        richiesta.scelta_mancante = scelta
+        richiesta.save(update_fields=["scelta_mancante", "aggiornato_il"])
+    if dalla_famiglia:
+        cosa = (
+            "aspetta che l'articolo torni disponibile"
+            if scelta == SceltaMancante.ASPETTA
+            else (
+                "vuole annullarla: restituisci la quota dalla ricevuta, poi annulla la richiesta"
+                if pagata
+                else "l'ha annullata"
+            )
+        )
+        transaction.on_commit(lambda: _allo_staff_scelta(richiesta, cosa))
+
+
+def _allo_staff_scelta(richiesta: RichiestaShop, cosa: str) -> None:
+    persone = staff_da_avvisare(richiesta.unita_id)
+    notifica("riepiloghi", persone, "Articolo mancante: la famiglia ha scelto", LINK_STAFF)
+    invia("scoutshop_scelta", {**_valori(richiesta, LINK_STAFF), "Cosa": cosa}, _indirizzi(persone))
+
+
+@transaction.atomic
+def rimborso_dallo_shop(ordine: OrdineShop, *, importo: Decimal, data: date, cassa, utente):
+    """What the shop gave back for the items it did not have: a negative outflow in the
+    order's category, so the order costs less (DEC-502)."""
+    from apps.cassa import servizi as cassa_servizi
+    from apps.cassa.catalogo import ACQUISTI_SCOUTSHOP
+    from apps.cassa.models import TipoMovimento
+
+    if ordine.rimborso_id is not None:
+        raise ValidationError("Il rimborso di questo ordine è già registrato.")
+    if not ordine.mancanti.exists():
+        raise ValidationError("In questo ordine non manca niente.")
+    if importo is None or importo <= 0:
+        raise ValidationError("Indica quanto ha restituito lo ScoutShop.")
+    if importo > ordine.importo:
+        raise ValidationError("Il rimborso non può superare quanto è stato pagato.")
+    ordine.rimborso = cassa_servizi.registra(
+        cassa=cassa,
+        tipo=TipoMovimento.USCITA,
+        data=data,
+        importo=-importo,
+        descrizione=f"Rimborso dallo ScoutShop: articoli mancanti dell'ordine del "
+        f"{ordine.data:%d/%m/%Y}",
+        voce_id=ACQUISTI_SCOUTSHOP,
+        unita=ordine.unita,
+        utente=utente,
+        rimborso_fornitore=True,
+    )
+    ordine.save(update_fields=["rimborso", "aggiornato_il"])
+    return ordine
+
+
 # --- Daily (DEC-487) ---------------------------------------------------------------------------
 
 
@@ -458,6 +577,18 @@ def promemoria(oggi: date | None = None) -> int:
         richiesta.promemoria_il = oggi
         richiesta.save(update_fields=["promemoria_il"])
         _allo_staff(richiesta, "scoutshop_da_confermare", "Richiesta ScoutShop da confermare")
+        fatti += 1
+    # Still missing at the shop after 30 days: once, to the family and the staff (DEC-502).
+    attese = RichiestaShop.objects.filter(
+        stato=StatoRichiesta.CONFERMATA,
+        mancante_il__lte=oggi - timedelta(days=GIORNI_MANCANTE),
+        promemoria_mancante_il__isnull=True,
+    ).select_related("persona", "unita")
+    for richiesta in attese:
+        richiesta.promemoria_mancante_il = oggi
+        richiesta.save(update_fields=["promemoria_mancante_il"])
+        _alla_famiglia(richiesta, "scoutshop_mancante_attesa", "Articolo ancora esaurito")
+        _allo_staff(richiesta, "scoutshop_mancante_attesa", "Articolo ancora esaurito")
         fatti += 1
     return fatti
 
@@ -563,6 +694,8 @@ def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
     """One row per item and size: total quantity, prices and for whom; what is no longer
     available goes last."""
     righe: dict[tuple[str, str], dict] = {}
+    # Who chose to cancel an item missing at the shop is not to order (DEC-502).
+    richieste = [r for r in richieste if r.scelta_mancante != SceltaMancante.ANNULLA]
     for r in richieste:
         chiave = (r.nome_articolo, r.taglia)
         riga = righe.get(chiave)
@@ -593,6 +726,8 @@ def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
                 "unita": str(r.unita) if r.unita_id and r.persona_id else "",
                 "quantita": r.quantita,
                 "della_unita": r.persona_id is None,
+                # Missing at the shop before: waiting for it to come back (DEC-502).
+                "mancante_il": r.mancante_il,
             }
         )
     uscita = sorted(

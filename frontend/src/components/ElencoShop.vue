@@ -100,7 +100,11 @@ const stampa = () => window.print()
                     <span v-for="(p, n) in r.per_chi" :key="n"
                       >{{ n ? ' · ' : '' }}{{ p.nome
                       }}<template v-if="p.unita"> ({{ p.unita }})</template
-                      ><template v-if="p.quantita > 1"> ×{{ p.quantita }}</template></span
+                      ><template v-if="p.quantita > 1"> ×{{ p.quantita }}</template
+                      ><template v-if="p.mancante_il">
+                        (mancava dal
+                        {{ new Date(p.mancante_il).toLocaleDateString('it-IT') }})</template
+                      ></span
                     >
                   </td>
                 </tr>

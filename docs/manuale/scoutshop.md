@@ -36,6 +36,13 @@ In **ScoutShop**, **Le mie richieste** mostra le tue richieste con il prezzo e l
 **Ordinata**, **Pronta per il ritiro**, **Consegnata** o **Annullata**. Finché lo staff non la
 conferma puoi toccare **Annulla la richiesta**; dopo, chiedi allo staff.
 
+Se allo ScoutShop l'articolo è **esaurito**, lo staff lo segna e ricevi un avviso. In **Le mie
+richieste** la richiesta mostra «esaurito»: tocca **Aspetto** se vuoi che lo staff la ordini
+quando torna disponibile, oppure **Annulla la richiesta**. Se l'avevi già pagata lo staff ti
+restituisce la quota e poi la annulla. Puoi anche dirlo allo staff a voce. Se dopo un mese è
+ancora esaurito, ricevi un promemoria per decidere. Se intanto il prezzo cambia, lo staff può
+chiederti di integrare.
+
 Quando lo staff conferma ricevi un'email: ti dice quanto pagare e se prima dell'ordine (entro una
 data) o alla consegna. La quota la trovi in [Le mie quote](genitore/quote) e si paga come le
 altre. Ricevi un avviso anche quando l'articolo è pronto per il ritiro, e se lo staff annulla la
@@ -64,6 +71,20 @@ e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per
 Se una richiesta aspetta la conferma da più di una settimana, lo staff riceve un promemoria.
 In fondo alla pagina puoi scrivere una **Richiesta per una famiglia** che te l'ha chiesta a voce
 o per telefono.
+
+### Articoli esauriti allo ScoutShop
+
+Se allo ScoutShop un articolo manca, prima o dopo l'ordine, tocca **Mancante allo ScoutShop**
+sulla richiesta: torna tra le confermate da ordinare, con la scritta «Mancante allo ScoutShop» e
+cosa ha scelto la famiglia (che riceve un avviso). Se la famiglia te lo dice a voce, tocca **La
+famiglia aspetta** oppure **Annulla…**. Se la famiglia vuole annullare una richiesta già pagata,
+la richiesta non si ordina più: restituisci la quota dalla sua ricevuta e poi annullala. Dopo un
+mese ancora mancante ricevi un promemoria, e anche la famiglia.
+
+Se l'ordine era già pagato e la cooperativa restituisce i soldi, in alto c'è **Rimborsi dallo
+ScoutShop**: tocca **Registra il rimborso…** sull'ordine, scrivi quanto è stato restituito (l'app
+propone il prezzo di ciò che manca), la data e la cassa. In prima nota diventa un'uscita negativa
+alla voce «Acquisti per ordini ScoutShop»: il costo dell'ordine scende.
 
 ### Le richieste per l'unità
 

@@ -577,7 +577,10 @@ _TIPI = [
         "Alla famiglia, quando lo staff conferma la richiesta.",
         "[Nome sito]: richiesta confermata",
         "<p>Ciao,</p><p>lo staff ha confermato la richiesta per [Persona]: [Articolo], "
-        "[Importo]. Da pagare: [Scadenza].</p><p>La trovi qui:<br>[Link]</p>",
+        "[Importo]. Da pagare: [Scadenza].</p><p>Se allo ScoutShop l'articolo è esaurito, "
+        "potrai annullare la richiesta (con il rimborso, se l'hai già pagata) o aspettare che "
+        "torni disponibile; se nel frattempo il prezzo cambia, lo staff può chiederti di "
+        "integrare.</p><p>La trovi qui:<br>[Link]</p>",
         (
             PERSONA,
             Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
@@ -610,6 +613,48 @@ _TIPI = [
             Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
             Segnaposto("Cosa", "cosa è cambiato e perché", "è stata annullata: esaurita", True),
             _link("la pagina degli ordini"),
+        ),
+    ),
+    # Items missing at the shop (DEC-502).
+    TipoEmail(
+        "scoutshop_mancante",
+        "Articolo esaurito allo ScoutShop",
+        "Alla famiglia, quando lo staff segna che allo ScoutShop l'articolo manca.",
+        "[Nome sito]: articolo esaurito allo ScoutShop",
+        "<p>Ciao,</p><p>allo ScoutShop [Articolo] per [Persona] è esaurito. Puoi annullare la "
+        "richiesta (con il rimborso, se l'hai già pagata) o aspettare che torni disponibile: "
+        "scegli qui, oppure dillo allo staff.<br>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            _link("la pagina delle richieste"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_scelta",
+        "La famiglia ha scelto per un articolo esaurito",
+        "Allo staff dell'unità, quando la famiglia sceglie se aspettare o annullare un articolo "
+        "esaurito allo ScoutShop.",
+        "[Nome sito]: articolo esaurito, la famiglia ha scelto",
+        "<p>Ciao,</p><p>per [Persona] ([Articolo]) la famiglia [Cosa].</p><p>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            Segnaposto("Cosa", "cosa ha scelto", "aspetta che l'articolo torni disponibile", True),
+            _link("la pagina degli ordini"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_mancante_attesa",
+        "Articolo ancora esaurito dopo un mese",
+        "Alla famiglia e allo staff, una volta, se l'articolo manca allo ScoutShop da 30 giorni.",
+        "[Nome sito]: articolo ancora esaurito",
+        "<p>Ciao,</p><p>[Articolo] per [Persona] manca allo ScoutShop da un mese. Vuoi "
+        "continuare ad aspettare o annullare la richiesta?<br>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            _link("la pagina delle richieste"),
         ),
     ),
     # The nightly catalog reading (DEC-501).
@@ -1050,6 +1095,9 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "scoutshop_cambiata",
             "scoutshop_catalogo",
             "scoutshop_catalogo_fermo",
+            "scoutshop_mancante",
+            "scoutshop_scelta",
+            "scoutshop_mancante_attesa",
         ),
     ),
     ("Bacheca e documenti", ("avviso_bacheca", "documento_nuovo", "documento_in_scadenza")),

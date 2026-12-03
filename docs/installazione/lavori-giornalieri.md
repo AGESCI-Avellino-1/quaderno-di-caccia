@@ -8,6 +8,7 @@ promemoria e riepiloghi, riassumono le presenze vecchie. L'esempio pronto è in
 | --- | --- | --- |
 | `scripts/backup-db.sh` | il [backup](backup) del database e dei file caricati, tenuto 30 giorni | 02:30 |
 | `riassumi_presenze` | le presenze più vecchie di due anni diventano totali per anno | 03:40 |
+| `aggiorna_catalogo_scoutshop` | legge il catalogo dal sito dello ScoutShop e aggiorna prezzi e disponibilità; ai capigruppo un'email se ci sono articoli nuovi o tolti (solo con la funzione «Ordini ScoutShop» accesa) | 04:10 |
 | `emetti_quote` | emette le quote il cui periodo è iniziato (le mensili il primo del mese) | 06:05 |
 | `segnala_correzioni` | ai capigruppo, le correzioni da inoltrare a BuonaStrada | 07:15 |
 | `avvisa_maggiore_eta` | a chi compie 18 anni e ai genitori | 07:20 |

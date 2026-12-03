@@ -674,3 +674,77 @@ def test_elenco_per_l_ordine(
     assert _json(genitore, "get", "/api/v1/scoutshop/elenco").status_code == 403
     assert _json(estraneo, "get", "/api/v1/scoutshop/elenco").status_code == 403
     assert RelazioneTutela.objects.exists()
+
+
+# --- The nightly reading (DEC-501) -------------------------------------------------------------
+
+
+def test_lettura_di_notte(monkeypatch, camicia, capogruppo, capo):
+    from django.core.management import call_command
+    from django.utils import timezone
+
+    monkeypatch.setattr(sito, "_get", _get_finto)
+    # Corrected by hand and no longer on the site: left as it is, said in the email.
+    camicia.corretto_a_mano_il = timezone.now()
+    camicia.save()
+    promessa = ArticoloShop.objects.create(
+        codice_sito=500, categoria=CategoriaShop.DISTINTIVI, nome="Promessa", prezzo="2.00"
+    )
+    sparito = ArticoloShop.objects.create(
+        codice_sito=777, categoria=CategoriaShop.DISTINTIVI, nome="Distintivo sparito", prezzo="1"
+    )
+    call_command("aggiorna_catalogo_scoutshop")
+    promessa.refresh_from_db()
+    assert (promessa.prezzo, promessa.disponibile) == (Decimal("1.50"), False)
+    sparito.refresh_from_db()
+    assert not sparito.attivo
+    camicia.refresh_from_db()
+    assert camicia.attivo and camicia.taglie[0]["prezzo"] == "25.90"
+    assert not ArticoloShop.objects.filter(codice_sito=24114).exists()  # new: waits
+    [messaggio] = [m for m in mail.outbox if "catalogo dello ScoutShop aggiornato" in m.subject]
+    assert messaggio.to == [capogruppo.utente.email]
+    assert "Calze – Scout Tech" in messaggio.body and "Distintivo sparito" in messaggio.body
+    assert "Camicia uniforme (non più sul sito)" in messaggio.body
+    # The preview keeps what is left: the new item and the one corrected by hand.
+    dati = _json(capogruppo, "get", "/api/v1/scoutshop/aggiornamento").json()
+    assert dati["automatico"] and not dati["applicato"]
+    assert [n["nome"] for n in dati["nuovi"]] == ["Calze – Scout Tech"]
+    assert dati["tolti"] == ["Camicia uniforme"] and dati["prezzi"] == []
+
+
+def test_lettura_di_notte_senza_novita(monkeypatch, capogruppo):
+    from django.core.management import call_command
+
+    monkeypatch.setattr(sito, "_get", _get_finto)
+    call_command("aggiorna_catalogo_scoutshop")
+    lettura = AggiornamentoCatalogo.objects.get()
+    sito.applica(lettura)  # the capigruppo add the new items
+    mail.outbox.clear()
+    call_command("aggiorna_catalogo_scoutshop")
+    seconda = AggiornamentoCatalogo.objects.first()
+    assert seconda.automatico and seconda.applicato_il is not None  # nothing for the preview
+    assert not mail.outbox
+
+
+def test_tre_notti_senza_risposta(monkeypatch, capogruppo):
+    import requests
+    from django.core.management import call_command
+
+    def rotto():
+        raise requests.ConnectionError
+
+    monkeypatch.setattr(sito, "leggi", rotto)
+    for _notte in range(4):
+        call_command("aggiorna_catalogo_scoutshop")
+    fermo = [m for m in mail.outbox if "non risponde" in m.subject]
+    assert len(fermo) == 1 and fermo[0].to == [capogruppo.utente.email]
+    assert AggiornamentoCatalogo.objects.filter(automatico=True).count() == 4
+
+
+def test_lettura_di_notte_spenta(monkeypatch, capogruppo):
+    from django.core.management import call_command
+
+    funzioni.imposta(funzioni.SCOUTSHOP, False)
+    monkeypatch.setattr(sito, "_get", _get_finto)
+    call_command("aggiorna_catalogo_scoutshop")
+    assert not AggiornamentoCatalogo.objects.exists()

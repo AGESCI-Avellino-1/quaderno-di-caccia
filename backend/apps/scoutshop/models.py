@@ -64,6 +64,9 @@ class AggiornamentoCatalogo(models.Model):
     errore = models.CharField(max_length=300, blank=True)
     letti = models.JSONField(default=list, blank=True)
     applicato_il = models.DateTimeField(null=True, blank=True)
+    # The nightly reading (DEC-501): prices and availability applied by itself, the new
+    # items left to the preview.
+    automatico = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "lettura del catalogo dello ScoutShop"

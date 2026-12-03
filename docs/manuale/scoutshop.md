@@ -97,6 +97,12 @@ del gruppo.
 Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in **ScoutShop**,
 **Catalogo**:
 
+- **Ogni notte** l'app legge da sola il sito dello ScoutShop e aggiorna prezzi e
+  disponibilità; gli articoli non più sul sito escono dal catalogo. Gli articoli **nuovi** non
+  entrano da soli: i capigruppo ricevono un'email e li trovi nell'anteprima, in alto nella
+  pagina del catalogo, da applicare. Un articolo corretto a mano resta come l'hai corretto; se sul
+  sito cambia, l'email lo dice. Se il sito non risponde per tre notti di fila, i capigruppo
+  ricevono un avviso.
 - **Aggiorna dal sito** legge dal sito dello ScoutShop le uniformi e i distintivi (nome, taglie,
   prezzi, disponibilità, link). Ci vuole qualche minuto; poi l'app mostra cosa cambia. La prima
   volta dice solo quanti articoli entrano, con l'elenco da aprire; le volte dopo, una sezione da

@@ -16,6 +16,7 @@
 #   avvisa_compleanni      the day's birthdays as a push notification, to ragazzi/e and capi
 #   promemoria_privacy     a week before the year's privacy deadline and on the day, to who owes it
 #   promemoria_scoutshop   ScoutShop requests the staff has not confirmed after a week
+#   aggiorna_catalogo_scoutshop  the ScoutShop catalog follows the site's prices and availability
 #   backup-db.sh           database and uploaded files, kept 30 days (copy them elsewhere,
 #                          encrypted: a backup on the same server is lost with it)
 #
@@ -32,6 +33,7 @@
 50 7 * * *  cd /srv/qdc && docker compose exec -T web python manage.py promemoria_fine_anno
 55 7 * * *  cd /srv/qdc && docker compose exec -T web python manage.py promemoria_privacy
 0 9 * * *   cd /srv/qdc && docker compose exec -T web python manage.py promemoria_scoutshop
+10 4 * * *  cd /srv/qdc && docker compose exec -T web python manage.py aggiorna_catalogo_scoutshop
 10 3 * * *  cd /srv/qdc && docker compose exec -T web python manage.py pulisci_documenti
 50 3 * * *  cd /srv/qdc && docker compose exec -T web python manage.py allinea_inviti
 0 8 * * *   cd /srv/qdc && docker compose exec -T web python manage.py avvisa_compleanni

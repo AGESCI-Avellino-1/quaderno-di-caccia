@@ -166,6 +166,8 @@ class AggiornamentoOut(Schema):
     finito: bool
     errore: str
     applicato: bool
+    # The nightly reading (DEC-501): prices and availability already applied.
+    automatico: bool = False
     # The first reading of the site: the catalog was empty (DEC-496).
     primo: bool = False
     nuovi: list[NuovoArticolo] = []
@@ -183,6 +185,7 @@ def _aggiornamento_out(a: AggiornamentoCatalogo | None) -> dict | None:
         "finito": a.finito_il is not None,
         "errore": a.errore,
         "applicato": a.applicato_il is not None,
+        "automatico": a.automatico,
     }
     if a.finito_il and not a.errore and not a.applicato_il:
         uscita.update(sito.anteprima(a))

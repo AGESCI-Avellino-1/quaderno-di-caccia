@@ -612,6 +612,39 @@ _TIPI = [
             _link("la pagina degli ordini"),
         ),
     ),
+    # The nightly catalog reading (DEC-501).
+    TipoEmail(
+        "scoutshop_catalogo",
+        "Catalogo dello ScoutShop aggiornato",
+        "Ai capigruppo, dopo la lettura notturna del sito, solo se ci sono articoli nuovi, "
+        "tolti o corretti a mano e cambiati sul sito.",
+        "[Nome sito]: catalogo dello ScoutShop aggiornato",
+        "<p>Ciao,</p><p>stanotte l'app ha letto il catalogo dal sito dello ScoutShop e ha "
+        "aggiornato prezzi e disponibilità. Da guardare:</p><p>[Cambiamenti]</p>"
+        "<p>Il catalogo è qui:<br>[Link]</p>",
+        (
+            Segnaposto(
+                "Cambiamenti",
+                "gli articoli nuovi, tolti o corretti a mano",
+                "Articoli nuovi, da aggiungere dall'anteprima del catalogo: Fazzolettone.",
+                True,
+            ),
+            _link("il catalogo"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_catalogo_fermo",
+        "Catalogo dello ScoutShop non letto",
+        "Ai capigruppo, una volta, se il sito dello ScoutShop non risponde da tre notti.",
+        "[Nome sito]: il sito dello ScoutShop non risponde",
+        "<p>Ciao,</p><p>da [Notti] notti l'app non riesce a leggere il catalogo dal sito dello "
+        "ScoutShop: prezzi e disponibilità restano quelli dell'ultima lettura. L'app riprova "
+        "ogni notte; puoi anche provare con «Aggiorna dal sito»:<br>[Link]</p>",
+        (
+            Segnaposto("Notti", "da quante notti", "3"),
+            _link("il catalogo"),
+        ),
+    ),
     # --- Patrols ----------------------------------------------------------------------------
     TipoEmail(
         "animale_squadriglia",
@@ -1015,6 +1048,8 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "scoutshop_confermata",
             "scoutshop_pronta",
             "scoutshop_cambiata",
+            "scoutshop_catalogo",
+            "scoutshop_catalogo_fermo",
         ),
     ),
     ("Bacheca e documenti", ("avviso_bacheca", "documento_nuovo", "documento_in_scadenza")),

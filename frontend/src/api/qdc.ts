@@ -2747,6 +2747,8 @@ export interface AggiornamentoShop {
   finito: boolean
   errore: string
   applicato: boolean
+  /** The nightly reading (DEC-501): prices and availability already applied. */
+  automatico: boolean
   /** The first reading of the site: the catalog was empty (DEC-496). */
   primo: boolean
   nuovi: {

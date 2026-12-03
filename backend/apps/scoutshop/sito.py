@@ -4,6 +4,10 @@ Only the public WooCommerce Store API, only two categories, a pause between requ
 name, sizes, prices, availability and link are kept. A reading runs in the background and
 waits in `AggiornamentoCatalogo`; nothing changes until someone applies it. If the site does
 not answer, the catalog already loaded stays.
+
+Every night (DEC-501) `aggiorna_di_notte` reads the site and applies by itself prices and
+availability, and takes away what is no longer there; it never touches an item corrected by
+hand, and leaves the new items to the preview. The capigruppo are told what needs them.
 """
 
 import html
@@ -32,6 +36,9 @@ ABBANDONATA_DOPO = timedelta(minutes=30)
 INTESTAZIONI = {"User-Agent": "QdC - catalogo ordini del gruppo scout"}
 # Tests read synchronously, without the network.
 SINCRONO = False
+# Nights in a row without an answer from the site before the capigruppo are told (DEC-501).
+NOTTI_SENZA_RISPOSTA = 3
+LINK_CATALOGO = "/scoutshop/catalogo"
 
 
 def _prezzo(dati: dict) -> Decimal:
@@ -214,3 +221,111 @@ def applica(aggiornamento: AggiornamentoCatalogo) -> None:
     )
     aggiornamento.applicato_il = timezone.now()
     aggiornamento.save(update_fields=["applicato_il"])
+
+
+# --- Every night (DEC-501) -----------------------------------------------------------------------
+
+
+def _uguali(articolo: ArticoloShop, dati: dict) -> bool:
+    vecchio = {
+        "taglie": articolo.taglie,
+        "prezzo": articolo.prezzo,
+        "disponibile": articolo.disponibile,
+    }
+    prima, dopo = _prezzi(vecchio), _prezzi(dati)
+    return {t: Decimal(p or 0) for t, p in prima.items()} == {
+        t: Decimal(p or 0) for t, p in dopo.items()
+    } and _esauriti(vecchio) == _esauriti(dati)
+
+
+@transaction.atomic
+def applica_prezzi_e_disponibilita(aggiornamento: AggiornamentoCatalogo) -> dict:
+    """The nightly part: prices, sizes and availability of the items already in the
+    catalog, and away what the site no longer has. Items corrected by hand stay as they are;
+    new items wait for the preview. Returns what to tell the capigruppo."""
+    attuali = {a.codice_sito: a for a in ArticoloShop.objects.filter(codice_sito__isnull=False)}
+    nuovi, tolti, a_mano = [], [], []
+    visti = set()
+    for dati in aggiornamento.letti:
+        visti.add(dati["codice_sito"])
+        articolo = attuali.get(dati["codice_sito"])
+        if articolo is None or not articolo.attivo:
+            nuovi.append(dati["nome"])
+            continue
+        if _uguali(articolo, dati):
+            continue
+        if articolo.corretto_a_mano_il is not None:
+            a_mano.append(articolo.nome)
+            continue
+        articolo.prezzo = dati["prezzo"]
+        articolo.disponibile = dati["disponibile"]
+        articolo.taglie = dati["taglie"]
+        articolo.save(update_fields=["prezzo", "disponibile", "taglie", "aggiornato_il"])
+    for codice, articolo in attuali.items():
+        if codice in visti or not articolo.attivo:
+            continue
+        if articolo.corretto_a_mano_il is not None:
+            a_mano.append(f"{articolo.nome} (non più sul sito)")
+            continue
+        articolo.attivo = False
+        articolo.save(update_fields=["attivo", "aggiornato_il"])
+        tolti.append(articolo.nome)
+    return {"nuovi": nuovi, "tolti": tolti, "a_mano": a_mano}
+
+
+def _ai_capigruppo(tipo: str, valori: dict[str, str]) -> None:
+    from django.conf import settings
+
+    from apps.impostazioni.email import invia
+
+    from .servizi import _indirizzi, staff_da_avvisare
+
+    persone = staff_da_avvisare(None)
+    invia(tipo, {**valori, "Link": f"{settings.FRONTEND_URL}{LINK_CATALOGO}"}, _indirizzi(persone))
+
+
+def _cambiamenti(esito: dict) -> str:
+    righe = []
+    for chiave, titolo in (
+        ("nuovi", "Articoli nuovi, da aggiungere dall'anteprima del catalogo"),
+        ("tolti", "Non più sul sito, tolti dal catalogo"),
+        ("a_mano", "Corretti a mano nell'app e cambiati sul sito, lasciati come sono"),
+    ):
+        if esito[chiave]:
+            righe.append(f"{titolo}: {', '.join(sorted(esito[chiave]))}.")
+    return "\n".join(righe)
+
+
+def _notti_senza_risposta() -> int:
+    """The nightly readings in a row, the last one first, that ended without the site."""
+    notti = 0
+    for errore in AggiornamentoCatalogo.objects.filter(automatico=True).values_list(
+        "errore", flat=True
+    ):  # newest first (Meta.ordering)
+        if not errore:
+            break
+        notti += 1
+    return notti
+
+
+def aggiorna_di_notte() -> AggiornamentoCatalogo | None:
+    """The nightly reading (DEC-501), in the cron's command. Nothing if a reading started by
+    hand is still running."""
+    chiudi_abbandonate()
+    if AggiornamentoCatalogo.objects.filter(finito_il__isnull=True).exists():
+        return None
+    aggiornamento = AggiornamentoCatalogo.objects.create(automatico=True)
+    _esegui(aggiornamento.pk)
+    aggiornamento.refresh_from_db()
+    if aggiornamento.errore:
+        if _notti_senza_risposta() == NOTTI_SENZA_RISPOSTA:  # told once, on that night
+            _ai_capigruppo("scoutshop_catalogo_fermo", {"Notti": str(NOTTI_SENZA_RISPOSTA)})
+        return aggiornamento
+    esito = applica_prezzi_e_disponibilita(aggiornamento)
+    if not esito["nuovi"] and not esito["a_mano"]:
+        # Nothing left for the preview.
+        aggiornamento.applicato_il = timezone.now()
+        aggiornamento.save(update_fields=["applicato_il"])
+    if any(esito.values()):
+        _ai_capigruppo("scoutshop_catalogo", {"Cambiamenti": _cambiamenti(esito)})
+    return aggiornamento

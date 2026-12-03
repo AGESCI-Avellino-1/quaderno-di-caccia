@@ -114,7 +114,9 @@ async function salva() {
     </div>
     <p class="small fg-2">
       Uno solo per il gruppo: dal sito dello ScoutShop Campania, solo uniformi e distintivi, con
-      nome, taglie, prezzo, disponibilità e link alla pagina del prodotto.
+      nome, taglie, prezzo, disponibilità e link alla pagina del prodotto. Ogni notte l'app legge il
+      sito e aggiorna da sola prezzi e disponibilità; gli articoli nuovi li aggiungi tu da qui (i
+      capigruppo ricevono un'email) e quelli corretti a mano restano come sono.
     </p>
     <div class="d-flex flex-wrap gap-3 mb-3">
       <button
@@ -163,7 +165,13 @@ async function salva() {
         </SezioneApribile>
       </template>
       <template v-else>
-        <h2 class="h6">Cosa cambia</h2>
+        <h2 class="h6">
+          {{ lettura.automatico ? 'Dalla lettura di stanotte, da guardare' : 'Cosa cambia' }}
+        </h2>
+        <p v-if="lettura.automatico" class="small">
+          Prezzi e disponibilità sono già aggiornati. Restano gli articoli nuovi e quelli corretti a
+          mano: applicando entrano i nuovi e le correzioni a mano lasciano il posto al sito.
+        </p>
         <p v-if="niente" class="small">Nulla: il catalogo è già come il sito.</p>
         <SezioneApribile
           v-if="lettura.nuovi.length"

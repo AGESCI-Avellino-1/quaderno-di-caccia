@@ -10,6 +10,9 @@ export interface Scelta {
 
 export const valoreDi = (articolo: ArticoloShop, taglia = '') => `${articolo.id}|${taglia}`
 
+/** The version of text only of a generic item (DEC-508): bought elsewhere, nothing to ask. */
+export const ALTERNATIVA = 'testo|'
+
 export function daValore(versioni: ArticoloShop[], valore: string): Scelta | null {
   const [id, ...resto] = valore.split('|')
   const articolo = versioni.find((a) => String(a.id) === id)
@@ -25,9 +28,10 @@ export function daValore(versioni: ArticoloShop[], valore: string): Scelta | nul
 export const esaurito = (a: ArticoloShop) =>
   !a.attivo || (a.taglie.length ? a.taglie.every((t) => !t.disponibile) : !a.disponibile)
 
-/** The value already chosen when there is nothing to choose: one version without sizes. */
-export const sceltaUnica = (versioni: ArticoloShop[]) =>
-  versioni.length === 1 && !versioni[0]!.taglie.length ? valoreDi(versioni[0]!) : ''
+/** The value already chosen when there is nothing to choose: one version without sizes and
+ * no version of text only. */
+export const sceltaUnica = (versioni: ArticoloShop[], alternativa = '') =>
+  !alternativa && versioni.length === 1 && !versioni[0]!.taglie.length ? valoreDi(versioni[0]!) : ''
 
 const prezzi = (versioni: ArticoloShop[]) =>
   versioni.flatMap((a) =>

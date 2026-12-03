@@ -663,9 +663,20 @@ def salva_kit(
         raise ValidationError("Un kit è di un'unità o di una branca, non di entrambe.")
     if not righe:
         raise ValidationError("Metti almeno un articolo nel kit.")
-    if any((r.get("articolo") is None) == (r.get("voce") is None) for r in righe):
-        raise ValidationError("Ogni riga del kit è un articolo o una voce.")
-    chiavi = {("a", r["articolo"].pk) if r.get("articolo") else ("v", r["voce"].pk) for r in righe}
+    for r in righe:
+        r["testo"] = (r.get("testo") or "").strip()[:200]
+    if any(
+        sum(bool(x) for x in (r.get("articolo"), r.get("voce"), r["testo"])) != 1 for r in righe
+    ):
+        raise ValidationError("Ogni riga del kit è un articolo, una voce o un testo.")
+    chiavi = {
+        (
+            ("a", r["articolo"].pk)
+            if r.get("articolo")
+            else ("v", r["voce"].pk) if r.get("voce") else ("t", r["testo"].lower())
+        )
+        for r in righe
+    }
     if len(chiavi) != len(righe):
         raise ValidationError("Ogni articolo compare una volta sola nel kit.")
     if any(not 1 <= r["quantita"] <= 20 for r in righe):
@@ -684,6 +695,7 @@ def salva_kit(
             kit=kit,
             articolo=r.get("articolo"),
             voce=r.get("voce"),
+            testo=r["testo"],
             quantita=r["quantita"],
             facoltativo=r["facoltativo"],
             posizione=n,
@@ -798,7 +810,14 @@ def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
 
 
 @transaction.atomic
-def salva_voce(voce: VoceShop, *, nome: str, categoria: str, articoli: list[ArticoloShop]):
+def salva_voce(
+    voce: VoceShop,
+    *,
+    nome: str,
+    categoria: str,
+    articoli: list[ArticoloShop],
+    alternativa: str = "",
+):
     """«Camicia» and its versions: items of its category, each in one generic item at most."""
     if not nome.strip():
         raise ValidationError("Scrivi il nome della voce, per esempio «Camicia».")
@@ -814,6 +833,7 @@ def salva_voce(voce: VoceShop, *, nome: str, categoria: str, articoli: list[Arti
         raise ValidationError(f"«{gia[0]}» è già nella voce «{altra.nome}».")
     voce.nome = nome.strip()[:120]
     voce.categoria = categoria
+    voce.alternativa = alternativa.strip()[:200]
     voce.save()
     voce.articoli.set(articoli)
     return voce

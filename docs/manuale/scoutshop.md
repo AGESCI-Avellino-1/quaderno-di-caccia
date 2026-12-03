@@ -122,7 +122,10 @@ In **ScoutShop**, **Kit**, lo staff prepara i kit della sua unità e i capigrupp
 una branca o di tutto il gruppo. Tocca **Nuovo kit**: scrivi il nome (per esempio «Nuovo
 esploratore»), per chi è, se vuoi una descrizione, e aggiungi gli articoli dal catalogo con la
 quantità; l'articolo si trova scrivendo una parte del nome. Al posto di un articolo puoi mettere
-una **voce** del catalogo, per esempio «Camicia»: la famiglia sceglie la versione e la taglia.
+una **voce** del catalogo, per esempio «Camicia»: la famiglia sceglie la versione e la taglia. Per
+ciò che serve ma non è sullo ScoutShop (scarponcini, il fazzoletto del gruppo…) scrivilo in
+**Aggiungi una cosa che non è sullo ScoutShop**: la famiglia lo vede nel kit e lo può spuntare
+come promemoria, ma non va nel carrello.
 Spunta **facoltativo** per ciò che si può comprare anche altrove; con le frecce cambi
 l'ordine. Se spunti **Per chi entra**, le famiglie di chi è entrato nel gruppo quest'anno lo
 trovano in cima al Negozio. Le famiglie vedono i kit dell'unità del figlio/a, della sua branca e
@@ -162,7 +165,9 @@ voce**, scrivi il nome («Camicia»), la categoria e scegli le versioni scrivend
 («camicia») e toccandole una alla volta; ognuna si toglie con la sua ×. Nel Negozio la voce è
 una sola scheda e le versioni non hanno più una scheda propria; anche i kit possono usarla. Un
 articolo sta in una voce sola. Un articolo nuovo dal sito resta da solo finché non lo aggiungi a
-una voce; una versione non più sul sito sparisce dalla voce.
+una voce; una versione non più sul sito sparisce dalla voce. Se va bene anche qualcosa comprato
+altrove, scrivilo in **Versione di solo testo** (per esempio «Maglione di lana blu, comprato
+altrove»): è una scelta in più nel menu della voce e non mette niente nel carrello.
 
 ### Gli articoli del gruppo
 

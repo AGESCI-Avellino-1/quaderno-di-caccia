@@ -46,6 +46,8 @@ const modulo = reactive({
   righe: [] as {
     articolo_id: number | null
     voce_id: number | null
+    // Or text only, what is needed but not on the shop (DEC-508).
+    testo: string
     quantita: number
     facoltativo: boolean
   }[],
@@ -78,6 +80,7 @@ function apri(k: KitShop | null) {
     righe: (k?.righe ?? []).map((r) => ({
       articolo_id: r.articolo?.id ?? null,
       voce_id: r.voce?.id ?? null,
+      testo: r.testo,
       quantita: r.quantita,
       facoltativo: r.facoltativo,
     })),
@@ -108,16 +111,26 @@ function aggiungi() {
   modulo.righe.push({
     articolo_id: scelto.startsWith('a:') ? id : null,
     voce_id: scelto.startsWith('v:') ? id : null,
+    testo: '',
     quantita: 1,
     facoltativo: false,
   })
   nuovoArticolo.value = null
 }
+const nuovoTesto = ref('')
+function aggiungiTesto() {
+  const testo = nuovoTesto.value.trim()
+  if (!testo) return
+  modulo.righe.push({ articolo_id: null, voce_id: null, testo, quantita: 1, facoltativo: false })
+  nuovoTesto.value = ''
+}
 const voce = (id: number | null) => voci.value.find((v) => v.id === id)
 const nomeRiga = (r: (typeof modulo.righe)[number]) =>
-  r.voce_id !== null
-    ? (voce(r.voce_id)?.nome ?? 'Voce tolta')
-    : (articolo(r.articolo_id!)?.nome ?? 'Articolo non più nel catalogo')
+  r.testo
+    ? r.testo
+    : r.voce_id !== null
+      ? (voce(r.voce_id)?.nome ?? 'Voce tolta')
+      : (articolo(r.articolo_id!)?.nome ?? 'Articolo non più nel catalogo')
 function sposta(n: number, verso: -1 | 1) {
   const [riga] = modulo.righe.splice(n, 1)
   modulo.righe.splice(n + verso, 0, riga!)
@@ -182,7 +195,7 @@ async function togli(k: KitShop) {
         </div>
         <div class="small fg-2">
           <span v-for="(r, n) in k.righe" :key="n"
-            >{{ n ? ' · ' : '' }}{{ r.articolo?.nome ?? r.voce?.nome
+            >{{ n ? ' · ' : '' }}{{ r.articolo?.nome ?? r.voce?.nome ?? r.testo
             }}<template v-if="r.quantita > 1"> ×{{ r.quantita }}</template
             ><template v-if="r.facoltativo"> (facoltativo)</template></span
           >
@@ -243,12 +256,13 @@ async function togli(k: KitShop) {
       <ul v-else class="list-group mb-3">
         <li
           v-for="(r, n) in modulo.righe"
-          :key="`${r.articolo_id}-${r.voce_id}`"
+          :key="`${r.articolo_id}-${r.voce_id}-${r.testo}`"
           class="list-group-item small d-flex flex-wrap align-items-center gap-3"
         >
           <span class="me-auto">
             <strong>{{ nomeRiga(r) }}</strong>
-            <span v-if="r.voce_id !== null" class="fg-2">
+            <span v-if="r.testo" class="fg-2"> · non dallo ScoutShop, da spuntare</span>
+            <span v-else-if="r.voce_id !== null" class="fg-2">
               · la famiglia sceglie tra
               {{
                 voce(r.voce_id)
@@ -323,6 +337,31 @@ async function togli(k: KitShop) {
             @click="aggiungi"
           >
             Aggiungi
+          </button>
+        </div>
+      </div>
+      <div class="row g-3 align-items-end mt-1">
+        <div class="col-12 md:col-8">
+          <label class="form-label small" for="kit-testo"
+            >Aggiungi una cosa che non è sullo ScoutShop</label
+          >
+          <input
+            id="kit-testo"
+            v-model="nuovoTesto"
+            maxlength="200"
+            class="form-control form-control-sm"
+            placeholder="Scarponcini da trekking, fazzoletto del gruppo…"
+            @keydown.enter.prevent="aggiungiTesto"
+          />
+        </div>
+        <div class="col-12 md:col-4">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline theme-primary"
+            :disabled="!nuovoTesto.trim()"
+            @click="aggiungiTesto"
+          >
+            Aggiungi il testo
           </button>
         </div>
       </div>

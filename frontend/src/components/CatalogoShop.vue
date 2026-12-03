@@ -126,12 +126,19 @@ const voce = ref<{
   nome: string
   categoria: CategoriaShop
   articoli: number[]
+  alternativa: string
 } | null>(null)
 function apriVoce(v: VoceShop | null) {
   esito.value = ''
   voce.value = v
-    ? { id: v.id, nome: v.nome, categoria: v.categoria, articoli: v.articoli.map((a) => a.id) }
-    : { id: null, nome: '', categoria: 'UNIFORME', articoli: [] }
+    ? {
+        id: v.id,
+        nome: v.nome,
+        categoria: v.categoria,
+        articoli: v.articoli.map((a) => a.id),
+        alternativa: v.alternativa,
+      }
+    : { id: null, nome: '', categoria: 'UNIFORME', articoli: [], alternativa: '' }
 }
 // The items of its category not in another generic item.
 const versioniPossibili = computed(() => {
@@ -150,7 +157,12 @@ const versioniPossibili = computed(() => {
 })
 async function salvaVoce() {
   const v = voce.value!
-  const dati = { nome: v.nome, categoria: v.categoria, articoli: v.articoli }
+  const dati = {
+    nome: v.nome,
+    categoria: v.categoria,
+    articoli: v.articoli,
+    alternativa: v.alternativa,
+  }
   const fatto = await esegui(() =>
     v.id === null ? api.nuovaVoceShop(dati) : api.cambiaVoceShop(v.id, dati),
   )
@@ -404,7 +416,11 @@ async function correggiScorta() {
           class="list-group-item small d-flex flex-wrap align-items-baseline gap-3"
         >
           <strong>{{ v.nome }}</strong>
-          <span class="fg-2">{{ v.articoli.map((a) => a.nome).join(' · ') }}</span>
+          <span class="fg-2">{{
+            [...v.articoli.map((a) => a.nome), ...(v.alternativa ? [v.alternativa] : [])].join(
+              ' · ',
+            )
+          }}</span>
           <button type="button" class="btn btn-sm btn-link py-0 ms-auto" @click="apriVoce(v)">
             Modifica
           </button>
@@ -452,6 +468,22 @@ async function correggiScorta() {
               segnaposto="Scrivi: camicia…"
               nessuno="Nessun articolo trovato."
             />
+          </div>
+          <div class="col-12">
+            <label class="form-label small" for="voce-alternativa"
+              >Versione di solo testo (facoltativa)</label
+            >
+            <input
+              id="voce-alternativa"
+              v-model="voce.alternativa"
+              maxlength="200"
+              class="form-control form-control-sm"
+              placeholder="Maglione di lana blu, comprato altrove"
+            />
+            <div class="form-text">
+              Una scelta in più per la famiglia, per ciò che va bene anche fuori dallo ScoutShop:
+              non va nel carrello.
+            </div>
           </div>
         </div>
         <div class="d-flex flex-wrap gap-3 mt-3">

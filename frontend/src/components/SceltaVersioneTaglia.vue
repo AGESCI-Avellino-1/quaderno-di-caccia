@@ -3,22 +3,25 @@ import { computed } from 'vue'
 
 import { euro, type ArticoloShop } from '@/api/qdc'
 import { ordinaTaglie } from '@/scoutshop/taglie'
-import { daValore, valoreDi } from '@/scoutshop/versioni'
+import { ALTERNATIVA, daValore, valoreDi } from '@/scoutshop/versioni'
 
 // Version and size of a generic item in one menu (DEC-505), grouped by version: «Camicia
 // donna» then its sizes. One version only: just its sizes. The app proposes nothing.
-const props = defineProps<{ id: string; versioni: ArticoloShop[] }>()
+// A version of text only (DEC-508) is one more choice, last: nothing goes in the cart.
+const props = defineProps<{ id: string; versioni: ArticoloShop[]; alternativa?: string }>()
 const valore = defineModel<string>({ required: true })
 // With the menu closed only the size shows: the version chosen is said below.
 const scelta = computed(() =>
-  props.versioni.length > 1 ? daValore(props.versioni, valore.value) : null,
+  props.versioni.length > 1 || props.alternativa ? daValore(props.versioni, valore.value) : null,
 )
 </script>
 
 <template>
   <select :id="id" v-model="valore" class="form-control form-control-sm" required>
-    <option value="" disabled>{{ versioni.length > 1 ? 'Versione e taglia…' : 'Taglia…' }}</option>
-    <template v-if="versioni.length === 1">
+    <option value="" disabled>
+      {{ versioni.length > 1 || alternativa ? 'Versione e taglia…' : 'Taglia…' }}
+    </option>
+    <template v-if="versioni.length === 1 && !alternativa">
       <option
         v-for="t in ordinaTaglie(versioni[0]!.taglie)"
         :key="t.taglia"
@@ -43,8 +46,12 @@ const scelta = computed(() =>
         </option>
       </template>
     </template>
+    <option v-if="alternativa" :value="ALTERNATIVA">{{ alternativa }}</option>
   </select>
-  <div v-if="scelta" class="form-text mt-1">
+  <div v-if="valore === ALTERNATIVA" class="form-text mt-1">
+    Si prende altrove: non va nel carrello.
+  </div>
+  <div v-else-if="scelta" class="form-text mt-1">
     {{ scelta.articolo.nome }}<template v-if="scelta.taglia">, taglia {{ scelta.taglia }}</template>
   </div>
 </template>

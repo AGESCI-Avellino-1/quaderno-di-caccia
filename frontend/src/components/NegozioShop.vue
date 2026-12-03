@@ -14,7 +14,14 @@ import {
 import SceltaVersioneTaglia from '@/components/SceltaVersioneTaglia.vue'
 import { useErrore } from '@/composables/useErrore'
 import { descriviTaglie } from '@/scoutshop/taglie'
-import { daValore, esaurito, prezzoMinimo, prezzoUnico, sceltaUnica } from '@/scoutshop/versioni'
+import {
+  ALTERNATIVA,
+  daValore,
+  esaurito,
+  prezzoMinimo,
+  prezzoUnico,
+  sceltaUnica,
+} from '@/scoutshop/versioni'
 
 // The family's shop (DEC-485, DEC-496): cards of the catalog in two tabs, a search and,
 // for the badges, the branch (by default the child's); a cart for the whole family, each
@@ -50,6 +57,8 @@ interface Scheda {
   categoria: CategoriaShop
   versioni: ArticoloShop[]
   voce: boolean
+  // A version of text only (DEC-508).
+  alternativa: string
 }
 const visibili = computed(() => new Set(props.catalogo.map((a) => a.id)))
 const schede = computed<Scheda[]>(() => {
@@ -62,6 +71,7 @@ const schede = computed<Scheda[]>(() => {
         categoria: v.categoria,
         versioni: v.articoli.filter((a) => visibili.value.has(a.id)),
         voce: true,
+        alternativa: v.alternativa,
       }))
       .filter((s) => s.versioni.length),
     ...props.catalogo
@@ -72,6 +82,7 @@ const schede = computed<Scheda[]>(() => {
         categoria: a.categoria,
         versioni: [a],
         voce: false,
+        alternativa: '',
       })),
   ].sort((x, y) => x.nome.localeCompare(y.nome, 'it'))
 })
@@ -102,7 +113,7 @@ const scelta = reactive({ valore: '', persona_id: null as number | null, quantit
 function apri(s: Scheda) {
   aperto.value = s.chiave
   Object.assign(scelta, {
-    valore: sceltaUnica(s.versioni),
+    valore: sceltaUnica(s.versioni, s.alternativa),
     persona_id: props.perChi.length === 1 ? props.perChi[0]!.id : null,
     quantita: 1,
   })
@@ -136,6 +147,11 @@ function metti(
   else carrello.value.push({ articolo, taglia, persona_id, quantita, prezzo })
 }
 function aggiungi(s: Scheda) {
+  if (scelta.valore === ALTERNATIVA) {
+    esito.value = 'Nessuna richiesta: lo prendi altrove.'
+    aperto.value = null
+    return
+  }
   const scelto = daValore(s.versioni, scelta.valore)
   if (scelta.persona_id === null || !scelto) return
   metti(scelto.articolo, scelto.taglia, scelta.persona_id, scelta.quantita, scelto.prezzo)
@@ -147,18 +163,20 @@ function aggiungi(s: Scheda) {
 const kitAperto = ref<number | null>(null)
 const sceltaKit = reactive({
   persona_id: null as number | null,
+  // For a line of text only, «scelto» is the family's tick: a reminder, never saved.
   righe: [] as { scelto: boolean; valore: string; quantita: number }[],
 })
 type RigaKit = KitShop['righe'][number]
 const versioniDi = (r: RigaKit) => (r.articolo ? [r.articolo] : (r.voce?.articoli ?? []))
-const nomeRiga = (r: RigaKit) => r.articolo?.nome ?? r.voce?.nome ?? ''
-const nonSceglibile = (r: RigaKit) => versioniDi(r).every(esaurito)
+const nomeRiga = (r: RigaKit) => r.articolo?.nome ?? r.voce?.nome ?? r.testo
+const alternativaDi = (r: RigaKit) => r.voce?.alternativa ?? ''
+const nonSceglibile = (r: RigaKit) => !r.testo && versioniDi(r).every(esaurito) && !alternativaDi(r)
 function apriKit(k: KitShop) {
   kitAperto.value = k.id
   sceltaKit.persona_id = k.in_evidenza[0] ?? (k.per.length === 1 ? k.per[0]! : null)
   sceltaKit.righe = k.righe.map((r) => ({
-    scelto: !r.facoltativo && !nonSceglibile(r),
-    valore: sceltaUnica(versioniDi(r)),
+    scelto: !r.testo && !r.facoltativo && !nonSceglibile(r),
+    valore: sceltaUnica(versioniDi(r), alternativaDi(r)),
     quantita: r.quantita,
   }))
 }
@@ -166,7 +184,7 @@ function aggiungiKit(k: KitShop) {
   if (sceltaKit.persona_id === null) return
   k.righe.forEach((r, n) => {
     const s = sceltaKit.righe[n]!
-    if (!s.scelto || nonSceglibile(r)) return
+    if (r.testo || !s.scelto || nonSceglibile(r) || s.valore === ALTERNATIVA) return
     const scelto = daValore(versioniDi(r), s.valore)
     if (!scelto) return
     metti(scelto.articolo, scelto.taglia, sceltaKit.persona_id!, s.quantita, scelto.prezzo)
@@ -301,7 +319,8 @@ async function invia() {
                     />
                     <label :for="`kit-${k.id}-${n}`">
                       <strong>{{ nomeRiga(r) }}</strong>
-                      <span class="fg-2"> · {{ prezzoDa(versioniDi(r)) }}</span>
+                      <span v-if="r.testo" class="fg-2"> · non dallo ScoutShop</span>
+                      <span v-else class="fg-2"> · {{ prezzoDa(versioniDi(r)) }}</span>
                       <span v-if="r.facoltativo" class="fg-2">
                         · facoltativo, si può comprare anche altrove</span
                       >
@@ -310,8 +329,11 @@ async function invia() {
                       >
                     </label>
                   </span>
-                  <template v-if="sceltaKit.righe[n]!.scelto">
-                    <span v-if="!sceltaUnica(versioniDi(r))" style="min-width: 12rem">
+                  <template v-if="sceltaKit.righe[n]!.scelto && !r.testo">
+                    <span
+                      v-if="!sceltaUnica(versioniDi(r), alternativaDi(r))"
+                      style="min-width: 12rem"
+                    >
                       <label class="visually-hidden" :for="`kit-taglia-${k.id}-${n}`"
                         >Versione e taglia</label
                       >
@@ -319,6 +341,7 @@ async function invia() {
                         :id="`kit-taglia-${k.id}-${n}`"
                         v-model="sceltaKit.righe[n]!.valore"
                         :versioni="versioniDi(r)"
+                        :alternativa="alternativaDi(r)"
                       />
                     </span>
                     <span style="max-width: 5rem">
@@ -342,7 +365,7 @@ async function invia() {
                 <button
                   type="submit"
                   class="btn btn-sm btn-solid theme-primary"
-                  :disabled="!sceltaKit.righe.some((s) => s.scelto)"
+                  :disabled="!k.righe.some((r, n) => !r.testo && sceltaKit.righe[n]?.scelto)"
                 >
                   Aggiungi al carrello
                 </button>
@@ -410,7 +433,11 @@ async function invia() {
             <span v-if="s.versioni.every(esaurito)" class="badge theme-warning ms-1">esaurito</span>
           </div>
           <p v-if="s.voce" class="small fg-2 mb-1">
-            {{ s.versioni.map((a) => a.nome).join(' · ') }}
+            {{
+              [...s.versioni.map((a) => a.nome), ...(s.alternativa ? [s.alternativa] : [])].join(
+                ' · ',
+              )
+            }}
           </p>
           <p v-else-if="s.versioni[0]!.taglie.length > 1" class="small fg-2 mb-1">
             Taglie {{ descriviTaglie(s.versioni[0]!.taglie) }}
@@ -426,14 +453,15 @@ async function invia() {
           </a>
 
           <form v-if="aperto === s.chiave" class="mt-auto" @submit.prevent="aggiungi(s)">
-            <div v-if="!sceltaUnica(s.versioni)" class="mb-1">
+            <div v-if="!sceltaUnica(s.versioni, s.alternativa)" class="mb-1">
               <label class="form-label small" :for="`taglia-${s.chiave}`">{{
-                s.versioni.length > 1 ? 'Versione e taglia' : 'Taglia'
+                s.versioni.length > 1 || s.alternativa ? 'Versione e taglia' : 'Taglia'
               }}</label>
               <SceltaVersioneTaglia
                 :id="`taglia-${s.chiave}`"
                 v-model="scelta.valore"
                 :versioni="s.versioni"
+                :alternativa="s.alternativa"
               />
             </div>
             <div v-if="perChi.length > 1" class="mb-1">

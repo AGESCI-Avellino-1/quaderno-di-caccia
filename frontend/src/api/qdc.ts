@@ -2762,6 +2762,8 @@ export interface VoceShop {
   nome: string
   categoria: CategoriaShop
   articoli: ArticoloShop[]
+  /** A version of text only, bought elsewhere (DEC-508). */
+  alternativa: string
 }
 /** Who a family may ask for, with the branch of their unit (null for the Co.Ca.). */
 export interface PerChiShop {
@@ -2872,6 +2874,8 @@ export interface KitShop {
   righe: {
     articolo: ArticoloShop | null
     voce: VoceShop | null
+    /** Or text only: a reminder to tick (DEC-508). */
+    testo: string
     quantita: number
     facoltativo: boolean
   }[]
@@ -2888,6 +2892,7 @@ export interface KitShopIn {
   righe: {
     articolo_id: number | null
     voce_id: number | null
+    testo: string
     quantita: number
     facoltativo: boolean
   }[]
@@ -5892,10 +5897,16 @@ export const api = {
     }),
   vociShop: (tutti = false) =>
     richiesta<VoceShop[]>(`/api/v1/scoutshop/voci${tutti ? '?tutti=true' : ''}`),
-  nuovaVoceShop: (dati: { nome: string; categoria: string; articoli: number[] }) =>
-    richiesta<VoceShop>('/api/v1/scoutshop/voci', { metodo: 'POST', corpo: dati }),
-  cambiaVoceShop: (id: number, dati: { nome: string; categoria: string; articoli: number[] }) =>
-    richiesta<VoceShop>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'PUT', corpo: dati }),
+  nuovaVoceShop: (dati: {
+    nome: string
+    categoria: string
+    articoli: number[]
+    alternativa: string
+  }) => richiesta<VoceShop>('/api/v1/scoutshop/voci', { metodo: 'POST', corpo: dati }),
+  cambiaVoceShop: (
+    id: number,
+    dati: { nome: string; categoria: string; articoli: number[]; alternativa: string },
+  ) => richiesta<VoceShop>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'PUT', corpo: dati }),
   togliVoceShop: (id: number) =>
     richiesta<void>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'DELETE' }),
   scortaShop: (id: number, quantita: number, motivo: string) =>

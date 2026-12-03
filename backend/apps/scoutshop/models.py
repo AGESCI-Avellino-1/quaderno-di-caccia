@@ -243,6 +243,9 @@ class VoceShop(ModelloTracciato):
     nome = models.CharField(max_length=120)
     categoria = models.CharField(max_length=15, choices=CategoriaShop.choices)
     articoli = models.ManyToManyField(ArticoloShop, related_name="voci", blank=True)
+    # A version of text only, bought elsewhere: «Maglione di lana blu, comprato altrove»
+    # (DEC-508); choosing it puts nothing in the cart.
+    alternativa = models.CharField(max_length=200, blank=True)
 
     class Meta:
         verbose_name = "voce generica dello ScoutShop"
@@ -265,6 +268,8 @@ class RigaKitShop(models.Model):
     voce = models.ForeignKey(
         VoceShop, null=True, blank=True, on_delete=models.PROTECT, related_name="righe_kit"
     )
+    # Or text only, what is needed but not on the shop (DEC-508): a reminder to tick.
+    testo = models.CharField(max_length=200, blank=True)
     quantita = models.PositiveSmallIntegerField(default=1)
     facoltativo = models.BooleanField(default=False)
     posizione = models.PositiveSmallIntegerField(default=0)
@@ -277,14 +282,15 @@ class RigaKitShop(models.Model):
             models.UniqueConstraint(fields=["kit", "articolo"], name="articolo_una_volta_nel_kit"),
             models.UniqueConstraint(fields=["kit", "voce"], name="voce_una_volta_nel_kit"),
             models.CheckConstraint(
-                condition=models.Q(articolo__isnull=True, voce__isnull=False)
-                | models.Q(articolo__isnull=False, voce__isnull=True),
-                name="riga_kit_articolo_o_voce",
+                condition=models.Q(articolo__isnull=True, voce__isnull=False, testo="")
+                | models.Q(articolo__isnull=False, voce__isnull=True, testo="")
+                | (models.Q(articolo__isnull=True, voce__isnull=True) & ~models.Q(testo="")),
+                name="riga_kit_articolo_voce_o_testo",
             ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.articolo or self.voce} nel kit {self.kit}"
+        return f"{self.articolo or self.voce or self.testo} nel kit {self.kit}"
 
 
 class ChiusuraShop(models.Model):

@@ -158,4 +158,34 @@ describe('ScoutShopView', () => {
     expect(vista.text()).toContain('Pantalone donna')
     expect(vista.text()).toContain('30,00 €')
   })
+
+  it('offers the version of text only, which puts nothing in the cart (DEC-508)', async () => {
+    VOCI = [
+      {
+        id: 2,
+        nome: 'Maglione',
+        categoria: 'UNIFORME',
+        articoli: [PANTALONE_UOMO],
+        alternativa: 'Maglione di lana blu, comprato altrove',
+      },
+    ]
+    stubFetch([CAMICIA, PANTALONE_UOMO])
+    const vista = mount(ScoutShopView, {
+      props: { vista: 'negozio' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    const scheda = vista.findAll('article').find((a) => a.text().includes('Maglione'))!
+    await scheda
+      .findAll('button')
+      .find((b) => b.text() === 'Scegli')!
+      .trigger('click')
+    const opzioni = vista.findAll('#taglia-v2 option').map((o) => o.text())
+    expect(opzioni).toContain('Maglione di lana blu, comprato altrove')
+    await vista.get('#taglia-v2').setValue('testo|')
+    expect(vista.text()).toContain('non va nel carrello')
+    await vista.get('article form').trigger('submit')
+    expect(vista.text()).not.toContain('Il carrello')
+    expect(vista.text()).toContain('lo prendi altrove')
+  })
 })

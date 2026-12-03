@@ -1152,3 +1152,68 @@ def test_articolo_tolto_a_mano_resta_fuori(monkeypatch, capo, capogruppo):
 def _lettura():
     lettura = AggiornamentoCatalogo.objects.create(letti=sito.leggi())
     return lettura
+
+
+# --- Text-only lines (DEC-508) ------------------------------------------------------------------
+
+
+def test_righe_di_solo_testo(capo, genitore, ragazza, reparto, promessa):
+    uomo, donna, _junior = _camicie()
+    voce = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/voci",
+        {
+            "nome": "Camicia",
+            "categoria": "UNIFORME",
+            "articoli": [uomo.pk, donna.pk],
+            "alternativa": "  Camicia di un fratello, già in casa  ",
+        },
+    ).json()
+    assert voce["alternativa"] == "Camicia di un fratello, già in casa"
+    righe = [
+        {"voce_id": voce["id"]},
+        {"testo": "Scarponcini da trekking"},
+        {"articolo_id": promessa.pk},
+    ]
+    kit = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/kit",
+        {"nome": "Nuovo", "unita_id": reparto.pk, "righe": righe},
+    )
+    assert kit.status_code == 201, kit.content
+    testo = kit.json()["righe"][1]
+    assert (testo["testo"], testo["articolo"], testo["voce"]) == (
+        "Scarponcini da trekking",
+        None,
+        None,
+    )
+    # A line is one thing: an item, a generic item or a text.
+    due = [{"articolo_id": promessa.pk, "testo": "Anche questo"}]
+    assert (
+        _json(
+            capo,
+            "post",
+            "/api/v1/scoutshop/kit",
+            {"nome": "X", "unita_id": reparto.pk, "righe": due},
+        ).status_code
+        == 400
+    )
+    vuota = [{"testo": "   "}]
+    assert (
+        _json(
+            capo,
+            "post",
+            "/api/v1/scoutshop/kit",
+            {"nome": "X", "unita_id": reparto.pk, "righe": vuota},
+        ).status_code
+        == 400
+    )
+    # The family sees them in the kit.
+    dalla_famiglia = _json(genitore, "get", "/api/v1/scoutshop/kit").json()[0]
+    assert dalla_famiglia["righe"][1]["testo"] == "Scarponcini da trekking"
+    assert (
+        dalla_famiglia["righe"][0]["voce"]["alternativa"] == "Camicia di un fratello, già in casa"
+    )
+    assert ragazza

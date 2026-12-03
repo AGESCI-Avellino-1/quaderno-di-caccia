@@ -906,12 +906,16 @@ class VoceOut(Schema):
     categoria: CategoriaShop
     # Its versions: the shop's items, only those still on the catalog.
     articoli: list[ArticoloOut]
+    # A version of text only, bought elsewhere (DEC-508).
+    alternativa: str = ""
 
 
 class RigaKitOut(Schema):
     # An item, or a generic item whose version the family chooses (DEC-505).
     articolo: ArticoloOut | None = None
     voce: VoceOut | None = None
+    # Or text only, a reminder to tick (DEC-508).
+    testo: str = ""
     quantita: int
     facoltativo: bool
 
@@ -941,6 +945,7 @@ def _voce_out(voce: VoceShop, tutti: bool = False) -> dict:
         "nome": voce.nome,
         "categoria": voce.categoria,
         "articoli": [_articolo_out(a) for a in articoli.order_by("nome")],
+        "alternativa": voce.alternativa,
     }
 
 
@@ -963,6 +968,7 @@ def _kit_out(kit: KitShop, per: list[int] | None = None, in_evidenza=None) -> di
             {
                 "articolo": _articolo_out(r.articolo) if r.articolo_id else None,
                 "voce": _voce_out(r.voce) if r.voce_id else None,
+                "testo": r.testo,
                 "quantita": r.quantita,
                 "facoltativo": r.facoltativo,
             }
@@ -1010,6 +1016,7 @@ class RigaKitIn(Schema):
     # One of the two (DEC-505).
     articolo_id: int | None = None
     voce_id: int | None = None
+    testo: str = ""
     quantita: int = 1
     facoltativo: bool = False
 
@@ -1039,6 +1046,7 @@ def _salva_kit(request, kit: KitShop, dati: KitIn) -> KitShop:
         {
             "articolo": articoli.get(r.articolo_id) if r.articolo_id else None,
             "voce": voci.get(r.voce_id) if r.voce_id else None,
+            "testo": r.testo,
             "quantita": r.quantita,
             "facoltativo": r.facoltativo,
         }
@@ -1152,6 +1160,7 @@ class VoceIn(Schema):
     nome: str
     categoria: CategoriaShop
     articoli: list[int]
+    alternativa: str = ""
 
 
 def _salva_voce(request, voce: VoceShop, dati: VoceIn) -> dict:
@@ -1159,7 +1168,14 @@ def _salva_voce(request, voce: VoceShop, dati: VoceIn) -> dict:
     articoli = list(ArticoloShop.objects.filter(pk__in=dati.articoli))
     if len(articoli) != len(set(dati.articoli)):
         raise HttpError(404, "Articolo non trovato.")
-    _esegui(servizi.salva_voce, voce, nome=dati.nome, categoria=dati.categoria, articoli=articoli)
+    _esegui(
+        servizi.salva_voce,
+        voce,
+        nome=dati.nome,
+        categoria=dati.categoria,
+        articoli=articoli,
+        alternativa=dati.alternativa,
+    )
     return _voce_out(voce, tutti=True)
 
 

@@ -2720,11 +2720,12 @@ export interface ModelloD {
 // --- ScoutShop orders (DEC-483…DEC-489) ---------------------------------------------------------
 
 /** The shop's categories, Abbigliamento since DEC-507. */
-export type CategoriaShop = 'UNIFORME' | 'DISTINTIVI' | 'ABBIGLIAMENTO'
+export type CategoriaShop = 'UNIFORME' | 'DISTINTIVI' | 'ABBIGLIAMENTO' | 'ALTRO'
 export const CATEGORIE_SHOP: [CategoriaShop, string][] = [
   ['UNIFORME', 'Uniforme'],
   ['DISTINTIVI', 'Distintivi'],
   ['ABBIGLIAMENTO', 'Abbigliamento'],
+  ['ALTRO', 'Altro'],
 ]
 export const nomeCategoriaShop = (c: CategoriaShop) =>
   CATEGORIE_SHOP.find(([k]) => k === c)?.[1] ?? c
@@ -2815,6 +2816,20 @@ export interface MieRichiesteShop {
   puo_chiudere: boolean
   per_chi: PerChiShop[]
   gestisce: boolean
+}
+/** A category of the shop's site, read if switched on, in its tab (DEC-509). */
+export interface CategoriaSitoShop {
+  codice_sito: number
+  nome: string
+  genitore: number | null
+  livello: number
+  attiva: boolean
+  categoria: CategoriaShop
+  /** Uniforme and Distintivi: always read. */
+  fissa: boolean
+  sul_sito: boolean
+  /** The category switched on that already brings its products, if any. */
+  compresa_in: string
 }
 /** The ScoutShop closed for an update (DEC-504). */
 export interface ChiusuraShop {
@@ -5913,6 +5928,14 @@ export const api = {
     richiesta<ArticoloShop>(`/api/v1/scoutshop/catalogo/${id}/scorta`, {
       metodo: 'POST',
       corpo: { quantita, motivo },
+    }),
+  categorieSitoShop: () => richiesta<CategoriaSitoShop[]>('/api/v1/scoutshop/categorie-sito'),
+  leggiCategorieSitoShop: () =>
+    richiesta<CategoriaSitoShop[]>('/api/v1/scoutshop/categorie-sito/leggi', { metodo: 'POST' }),
+  salvaCategoriaSitoShop: (codice: number, attiva: boolean, categoria: CategoriaShop) =>
+    richiesta<CategoriaSitoShop[]>(`/api/v1/scoutshop/categorie-sito/${codice}`, {
+      metodo: 'PUT',
+      corpo: { attiva, categoria },
     }),
   chiusuraShop: () => richiesta<ChiusuraShop>('/api/v1/scoutshop/chiusura'),
   salvaChiusuraShop: (chiuso: boolean, nota = '') =>

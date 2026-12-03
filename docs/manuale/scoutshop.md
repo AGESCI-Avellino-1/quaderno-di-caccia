@@ -13,7 +13,8 @@ dà il gruppo, fuori dall'app.
 I genitori chiedono per i figli minorenni, i soci adulti (rover, scolte, capi) per sé. Nel menu,
 in **ScoutShop**, tocca **Negozio**:
 
-1. Scegli **Uniforme**, **Distintivi** o **Abbigliamento**. Puoi cercare per nome e, per i distintivi, scegliere
+1. Scegli **Uniforme**, **Distintivi** o **Abbigliamento** (c'è anche **Altro**, se il gruppo
+   ne legge dal sito). Puoi cercare per nome e, per i distintivi, scegliere
    la branca (di base quella di tuo figlio/a). Con **Vedi sul sito dello ScoutShop** trovi la
    pagina dell'articolo.
 2. Su un articolo tocca **Scegli**, poi la taglia, per chi (se in famiglia sono più di uno) e
@@ -142,11 +143,17 @@ Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in 
   pagina del catalogo, da applicare. Un articolo corretto a mano resta come l'hai corretto; se sul
   sito cambia, l'email lo dice. Se il sito non risponde per tre notti di fila, i capigruppo
   ricevono un avviso.
-- **Aggiorna dal sito** legge dal sito dello ScoutShop le uniformi, i distintivi e l'abbigliamento (nome, taglie,
+- **Aggiorna dal sito** legge dal sito dello ScoutShop le categorie accese (nome, taglie,
   prezzi, disponibilità, link). Ci vuole qualche minuto; poi l'app mostra cosa cambia. La prima
   volta dice solo quanti articoli entrano, con l'elenco da aprire; le volte dopo, una sezione da
   aprire per gli articoli nuovi, i prezzi cambiati, gli esauriti e quelli non più sul sito. Tocca
   **Applica** per aggiornare. Se il sito non risponde, il catalogo resta com'era.
+- In **Categorie lette dal sito** scegli quali categorie del sito leggere. Tocca **Leggi le
+  categorie dal sito** per vedere l'elenco, sottocategorie comprese, e accendi quelle che ti
+  servono. Per ognuna scegli la scheda del Negozio: Uniforme, Distintivi, Abbigliamento o Altro.
+  Uniforme e distintivi si leggono sempre; una categoria accesa comprende le sue sottocategorie.
+  Quello che cambi vale dalla lettura successiva: gli articoli di una categoria spenta escono
+  allora dal catalogo, e tornano se la riaccendi. Più categorie accese, più lunga la lettura.
 - Taglie e prezzi si leggono in ordine, raggruppati quando costano uguale: «42–48: 37,80 € ·
   50–54: 38,50 €».
 - Gli articoli di una sola branca (per esempio le specialità L/C) le famiglie non li vedono se il

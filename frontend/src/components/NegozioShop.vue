@@ -41,6 +41,10 @@ const { errore, inCorso, esegui } = useErrore()
 
 const NOMI_BRANCA: Record<string, string> = { LC: 'L/C', EG: 'E/G', RS: 'R/S' }
 const scheda = ref<CategoriaShop>('UNIFORME')
+// «Altro» only when the group reads a category into it (DEC-509).
+const categorie = computed(() =>
+  CATEGORIE_SHOP.filter(([c]) => c !== 'ALTRO' || props.catalogo.some((a) => a.categoria === c)),
+)
 const cerca = ref('')
 const branchePerChi = [...new Set(props.perChi.map((p) => p.branca).filter((b) => b))]
 const branca = ref<string>(branchePerChi.length === 1 ? branchePerChi[0]! : '')
@@ -389,7 +393,7 @@ async function invia() {
 
     <nav class="d-flex flex-wrap gap-3 mb-3" aria-label="Categorie">
       <button
-        v-for="[chiave, titolo] in CATEGORIE_SHOP"
+        v-for="[chiave, titolo] in categorie"
         :key="chiave"
         type="button"
         class="btn btn-sm"

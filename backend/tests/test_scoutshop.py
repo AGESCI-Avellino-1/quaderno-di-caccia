@@ -18,6 +18,7 @@ from apps.scoutshop.models import (
     AggiornamentoCatalogo,
     ArticoloShop,
     CategoriaShop,
+    CategoriaSitoShop,
     RichiestaShop,
     StatoRichiesta,
 )
@@ -1217,3 +1218,122 @@ def test_righe_di_solo_testo(capo, genitore, ragazza, reparto, promessa):
         dalla_famiglia["righe"][0]["voce"]["alternativa"] == "Camicia di un fratello, già in casa"
     )
     assert ragazza
+
+
+# --- The site's categories (DEC-509) ------------------------------------------------------------
+
+_CATEGORIE_DEL_SITO = [
+    {"id": 339, "parent": 0, "name": "Scout"},
+    {"id": 340, "parent": 339, "name": "Uniforme Scout AGESCI"},
+    {"id": 349, "parent": 340, "name": "Camicie Scout AGESCI"},
+    {"id": 343, "parent": 339, "name": "Distintivi AGESCI"},
+    {"id": 355, "parent": 339, "name": "Abbigliamento Scout"},
+    {"id": 363, "parent": 0, "name": "Abbigliamento"},
+    {"id": 365, "parent": 363, "name": "Abbigliamento Donna"},
+    {"id": 360, "parent": 0, "name": "Attrezzatura"},
+]
+
+
+def _get_con_categorie(url, **parametri):
+    if url == sito.API_CATEGORIE:
+        return _Risposta(_CATEGORIE_DEL_SITO)
+    if parametri.get("category") == 355:
+        return _Risposta(
+            [
+                {
+                    "id": 11984,
+                    "name": "T-shirt Agesci blu/ bianca Adulto",
+                    "permalink": "",
+                    "is_in_stock": True,
+                    "prices": {"price": "1500", "currency_minor_unit": 2},
+                    "variations": [],
+                },
+                # Also in the uniform, read there first.
+                {
+                    "id": 24114,
+                    "name": "Calze &#8211; Scout Tech",
+                    "permalink": "",
+                    "is_in_stock": True,
+                    "prices": {"price": "910", "currency_minor_unit": 2},
+                    "variations": [],
+                },
+            ]
+        )
+    return _get_con_abbigliamento(url, **parametri)
+
+
+def test_categorie_lette_dal_sito(capo, monkeypatch):
+    monkeypatch.setattr(sito, "_get", _get_con_categorie)
+    elenco = _json(capo, "post", "/api/v1/scoutshop/categorie-sito/leggi").json()
+    per_codice = {c["codice_sito"]: c for c in elenco}
+    # Only the ones read until now are on; the two fixed ones cannot be switched off.
+    assert {c["codice_sito"] for c in elenco if c["attiva"]} == {340, 343, 363}
+    assert per_codice[340]["fissa"] and per_codice[343]["fissa"]
+    assert not per_codice[363]["fissa"]
+    # The tab proposed from the nearest known ancestor.
+    assert per_codice[349]["categoria"] == "UNIFORME"
+    assert per_codice[365]["categoria"] == "ABBIGLIAMENTO"
+    assert per_codice[355]["categoria"] == "ALTRO"
+    assert per_codice[360]["categoria"] == "ALTRO"
+    # Tree order, and who already brings a subcategory.
+    assert [c["codice_sito"] for c in elenco][:3] == [363, 365, 360]
+    assert per_codice[349]["livello"] == 2 and per_codice[349]["compresa_in"] == (
+        "Uniforme Scout AGESCI"
+    )
+    assert per_codice[365]["compresa_in"] == "Abbigliamento"
+    assert per_codice[355]["compresa_in"] == ""
+    # A category gone from the site is marked, not deleted.
+    monkeypatch.setattr(
+        sito,
+        "_get",
+        lambda url, **p: _Risposta([c for c in _CATEGORIE_DEL_SITO if c["id"] != 360]),
+    )
+    sito.leggi_categorie()
+    assert not CategoriaSitoShop.objects.get(codice_sito=360).sul_sito
+
+
+def test_categoria_accesa_e_spenta(capo, genitore, monkeypatch):
+    monkeypatch.setattr(sito, "_get", _get_con_categorie)
+    sito.leggi_categorie()
+    url = "/api/v1/scoutshop/categorie-sito"
+    # Uniforme and Distintivi are always read.
+    fissa = _json(capo, "put", f"{url}/340", {"attiva": False, "categoria": "UNIFORME"})
+    assert fissa.status_code == 400
+    # Switched on, with its tab: its products are read in it; the one also in the uniform
+    # stays in the uniform.
+    accesa = _json(capo, "put", f"{url}/355", {"attiva": True, "categoria": "ABBIGLIAMENTO"})
+    assert accesa.status_code == 200, accesa.content
+    sito.applica(_lettura())
+    tshirt = ArticoloShop.objects.get(codice_sito=11984)
+    assert tshirt.attivo and tshirt.categoria == CategoriaShop.ABBIGLIAMENTO
+    assert ArticoloShop.objects.get(codice_sito=24114).categoria == CategoriaShop.UNIFORME
+    # Switched off: its products leave at the next reading; switched on again, they return.
+    _json(capo, "put", f"{url}/355", {"attiva": False, "categoria": "ABBIGLIAMENTO"})
+    _json(capo, "put", f"{url}/363", {"attiva": False, "categoria": "ABBIGLIAMENTO"})
+    sito.applica(_lettura())
+    assert not ArticoloShop.objects.get(codice_sito=11984).attivo
+    assert not ArticoloShop.objects.get(codice_sito=900).attivo
+    assert ArticoloShop.objects.get(codice_sito=24114).attivo
+    _json(capo, "put", f"{url}/355", {"attiva": True, "categoria": "ALTRO"})
+    sito.applica(_lettura())
+    tshirt.refresh_from_db()
+    assert tshirt.attivo and tshirt.categoria == CategoriaShop.ALTRO
+    # Only who keeps the catalog.
+    assert _json(genitore, "get", url).status_code == 403
+    assert (
+        _json(genitore, "put", f"{url}/355", {"attiva": False, "categoria": "ALTRO"}).status_code
+        == 403
+    )
+
+
+def test_categorie_sito_non_risponde(capo, monkeypatch):
+    import requests
+
+    def _giu(url, **parametri):
+        raise requests.ConnectionError
+
+    monkeypatch.setattr(sito, "_get", _giu)
+    risposta = _json(capo, "post", "/api/v1/scoutshop/categorie-sito/leggi")
+    assert risposta.status_code == 502
+    # The list already there stays.
+    assert CategoriaSitoShop.objects.filter(attiva=True).count() == 3

@@ -1,6 +1,7 @@
 """Reading the ScoutShop Campania catalog (DEC-484), with the shop's agreement.
 
-Only the public WooCommerce Store API, only two categories, a pause between requests; only
+Only the public WooCommerce Store API, only the categories the group switched on (DEC-509),
+a pause between requests; only
 name, sizes, prices, availability and link are kept. A reading runs in the background and
 waits in `AggiornamentoCatalogo`; nothing changes until someone applies it. If the site does
 not answer, the catalog already loaded stays.
@@ -21,19 +22,21 @@ import requests
 from django.db import close_old_connections, transaction
 from django.utils import timezone
 
-from .models import AggiornamentoCatalogo, ArticoloShop, CategoriaShop
+from .models import AggiornamentoCatalogo, ArticoloShop, CategoriaShop, CategoriaSitoShop
 
 log = logging.getLogger(__name__)
 
 SITO = "https://www.scoutshopcampania.it"
 API = f"{SITO}/wp-json/wc/store/v1/products"
-# The shop's categories: "Uniforme Scout AGESCI" and "Distintivi AGESCI" (read 02/12/2026),
-# "Abbigliamento" (read 03/12/2026, DEC-507). A product in more than one is read in the first.
-CATEGORIE = {
+API_CATEGORIE = f"{API}/categories"
+# "Uniforme Scout AGESCI" and "Distintivi AGESCI" (read 02/12/2026): always read, never
+# switched off (DEC-509). The other categories are the group's choice (`CategoriaSitoShop`).
+FISSE = {
     340: CategoriaShop.UNIFORME,
     343: CategoriaShop.DISTINTIVI,
-    363: CategoriaShop.ABBIGLIAMENTO,
 }
+# The tab proposed for a category from its nearest ancestor among these (DEC-509).
+PROPOSTE = {**FISSE, 363: CategoriaShop.ABBIGLIAMENTO}
 PAUSA = 0.5  # seconds between two requests
 # A reading still running after this long was interrupted (a restart of the server): it is
 # closed as failed, so a new one can start (DEC-484).
@@ -59,12 +62,81 @@ def _get(url: str, **parametri) -> requests.Response:
     return risposta
 
 
-def leggi(get=None) -> list[dict]:
-    """Every product of the two categories, with its sizes."""
+# --- The site's categories (DEC-509) ------------------------------------------------------------
+
+
+def _livello(codice: int, genitori: dict[int, int | None]) -> int:
+    livello, visti = 0, {codice}
+    while (codice := genitori.get(codice)) is not None and codice not in visti:
+        visti.add(codice)
+        livello += 1
+    return livello
+
+
+def proposta(codice: int, genitori: dict[int, int | None]) -> str:
+    """The tab of the nearest ancestor (itself first) the app knows; otherwise Altro."""
+    visti: set[int] = set()
+    while codice is not None and codice not in visti:
+        if codice in PROPOSTE:
+            return PROPOSTE[codice]
+        visti.add(codice)
+        codice = genitori.get(codice)
+    return CategoriaShop.ALTRO
+
+
+def leggi_categorie(get=None) -> list[CategoriaSitoShop]:
+    """The site's list of categories into `CategoriaSitoShop`: new ones off, with the tab
+    proposed; the names follow the site; the ones gone are marked. Raises
+    `requests.RequestException` if the site does not answer."""
+    get = get or _get
+    dal_sito = []
+    pagina, pagine = 1, 1
+    while pagina <= pagine:
+        risposta = get(API_CATEGORIE, per_page=100, page=pagina)
+        pagine = int(risposta.headers.get("X-WP-TotalPages", 1))
+        dal_sito.extend(risposta.json())
+        pagina += 1
+    genitori = {int(c["id"]): (int(c["parent"]) or None) for c in dal_sito}
+    with transaction.atomic():
+        for c in dal_sito:
+            codice = int(c["id"])
+            nome = html.unescape(c["name"]).strip()[:200]
+            categoria, nuova = CategoriaSitoShop.objects.get_or_create(
+                codice_sito=codice,
+                defaults={
+                    "nome": nome,
+                    "genitore": genitori[codice],
+                    "categoria": proposta(codice, genitori),
+                    "attiva": codice in FISSE,
+                },
+            )
+            if not nuova:
+                categoria.nome, categoria.genitore, categoria.sul_sito = (
+                    nome,
+                    genitori[codice],
+                    True,
+                )
+                categoria.save(update_fields=["nome", "genitore", "sul_sito"])
+        CategoriaSitoShop.objects.exclude(codice_sito__in=genitori).update(sul_sito=False)
+    return list(CategoriaSitoShop.objects.all())
+
+
+def da_leggere() -> list[tuple[int, str]]:
+    """The categories to read, in order, with their tab: the two fixed ones first, then the
+    ones switched on, the most specific first, since a product in more than one is read once
+    (DEC-509)."""
+    attive = list(CategoriaSitoShop.objects.filter(attiva=True).exclude(codice_sito__in=FISSE))
+    genitori = dict(CategoriaSitoShop.objects.values_list("codice_sito", "genitore"))
+    attive.sort(key=lambda c: (-_livello(c.codice_sito, genitori), c.nome))
+    return [*FISSE.items(), *((c.codice_sito, c.categoria) for c in attive)]
+
+
+def leggi(get=None, categorie: list[tuple[int, str]] | None = None) -> list[dict]:
+    """Every product of the categories switched on, with its sizes."""
     get = get or _get
     letti = []
     gia_letti: set[int] = set()
-    for id_categoria, categoria in CATEGORIE.items():
+    for id_categoria, categoria in categorie if categorie is not None else da_leggere():
         pagina, pagine = 1, 1
         while pagina <= pagine:
             risposta = get(API, category=id_categoria, per_page=100, page=pagina)

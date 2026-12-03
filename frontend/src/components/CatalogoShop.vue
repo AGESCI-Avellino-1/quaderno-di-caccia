@@ -13,6 +13,7 @@ import {
   CATEGORIE_SHOP,
   nomeCategoriaShop,
 } from '@/api/qdc'
+import CategorieSitoShop from '@/components/CategorieSitoShop.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -198,11 +199,10 @@ async function correggiScorta() {
       <div>{{ esito }}</div>
     </div>
     <p class="small fg-2">
-      Uno solo per il gruppo: dal sito dello ScoutShop Campania, uniformi, distintivi e
-      abbigliamento, con nome, taglie, prezzo, disponibilità e link alla pagina del prodotto. Ogni
-      notte l'app legge il sito e aggiorna da sola prezzi e disponibilità; gli articoli nuovi li
-      aggiungi tu da qui (i capigruppo ricevono un'email) e quelli corretti a mano restano come
-      sono.
+      Uno solo per il gruppo: dal sito dello ScoutShop Campania, le categorie che scegli qui sotto,
+      con nome, taglie, prezzo, disponibilità e link alla pagina del prodotto. Ogni notte l'app
+      legge il sito e aggiorna da sola prezzi e disponibilità; gli articoli nuovi li aggiungi tu da
+      qui (i capigruppo ricevono un'email) e quelli corretti a mano restano come sono.
     </p>
     <div class="d-flex flex-wrap gap-3 mb-3">
       <button
@@ -217,6 +217,9 @@ async function correggiScorta() {
         Aggiungi a mano
       </button>
     </div>
+    <SezioneApribile titolo="Categorie lette dal sito" class="mb-3">
+      <CategorieSitoShop />
+    </SezioneApribile>
 
     <div v-if="lettura && !lettura.finito" class="alert theme-info small" role="status">
       <div>Sto leggendo il sito dello ScoutShop: ci vuole qualche minuto.</div>

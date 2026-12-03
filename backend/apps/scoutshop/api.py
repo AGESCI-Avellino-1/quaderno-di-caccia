@@ -1,13 +1,15 @@
 """ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
 confirmations and orders; the requests of a unit (DEC-497), the kits (DEC-498, DEC-499), the
 list for the order (DEC-500), the items missing at the shop (DEC-502), the closing for an
-update (DEC-504), the generic items (DEC-505), the group's own items and stock (DEC-506). A
-feature the group may switch off (DEC-421). Online only.
+update (DEC-504), the generic items (DEC-505), the group's own items and stock (DEC-506), the
+site's categories the group reads (DEC-509). A feature the group may switch off (DEC-421).
+Online only.
 """
 
 from datetime import date, datetime
 from decimal import Decimal
 
+import requests
 from django.core.exceptions import ValidationError
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
@@ -26,6 +28,7 @@ from .models import (
     AggiornamentoCatalogo,
     ArticoloShop,
     CategoriaShop,
+    CategoriaSitoShop,
     ChiusuraShop,
     KitShop,
     OrdineShop,
@@ -1139,6 +1142,91 @@ def chiudi_o_riapri(request, dati: ChiusuraIn):
         c.chiuso_il, c.chiuso_da = None, None
     c.save()
     return _chiusura_out(c)
+
+
+# --- The site's categories (DEC-509) ------------------------------------------------------------
+
+
+class CategoriaSitoOut(Schema):
+    codice_sito: int
+    nome: str
+    genitore: int | None
+    livello: int
+    attiva: bool
+    categoria: CategoriaShop
+    fissa: bool
+    sul_sito: bool
+    # The category switched on that already brings this one's products, if any.
+    compresa_in: str
+
+
+class CategoriaSitoIn(Schema):
+    attiva: bool
+    categoria: CategoriaShop
+
+
+def _categorie_out() -> list[dict]:
+    """In the site's tree order: each category followed by its subcategories."""
+    tutte = list(CategoriaSitoShop.objects.all())
+    per_codice = {c.codice_sito: c for c in tutte}
+    figli: dict[int | None, list[CategoriaSitoShop]] = {}
+    for c in tutte:
+        padre = c.genitore if c.genitore in per_codice else None
+        figli.setdefault(padre, []).append(c)
+    uscita: list[dict] = []
+
+    def aggiungi(padre: int | None, livello: int, compresa_in: str) -> None:
+        for c in sorted(figli.get(padre, []), key=lambda c: c.nome.lower()):
+            attiva = c.attiva or c.codice_sito in sito.FISSE
+            uscita.append(
+                {
+                    "codice_sito": c.codice_sito,
+                    "nome": c.nome,
+                    "genitore": c.genitore,
+                    "livello": livello,
+                    "attiva": attiva,
+                    "categoria": sito.FISSE.get(c.codice_sito, c.categoria),
+                    "fissa": c.codice_sito in sito.FISSE,
+                    "sul_sito": c.sul_sito,
+                    "compresa_in": compresa_in,
+                }
+            )
+            aggiungi(c.codice_sito, livello + 1, compresa_in or (c.nome if attiva else ""))
+
+    aggiungi(None, 0, "")
+    return uscita
+
+
+@router.get("/scoutshop/categorie-sito", response=list[CategoriaSitoOut])
+def categorie_sito(request):
+    _gestore_catalogo(request)
+    return _categorie_out()
+
+
+@router.post("/scoutshop/categorie-sito/leggi", response=list[CategoriaSitoOut])
+def leggi_categorie_sito(request):
+    """The list of categories read again from the site: one or two requests."""
+    _gestore_catalogo(request)
+    try:
+        sito.leggi_categorie()
+    except (requests.RequestException, ValueError, KeyError) as errore:
+        raise HttpError(
+            502, "Il sito dello ScoutShop non ha risposto: riprova più tardi."
+        ) from errore
+    return _categorie_out()
+
+
+@router.put("/scoutshop/categorie-sito/{codice}", response=list[CategoriaSitoOut])
+def cambia_categoria_sito(request, codice: int, dati: CategoriaSitoIn):
+    """On or off, and its tab. The two fixed ones stay as they are (DEC-509)."""
+    _gestore_catalogo(request)
+    categoria = get_object_or_404(CategoriaSitoShop, codice_sito=codice)
+    if codice in sito.FISSE:
+        raise HttpError(400, "Uniforme e Distintivi si leggono sempre.")
+    categoria.attiva = dati.attiva
+    categoria.categoria = dati.categoria
+    categoria.save(update_fields=["attiva", "categoria"])
+    return _categorie_out()
 
 
 # --- Generic items (DEC-505) ------------------------------------------------------------------

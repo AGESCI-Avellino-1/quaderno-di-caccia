@@ -27,6 +27,7 @@ class CategoriaShop(models.TextChoices):
     UNIFORME = "UNIFORME", "Uniforme"
     DISTINTIVI = "DISTINTIVI", "Distintivi"
     ABBIGLIAMENTO = "ABBIGLIAMENTO", "Abbigliamento"  # DEC-507
+    ALTRO = "ALTRO", "Altro"  # DEC-509
 
 
 class ArticoloShop(ModelloTracciato):
@@ -80,6 +81,29 @@ class AggiornamentoCatalogo(models.Model):
 
     def __str__(self) -> str:
         return f"Lettura del catalogo del {self.avviato_il:%d/%m/%Y %H:%M}"
+
+
+class CategoriaSitoShop(models.Model):
+    """A category of the shop's site (DEC-509): the list comes from the site, the group
+    switches on the ones to read and says in which tab of the Negozio their items go.
+    "Uniforme Scout AGESCI" and "Distintivi AGESCI" are always on (`sito.FISSE`)."""
+
+    codice_sito = models.PositiveIntegerField(unique=True)
+    nome = models.CharField(max_length=200)
+    # The parent on the site, by its code; None at the top.
+    genitore = models.PositiveIntegerField(null=True, blank=True)
+    attiva = models.BooleanField(default=False)
+    categoria = models.CharField(max_length=15, choices=CategoriaShop.choices)
+    # False once the site no longer lists it.
+    sul_sito = models.BooleanField(default=True)
+
+    class Meta:
+        verbose_name = "categoria del sito dello ScoutShop"
+        verbose_name_plural = "categorie del sito dello ScoutShop"
+        ordering = ["nome"]
+
+    def __str__(self) -> str:
+        return self.nome
 
 
 class StatoRichiesta(models.TextChoices):

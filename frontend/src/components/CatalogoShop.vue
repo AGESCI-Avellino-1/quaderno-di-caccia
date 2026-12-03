@@ -186,10 +186,11 @@ async function correggiScorta() {
       <div>{{ esito }}</div>
     </div>
     <p class="small fg-2">
-      Uno solo per il gruppo: dal sito dello ScoutShop Campania, uniformi, distintivi e abbigliamento, con
-      nome, taglie, prezzo, disponibilità e link alla pagina del prodotto. Ogni notte l'app legge il
-      sito e aggiorna da sola prezzi e disponibilità; gli articoli nuovi li aggiungi tu da qui (i
-      capigruppo ricevono un'email) e quelli corretti a mano restano come sono.
+      Uno solo per il gruppo: dal sito dello ScoutShop Campania, uniformi, distintivi e
+      abbigliamento, con nome, taglie, prezzo, disponibilità e link alla pagina del prodotto. Ogni
+      notte l'app legge il sito e aggiorna da sola prezzi e disponibilità; gli articoli nuovi li
+      aggiungi tu da qui (i capigruppo ricevono un'email) e quelli corretti a mano restano come
+      sono.
     </p>
     <div class="d-flex flex-wrap gap-3 mb-3">
       <button

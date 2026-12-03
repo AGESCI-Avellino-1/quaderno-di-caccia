@@ -18,3 +18,4 @@ class ScoutShopConfig(AppConfig):
         auditlog.register(models.OrdineShop)
         auditlog.register(models.KitShop)
         auditlog.register(models.RigaKitShop)
+        auditlog.register(models.ChiusuraShop)

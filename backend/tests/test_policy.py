@@ -315,3 +315,11 @@ def test_scoutshop_unita_e_kit(capogruppo, capo, csq, ragazza, genitore, estrane
         for chi in (csq, ragazza, genitore, estraneo):
             assert not funzione(chi.utente, reparto.pk), chi
             assert not funzione(chi.utente, None), chi
+
+
+def test_chiudere_lo_scoutshop(capogruppo, capo, csq, ragazza, genitore, estraneo):
+    # DEC-504: who manages the ScoutShop closes and reopens it.
+    assert policy.puo_chiudere_shop(capo.utente)
+    assert policy.puo_chiudere_shop(capogruppo.utente)
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert not policy.puo_chiudere_shop(chi.utente), chi

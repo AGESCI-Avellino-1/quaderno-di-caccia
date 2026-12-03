@@ -3125,6 +3125,13 @@ def puo_gestire_kit_shop(user, unita_id: int | None) -> bool:
     return puo_gestire_shop(user, unita_id)
 
 
+def puo_chiudere_shop(user) -> bool:
+    """Closing the ScoutShop for an update and reopening it (DEC-504): who manages it, the
+    staffs and the capigruppo; they also keep using it while closed."""
+    unita = unita_shop(user)
+    return unita is None or bool(unita)
+
+
 def puo_aggiornare_catalogo_shop(user) -> bool:
     """One catalog for the group, kept by the staffs and the capigruppo."""
     unita = unita_shop(user)

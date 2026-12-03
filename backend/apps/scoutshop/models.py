@@ -251,3 +251,27 @@ class RigaKitShop(models.Model):
 
     def __str__(self) -> str:
         return f"{self.articolo} nel kit {self.kit}"
+
+
+class ChiusuraShop(models.Model):
+    """The ScoutShop closed for an update (DEC-504): one row. Closed, who manages it uses it
+    as always; families and adult members see a message, their own requests, nothing new."""
+
+    chiuso = models.BooleanField(default=False)
+    # What who closed adds to the fixed message (when it reopens, why).
+    nota = models.CharField(max_length=300, blank=True)
+    chiuso_il = models.DateTimeField(null=True, blank=True)
+    chiuso_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "chiusura dello ScoutShop"
+        verbose_name_plural = "chiusure dello ScoutShop"
+
+    def __str__(self) -> str:
+        return "ScoutShop chiuso" if self.chiuso else "ScoutShop aperto"
+
+    @classmethod
+    def carica(cls) -> ChiusuraShop:
+        return cls.objects.get_or_create(pk=1)[0]

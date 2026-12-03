@@ -2781,8 +2781,19 @@ export interface RichiestaShop {
 }
 export interface MieRichiesteShop {
   richieste: RichiestaShop[]
+  /** Closed for an update (DEC-504): the message the families see; who may reopen. */
+  chiuso: boolean
+  messaggio_chiusura: string
+  puo_chiudere: boolean
   per_chi: PerChiShop[]
   gestisce: boolean
+}
+/** The ScoutShop closed for an update (DEC-504). */
+export interface ChiusuraShop {
+  chiuso: boolean
+  nota: string
+  chiuso_il: string | null
+  chiuso_da: string
 }
 export interface GestioneShop {
   richieste: RichiestaShop[]
@@ -5839,6 +5850,12 @@ export const api = {
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/prezzo`, {
       metodo: 'POST',
       corpo: { prezzo, motivo },
+    }),
+  chiusuraShop: () => richiesta<ChiusuraShop>('/api/v1/scoutshop/chiusura'),
+  salvaChiusuraShop: (chiuso: boolean, nota = '') =>
+    richiesta<ChiusuraShop>('/api/v1/scoutshop/chiusura', {
+      metodo: 'PUT',
+      corpo: { chiuso, nota },
     }),
   mancanteShop: (id: number) =>
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/mancante`, { metodo: 'POST' }),

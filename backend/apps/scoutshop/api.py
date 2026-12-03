@@ -1,6 +1,7 @@
 """ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
 confirmations and orders; the requests of a unit (DEC-497), the kits (DEC-498, DEC-499), the
-list for the order (DEC-500), the items missing at the shop (DEC-502). A feature the group may switch off (DEC-421). Online only.
+list for the order (DEC-500), the items missing at the shop (DEC-502), the closing for an
+update (DEC-504). A feature the group may switch off (DEC-421). Online only.
 """
 
 from datetime import date, datetime
@@ -24,6 +25,7 @@ from .models import (
     AggiornamentoCatalogo,
     ArticoloShop,
     CategoriaShop,
+    ChiusuraShop,
     KitShop,
     OrdineShop,
     RichiestaShop,
@@ -36,6 +38,20 @@ router = Router(tags=["scoutshop"])
 
 def _attiva() -> None:
     funzioni.richiedi(funzioni.SCOUTSHOP)
+
+
+CHIUSO = "Lo ScoutShop è chiuso per aggiornamento: riapre a breve."
+
+
+def _messaggio_chiusura(chiusura: ChiusuraShop) -> str:
+    return f"{CHIUSO} {chiusura.nota}".strip() if chiusura.nota else CHIUSO
+
+
+def _aperto(request) -> None:
+    """Closed for an update (DEC-504): who manages it goes on; nobody else asks anything new."""
+    chiusura = ChiusuraShop.carica()
+    if chiusura.chiuso and not policy.puo_chiudere_shop(request.auth):
+        raise HttpError(403, _messaggio_chiusura(chiusura))
 
 
 def _esegui(funzione, *argomenti, **opzioni):
@@ -94,6 +110,7 @@ def catalogo(request, tutti: bool = False):
     """The active items for who may ask, without those of a branch the group has none of
     (DEC-496); also the inactive ones, and every branch, for who keeps the catalog."""
     _attiva()
+    _aperto(request)
     articoli = ArticoloShop.objects.all()
     if tutti and policy.puo_aggiornare_catalogo_shop(request.auth):
         return [_articolo_out(a) for a in articoli]
@@ -295,6 +312,10 @@ class PerChi(Schema):
 
 class MieRichiesteOut(Schema):
     richieste: list[RichiestaOut]
+    # Closed for an update (DEC-504): the message the families see, and who may reopen.
+    chiuso: bool = False
+    messaggio_chiusura: str = ""
+    puo_chiudere: bool = False
     # Who the user may ask for: themself (an adult member), their minor children.
     per_chi: list[PerChi]
     # The units whose requests the user handles (staff, capigruppo).
@@ -335,7 +356,11 @@ def mie_richieste(request):
     richieste = RichiestaShop.objects.filter(persona_id__in=persone).select_related(
         "persona", "unita", "articolo", "quota__tipo"
     )
+    chiusura = ChiusuraShop.carica()
     return {
+        "chiuso": chiusura.chiuso,
+        "messaggio_chiusura": _messaggio_chiusura(chiusura) if chiusura.chiuso else "",
+        "puo_chiudere": policy.puo_chiudere_shop(user),
         "richieste": [_richiesta_out(r, per_la_famiglia=True) for r in richieste],
         "per_chi": [_per_chi_out(p) for p in _per_chi(user)],
         "gestisce": policy.unita_shop(user) != set(),
@@ -362,6 +387,8 @@ def nuova_richiesta(request, dati: RichiestaIn):
     )
     if not (famiglia or staff):
         raise HttpError(403, "Chiedono i genitori per i figli minorenni e i soci adulti per sé.")
+    if not staff:
+        _aperto(request)
     richiesta = _esegui(
         servizi.chiedi,
         persona=persona,
@@ -384,6 +411,7 @@ def invia_carrello(request, dati: CarrelloIn):
     """The family's cart (DEC-496): one request per line, all or none, for the family's
     members only; the staff is told once per member."""
     _attiva()
+    _aperto(request)
     if not dati.righe:
         raise HttpError(400, "Il carrello è vuoto.")
     if len(dati.righe) > 30:
@@ -900,6 +928,7 @@ def kit_per_la_famiglia(request):
     """The kits for the members the user asks for: of their unit, branch and group; the ones
     for who enters first, for a member who entered this year (DEC-498, DEC-499)."""
     _attiva()
+    _aperto(request)
     kit: dict[int, KitShop] = {}
     per: dict[int, list[int]] = {}
     evidenza: dict[int, list[int]] = {}
@@ -996,3 +1025,53 @@ def cambia_kit(request, kit_id: int, dati: KitIn):
 def togli_kit(request, kit_id: int):
     _kit_da_cambiare(request, kit_id).delete()
     return Status(204, None)
+
+
+# --- Closed for an update (DEC-504) -----------------------------------------------------------
+
+
+class ChiusuraOut(Schema):
+    chiuso: bool
+    nota: str
+    chiuso_il: datetime | None
+    chiuso_da: str
+
+
+class ChiusuraIn(Schema):
+    chiuso: bool
+    nota: str = ""
+
+
+def _chiusura_out(c: ChiusuraShop) -> dict:
+    persona = policy.persona_di(c.chiuso_da) if c.chiuso_da_id else None
+    return {
+        "chiuso": c.chiuso,
+        "nota": c.nota,
+        "chiuso_il": c.chiuso_il,
+        "chiuso_da": f"{persona.nome} {persona.cognome}" if persona else "",
+    }
+
+
+@router.get("/scoutshop/chiusura", response=ChiusuraOut)
+def chiusura(request):
+    _attiva()
+    if not policy.puo_chiudere_shop(request.auth):
+        raise HttpError(403, "Lo ScoutShop lo chiudono gli staff e i capigruppo.")
+    return _chiusura_out(ChiusuraShop.carica())
+
+
+@router.put("/scoutshop/chiusura", response=ChiusuraOut)
+def chiudi_o_riapri(request, dati: ChiusuraIn):
+    """Closed for an update, or open again; only by hand (DEC-504)."""
+    _attiva()
+    if not policy.puo_chiudere_shop(request.auth):
+        raise HttpError(403, "Lo ScoutShop lo chiudono gli staff e i capigruppo.")
+    c = ChiusuraShop.carica()
+    c.chiuso = dati.chiuso
+    c.nota = dati.nota.strip()[:300] if dati.chiuso else ""
+    if dati.chiuso:
+        c.chiuso_il, c.chiuso_da = timezone.now(), request.auth
+    else:
+        c.chiuso_il, c.chiuso_da = None, None
+    c.save()
+    return _chiusura_out(c)

@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                               | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- | ------- | ---------- | ------ |
-| [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154) | ScoutShop chiuso per aggiornamento (D17)                                             | Funzione   | Medio   | Bassa      | WIP    |
+| [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154) | ScoutShop chiuso per aggiornamento (D17)                                             | Funzione   | Medio   | Bassa      | VER    |
 | [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |
 | [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152) | ScoutShop: catalogo aggiornato da solo ogni notte (D15)                              | Funzione   | Medio   | Bassa      | VER    |
 | [#151](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/151) | Persone: il codice socio dopo i nomi dei figli, non dopo il badge dell'account (D14) | Correzione | Basso   | Bassa      | VER    |
@@ -168,7 +168,7 @@ Come verificare #152 e #153 (funzione «Ordini ScoutShop» accesa):
 DEC-504). Lo chiudono e riaprono (solo a mano) staff e capigruppo, che continuano a usarlo; le
 famiglie vedono un messaggio fisso con una nota facoltativa di chi chiude, non fanno richieste
 nuove ma vedono «Le mie richieste» (e annullano quelle non confermate). Continuano la lettura
-notturna del catalogo, gli avvisi e le richieste scritte dallo staff. Issue #154, in sviluppo (03/12).
+notturna del catalogo, gli avvisi e le richieste scritte dallo staff. Issue #154, sviluppata il 03/12, in verifica: in Richieste da gestire **Chiudi per aggiornamento…**, poi da genitore il Negozio mostra il messaggio; **Riapri**.
 
 ### Da verificare sul server (senza issue)
 

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { api, euro, type ArticoloShop, type KitShop, type MieRichiesteShop } from '@/api/qdc'
 import CatalogoShop from '@/components/CatalogoShop.vue'
+import ChiusuraShop from '@/components/ChiusuraShop.vue'
 import ElencoShop from '@/components/ElencoShop.vue'
 import GestioneKitShop from '@/components/GestioneKitShop.vue'
 import GestioneShop from '@/components/GestioneShop.vue'
@@ -14,6 +15,7 @@ import { useErrore } from '@/composables/useErrore'
 // and follows its requests; the staff and the capigruppo handle them and keep the catalog.
 // The first badges are the group's, outside the app. Online only. One view per entry of the
 // ScoutShop menu (DEC-496), plus the kits (DEC-498) and the list for the order (DEC-500).
+// Closed for an update (DEC-504), the families see a message and their requests only.
 const props = defineProps<{
   vista: 'negozio' | 'mie' | 'gestione' | 'catalogo' | 'kit' | 'elenco'
 }>()
@@ -21,6 +23,7 @@ const { errore, inCorso, esegui } = useErrore()
 const mie = ref<MieRichiesteShop | null>(null)
 const catalogo = ref<ArticoloShop[]>([])
 const kit = ref<KitShop[]>([])
+const chiusoPerMe = computed(() => !!mie.value?.chiuso && !mie.value.puo_chiudere)
 const esito = ref('')
 const TITOLI = {
   negozio: 'Uniformi e distintivi',
@@ -34,6 +37,7 @@ const TITOLI = {
 async function carica() {
   if (props.vista === 'elenco') return // the list loads by itself
   mie.value = (await esegui(() => api.mieRichiesteShop())) ?? null
+  if (chiusoPerMe.value) return // the message only: nothing new to ask
   if (props.vista !== 'mie') catalogo.value = (await esegui(() => api.catalogoShop())) ?? []
   if (props.vista === 'negozio' && mie.value?.per_chi.length)
     kit.value = (await esegui(() => api.kitShop())) ?? []
@@ -74,12 +78,16 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       pagata) o aspettare che torni; se intanto il prezzo cambia, lo staff può chiederti di
       integrare.
     </p>
+    <ChiusuraShop v-if="mie?.puo_chiudere && vista !== 'elenco'" @cambiata="carica" />
+    <div v-if="chiusoPerMe" class="alert theme-warning" role="status">
+      <div>{{ mie!.messaggio_chiusura }}</div>
+    </div>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
     </div>
 
-    <template v-if="vista === 'negozio' && mie">
+    <template v-if="vista === 'negozio' && mie && !chiusoPerMe">
       <NegozioShop
         v-if="mie.per_chi.length && catalogo.length"
         :per-chi="mie.per_chi"

@@ -878,3 +878,42 @@ def test_promemoria_dopo_trenta_giorni(camicia, genitore, ragazza, capo):
     ancora = [m for m in mail.outbox if m.subject.endswith("articolo ancora esaurito")]
     assert sorted(m.to[0] for m in ancora) == sorted([genitore.utente.email, capo.utente.email])
     assert RichiestaShop.objects.get(pk=rid).stato == StatoRichiesta.CONFERMATA  # not cancelled
+
+
+# --- Closed for an update (DEC-504) ------------------------------------------------------------
+
+
+def test_scoutshop_chiuso_per_aggiornamento(camicia, genitore, ragazza, capo, capogruppo, estraneo):
+    url = "/api/v1/scoutshop/chiusura"
+    rid = _chiedi(genitore, ragazza, camicia).json()["id"]  # sent before closing
+    # Who closes: the staffs and the capigruppo.
+    for chi in (genitore, estraneo):
+        assert _json(chi, "put", url, {"chiuso": True}).status_code == 403
+    risposta = _json(capo, "put", url, {"chiuso": True, "nota": "Riapre lunedì."})
+    assert risposta.status_code == 200 and risposta.json()["chiuso_da"] == "Anna Capo"
+    # The families: the message, nothing new.
+    catalogo = _json(genitore, "get", "/api/v1/scoutshop/catalogo")
+    assert catalogo.status_code == 403
+    assert catalogo.json()["detail"] == (
+        "Lo ScoutShop è chiuso per aggiornamento: riapre a breve. Riapre lunedì."
+    )
+    assert _chiedi(genitore, ragazza, camicia).status_code == 403
+    carrello = [{"persona_id": ragazza.pk, "articolo_id": camicia.pk, "taglia": "S"}]
+    assert (
+        _json(genitore, "post", "/api/v1/scoutshop/carrello", {"righe": carrello}).status_code
+        == 403
+    )
+    assert _json(genitore, "get", "/api/v1/scoutshop/kit").status_code == 403
+    # Their own requests stay, and one not confirmed is cancelled as always.
+    mie = _json(genitore, "get", "/api/v1/scoutshop/mie").json()
+    assert mie["chiuso"] and "Riapre lunedì." in mie["messaggio_chiusura"]
+    assert not mie["puo_chiudere"] and [r["id"] for r in mie["richieste"]] == [rid]
+    assert _json(genitore, "delete", f"/api/v1/scoutshop/richieste/{rid}").status_code == 200
+    # Who manages it goes on: catalog, requests for a family.
+    assert _json(capo, "get", "/api/v1/scoutshop/catalogo").status_code == 200
+    assert _chiedi(capo, ragazza, camicia).status_code == 201
+    assert _json(capogruppo, "get", "/api/v1/scoutshop/mie").json()["puo_chiudere"]
+    # Open again by hand: the note goes.
+    riaperto = _json(capogruppo, "put", url, {"chiuso": False, "nota": "x"}).json()
+    assert not riaperto["chiuso"] and riaperto["nota"] == ""
+    assert _json(genitore, "get", "/api/v1/scoutshop/catalogo").status_code == 200

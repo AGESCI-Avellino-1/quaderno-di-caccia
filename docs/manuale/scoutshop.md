@@ -103,6 +103,18 @@ sotto per chi è. I capigruppo scelgono tutto il gruppo o una unità. Gli artico
 frattempo non sono più disponibili sullo ScoutShop (tolti dal sito, esauriti, taglia esaurita)
 stanno in fondo, a parte. Tocca **Stampa** per stamparlo o salvarlo come PDF.
 
+## Chiudere lo ScoutShop per un aggiornamento
+
+Mentre aggiorni il catalogo, prepari i kit o gestisci gli ordini puoi chiudere lo ScoutShop alle
+famiglie: in cima alle pagine dello ScoutShop tocca **Chiudi per aggiornamento…**, scrivi se vuoi
+una nota (per esempio quando riapre) e tocca **Chiudi lo ScoutShop**. Lo possono fare lo staff e
+i capigruppo, che intanto continuano a usarlo come sempre.
+
+Le famiglie e i soci adulti, al posto del Negozio, vedono «Lo ScoutShop è chiuso per
+aggiornamento: riapre a breve.» con la tua nota; non possono fare richieste nuove, ma in **Le mie
+richieste** vedono quelle già inviate e possono annullare quelle non ancora confermate. Quando
+hai finito tocca **Riapri**: si riapre solo a mano.
+
 ## I kit
 
 In **ScoutShop**, **Kit**, lo staff prepara i kit della sua unità e i capigruppo anche quelli di

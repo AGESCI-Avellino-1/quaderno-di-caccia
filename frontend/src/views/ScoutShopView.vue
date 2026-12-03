@@ -2,7 +2,14 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, euro, type ArticoloShop, type KitShop, type MieRichiesteShop } from '@/api/qdc'
+import {
+  api,
+  euro,
+  type ArticoloShop,
+  type KitShop,
+  type MieRichiesteShop,
+  type VoceShop,
+} from '@/api/qdc'
 import CatalogoShop from '@/components/CatalogoShop.vue'
 import ChiusuraShop from '@/components/ChiusuraShop.vue'
 import ElencoShop from '@/components/ElencoShop.vue'
@@ -23,6 +30,7 @@ const { errore, inCorso, esegui } = useErrore()
 const mie = ref<MieRichiesteShop | null>(null)
 const catalogo = ref<ArticoloShop[]>([])
 const kit = ref<KitShop[]>([])
+const voci = ref<VoceShop[]>([])
 const chiusoPerMe = computed(() => !!mie.value?.chiuso && !mie.value.puo_chiudere)
 const esito = ref('')
 const TITOLI = {
@@ -39,8 +47,10 @@ async function carica() {
   mie.value = (await esegui(() => api.mieRichiesteShop())) ?? null
   if (chiusoPerMe.value) return // the message only: nothing new to ask
   if (props.vista !== 'mie') catalogo.value = (await esegui(() => api.catalogoShop())) ?? []
-  if (props.vista === 'negozio' && mie.value?.per_chi.length)
+  if (props.vista === 'negozio' && mie.value?.per_chi.length) {
     kit.value = (await esegui(() => api.kitShop())) ?? []
+    voci.value = (await esegui(() => api.vociShop())) ?? []
+  }
 }
 onMounted(carica)
 watch(() => props.vista, carica)
@@ -93,6 +103,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         :per-chi="mie.per_chi"
         :catalogo="catalogo"
         :kit="kit"
+        :voci="voci"
         @inviata="carica"
       />
       <p v-else-if="mie.per_chi.length && !inCorso" class="small fg-2">

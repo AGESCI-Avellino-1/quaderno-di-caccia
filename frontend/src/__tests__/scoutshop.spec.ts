@@ -21,6 +21,16 @@ const CAMICIA = {
   attivo: true,
   corretto_a_mano: false,
 }
+// A generic item made of two other items: one card «Pantalone», no card for its versions.
+const PANTALONE_UOMO = { ...CAMICIA, id: 11, nome: 'Pantalone uomo', link: '' }
+const PANTALONE_DONNA = {
+  ...CAMICIA,
+  id: 12,
+  nome: 'Pantalone donna',
+  link: '',
+  taglie: [{ id: 2, taglia: '42', prezzo: '30.00', disponibile: true }],
+}
+let VOCI: unknown[] = []
 const RICHIESTA = {
   id: 3,
   persona_id: 9,
@@ -47,7 +57,7 @@ const RICHIESTA = {
   puo_annullare: true,
 }
 
-function stubFetch(): Chiamata[] {
+function stubFetch(catalogo: unknown[] = [CAMICIA]): Chiamata[] {
   const chiamate: Chiamata[] = []
   vi.stubGlobal(
     'fetch',
@@ -56,7 +66,9 @@ function stubFetch(): Chiamata[] {
       if (metodo !== 'GET') {
         chiamate.push({ url, metodo, corpo: JSON.parse((opzioni?.body as string) ?? 'null') })
       }
-      if (url.startsWith('/api/v1/scoutshop/catalogo')) return risposta(200, [CAMICIA])
+      if (url.startsWith('/api/v1/scoutshop/catalogo')) return risposta(200, catalogo)
+      if (url === '/api/v1/scoutshop/kit') return risposta(200, [])
+      if (url === '/api/v1/scoutshop/voci') return risposta(200, VOCI)
       if (url === '/api/v1/scoutshop/mie')
         return risposta(200, {
           richieste: [RICHIESTA],
@@ -69,7 +81,10 @@ function stubFetch(): Chiamata[] {
   return chiamate
 }
 
-beforeEach(() => setActivePinia(createPinia()))
+beforeEach(() => {
+  setActivePinia(createPinia())
+  VOCI = []
+})
 afterEach(() => vi.unstubAllGlobals())
 
 describe('ScoutShopView', () => {
@@ -95,8 +110,9 @@ describe('ScoutShopView', () => {
     expect(vista.text()).toContain('25,90 €')
     const scegli = vista.findAll('button').find((b) => b.text() === 'Scegli')!
     await scegli.trigger('click')
-    await vista.get('#taglia-7').setValue('XS')
-    await vista.get('#quantita-7').setValue(2)
+    // The value is «item|size» (DEC-505).
+    await vista.get('#taglia-a7').setValue('7|XS')
+    await vista.get('#quantita-a7').setValue(2)
     await vista.get('article form').trigger('submit')
     expect(vista.text()).toContain('Il carrello')
     expect(vista.text()).toContain('51,80 €')
@@ -112,5 +128,34 @@ describe('ScoutShopView', () => {
       },
     })
     expect(vista.text()).toContain('Richiesta inviata')
+  })
+
+  it('shows a generic item as one card, its version and size in one menu', async () => {
+    VOCI = [
+      {
+        id: 1,
+        nome: 'Pantalone',
+        categoria: 'UNIFORME',
+        articoli: [PANTALONE_UOMO, PANTALONE_DONNA],
+      },
+    ]
+    stubFetch([CAMICIA, PANTALONE_UOMO, PANTALONE_DONNA])
+    const vista = mount(ScoutShopView, {
+      props: { vista: 'negozio' },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    const titoli = vista.findAll('article h3').map((h) => h.text())
+    expect(titoli).toEqual(['Camicia uniforme', 'Pantalone'])
+    await vista
+      .findAll('button')
+      .filter((b) => b.text() === 'Scegli')[1]!
+      .trigger('click')
+    const gruppi = vista.findAll('#taglia-v1 optgroup').map((g) => g.attributes('label'))
+    expect(gruppi).toEqual(['Pantalone uomo', 'Pantalone donna'])
+    await vista.get('#taglia-v1').setValue('12|42')
+    await vista.get('article form').trigger('submit')
+    expect(vista.text()).toContain('Pantalone donna')
+    expect(vista.text()).toContain('30,00 €')
   })
 })

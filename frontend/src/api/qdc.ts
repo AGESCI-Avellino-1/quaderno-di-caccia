@@ -2737,8 +2737,22 @@ export interface ArticoloShop {
   corretto_a_mano: boolean
   /** The one branch the item is for, from its name; null = every branch (DEC-496). */
   branca?: 'LC' | 'EG' | 'RS' | null
+  /** The group's own item (DEC-506): its stock, null for the shop's items, and threshold. */
+  del_gruppo?: boolean
+  scorta?: number | null
+  soglia_scorta?: number | null
 }
-export type ArticoloShopIn = Omit<ArticoloShop, 'id' | 'link' | 'corretto_a_mano' | 'branca'>
+export type ArticoloShopIn = Omit<
+  ArticoloShop,
+  'id' | 'link' | 'corretto_a_mano' | 'branca' | 'scorta'
+>
+/** A generic item (DEC-505): «Camicia» and its versions, the shop's items. */
+export interface VoceShop {
+  id: number
+  nome: string
+  categoria: 'UNIFORME' | 'DISTINTIVI'
+  articoli: ArticoloShop[]
+}
 /** Who a family may ask for, with the branch of their unit (null for the Co.Ca.). */
 export interface PerChiShop {
   id: number
@@ -2778,6 +2792,8 @@ export interface RichiestaShop {
   /** Missing at the shop since (DEC-502); what was chosen: '' still to choose. */
   mancante_il: string | null
   scelta_mancante: '' | 'ASPETTA' | 'ANNULLA'
+  /** The group's own item, delivered from the stock without an order (DEC-506). */
+  dalla_scorta: boolean
 }
 export interface MieRichiesteShop {
   richieste: RichiestaShop[]
@@ -2842,7 +2858,13 @@ export interface KitShop {
   /** "Reparto …", "Branca E/G", "Gruppo". */
   di_chi: string
   per_chi_entra: boolean
-  righe: { articolo: ArticoloShop; quantita: number; facoltativo: boolean }[]
+  /** An item, or a generic item whose version the family chooses (DEC-505). */
+  righe: {
+    articolo: ArticoloShop | null
+    voce: VoceShop | null
+    quantita: number
+    facoltativo: boolean
+  }[]
   /** For the family: the members it is for, and those it is shown first to (DEC-499). */
   per: number[]
   in_evidenza: number[]
@@ -2853,12 +2875,19 @@ export interface KitShopIn {
   unita_id: number | null
   branca: '' | 'LC' | 'EG' | 'RS'
   per_chi_entra: boolean
-  righe: { articolo_id: number; quantita: number; facoltativo: boolean }[]
+  righe: {
+    articolo_id: number | null
+    voce_id: number | null
+    quantita: number
+    facoltativo: boolean
+  }[]
 }
 /** The list for the order (DEC-500): one row per item and size. */
 export interface ElencoShop {
   titolo: string
   totale: string
+  /** The group's own items below their threshold (DEC-506). */
+  da_ricomprare: { nome_articolo: string; scorta: number; soglia: number }[]
   righe: {
     nome_articolo: string
     taglia: string
@@ -5850,6 +5879,19 @@ export const api = {
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/prezzo`, {
       metodo: 'POST',
       corpo: { prezzo, motivo },
+    }),
+  vociShop: (tutti = false) =>
+    richiesta<VoceShop[]>(`/api/v1/scoutshop/voci${tutti ? '?tutti=true' : ''}`),
+  nuovaVoceShop: (dati: { nome: string; categoria: string; articoli: number[] }) =>
+    richiesta<VoceShop>('/api/v1/scoutshop/voci', { metodo: 'POST', corpo: dati }),
+  cambiaVoceShop: (id: number, dati: { nome: string; categoria: string; articoli: number[] }) =>
+    richiesta<VoceShop>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'PUT', corpo: dati }),
+  togliVoceShop: (id: number) =>
+    richiesta<void>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'DELETE' }),
+  scortaShop: (id: number, quantita: number, motivo: string) =>
+    richiesta<ArticoloShop>(`/api/v1/scoutshop/catalogo/${id}/scorta`, {
+      metodo: 'POST',
+      corpo: { quantita, motivo },
     }),
   chiusuraShop: () => richiesta<ChiusuraShop>('/api/v1/scoutshop/chiusura'),
   salvaChiusuraShop: (chiuso: boolean, nota = '') =>

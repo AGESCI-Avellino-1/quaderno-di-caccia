@@ -2,6 +2,7 @@
 import { computed, reactive } from 'vue'
 
 import { api, euro, type ArticoloShop } from '@/api/qdc'
+import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import { useErrore } from '@/composables/useErrore'
 import { ordinaTaglie } from '@/scoutshop/taglie'
 
@@ -26,6 +27,16 @@ const modulo = reactive({
 })
 const articoli = computed(() => props.catalogo.filter((a) => a.categoria === modulo.categoria))
 const articolo = computed(() => props.catalogo.find((a) => a.id === modulo.articolo_id))
+// Found by writing (DEC-505): more than 200 items do not fit a drop-down.
+const opzioniArticoli = computed(() =>
+  articoli.value.map((a) => ({
+    id: a.id,
+    nome: a.nome,
+    dettaglio: a.taglie.length
+      ? ''
+      : `${euro(a.prezzo ?? '0')}${a.disponibile ? '' : ' · esaurito'}`,
+  })),
+)
 const totale = computed(() => {
   const a = articolo.value
   if (!a) return null
@@ -85,18 +96,16 @@ async function invia() {
       </div>
       <div class="col-12">
         <label class="form-label small" for="unita-articolo">Articolo</label>
-        <select
-          id="unita-articolo"
+        <SceltaDaElenco
+          :id="`unita-articolo`"
           v-model="modulo.articolo_id"
-          class="form-control form-control-sm"
-          required
-          @change="modulo.taglia = ''"
-        >
-          <option v-for="a in articoli" :key="a.id" :value="a.id">
-            {{ a.nome }}{{ a.taglie.length ? '' : ` · ${euro(a.prezzo ?? '0')}`
-            }}{{ a.disponibile ? '' : ' · esaurito' }}
-          </option>
-        </select>
+          :opzioni="opzioniArticoli"
+          richiesto
+          segnaposto="Scrivi: camicia, promessa…"
+          nessuno="Nessun articolo trovato."
+          avviso="Scegli un articolo dell'elenco."
+          @update:model-value="modulo.taglia = ''"
+        />
       </div>
       <div v-if="articolo?.taglie.length" class="col-6 md:col-4">
         <label class="form-label small" for="unita-taglia">Taglia</label>

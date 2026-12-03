@@ -204,7 +204,7 @@ const perChi = computed(() =>
         <li v-for="r in richieste" :key="r.id" class="list-group-item">
           <div class="d-flex flex-wrap align-items-baseline gap-3">
             <input
-              v-if="stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA'"
+              v-if="stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA' && !r.dalla_scorta"
               :id="`ordina-${r.id}`"
               v-model="scelte[r.id]"
               type="checkbox"
@@ -213,6 +213,7 @@ const perChi = computed(() =>
             />
             <strong>{{ r.persona }}</strong>
             <span v-if="r.della_unita" class="badge theme-secondary">per l'unità</span>
+            <span v-if="r.dalla_scorta" class="badge theme-primary">dalla scorta del gruppo</span>
             <span>
               {{ r.nome_articolo }} {{ r.taglia }}
               <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
@@ -263,10 +264,20 @@ const perChi = computed(() =>
               Consegnata
             </button>
             <button
+              v-if="stato === 'CONFERMATA' && r.dalla_scorta"
+              type="button"
+              class="btn btn-sm btn-solid theme-primary"
+              :disabled="inCorso"
+              @click="consegnata(r)"
+            >
+              Consegnata dalla scorta
+            </button>
+            <button
               v-if="
-                (stato === 'CONFERMATA' && !r.mancante_il) ||
-                stato === 'ORDINATA' ||
-                stato === 'PRONTA'
+                !r.dalla_scorta &&
+                ((stato === 'CONFERMATA' && !r.mancante_il) ||
+                  stato === 'ORDINATA' ||
+                  stato === 'PRONTA')
               "
               type="button"
               class="btn btn-sm btn-outline theme-warning"

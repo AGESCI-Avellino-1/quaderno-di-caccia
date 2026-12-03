@@ -8,14 +8,17 @@ import {
   type ArticoloShop,
   type ArticoloShopIn,
   type TagliaShop,
+  type VoceShop,
 } from '@/api/qdc'
+import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import { useErrore } from '@/composables/useErrore'
 import { descriviTaglie } from '@/scoutshop/taglie'
 
 // The group's one catalog (DEC-484): read from the ScoutShop Campania's site in the
 // background (a pause between requests), previewed, applied after a confirmation; any item
-// correctable by hand. Kept by the staffs and the capigruppo. Online only.
+// correctable by hand. Kept by the staffs and the capigruppo. Online only. The generic items
+// (DEC-505) and the group's own items with their stock (DEC-506) are kept here too.
 const emit = defineEmits<{ cambiato: [] }>()
 const { errore, inCorso, esegui } = useErrore()
 const articoli = ref<ArticoloShop[]>([])
@@ -25,6 +28,7 @@ let attesa: ReturnType<typeof setTimeout> | null = null
 
 async function carica() {
   articoli.value = (await esegui(() => api.catalogoShop(true))) ?? []
+  voci.value = (await esegui(() => api.vociShop(true))) ?? []
   lettura.value = (await esegui(() => api.aggiornamentoShop())) ?? null
   if (lettura.value && !lettura.value.finito) attesa = setTimeout(carica, 4000)
 }
@@ -74,6 +78,8 @@ function apri(a: ArticoloShop | null) {
         disponibile: true,
         taglie: [],
         attivo: true,
+        del_gruppo: false,
+        soglia_scorta: null,
         testoTaglie: '',
       }
 }
@@ -95,6 +101,11 @@ async function salva() {
     disponibile: m.disponibile,
     taglie,
     attivo: m.attivo,
+    del_gruppo: !!m.del_gruppo,
+    soglia_scorta:
+      m.del_gruppo && m.soglia_scorta !== null && String(m.soglia_scorta) !== ''
+        ? Number(m.soglia_scorta)
+        : null,
   }
   const fatto = await esegui(() =>
     m.id === null ? api.nuovoArticoloShop(dati) : api.correggiArticoloShop(m.id, dati),
@@ -103,6 +114,65 @@ async function salva() {
   modifica.value = null
   await carica()
   emit('cambiato')
+}
+
+// --- The generic items (DEC-505) ------------------------------------------------------------
+const voci = ref<VoceShop[]>([])
+const voce = ref<{
+  id: number | null
+  nome: string
+  categoria: 'UNIFORME' | 'DISTINTIVI'
+  articoli: number[]
+} | null>(null)
+function apriVoce(v: VoceShop | null) {
+  esito.value = ''
+  voce.value = v
+    ? { id: v.id, nome: v.nome, categoria: v.categoria, articoli: v.articoli.map((a) => a.id) }
+    : { id: null, nome: '', categoria: 'UNIFORME', articoli: [] }
+}
+// The items of its category not in another generic item.
+const versioniPossibili = computed(() => {
+  const v = voce.value
+  if (!v) return []
+  const altrove = new Set(
+    voci.value.filter((x) => x.id !== v.id).flatMap((x) => x.articoli.map((a) => a.id)),
+  )
+  return articoli.value
+    .filter((a) => a.categoria === v.categoria && a.attivo && !altrove.has(a.id))
+    .map((a) => ({
+      id: a.id,
+      nome: a.nome,
+      dettaglio: a.taglie.length ? descriviTaglie(a.taglie) : '',
+    }))
+})
+async function salvaVoce() {
+  const v = voce.value!
+  const dati = { nome: v.nome, categoria: v.categoria, articoli: v.articoli }
+  const fatto = await esegui(() =>
+    v.id === null ? api.nuovaVoceShop(dati) : api.cambiaVoceShop(v.id, dati),
+  )
+  if (!fatto) return
+  voce.value = null
+  esito.value = `Voce «${fatto.nome}» salvata.`
+  await carica()
+  emit('cambiato')
+}
+async function togliVoce(v: VoceShop) {
+  if ((await esegui(() => api.togliVoceShop(v.id))) === undefined) return
+  voce.value = null
+  esito.value = `Voce «${v.nome}» tolta.`
+  await carica()
+}
+
+// --- The stock of the group's own items (DEC-506) -------------------------------------------
+const correzione = ref<{ id: number; quantita: string; motivo: string } | null>(null)
+async function correggiScorta() {
+  const c = correzione.value!
+  const fatto = await esegui(() => api.scortaShop(c.id, Number(c.quantita), c.motivo))
+  if (!fatto) return
+  correzione.value = null
+  esito.value = `Scorta di «${fatto.nome}»: ${fatto.scorta} pezzi.`
+  await carica()
 }
 </script>
 
@@ -288,6 +358,25 @@ async function salva() {
             <input id="art-attivo" v-model="modifica.attivo" type="checkbox" class="check" />
             <label for="art-attivo" class="small">Nel catalogo (si può chiedere)</label>
           </div>
+          <div
+            v-if="modifica.id === null || !articoli.find((a) => a.id === modifica!.id)?.link"
+            class="form-field"
+          >
+            <input id="art-gruppo" v-model="modifica.del_gruppo" type="checkbox" class="check" />
+            <label for="art-gruppo" class="small"
+              >Articolo del gruppo (comprato in blocco, consegnato dalla scorta)</label
+            >
+          </div>
+        </div>
+        <div v-if="modifica.del_gruppo" class="col-6 md:col-4">
+          <label class="form-label small" for="art-soglia">Da ricomprare sotto (pezzi)</label>
+          <input
+            id="art-soglia"
+            v-model="modifica.soglia_scorta"
+            type="number"
+            min="0"
+            class="form-control form-control-sm"
+          />
         </div>
       </div>
       <div class="d-flex gap-3 mt-3">
@@ -299,6 +388,90 @@ async function salva() {
         </button>
       </div>
     </form>
+
+    <section class="mb-5">
+      <h2 class="h6">Voci generiche</h2>
+      <p class="form-text">
+        Una voce raccoglie le versioni dello stesso capo, per esempio «Camicia» con uomo, donna e
+        junior: il Negozio e i kit mostrano la voce e la famiglia sceglie versione e taglia.
+      </p>
+      <ul v-if="voci.length" class="list-group mb-3">
+        <li
+          v-for="v in voci"
+          :key="v.id"
+          class="list-group-item small d-flex flex-wrap align-items-baseline gap-3"
+        >
+          <strong>{{ v.nome }}</strong>
+          <span class="fg-2">{{ v.articoli.map((a) => a.nome).join(' · ') }}</span>
+          <button type="button" class="btn btn-sm btn-link py-0 ms-auto" @click="apriVoce(v)">
+            Modifica
+          </button>
+        </li>
+      </ul>
+      <button
+        v-if="!voce"
+        type="button"
+        class="btn btn-sm btn-outline theme-primary"
+        @click="apriVoce(null)"
+      >
+        Nuova voce
+      </button>
+      <form v-else class="card card-body" @submit.prevent="salvaVoce">
+        <div class="row g-3">
+          <div class="col-12 md:col-8">
+            <label class="form-label small" for="voce-nome">Nome</label>
+            <input
+              id="voce-nome"
+              v-model="voce.nome"
+              maxlength="120"
+              class="form-control form-control-sm"
+              placeholder="Camicia, Pantalone corto, Maglione…"
+              required
+            />
+          </div>
+          <div class="col-12 md:col-4">
+            <label class="form-label small" for="voce-categoria">Categoria</label>
+            <select
+              id="voce-categoria"
+              v-model="voce.categoria"
+              class="form-control form-control-sm"
+              @change="voce.articoli = []"
+            >
+              <option value="UNIFORME">Uniforme</option>
+              <option value="DISTINTIVI">Distintivi</option>
+            </select>
+          </div>
+          <div class="col-12">
+            <label class="form-label small" for="voce-versioni">Versioni</label>
+            <SceltaDaElenco
+              id="voce-versioni"
+              v-model="voce.articoli"
+              :opzioni="versioniPossibili"
+              multipla
+              segnaposto="Scrivi: camicia…"
+              nessuno="Nessun articolo trovato."
+            />
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-3 mt-3">
+          <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+            Salva la voce
+          </button>
+          <button type="button" class="btn btn-sm btn-link" @click="voce = null">
+            Lascia stare
+          </button>
+          <button
+            v-if="voce.id !== null"
+            type="button"
+            class="btn btn-sm btn-link fg-danger ms-auto"
+            :disabled="inCorso"
+            @click="togliVoce(voci.find((v) => v.id === voce!.id)!)"
+          >
+            Togli la voce
+          </button>
+        </div>
+      </form>
+    </section>
 
     <ul class="list-group">
       <li v-if="!articoli.length" class="list-group-item small fg-2">
@@ -318,9 +491,58 @@ async function salva() {
         <span>{{ a.taglie.length ? `Taglie ${prezzoDi(a)}` : prezzoDi(a) }}</span>
         <span v-if="!a.attivo" class="badge theme-warning">fuori catalogo</span>
         <span v-if="a.corretto_a_mano" class="badge theme-info">corretto a mano</span>
+        <span v-if="a.del_gruppo" class="badge theme-primary">del gruppo</span>
+        <span v-if="a.del_gruppo"
+          >scorta {{ a.scorta }} pezzi<template v-if="a.soglia_scorta !== null">
+            (si ricompra sotto {{ a.soglia_scorta }})</template
+          ></span
+        >
+        <button
+          v-if="a.del_gruppo"
+          type="button"
+          class="btn btn-sm btn-link py-0"
+          @click="correzione = { id: a.id, quantita: '', motivo: '' }"
+        >
+          Correggi la scorta
+        </button>
         <button type="button" class="btn btn-sm btn-link py-0 ms-auto" @click="apri(a)">
           Correggi
         </button>
+        <form
+          v-if="correzione?.id === a.id"
+          class="row g-3 align-items-end w-100"
+          @submit.prevent="correggiScorta"
+        >
+          <div class="col-6 md:col-3">
+            <label class="form-label small" :for="`scorta-${a.id}`">Pezzi (− per togliere)</label>
+            <input
+              :id="`scorta-${a.id}`"
+              v-model="correzione.quantita"
+              type="number"
+              class="form-control form-control-sm"
+              required
+            />
+          </div>
+          <div class="col-12 md:col-6">
+            <label class="form-label small" :for="`scorta-motivo-${a.id}`">Motivo</label>
+            <input
+              :id="`scorta-motivo-${a.id}`"
+              v-model="correzione.motivo"
+              maxlength="300"
+              class="form-control form-control-sm"
+              placeholder="Conteggio in sede, pezzi persi…"
+              required
+            />
+          </div>
+          <div class="col-12 md:col-3 d-flex gap-3">
+            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+              Salva
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @click="correzione = null">
+              Lascia stare
+            </button>
+          </div>
+        </form>
       </li>
     </ul>
   </section>

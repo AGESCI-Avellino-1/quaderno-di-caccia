@@ -1,21 +1,26 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 
-import { api, type ArticoloShop, type KitShop, type KitShopIn } from '@/api/qdc'
+import { api, type ArticoloShop, type KitShop, type KitShopIn, type VoceShop } from '@/api/qdc'
+import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
+import type { Opzione } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
 import { prezzoDa } from '@/scoutshop/taglie'
 
 // The kits (DEC-498, DEC-499): what a member needs, prepared by the staff for its units and by
 // the capigruppo also for a branch or the whole group. Not a discount: a list the family
-// chooses from. Optional = it may be bought elsewhere (a blue wool jumper).
+// chooses from. Optional = it may be bought elsewhere (a blue wool jumper). A line is an item or
+// a generic item, «Camicia», whose version the family chooses (DEC-505); both found by writing.
 const props = defineProps<{ catalogo: ArticoloShop[] }>()
 const { errore, inCorso, esegui } = useErrore()
 const kit = ref<KitShop[]>([])
 const unita = ref<{ id: number; nome: string }[]>([])
 const capogruppo = ref(false)
 const esito = ref('')
+const voci = ref<VoceShop[]>([])
 
 async function carica() {
+  voci.value = (await esegui(() => api.vociShop(true))) ?? []
   const gestione = await esegui(() => api.gestioneShop())
   unita.value = gestione?.unita ?? []
   capogruppo.value = !!gestione?.puo_ordinare_per_il_gruppo
@@ -31,7 +36,12 @@ const modulo = reactive({
   // "u:<id>", "b:<branca>", "g" (the group)
   di_chi: '',
   per_chi_entra: false,
-  righe: [] as { articolo_id: number; quantita: number; facoltativo: boolean }[],
+  righe: [] as {
+    articolo_id: number | null
+    voce_id: number | null
+    quantita: number
+    facoltativo: boolean
+  }[],
 })
 const scelte = computed(() => [
   ...unita.value.map((u) => ({ valore: `u:${u.id}`, nome: u.nome })),
@@ -59,21 +69,48 @@ function apri(k: KitShop | null) {
       : (scelte.value[0]?.valore ?? ''),
     per_chi_entra: k?.per_chi_entra ?? false,
     righe: (k?.righe ?? []).map((r) => ({
-      articolo_id: r.articolo.id,
+      articolo_id: r.articolo?.id ?? null,
+      voce_id: r.voce?.id ?? null,
       quantita: r.quantita,
       facoltativo: r.facoltativo,
     })),
   })
 }
-const nuovoArticolo = ref<number | null>(null)
-const daAggiungere = computed(() =>
-  props.catalogo.filter((a) => !modulo.righe.some((r) => r.articolo_id === a.id)),
-)
+// What may be added: the generic items and the items, «v:3» and «a:5», by writing (DEC-505).
+const nuovoArticolo = ref<string | null>(null)
+const daAggiungere = computed<Opzione<string>[]>(() => [
+  ...voci.value
+    .filter((v) => !modulo.righe.some((r) => r.voce_id === v.id))
+    .map((v) => ({
+      id: `v:${v.id}`,
+      nome: v.nome,
+      dettaglio: `voce: ${v.articoli.map((a) => a.nome).join(', ')}`,
+    })),
+  ...props.catalogo
+    .filter((a) => !modulo.righe.some((r) => r.articolo_id === a.id))
+    .map((a) => ({
+      id: `a:${a.id}`,
+      nome: a.nome,
+      dettaglio: a.categoria === 'UNIFORME' ? 'uniforme' : 'distintivo',
+    })),
+])
 function aggiungi() {
-  if (nuovoArticolo.value === null) return
-  modulo.righe.push({ articolo_id: nuovoArticolo.value, quantita: 1, facoltativo: false })
+  const scelto = nuovoArticolo.value
+  if (!scelto) return
+  const id = Number(scelto.slice(2))
+  modulo.righe.push({
+    articolo_id: scelto.startsWith('a:') ? id : null,
+    voce_id: scelto.startsWith('v:') ? id : null,
+    quantita: 1,
+    facoltativo: false,
+  })
   nuovoArticolo.value = null
 }
+const voce = (id: number | null) => voci.value.find((v) => v.id === id)
+const nomeRiga = (r: (typeof modulo.righe)[number]) =>
+  r.voce_id !== null
+    ? (voce(r.voce_id)?.nome ?? 'Voce tolta')
+    : (articolo(r.articolo_id!)?.nome ?? 'Articolo non più nel catalogo')
 function sposta(n: number, verso: -1 | 1) {
   const [riga] = modulo.righe.splice(n, 1)
   modulo.righe.splice(n + verso, 0, riga!)
@@ -137,8 +174,8 @@ async function togli(k: KitShop) {
           </button>
         </div>
         <div class="small fg-2">
-          <span v-for="(r, n) in k.righe" :key="r.articolo.id"
-            >{{ n ? ' · ' : '' }}{{ r.articolo.nome
+          <span v-for="(r, n) in k.righe" :key="n"
+            >{{ n ? ' · ' : '' }}{{ r.articolo?.nome ?? r.voce?.nome
             }}<template v-if="r.quantita > 1"> ×{{ r.quantita }}</template
             ><template v-if="r.facoltativo"> (facoltativo)</template></span
           >
@@ -199,13 +236,21 @@ async function togli(k: KitShop) {
       <ul v-else class="list-group mb-3">
         <li
           v-for="(r, n) in modulo.righe"
-          :key="r.articolo_id"
+          :key="`${r.articolo_id}-${r.voce_id}`"
           class="list-group-item small d-flex flex-wrap align-items-center gap-3"
         >
           <span class="me-auto">
-            <strong>{{ articolo(r.articolo_id)?.nome ?? 'Articolo non più nel catalogo' }}</strong>
-            <span v-if="articolo(r.articolo_id)" class="fg-2">
-              · {{ prezzoDa(articolo(r.articolo_id)!) }}</span
+            <strong>{{ nomeRiga(r) }}</strong>
+            <span v-if="r.voce_id !== null" class="fg-2">
+              · la famiglia sceglie tra
+              {{
+                voce(r.voce_id)
+                  ?.articoli.map((a) => a.nome)
+                  .join(', ')
+              }}</span
+            >
+            <span v-else-if="articolo(r.articolo_id!)" class="fg-2">
+              · {{ prezzoDa(articolo(r.articolo_id!)!) }}</span
             >
           </span>
           <span style="max-width: 6rem">
@@ -254,28 +299,14 @@ async function togli(k: KitShop) {
       </ul>
       <div class="row g-3 align-items-end">
         <div class="col-12 md:col-8">
-          <label class="form-label small" for="kit-aggiungi">Aggiungi un articolo</label>
-          <select id="kit-aggiungi" v-model="nuovoArticolo" class="form-control form-control-sm">
-            <option :value="null">Scegli…</option>
-            <optgroup label="Uniforme">
-              <option
-                v-for="a in daAggiungere.filter((x) => x.categoria === 'UNIFORME')"
-                :key="a.id"
-                :value="a.id"
-              >
-                {{ a.nome }}
-              </option>
-            </optgroup>
-            <optgroup label="Distintivi">
-              <option
-                v-for="a in daAggiungere.filter((x) => x.categoria === 'DISTINTIVI')"
-                :key="a.id"
-                :value="a.id"
-              >
-                {{ a.nome }}
-              </option>
-            </optgroup>
-          </select>
+          <label class="form-label small" for="kit-aggiungi">Aggiungi un articolo o una voce</label>
+          <SceltaDaElenco
+            id="kit-aggiungi"
+            v-model="nuovoArticolo"
+            :opzioni="daAggiungere"
+            segnaposto="Scrivi: camicia, promessa…"
+            nessuno="Nessun articolo trovato."
+          />
         </div>
         <div class="col-12 md:col-4">
           <button

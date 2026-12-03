@@ -60,7 +60,17 @@ const stampa = () => window.print()
         <strong>{{ elenco.titolo }}</strong> · richieste confermate da ordinare al {{ oggi }} ·
         totale {{ euro(elenco.totale) }}
       </p>
-      <p v-if="!elenco.righe.length" class="small fg-2">Niente da ordinare.</p>
+      <p v-if="!elenco.righe.length && !elenco.da_ricomprare.length" class="small fg-2">
+        Niente da ordinare.
+      </p>
+      <section v-if="elenco.da_ricomprare.length" class="mb-5">
+        <h2 class="h6">Articoli del gruppo da ricomprare</h2>
+        <ul class="small">
+          <li v-for="d in elenco.da_ricomprare" :key="d.nome_articolo">
+            {{ d.nome_articolo }}: {{ d.scorta }} pezzi in scorta (si ricompra sotto {{ d.soglia }})
+          </li>
+        </ul>
+      </section>
 
       <template
         v-for="[titolo, righe] in [

@@ -1,7 +1,8 @@
 """ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
 confirmations and orders; the requests of a unit (DEC-497), the kits (DEC-498, DEC-499), the
 list for the order (DEC-500), the items missing at the shop (DEC-502), the closing for an
-update (DEC-504). A feature the group may switch off (DEC-421). Online only.
+update (DEC-504), the generic items (DEC-505), the group's own items and stock (DEC-506). A
+feature the group may switch off (DEC-421). Online only.
 """
 
 from datetime import date, datetime
@@ -31,6 +32,7 @@ from .models import (
     RichiestaShop,
     SceltaMancante,
     StatoRichiesta,
+    VoceShop,
 )
 
 router = Router(tags=["scoutshop"])
@@ -83,6 +85,10 @@ class ArticoloOut(Schema):
     corretto_a_mano: bool
     # The one branch the item is for, from its name; None = every branch (DEC-496).
     branca: str | None = None
+    # The group's own item, its stock and threshold (DEC-506).
+    del_gruppo: bool = False
+    scorta: int | None = None
+    soglia_scorta: int | None = None
 
 
 def _articolo_out(a: ArticoloShop) -> dict:
@@ -97,6 +103,9 @@ def _articolo_out(a: ArticoloShop) -> dict:
         "attivo": a.attivo,
         "corretto_a_mano": a.corretto_a_mano_il is not None,
         "branca": branca_articolo(a.nome),
+        "del_gruppo": a.del_gruppo,
+        "scorta": servizi.scorta(a) if a.del_gruppo else None,
+        "soglia_scorta": a.soglia_scorta,
     }
 
 
@@ -126,6 +135,8 @@ class ArticoloIn(Schema):
     disponibile: bool = True
     taglie: list[Taglia] = []
     attivo: bool = True
+    del_gruppo: bool = False
+    soglia_scorta: int | None = None
 
 
 def _gestore_catalogo(request) -> None:
@@ -149,6 +160,12 @@ def _salva_articolo(articolo: ArticoloShop, dati: ArticoloIn) -> dict:
         {**t.dict(), "prezzo": str(t.prezzo), "taglia": t.taglia.strip()} for t in dati.taglie
     ]
     articolo.attivo = dati.attivo
+    if dati.del_gruppo and articolo.codice_sito is not None:
+        raise HttpError(400, "Un articolo del sito dello ScoutShop non è del gruppo.")
+    if dati.soglia_scorta is not None and dati.soglia_scorta < 0:
+        raise HttpError(400, "La soglia della scorta non può essere negativa.")
+    articolo.del_gruppo = dati.del_gruppo
+    articolo.soglia_scorta = dati.soglia_scorta if dati.del_gruppo else None
     articolo.corretto_a_mano_il = timezone.now()
     articolo.save()
     return _articolo_out(articolo)
@@ -269,6 +286,8 @@ class RichiestaOut(Schema):
     # Missing at the shop (DEC-502): since when, and what was chosen ("" = still to choose).
     mancante_il: date | None = None
     scelta_mancante: str = ""
+    # The group's own item, delivered from the stock without an order (DEC-506).
+    dalla_scorta: bool = False
 
 
 def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
@@ -300,6 +319,7 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
         "puo_annullare": per_la_famiglia and r.stato == StatoRichiesta.INVIATA,
         "mancante_il": r.mancante_il if r.stato == StatoRichiesta.CONFERMATA else None,
         "scelta_mancante": r.scelta_mancante,
+        "dalla_scorta": servizi.del_gruppo(r) and not servizi.acquisto_in_blocco(r),
     }
 
 
@@ -616,10 +636,18 @@ class RigaElenco(Schema):
     per_chi: list[PerChiElenco]
 
 
+class DaRicomprare(Schema):
+    nome_articolo: str
+    scorta: int
+    soglia: int
+
+
 class ElencoOut(Schema):
     titolo: str
     righe: list[RigaElenco]
     totale: Decimal
+    # The group's own items below their threshold (DEC-506).
+    da_ricomprare: list[DaRicomprare] = []
 
 
 @router.get("/scoutshop/elenco", response=ElencoOut)
@@ -646,11 +674,12 @@ def elenco_per_ordine(request, unita_id: int | None = None):
         titolo = "Le tue unità"
     else:
         titolo = "Tutto il gruppo"
-    lista = list(richieste)
+    righe_elenco = servizi.elenco_per_ordine(list(richieste))
     return {
         "titolo": titolo,
-        "righe": servizi.elenco_per_ordine(lista),
-        "totale": servizi.proposta_importo(lista),
+        "righe": righe_elenco,
+        "totale": sum((r["totale"] for r in righe_elenco), Decimal("0")),
+        "da_ricomprare": servizi.da_ricomprare(),
     }
 
 
@@ -737,7 +766,7 @@ def pronta(request, richiesta_id: int):
 @router.post("/scoutshop/richieste/{richiesta_id}/consegnata", response=RichiestaOut)
 def consegnata(request, richiesta_id: int):
     richiesta = _da_gestire(request, richiesta_id)
-    _esegui(servizi.consegna, richiesta)
+    _esegui(servizi.consegna, richiesta, request.auth)
     return _richiesta_out(richiesta)
 
 
@@ -871,8 +900,18 @@ def casse_per_ordinare(request, del_gruppo: bool = False, unita_id: int | None =
 # --- Kits (DEC-498, DEC-499) -------------------------------------------------------------------
 
 
+class VoceOut(Schema):
+    id: int
+    nome: str
+    categoria: CategoriaShop
+    # Its versions: the shop's items, only those still on the catalog.
+    articoli: list[ArticoloOut]
+
+
 class RigaKitOut(Schema):
-    articolo: ArticoloOut
+    # An item, or a generic item whose version the family chooses (DEC-505).
+    articolo: ArticoloOut | None = None
+    voce: VoceOut | None = None
     quantita: int
     facoltativo: bool
 
@@ -895,6 +934,16 @@ class KitOut(Schema):
 NOMI_BRANCA = {"LC": "L/C", "EG": "E/G", "RS": "R/S"}
 
 
+def _voce_out(voce: VoceShop, tutti: bool = False) -> dict:
+    articoli = voce.articoli.all() if tutti else voce.articoli.filter(attivo=True)
+    return {
+        "id": voce.pk,
+        "nome": voce.nome,
+        "categoria": voce.categoria,
+        "articoli": [_articolo_out(a) for a in articoli.order_by("nome")],
+    }
+
+
 def _kit_out(kit: KitShop, per: list[int] | None = None, in_evidenza=None) -> dict:
     if kit.unita_id:
         di_chi = str(kit.unita)
@@ -912,11 +961,12 @@ def _kit_out(kit: KitShop, per: list[int] | None = None, in_evidenza=None) -> di
         "per_chi_entra": kit.per_chi_entra,
         "righe": [
             {
-                "articolo": _articolo_out(r.articolo),
+                "articolo": _articolo_out(r.articolo) if r.articolo_id else None,
+                "voce": _voce_out(r.voce) if r.voce_id else None,
                 "quantita": r.quantita,
                 "facoltativo": r.facoltativo,
             }
-            for r in kit.righe.select_related("articolo")
+            for r in kit.righe.select_related("articolo", "voce")
         ],
         "per": per or [],
         "in_evidenza": in_evidenza or [],
@@ -957,7 +1007,9 @@ def kit_da_gestire(request):
 
 
 class RigaKitIn(Schema):
-    articolo_id: int
+    # One of the two (DEC-505).
+    articolo_id: int | None = None
+    voce_id: int | None = None
     quantita: int = 1
     facoltativo: bool = False
 
@@ -977,12 +1029,16 @@ def _salva_kit(request, kit: KitShop, dati: KitIn) -> KitShop:
     unita = None
     if dati.unita_id is not None:
         unita = get_object_or_404(Unita, pk=dati.unita_id, attiva=True)
-    articoli = ArticoloShop.objects.in_bulk([r.articolo_id for r in dati.righe])
-    if any(r.articolo_id not in articoli for r in dati.righe):
+    articoli = ArticoloShop.objects.in_bulk([r.articolo_id for r in dati.righe if r.articolo_id])
+    voci = VoceShop.objects.in_bulk([r.voce_id for r in dati.righe if r.voce_id])
+    if any(r.articolo_id and r.articolo_id not in articoli for r in dati.righe):
         raise HttpError(404, "Articolo non trovato.")
+    if any(r.voce_id and r.voce_id not in voci for r in dati.righe):
+        raise HttpError(404, "Voce non trovata.")
     righe = [
         {
-            "articolo": articoli[r.articolo_id],
+            "articolo": articoli.get(r.articolo_id) if r.articolo_id else None,
+            "voce": voci.get(r.voce_id) if r.voce_id else None,
             "quantita": r.quantita,
             "facoltativo": r.facoltativo,
         }
@@ -1075,3 +1131,67 @@ def chiudi_o_riapri(request, dati: ChiusuraIn):
         c.chiuso_il, c.chiuso_da = None, None
     c.save()
     return _chiusura_out(c)
+
+
+# --- Generic items (DEC-505) ------------------------------------------------------------------
+
+
+@router.get("/scoutshop/voci", response=list[VoceOut])
+def voci(request, tutti: bool = False):
+    """The generic items with their versions still on the catalog; every version for who
+    keeps the catalog."""
+    _attiva()
+    gestore = tutti and policy.puo_aggiornare_catalogo_shop(request.auth)
+    if not gestore:
+        _aperto(request)
+    uscita = [_voce_out(v, gestore) for v in VoceShop.objects.prefetch_related("articoli")]
+    return uscita if gestore else [v for v in uscita if v["articoli"]]
+
+
+class VoceIn(Schema):
+    nome: str
+    categoria: CategoriaShop
+    articoli: list[int]
+
+
+def _salva_voce(request, voce: VoceShop, dati: VoceIn) -> dict:
+    _gestore_catalogo(request)
+    articoli = list(ArticoloShop.objects.filter(pk__in=dati.articoli))
+    if len(articoli) != len(set(dati.articoli)):
+        raise HttpError(404, "Articolo non trovato.")
+    _esegui(servizi.salva_voce, voce, nome=dati.nome, categoria=dati.categoria, articoli=articoli)
+    return _voce_out(voce, tutti=True)
+
+
+@router.post("/scoutshop/voci", response={201: VoceOut})
+def nuova_voce(request, dati: VoceIn):
+    return Status(201, _salva_voce(request, VoceShop(), dati))
+
+
+@router.put("/scoutshop/voci/{voce_id}", response=VoceOut)
+def cambia_voce(request, voce_id: int, dati: VoceIn):
+    return _salva_voce(request, get_object_or_404(VoceShop, pk=voce_id), dati)
+
+
+@router.delete("/scoutshop/voci/{voce_id}", response={204: None})
+def togli_voce(request, voce_id: int):
+    _gestore_catalogo(request)
+    _esegui(servizi.togli_voce, get_object_or_404(VoceShop, pk=voce_id))
+    return Status(204, None)
+
+
+# --- The stock of the group's own items (DEC-506) ----------------------------------------------
+
+
+class ScortaIn(Schema):
+    # Pieces to add (positive) or take away (negative).
+    quantita: int
+    motivo: str
+
+
+@router.post("/scoutshop/catalogo/{articolo_id}/scorta", response=ArticoloOut)
+def correggi_scorta(request, articolo_id: int, dati: ScortaIn):
+    _gestore_catalogo(request)
+    articolo = get_object_or_404(ArticoloShop, pk=articolo_id)
+    _esegui(servizi.correggi_scorta, articolo, dati.quantita, dati.motivo, request.auth)
+    return _articolo_out(articolo)

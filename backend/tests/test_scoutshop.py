@@ -917,3 +917,168 @@ def test_scoutshop_chiuso_per_aggiornamento(camicia, genitore, ragazza, capo, ca
     riaperto = _json(capogruppo, "put", url, {"chiuso": False, "nota": "x"}).json()
     assert not riaperto["chiuso"] and riaperto["nota"] == ""
     assert _json(genitore, "get", "/api/v1/scoutshop/catalogo").status_code == 200
+
+
+# --- Generic items (DEC-505) --------------------------------------------------------------------
+
+
+def _camicie():
+    def camicia(nome, taglie):
+        return ArticoloShop.objects.create(
+            categoria=CategoriaShop.UNIFORME,
+            nome=nome,
+            taglie=[
+                {"id": n, "taglia": t, "prezzo": "26.00", "disponibile": True}
+                for n, t in enumerate(taglie)
+            ],
+        )
+
+    return (
+        camicia("Camicia uomo", ["M", "L"]),
+        camicia("Camicia donna", ["S", "M"]),
+        camicia("Camicia junior", ["10", "12"]),
+    )
+
+
+def test_voci_generiche(capo, capogruppo, genitore, ragazza, estraneo, promessa, reparto):
+    uomo, donna, junior = _camicie()
+    url = "/api/v1/scoutshop/voci"
+    corpo = {"nome": "Camicia", "categoria": "UNIFORME", "articoli": [uomo.pk, donna.pk, junior.pk]}
+    assert _json(genitore, "post", url, corpo).status_code == 403
+    assert _json(capo, "post", url, {**corpo, "nome": " "}).status_code == 400
+    assert _json(capo, "post", url, {**corpo, "articoli": [promessa.pk]}).status_code == 400
+    risposta = _json(capo, "post", url, corpo)
+    assert risposta.status_code == 201, risposta.content
+    voce = risposta.json()
+    assert [a["nome"] for a in voce["articoli"]] == [
+        "Camicia donna",
+        "Camicia junior",
+        "Camicia uomo",
+    ]
+    # An item is in one generic item at most.
+    doppia = _json(capogruppo, "post", url, {**corpo, "nome": "Altra", "articoli": [uomo.pk]})
+    assert doppia.status_code == 400 and "Camicia uomo" in doppia.json()["detail"]
+    # A version no longer on the site leaves the families' list.
+    junior.attivo = False
+    junior.save()
+    for_famiglia = _json(genitore, "get", url).json()
+    assert [a["nome"] for a in for_famiglia[0]["articoli"]] == ["Camicia donna", "Camicia uomo"]
+    assert len(_json(capo, "get", url + "?tutti=true").json()[0]["articoli"]) == 3
+    # In a kit: the family chooses the version; the request is for that version.
+    kit = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/kit",
+        {
+            "nome": "Nuovo",
+            "unita_id": reparto.pk,
+            "righe": [{"voce_id": voce["id"]}, {"articolo_id": promessa.pk}],
+        },
+    )
+    assert kit.status_code == 201, kit.content
+    riga = kit.json()["righe"][0]
+    assert riga["articolo"] is None and riga["voce"]["nome"] == "Camicia"
+    vuota = {"nome": "Rotto", "unita_id": reparto.pk, "righe": [{"quantita": 1}]}
+    assert _json(capo, "post", "/api/v1/scoutshop/kit", vuota).status_code == 400
+    # A generic item in a kit is not deleted.
+    assert _json(capo, "delete", f"{url}/{voce['id']}").status_code == 400
+    _json(capo, "delete", f"/api/v1/scoutshop/kit/{kit.json()['id']}")
+    assert _json(capo, "delete", f"{url}/{voce['id']}").status_code == 204
+    assert estraneo
+
+
+# --- The group's own items and their stock (DEC-506) ------------------------------------------
+
+
+@pytest.fixture
+def distintivo_gruppo(db):
+    return ArticoloShop.objects.create(
+        categoria=CategoriaShop.DISTINTIVI,
+        nome="Distintivo di gruppo",
+        prezzo="3.00",
+        del_gruppo=True,
+        soglia_scorta=20,
+    )
+
+
+def test_articolo_del_gruppo_e_scorta(
+    distintivo_gruppo, camicia, banca, genitore, ragazza, capo, capogruppo, reparto
+):
+    articolo = distintivo_gruppo
+    # Only items written by hand are the group's.
+    dati_camicia = {
+        "nome": camicia.nome,
+        "categoria": "UNIFORME",
+        "prezzo": "1",
+        "del_gruppo": True,
+    }
+    assert (
+        _json(capo, "put", f"/api/v1/scoutshop/catalogo/{camicia.pk}", dati_camicia).status_code
+        == 400
+    )
+    # The bulk purchase: the group's own request, ordered and delivered, fills the stock.
+    blocco = _per_unita(capogruppo, None, articolo, quantita=100).json()["id"]
+    elenco = _json(capogruppo, "get", "/api/v1/scoutshop/elenco").json()
+    assert elenco["righe"][0]["quantita"] == 100
+    assert elenco["da_ricomprare"] == [
+        {"nome_articolo": "Distintivo di gruppo", "scorta": 0, "soglia": 20}
+    ]
+    ordine = _json(
+        capogruppo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {
+            "richieste": [blocco],
+            "data": str(OGGI),
+            "importo": "250",
+            "cassa_id": banca.pk,
+            "del_gruppo": True,
+        },
+    )
+    assert ordine.status_code == 201, ordine.content
+    assert (
+        _json(capogruppo, "post", f"/api/v1/scoutshop/richieste/{blocco}/consegnata").status_code
+        == 200
+    )
+    catalogo = _json(capo, "get", "/api/v1/scoutshop/catalogo?tutti=true").json()
+    assert next(a for a in catalogo if a["id"] == articolo.pk)["scorta"] == 100
+    # A family's request: confirmed with its fee, delivered from the stock, never ordered.
+    rid = _chiedi(genitore, ragazza, articolo, taglia="", quantita=2).json()["id"]
+    _json(
+        capo, "post", f"/api/v1/scoutshop/richieste/{rid}/conferma", {"quando_pagare": "CONSEGNA"}
+    )
+    gestione = _json(capo, "get", "/api/v1/scoutshop/gestione").json()
+    assert next(r for r in gestione["richieste"] if r["id"] == rid)["dalla_scorta"]
+    assert not _json(capo, "get", "/api/v1/scoutshop/elenco").json()["righe"]
+    nell_ordine = _json(
+        capo,
+        "post",
+        "/api/v1/scoutshop/ordini",
+        {"richieste": [rid], "data": str(OGGI), "importo": "6", "cassa_id": banca.pk},
+    )
+    assert nell_ordine.status_code == 400 and "scorta" in nell_ordine.json()["detail"]
+    assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{rid}/consegnata").status_code == 200
+    richiesta = RichiestaShop.objects.get(pk=rid)
+    assert richiesta.stato == StatoRichiesta.CONSEGNATA and richiesta.quota.importo == Decimal(
+        "6.00"
+    )
+    assert servizi.scorta(articolo) == 98
+    # The unit's own request too comes from the stock, without a fee.
+    unita = _per_unita(capo, reparto, articolo, quantita=90).json()["id"]
+    assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{unita}/consegnata").status_code == 200
+    assert servizi.scorta(articolo) == 8
+    # Not enough pieces: refused; corrected by hand with the reason.
+    altra = _per_unita(capo, reparto, articolo, quantita=10).json()["id"]
+    troppi = _json(capo, "post", f"/api/v1/scoutshop/richieste/{altra}/consegnata")
+    assert troppi.status_code == 400 and "solo 8 pezzi" in troppi.json()["detail"]
+    url = f"/api/v1/scoutshop/catalogo/{articolo.pk}/scorta"
+    assert _json(capo, "post", url, {"quantita": 5, "motivo": " "}).status_code == 400
+    assert _json(capo, "post", url, {"quantita": -9, "motivo": "Persi"}).status_code == 400
+    assert _json(genitore, "post", url, {"quantita": 5, "motivo": "Trovati"}).status_code == 403
+    assert (
+        _json(capo, "post", url, {"quantita": 5, "motivo": "Trovati in sede"}).json()["scorta"]
+        == 13
+    )
+    assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{altra}/consegnata").status_code == 200
+    # Below the threshold: to buy again.
+    assert _json(capo, "get", "/api/v1/scoutshop/elenco").json()["da_ricomprare"][0]["scorta"] == 3

@@ -18,7 +18,8 @@ in **ScoutShop**, tocca **Negozio**:
    pagina dell'articolo.
 2. Su un articolo tocca **Scegli**, poi la taglia, per chi (se in famiglia sono più di uno) e
    la quantità, e tocca **Aggiungi al carrello**. Puoi aggiungere altri articoli, anche per
-   altri figli.
+   altri figli. Alcuni capi, come la camicia, hanno più versioni (uomo, donna, junior): c'è una
+   sola scheda, «Camicia», e nel menu scegli insieme la versione e la taglia.
 3. Nel **carrello**, in alto, controlli cosa hai scelto e il totale; se vuoi scrivi una nota per
    lo staff. Tocca **Invia la richiesta**: lo staff dell'unità riceve un avviso.
 
@@ -120,7 +121,9 @@ hai finito tocca **Riapri**: si riapre solo a mano.
 In **ScoutShop**, **Kit**, lo staff prepara i kit della sua unità e i capigruppo anche quelli di
 una branca o di tutto il gruppo. Tocca **Nuovo kit**: scrivi il nome (per esempio «Nuovo
 esploratore»), per chi è, se vuoi una descrizione, e aggiungi gli articoli dal catalogo con la
-quantità. Spunta **facoltativo** per ciò che si può comprare anche altrove; con le frecce cambi
+quantità; l'articolo si trova scrivendo una parte del nome. Al posto di un articolo puoi mettere
+una **voce** del catalogo, per esempio «Camicia»: la famiglia sceglie la versione e la taglia.
+Spunta **facoltativo** per ciò che si può comprare anche altrove; con le frecce cambi
 l'ordine. Se spunti **Per chi entra**, le famiglie di chi è entrato nel gruppo quest'anno lo
 trovano in cima al Negozio. Le famiglie vedono i kit dell'unità del figlio/a, della sua branca e
 del gruppo.
@@ -147,6 +150,34 @@ Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in 
   gruppo non ha unità di quella branca.
 - **Correggi** cambia un articolo a mano; **Aggiungi a mano** ne aggiunge uno. Le taglie si
   scrivono così: `XS: 25,90; S: 26,90`.
+
+### Le voci generiche
+
+Sullo ScoutShop lo stesso capo ha più versioni, ognuna con le sue taglie: la camicia uomo, donna
+e junior, il pantalone corto, il maglione adulto e junior. In **Voci generiche** tocca **Nuova
+voce**, scrivi il nome («Camicia»), la categoria e scegli le versioni scrivendo nel campo
+(«camicia») e toccandole una alla volta; ognuna si toglie con la sua ×. Nel Negozio la voce è
+una sola scheda e le versioni non hanno più una scheda propria; anche i kit possono usarla. Un
+articolo sta in una voce sola. Un articolo nuovo dal sito resta da solo finché non lo aggiungi a
+una voce; una versione non più sul sito sparisce dalla voce.
+
+### Gli articoli del gruppo
+
+Alcuni articoli sono del gruppo, per esempio il distintivo del gruppo: si comprano al magazzino
+in blocco (per esempio 100 pezzi) e si rivendono uno alla volta. Aggiungilo con **Aggiungi a
+mano**, con il prezzo per pezzo, spuntando **Articolo del gruppo**; in **Da ricomprare sotto**
+scrivi quanti pezzi devono restare almeno.
+
+- **L'acquisto in blocco**: in **Richieste da gestire** fai una **Richiesta per l'unità** per **Il
+  gruppo** di quell'articolo (per esempio 100 pezzi) e ordinala come le altre: in prima nota è
+  un'uscita. Quando arriva, segnala **Consegnata**: i pezzi entrano nella scorta.
+- **Le richieste delle famiglie** si confermano come le altre, con la quota, ma non si ordinano:
+  hanno la scritta «dalla scorta del gruppo» e si chiudono con **Consegnata dalla scorta**. Anche
+  le richieste per un'unità di quell'articolo escono dalla scorta, senza quota.
+- **La scorta** si vede nel catalogo accanto all'articolo; **Correggi la scorta** aggiunge o
+  toglie pezzi (con il meno davanti), sempre con il motivo: il primo conteggio, pezzi persi o
+  ritrovati. Sotto la soglia, l'articolo compare nell'**Elenco per l'ordine** tra quelli da
+  ricomprare.
 
 Il pagamento della famiglia è un'entrata alla voce «Rimborso ordini ScoutShop»: il gruppo
 rimborsa al costo quanto ha anticipato, non vende.

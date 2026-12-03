@@ -42,6 +42,10 @@ class ArticoloShop(ModelloTracciato):
     # False: no longer on the site, or taken away by hand; requests keep their copy.
     attivo = models.BooleanField(default=True)
     corretto_a_mano_il = models.DateTimeField(null=True, blank=True)
+    # The group's own item (DEC-506), written by hand: bought in bulk, sold from the stock.
+    del_gruppo = models.BooleanField(default=False)
+    # Below this many pieces in stock, the item is to buy again (DEC-506).
+    soglia_scorta = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         verbose_name = "articolo dello ScoutShop"
@@ -231,12 +235,35 @@ class KitShop(ModelloTracciato):
         return self.nome
 
 
+class VoceShop(ModelloTracciato):
+    """A generic item (DEC-505): «Camicia», whose versions are the shop's items (men,
+    women, junior), each with its sizes. An item is in one generic item at most."""
+
+    nome = models.CharField(max_length=120)
+    categoria = models.CharField(max_length=10, choices=CategoriaShop.choices)
+    articoli = models.ManyToManyField(ArticoloShop, related_name="voci", blank=True)
+
+    class Meta:
+        verbose_name = "voce generica dello ScoutShop"
+        verbose_name_plural = "voci generiche dello ScoutShop"
+        ordering = ["categoria", "nome"]
+
+    def __str__(self) -> str:
+        return self.nome
+
+
 class RigaKitShop(models.Model):
-    """One item of a kit. Optional = not needed from the ScoutShop: it may be bought
-    elsewhere, as the blue wool jumper (DEC-498)."""
+    """One line of a kit: an item, or a generic item whose version the family chooses
+    (DEC-505). Optional = not needed from the ScoutShop: it may be bought elsewhere, as the
+    blue wool jumper (DEC-498)."""
 
     kit = models.ForeignKey(KitShop, on_delete=models.CASCADE, related_name="righe")
-    articolo = models.ForeignKey(ArticoloShop, on_delete=models.PROTECT, related_name="+")
+    articolo = models.ForeignKey(
+        ArticoloShop, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    voce = models.ForeignKey(
+        VoceShop, null=True, blank=True, on_delete=models.PROTECT, related_name="righe_kit"
+    )
     quantita = models.PositiveSmallIntegerField(default=1)
     facoltativo = models.BooleanField(default=False)
     posizione = models.PositiveSmallIntegerField(default=0)
@@ -246,11 +273,17 @@ class RigaKitShop(models.Model):
         verbose_name_plural = "articoli dei kit"
         ordering = ["posizione", "pk"]
         constraints = [
-            models.UniqueConstraint(fields=["kit", "articolo"], name="articolo_una_volta_nel_kit")
+            models.UniqueConstraint(fields=["kit", "articolo"], name="articolo_una_volta_nel_kit"),
+            models.UniqueConstraint(fields=["kit", "voce"], name="voce_una_volta_nel_kit"),
+            models.CheckConstraint(
+                condition=models.Q(articolo__isnull=True, voce__isnull=False)
+                | models.Q(articolo__isnull=False, voce__isnull=True),
+                name="riga_kit_articolo_o_voce",
+            ),
         ]
 
     def __str__(self) -> str:
-        return f"{self.articolo} nel kit {self.kit}"
+        return f"{self.articolo or self.voce} nel kit {self.kit}"
 
 
 class ChiusuraShop(models.Model):
@@ -275,3 +308,27 @@ class ChiusuraShop(models.Model):
     @classmethod
     def carica(cls) -> ChiusuraShop:
         return cls.objects.get_or_create(pk=1)[0]
+
+
+class MovimentoScorta(ModelloTracciato):
+    """Pieces of the group's own item in and out of the stock (DEC-506): in with the bulk
+    purchase, out with each delivery, or corrected by hand with the reason. The stock is
+    their sum."""
+
+    articolo = models.ForeignKey(ArticoloShop, on_delete=models.CASCADE, related_name="scorta")
+    quantita = models.IntegerField()
+    motivo = models.CharField(max_length=300)
+    richiesta = models.ForeignKey(
+        RichiestaShop, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    registrato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "movimento della scorta"
+        verbose_name_plural = "movimenti della scorta"
+        ordering = ["-creato_il"]
+
+    def __str__(self) -> str:
+        return f"{self.quantita:+d} {self.articolo}"

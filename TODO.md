@@ -11,8 +11,8 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                               | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | ---------- | ------- | ---------- | ------ |
-| [#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155) | ScoutShop: voci generiche (camicia, pantalone…) e ricerca degli articoli (D18)       | Funzione   | Medio   | Media      | WIP    |
-| [#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156) | ScoutShop: articoli del gruppo comprati in blocco e scorta (D19)                     | Funzione   | Medio   | Media      | WIP    |
+| [#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155) | ScoutShop: voci generiche (camicia, pantalone…) e ricerca degli articoli (D18)       | Funzione   | Medio   | Media      | VER    |
+| [#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156) | ScoutShop: articoli del gruppo comprati in blocco e scorta (D19)                     | Funzione   | Medio   | Media      | VER    |
 | [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154) | ScoutShop chiuso per aggiornamento (D17)                                             | Funzione   | Medio   | Bassa      | VER    |
 | [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153) | ScoutShop: articolo esaurito allo shop, annullare o aspettare (D16)                  | Funzione   | Medio   | Media      | VER    |
 | [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152) | ScoutShop: catalogo aggiornato da solo ogni notte (D15)                              | Funzione   | Medio   | Bassa      | VER    |
@@ -38,8 +38,8 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D15        | ScoutShop: catalogo aggiornato da solo ogni notte (prezzi e disponibilità), email ai capigruppo per gli articoli nuovi                                                                                                                     | Issue [#152](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/152); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D16        | ScoutShop: articolo esaurito allo shop, la famiglia annulla (con rimborso) o aspetta; avviso alle famiglie; integrazione se il prezzo cambia molto                                                                                         | Issue [#153](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/153); valutato il 03/12, tutto deciso (dettagli sotto)                          | Media      |
 | D17        | ScoutShop chiuso per manutenzione: chi lo gestisce lo usa, gli altri vedono un messaggio                                                                                                                                                   | Issue [#154](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/154); valutato il 03/12 (DEC-504), in sviluppo                                  | Bassa      |
-| D18        | ScoutShop: voci generiche nel kit (camicia, pantalone… con le versioni uomo/donna/junior) e ricerca al posto delle tendine lunghe                                                                                                          | Issue [#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155); valutato il 03/12 (DEC-505), in sviluppo                                  | Media      |
-| D19        | ScoutShop: articoli del gruppo (es. distintivo Avellino 1) comprati in blocco e rivenduti uno alla volta, senza un'uscita per ogni richiesta                                                                                               | Issue [#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156); valutato il 03/12 (DEC-506), in sviluppo                                  | Media      |
+| D18        | ScoutShop: voci generiche nel kit (camicia, pantalone… con le versioni uomo/donna/junior) e ricerca al posto delle tendine lunghe                                                                                                          | Issue [#155](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/155); sviluppata il 03/12 (DEC-505), in verifica                                | Media      |
+| D19        | ScoutShop: articoli del gruppo (es. distintivo Avellino 1) comprati in blocco e rivenduti uno alla volta, senza un'uscita per ogni richiesta                                                                                               | Issue [#156](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/156); sviluppata il 03/12 (DEC-506), in verifica                                | Media      |
 | D20        | Icona dell'app piccola nel Dock del Mac: margine dell'8% delle icone (`scripts/icone.ts`), bianco intorno al logo del gruppo e riquadro che macOS aggiunge alle web app; provare icona senza margine e logo ritagliato, su Safari e Chrome | Raccolto il 03/12                                                                                                                                           | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
@@ -184,6 +184,13 @@ scelta multipla; il Negozio mostra una card
 per voce e i kit usano le voci; il genitore sceglie versione e taglia in un menu raggruppato per
 versione, senza proposte dell'app. Ricerca al posto delle tendine degli articoli (kit, richiesta per
 una famiglia, per l'unità).
+
+**#155 e #156, come verificarle**: nel **Catalogo**, **Nuova voce** «Camicia» con le tre versioni
+scelte scrivendo; nel Negozio una card «Camicia», versione e taglia in un menu; nel kit la voce
+si trova scrivendo. **Aggiungi a mano** il distintivo del gruppo come «Articolo del gruppo» con la
+soglia, **Correggi la scorta** (conteggio iniziale); una richiesta di una famiglia si conferma e
+si chiude con **Consegnata dalla scorta**; l'acquisto in blocco è una richiesta per «Il gruppo»
+ordinata e segnata consegnata; sotto la soglia è nell'elenco per l'ordine.
 
 **D19. ScoutShop: articoli del gruppo** (maintainer, 03/12; valutato il 03/12, tutto deciso:
 DEC-506). Articoli del gruppo (il distintivo Avellino 1), comprati al magazzino in blocco e rivenduti

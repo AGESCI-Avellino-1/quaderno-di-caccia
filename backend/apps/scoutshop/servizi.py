@@ -1,6 +1,7 @@
 """Requests, confirmations, orders and deliveries of the ScoutShop orders (DEC-485…DEC-489),
 the requests of a unit or of the group (DEC-497), the kits (DEC-498, DEC-499), the list of
-what to order (DEC-500) and the items missing at the shop (DEC-502).
+what to order (DEC-500), the items missing at the shop (DEC-502), the generic items (DEC-505)
+and the group's own items sold from the stock (DEC-506).
 
 Flow: inviata → confermata (fee now, or at delivery) → ordinata (an order of the unit or of
 the group, its outflow) → pronta per il ritiro → consegnata; annullata by the family until
@@ -26,12 +27,14 @@ from apps.organizzazione.models import Incarico, RuoloIncarico
 from .models import (
     ArticoloShop,
     KitShop,
+    MovimentoScorta,
     OrdineShop,
     QuandoPagare,
     RichiestaShop,
     RigaKitShop,
     SceltaMancante,
     StatoRichiesta,
+    VoceShop,
 )
 
 GIORNI_PROMEMORIA = 7  # requests waiting for the staff longer than this (DEC-487)
@@ -393,6 +396,11 @@ def ordina(
         raise ValidationError(
             "Una richiesta è da annullare: la famiglia ha scelto di non aspettare l'articolo."
         )
+    if any(del_gruppo(r) and not acquisto_in_blocco(r) for r in richieste):
+        raise ValidationError(
+            "Gli articoli del gruppo si consegnano dalla scorta: si ordina solo l'acquisto in "
+            "blocco, una richiesta per il gruppo."
+        )
     if importo is None or importo <= 0:
         raise ValidationError("Indica quanto è stato pagato allo ScoutShop.")
     ordine = OrdineShop.objects.create(unita=unita, data=data, importo=importo, creato_da=utente)
@@ -452,10 +460,44 @@ def segna_pronta(richiesta: RichiestaShop) -> None:
 
 
 @transaction.atomic
-def consegna(richiesta: RichiestaShop) -> None:
-    """Delivered; the fee to pay at delivery is due that day (DEC-486)."""
-    if richiesta.stato not in (StatoRichiesta.ORDINATA, StatoRichiesta.PRONTA):
-        raise ValidationError("Si consegna dopo l'ordine.")
+def consegna(richiesta: RichiestaShop, utente=None) -> None:
+    """Delivered; the fee to pay at delivery is due that day (DEC-486). The group's own item
+    (DEC-506) is delivered from the stock as soon as confirmed; its bulk purchase, once
+    delivered, fills the stock."""
+    acquisto = acquisto_in_blocco(richiesta)
+    dalla_scorta = del_gruppo(richiesta) and not acquisto
+    ammessi = (
+        (StatoRichiesta.CONFERMATA,)
+        if dalla_scorta
+        else (StatoRichiesta.ORDINATA, StatoRichiesta.PRONTA)
+    )
+    if richiesta.stato not in ammessi:
+        raise ValidationError(
+            "Si consegna dalla scorta una richiesta confermata."
+            if dalla_scorta
+            else "Si consegna dopo l'ordine."
+        )
+    if dalla_scorta:
+        rimasti = scorta(richiesta.articolo)
+        if rimasti < richiesta.quantita:
+            raise ValidationError(
+                f"Nella scorta ci sono solo {rimasti} pezzi: correggi la scorta o ricomprali."
+            )
+        MovimentoScorta.objects.create(
+            articolo=richiesta.articolo,
+            quantita=-richiesta.quantita,
+            motivo=f"Consegnato a {richiesta.per_chi}",
+            richiesta=richiesta,
+            registrato_da=utente,
+        )
+    elif acquisto:
+        MovimentoScorta.objects.create(
+            articolo=richiesta.articolo,
+            quantita=richiesta.quantita,
+            motivo="Acquisto in blocco",
+            richiesta=richiesta,
+            registrato_da=utente,
+        )
     oggi = timezone.localdate()
     if richiesta.quando_pagare == QuandoPagare.CONSEGNA and richiesta.totale > 0:
         _crea_quota(richiesta, oggi)
@@ -611,7 +653,8 @@ def salva_kit(
     utente,
 ) -> KitShop:
     """A unit's, a branch's or the group's kit; its items replaced as given, in that order.
-    `righe`: [{"articolo": ArticoloShop, "quantita": int, "facoltativo": bool}]."""
+    `righe`: [{"articolo": ArticoloShop | None, "voce": VoceShop | None, "quantita": int,
+    "facoltativo": bool}], one of the two (DEC-505)."""
     if not nome.strip():
         raise ValidationError("Scrivi il nome del kit.")
     if branca and branca not in BRANCHE_KIT:
@@ -620,7 +663,10 @@ def salva_kit(
         raise ValidationError("Un kit è di un'unità o di una branca, non di entrambe.")
     if not righe:
         raise ValidationError("Metti almeno un articolo nel kit.")
-    if len({r["articolo"].pk for r in righe}) != len(righe):
+    if any((r.get("articolo") is None) == (r.get("voce") is None) for r in righe):
+        raise ValidationError("Ogni riga del kit è un articolo o una voce.")
+    chiavi = {("a", r["articolo"].pk) if r.get("articolo") else ("v", r["voce"].pk) for r in righe}
+    if len(chiavi) != len(righe):
         raise ValidationError("Ogni articolo compare una volta sola nel kit.")
     if any(not 1 <= r["quantita"] <= 20 for r in righe):
         raise ValidationError("La quantità va da 1 a 20.")
@@ -636,7 +682,8 @@ def salva_kit(
     RigaKitShop.objects.bulk_create(
         RigaKitShop(
             kit=kit,
-            articolo=r["articolo"],
+            articolo=r.get("articolo"),
+            voce=r.get("voce"),
             quantita=r["quantita"],
             facoltativo=r["facoltativo"],
             posizione=n,
@@ -694,8 +741,14 @@ def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
     """One row per item and size: total quantity, prices and for whom; what is no longer
     available goes last."""
     righe: dict[tuple[str, str], dict] = {}
-    # Who chose to cancel an item missing at the shop is not to order (DEC-502).
-    richieste = [r for r in richieste if r.scelta_mancante != SceltaMancante.ANNULLA]
+    # Who chose to cancel an item missing at the shop is not to order (DEC-502); the group's
+    # own items come from the stock, but their bulk purchase (DEC-506).
+    richieste = [
+        r
+        for r in richieste
+        if r.scelta_mancante != SceltaMancante.ANNULLA
+        and (not del_gruppo(r) or acquisto_in_blocco(r))
+    ]
     for r in richieste:
         chiave = (r.nome_articolo, r.taglia)
         riga = righe.get(chiave)
@@ -738,4 +791,87 @@ def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
         del riga["_ordine"]
         riga["prezzi"] = sorted(riga["prezzi"])
         riga["per_chi"].sort(key=lambda p: (not p["della_unita"], p["nome"]))
+    return uscita
+
+
+# --- Generic items (DEC-505) -------------------------------------------------------------------
+
+
+@transaction.atomic
+def salva_voce(voce: VoceShop, *, nome: str, categoria: str, articoli: list[ArticoloShop]):
+    """«Camicia» and its versions: items of its category, each in one generic item at most."""
+    if not nome.strip():
+        raise ValidationError("Scrivi il nome della voce, per esempio «Camicia».")
+    if not articoli:
+        raise ValidationError("Scegli almeno una versione della voce.")
+    if any(a.categoria != categoria for a in articoli):
+        raise ValidationError("Le versioni sono articoli della stessa categoria della voce.")
+    altre = VoceShop.objects.filter(articoli__in=articoli)
+    if voce.pk:
+        altre = altre.exclude(pk=voce.pk)
+    for altra in altre.distinct():
+        gia = sorted(a.nome for a in articoli if altra.articoli.filter(pk=a.pk).exists())
+        raise ValidationError(f"«{gia[0]}» è già nella voce «{altra.nome}».")
+    voce.nome = nome.strip()[:120]
+    voce.categoria = categoria
+    voce.save()
+    voce.articoli.set(articoli)
+    return voce
+
+
+def togli_voce(voce: VoceShop) -> None:
+    if voce.righe_kit.exists():
+        raise ValidationError("La voce è in un kit: toglila prima dal kit.")
+    voce.delete()
+
+
+# --- The group's own items and their stock (DEC-506) ------------------------------------------
+
+
+def del_gruppo(richiesta: RichiestaShop) -> bool:
+    return richiesta.articolo_id is not None and richiesta.articolo.del_gruppo
+
+
+def acquisto_in_blocco(richiesta: RichiestaShop) -> bool:
+    """The group's own request of its own item: the bulk purchase, ordered from the shop."""
+    return del_gruppo(richiesta) and richiesta.persona_id is None and richiesta.unita_id is None
+
+
+def scorta(articolo: ArticoloShop) -> int:
+    from django.db.models import Sum
+
+    return articolo.scorta.aggregate(totale=Sum("quantita"))["totale"] or 0
+
+
+def correggi_scorta(articolo: ArticoloShop, quantita: int, motivo: str, utente) -> int:
+    """Pieces lost, found, or the first count: always with the reason."""
+    if not articolo.del_gruppo:
+        raise ValidationError("La scorta c'è solo per gli articoli del gruppo.")
+    if not quantita:
+        raise ValidationError("Indica quanti pezzi aggiungere o togliere.")
+    if not motivo.strip():
+        raise ValidationError("Indica il motivo della correzione.")
+    if scorta(articolo) + quantita < 0:
+        raise ValidationError("La scorta non può andare sotto zero.")
+    MovimentoScorta.objects.create(
+        articolo=articolo, quantita=quantita, motivo=motivo.strip()[:300], registrato_da=utente
+    )
+    return scorta(articolo)
+
+
+def da_ricomprare() -> list[dict]:
+    """The group's own items below their threshold (DEC-506)."""
+    uscita = []
+    for articolo in ArticoloShop.objects.filter(
+        del_gruppo=True, attivo=True, soglia_scorta__isnull=False
+    ):
+        rimasti = scorta(articolo)
+        if rimasti < articolo.soglia_scorta:
+            uscita.append(
+                {
+                    "nome_articolo": articolo.nome,
+                    "scorta": rimasti,
+                    "soglia": articolo.soglia_scorta,
+                }
+            )
     return uscita

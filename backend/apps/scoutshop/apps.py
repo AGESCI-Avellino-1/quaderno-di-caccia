@@ -19,3 +19,5 @@ class ScoutShopConfig(AppConfig):
         auditlog.register(models.KitShop)
         auditlog.register(models.RigaKitShop)
         auditlog.register(models.ChiusuraShop)
+        auditlog.register(models.VoceShop, m2m_fields={"articoli"})
+        auditlog.register(models.MovimentoScorta)

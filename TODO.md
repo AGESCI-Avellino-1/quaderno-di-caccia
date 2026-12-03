@@ -24,6 +24,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                            | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
 | D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                     | Da valutare, in attesa dell'associazione                                                                                                                                                                                                                   | Bassa      |
 | D12        | Movimenti da PayPal, POS Nexi e altre banche (formato configurabile, IA facoltativa)     | PayPal e Nexi fatti con l'issue [#145](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/145) ([v2.0.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.0.0)); formato configurabile e IA facoltativa da fare a parte | Media      |
+| D13        | ScoutShop: ordini a nome dell'unità e kit (per esempio quello del nuovo censito)         | Da valutare con il maintainer (03/12); in attesa del terzo punto                                                                                                                                                                                           | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -71,6 +72,27 @@ PayPal e del POS Nexi.
   l'IA per proporre la voce delle righe rimaste senza abbinamento, sempre senza dati personali e
   con la conferma del tesoriere. Mandare dati delle righe a un servizio esterno è una decisione
   della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
+
+**D13. ScoutShop: ordini a nome dell'unità e kit** (maintainer, 03/12; si aggiunge a D3, issue
+#141). Il maintainer ha annunciato tre funzioni, ne ha scritte due; la terza arriva dopo.
+
+1. **Ordine a nome dell'unità.** Staff e capigruppo chiedono il materiale che serve all'unità
+   (soprattutto distintivi) a nome dell'unità, non di una persona: nessuna quota, il costo è
+   un'uscita della prima nota. Cambia DEC-483, per cui oggi i distintivi della prima consegna li
+   compra il gruppo fuori dall'app. Nota: oggi l'ordine (DEC-488) crea già un'unica uscita A.1
+   «Acquisti per ordini ScoutShop» con l'importo pagato davvero, e le famiglie rimborsano in A.3:
+   la parte dell'unità è ciò che nessuno rimborsa. [da verificare con il maintainer: la parte
+   dell'unità va in un'altra voce del Modello D (uscita divisa in due righe) o resta in A.1;
+   come si abbina all'estratto conto un pagamento PayPal o in banca unico per un ordine misto,
+   «poi vediamo» (maintainer)]
+2. **Kit.** Staff o gruppo definiscono dei kit, non per fare sconti (non si può), ma per dire cosa
+   serve, per esempio a un nuovo censito: distintivi, camicia, maglione… Alcuni articoli sono
+   **facoltativi**: non serve comprarli allo ScoutShop (il maglione può venire da altrove; la
+   camicia e i distintivi no, vanno presi lì). I genitori (o il socio adulto per sé) scelgono dal
+   kit cosa comprare. [da verificare: chi definisce i kit (staff della singola unità, capigruppo o
+   entrambi); se un kit è per branca o unità; se i facoltativi partono già scelti o no; se il kit
+   viene proposto da solo a chi entra (per esempio dopo l'accoglienza, DEC-121)]
+3. [in attesa del maintainer]
 
 ### Da verificare sul server (senza issue)
 

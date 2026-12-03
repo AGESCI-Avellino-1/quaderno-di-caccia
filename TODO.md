@@ -2,17 +2,17 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 03/12/2026 (ultima versione: v2.0.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 03/12/2026 (ultima versione: v2.0.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                                                                                                                                                                                             | Tipo       | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#149](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/149) | Verbale dell'assemblea: il risultato di bilancio scritto con la virgola non compare (anche quota di gruppo e totale delle quote); l'anteprima del verbale del bilancio si aggiorna al salvataggio dell'assemblea, senza ricaricare | Correzione | Medio   | Bassa      | VER    |
-| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13)                                                                                                                                                           | Funzione   | Medio   | Media      | VER    |
+| Issue                                                                      | Titolo                                                                                                                                                                                                                                                                          | Tipo       | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
+| [#149](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/149) | Verbale dell'assemblea: il risultato di bilancio scritto con la virgola non compare (anche quota di gruppo e totale delle quote); l'anteprima del verbale del bilancio si aggiorna al salvataggio dell'assemblea, senza ricaricare; rilasciata in v2.0.1 (03/12), in produzione | Correzione | Medio   | Bassa      | VER    |
+| [#148](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/148) | ScoutShop: richieste a nome dell'unità, kit ed elenco per l'ordine (D13)                                                                                                                                                                                                        | Funzione   | Medio   | Media      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
 

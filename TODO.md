@@ -27,6 +27,8 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                                                                                                                       | Da valutare, in attesa dell'associazione                                                                                             | Bassa      |
 | D20        | Icona dell'app piccola nel Dock del Mac: margine dell'8% delle icone (`scripts/icone.ts`), bianco intorno al logo del gruppo e riquadro che macOS aggiunge alle web app; provare icona senza margine e logo ritagliato, su Safari e Chrome | Raccolto il 03/12                                                                                                                    | Bassa      |
 | D24        | ScoutShop: «Duplica» per i kit (un kit copiato con le sue righe, poi si modifica); per ora i kit R/S e capi sono stati copiati a mano in produzione                                                                                        | Issue [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160); raccolto il 03/12, da valutare, non ancora da fare | Bassa      |
+| D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | Raccolto il 05/12, valutato (dettagli sotto)                                                                                         | Bassa      |
+| D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | Raccolto il 05/12, valutato (dettagli sotto)                                                                                         | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -61,6 +63,16 @@ riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 testo → stessa voce); l'IA per proporre la voce delle righe rimaste senza abbinamento, sempre senza
 dati personali e con la conferma del tesoriere. Mandare dati delle righe a un servizio esterno è una
 decisione della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
+
+**D25 e D26. ScoutShop, Richieste da gestire** (maintainer, 05/12, dalla nota). Oggi il totale
+dell'ordine da fare c'è solo nell'**Elenco per l'ordine** (le richieste confermate da ordinare, senza
+quelle dalla scorta del gruppo e quelle che la famiglia ha scelto di annullare), e l'importo del
+modulo «Ordine allo ScoutShop» si riempie con la somma delle sole richieste spuntate, una alla volta.
+Proposta: nel titolo della sezione «Confermate, da ordinare (n)» lo stesso totale dell'Elenco, e
+sotto il titolo i pulsanti **Tutte** e **Nessuna**, che spuntano o tolgono solo le richieste che si
+possono ordinare; il modulo dell'ordine si riempie come oggi. Se «Tutte» prende richieste di più
+unità, vale la regola di oggi (solo chi può ordinare per il gruppo le ordina insieme). Solo frontend
+(`GestioneShop.vue`), nessuna decisione nuova da prendere. [proposta di Claude, da confermare]
 
 ### Da verificare sul server (senza issue)
 

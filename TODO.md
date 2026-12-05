@@ -11,14 +11,14 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                 | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      | VAL    |
+| [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      | WIP    |
 | [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4)                   | Funzione   | Basso   | Bassa      | VAL    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                 | Funzione   | Medio   | Media      | VAL    |
-| [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164) | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (D12) | Funzione   | Medio   | Media      | VAL    |
-| [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163) | Icona dell'app piccola nel Dock del Mac (D20)                                          | Correzione | Basso   | Bassa      | VAL    |
-| [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162) | ScoutShop: «Tutte» per scegliere le richieste da ordinare (D26)                        | Funzione   | Basso   | Bassa      | VAL    |
-| [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161) | ScoutShop: il totale dell'ordine da fare in Richieste da gestire (D25)                 | Funzione   | Basso   | Bassa      | VAL    |
-| [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160) | ScoutShop: duplicare un kit (D24)                                                      | Funzione   | Basso   | Bassa      | VAL    |
+| [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164) | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (D12) | Funzione   | Medio   | Media      | WIP    |
+| [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163) | Icona dell'app piccola nel Dock del Mac (D20)                                          | Correzione | Basso   | Bassa      | WIP    |
+| [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162) | ScoutShop: «Tutte» per scegliere le richieste da ordinare (D26)                        | Funzione   | Basso   | Bassa      | WIP    |
+| [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161) | ScoutShop: il totale dell'ordine da fare in Richieste da gestire (D25)                 | Funzione   | Basso   | Bassa      | WIP    |
+| [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160) | ScoutShop: duplicare un kit (D24)                                                      | Funzione   | Basso   | Bassa      | WIP    |
 
 Nessuna segnalazione di sicurezza aperta.
 

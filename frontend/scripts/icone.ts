@@ -20,21 +20,38 @@ export const LOGO_AGESCI = join(RADICE, 'resources', 'AGESCI.svg')
 
 const BIANCO = { r: 255, g: 255, b: 255 }
 
-/** File, side in pixels, empty margin on each side as a fraction of the side. */
-const ICONE: [string, number, number][] = [
-  ['favicon-16x16.png', 16, 0.03],
-  ['favicon-32x32.png', 32, 0.03],
-  ['apple-touch-icon.png', 180, 0.08],
-  ['icons/icon-192.png', 192, 0.08],
-  ['icons/icon-512.png', 512, 0.08],
-  // Android may cut a maskable icon to a circle: the logo stays in the safe zone.
-  ['icons/icon-512-maskable.png', 512, 0.2],
+/**
+ * File, side in pixels, empty margin on each side as a fraction of the side, whether the white
+ * around the logo is cut first. The Mac's Dock draws a web app's icon inside a frame of its own:
+ * with the white of the logo and a wide margin it looked small (DEC-294, issue #163).
+ */
+const ICONE: [string, number, number, boolean][] = [
+  ['favicon-16x16.png', 16, 0.03, true],
+  ['favicon-32x32.png', 32, 0.03, true],
+  ['apple-touch-icon.png', 180, 0.03, true],
+  ['icons/icon-192.png', 192, 0.03, true],
+  ['icons/icon-512.png', 512, 0.03, true],
+  // Android may cut a maskable icon to a circle: the logo stays in the safe zone, as before.
+  ['icons/icon-512-maskable.png', 512, 0.2, false],
 ]
+
+/** The logo on white, without the white (or transparent) border around it. */
+async function senzaBordo(logo: Buffer): Promise<Buffer> {
+  // A high density renders an SVG sharp at any size; a PNG ignores it.
+  const intero = await sharp(logo, { density: 1200 })
+    .flatten({ background: BIANCO })
+    .png()
+    .toBuffer()
+  try {
+    return await sharp(intero).trim({ background: BIANCO, threshold: 10 }).png().toBuffer()
+  } catch {
+    return intero // all white: nothing to cut
+  }
+}
 
 /** The logo centred on a white square: icons are opaque (the iPhone wants it). */
 async function icona(logo: Buffer, lato: number, margine: number): Promise<Buffer> {
   const interno = Math.round(lato * (1 - 2 * margine))
-  // A high density renders an SVG sharp at any size; a PNG ignores it.
   const disegno = await sharp(logo, { density: 1200 })
     .resize(interno, interno, { fit: 'contain', background: { ...BIANCO, alpha: 1 } })
     .flatten({ background: BIANCO })
@@ -48,10 +65,11 @@ async function icona(logo: Buffer, lato: number, margine: number): Promise<Buffe
 }
 
 export async function generaIcone(logo: Buffer, cartella: string): Promise<void> {
-  for (const [file, lato, margine] of ICONE) {
+  const ritagliato = await senzaBordo(logo)
+  for (const [file, lato, margine, ritaglia] of ICONE) {
     const destinazione = join(cartella, file)
     await mkdir(dirname(destinazione), { recursive: true })
-    await writeFile(destinazione, await icona(logo, lato, margine))
+    await writeFile(destinazione, await icona(ritaglia ? ritagliato : logo, lato, margine))
   }
 }
 

@@ -171,8 +171,9 @@ distintivi e l'**IA per l'estratto conto** (sotto).
 
 ## Servizio di intelligenza artificiale
 
-Serve all'**IA per l'estratto conto**: per il file di una banca che l'app non conosce, propone
-quali colonne sono data, descrizione e importi ([estratto conto](estratto-conto)). In **Servizio
+Serve all'**IA per l'estratto conto** ([estratto conto](estratto-conto)): per il file di una
+banca che l'app non conosce, propone quali colonne sono data, descrizione e importi; per le righe
+che l'app non sa dove mettere, propone la voce del Modello D. In **Servizio
 di intelligenza artificiale** i capigruppo e l'amministratore tecnico scelgono:
 
 - **Claude (Anthropic)**, con la chiave del gruppo; il modello si può lasciare vuoto;
@@ -180,8 +181,10 @@ di intelligenza artificiale** i capigruppo e l'amministratore tecnico scelgono:
   (per esempio Ollama): l'indirizzo, il modello e, se serve, la chiave.
 
 La chiave si conserva cifrata e non si vede più; per cambiarla scrivine una nuova. Il servizio
-lo paga il gruppo. All'IA vanno solo i nomi delle colonne e due righe in cui ogni testo è
-sostituito da «testo»: restano date e importi, nessun nome né causale.
+lo paga il gruppo. Per il formato all'IA vanno solo i nomi delle colonne e due righe in cui ogni
+testo è sostituito da «testo»: restano date e importi, nessun nome né causale. Per le voci va il
+testo delle righe senza i nomi delle persone del gruppo, gli IBAN, i codici fiscali, le email e i
+numeri lunghi. Accenderla è una scelta della Comunità capi.
 
 ## Privacy policy e termini
 

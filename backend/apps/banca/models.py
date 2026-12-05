@@ -178,3 +178,35 @@ class FormatoEstratto(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"Formato dell'estratto di {self.cassa}"
+
+
+class VoceImparata(ModelloTracciato):
+    """What the treasurer chose for a line of the bank, proposed again for the lines with
+    the same text (DEC-513): never recorded by itself. The text is not kept, only a
+    fingerprint of it without dates, amounts and numbers (`servizi.impronta_testo`)."""
+
+    class Azione(models.TextChoices):
+        MOVIMENTO = "movimento", "Entrata o uscita"
+        GIROCONTO = "giroconto", "Giroconto"
+
+    cassa = models.ForeignKey(Cassa, on_delete=models.CASCADE, related_name="voci_imparate")
+    impronta = models.CharField(max_length=64)
+    azione = models.CharField(max_length=10, choices=Azione.choices)
+    voce_id = models.CharField(max_length=40, blank=True)
+    unita = models.ForeignKey(Unita, null=True, blank=True, on_delete=models.SET_NULL)
+    # The other box of a transfer: where the money goes, or where it comes from.
+    altra_cassa = models.ForeignKey(
+        Cassa, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    descrizione = models.CharField(max_length=300, blank=True)
+    volte = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        verbose_name = "voce imparata dall'estratto conto"
+        verbose_name_plural = "voci imparate dall'estratto conto"
+        constraints = [
+            models.UniqueConstraint(fields=["cassa", "impronta"], name="voce_imparata_unica")
+        ]
+
+    def __str__(self) -> str:
+        return f"Voce imparata su {self.cassa}"

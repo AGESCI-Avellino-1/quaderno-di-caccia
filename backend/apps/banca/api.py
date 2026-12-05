@@ -326,6 +326,17 @@ class TransazionePOSOut(Schema):
     circuito: str
 
 
+class ImparataOut(Schema):
+    """What was chosen last time for a line with the same text (DEC-513)."""
+
+    azione: str  # "movimento" or "giroconto"
+    voce_id: str
+    unita_id: int | None
+    # The other box of a transfer: where the money goes, or, for money in, where it comes from.
+    altra_cassa_id: int | None
+    descrizione: str
+
+
 class RigaOut(Schema):
     id: int
     data: date
@@ -345,12 +356,15 @@ class RigaOut(Schema):
     registrati: list[RegistratoProposto]
     famiglie: list[FamigliaProposta]
     uscita: UscitaProposta | None
+    imparata: ImparataOut | None = None
 
 
 class RigheOut(Schema):
     righe: list[RigaOut]
     confermate: int
     saldo: SaldoOut | None
+    # The optional AI may propose the categories of the lines without one (DEC-513).
+    ia: bool = False
 
 
 def _riga_out(riga: RigaBanca) -> dict:
@@ -400,6 +414,19 @@ def _riga_out(riga: RigaBanca) -> dict:
         "registrati": servizi.movimenti_registrati(riga),
         "famiglie": famiglie,
         "uscita": uscita,
+        "imparata": _imparata_out(servizi.imparata(riga)),
+    }
+
+
+def _imparata_out(voce) -> dict | None:
+    if voce is None:
+        return None
+    return {
+        "azione": voce.azione,
+        "voce_id": voce.voce_id,
+        "unita_id": voce.unita_id,
+        "altra_cassa_id": voce.altra_cassa_id,
+        "descrizione": voce.descrizione,
     }
 
 
@@ -412,7 +439,32 @@ def righe(request, cassa_id: int):
         "righe": [_riga_out(r) for r in da_fare],
         "confermate": RigaBanca.objects.filter(cassa=conto).count() - len(da_fare),
         "saldo": servizi.verifica_saldo(conto),
+        "ia": _ia_pronta(),
     }
+
+
+class PropostaIA(Schema):
+    riga_id: int
+    voce_id: str
+
+
+class ProposteIAOut(Schema):
+    proposte: list[PropostaIA]
+
+
+@router.post("/banca/{cassa_id}/righe/proposte-ia", response=ProposteIAOut)
+def proposte_ia(request, cassa_id: int):
+    """The AI's categories for the lines still without one (DEC-513): no choice of last time,
+    no fees of a family to propose, not money moved between the group's boxes, no category
+    proposed by the app. Only proposals: the treasurer confirms each line."""
+    _gestore(request)
+    funzioni.richiedi(funzioni.IA_ESTRATTO)
+    conto = _conto(cassa_id)
+    righe = [r for r in servizi.da_abbinare(conto) if servizi.senza_voce(r)]
+    if not righe:
+        return {"proposte": []}
+    proposte = _esegui(ia.proponi_voci, righe)
+    return {"proposte": [{"riga_id": k, "voce_id": v} for k, v in proposte.items()]}
 
 
 class PosIn(Schema):

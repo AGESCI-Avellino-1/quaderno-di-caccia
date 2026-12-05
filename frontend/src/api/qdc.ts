@@ -2527,6 +2527,15 @@ export interface RigaBanca {
     voce_id: string
     cassa_destinazione_id: number | null
   } | null
+  /** What was chosen last time for a line with the same text (DEC-513). */
+  imparata?: {
+    azione: 'movimento' | 'giroconto'
+    voce_id: string
+    unita_id: number | null
+    /** Where a transfer goes, or, for money in, where it comes from. */
+    altra_cassa_id: number | null
+    descrizione: string
+  } | null
 }
 
 export interface TransazionePOS {
@@ -2541,6 +2550,8 @@ export interface RigheBanca {
   righe: RigaBanca[]
   confermate: number
   saldo: { al: string; banca: string; prima_nota: string; differenza: string } | null
+  /** The optional AI may propose the categories of the lines without one (DEC-513). */
+  ia?: boolean
 }
 
 export interface ConfermaRiga {
@@ -5745,6 +5756,11 @@ export const api = {
     chiave: string
   }) => richiesta<ServizioIA>('/api/v1/impostazioni/ia', { metodo: 'PUT', corpo: dati }),
   righeBanca: (cassa: number) => richiesta<RigheBanca>(`/api/v1/banca/${cassa}/righe`),
+  proposteIaBanca: (cassa: number) =>
+    richiesta<{ proposte: { riga_id: number; voce_id: string }[] }>(
+      `/api/v1/banca/${cassa}/righe/proposte-ia`,
+      { metodo: 'POST' },
+    ),
   cambiaPosRiga: (id: number, transazioni: number[]) =>
     richiesta<RigaBanca>(`/api/v1/banca/righe/${id}/pos`, {
       metodo: 'POST',

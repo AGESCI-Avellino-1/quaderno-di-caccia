@@ -15,3 +15,4 @@ class BancaConfig(AppConfig):
         auditlog.register(models.RigaBanca, exclude_fields=["dettaglio"])
         auditlog.register(models.TransazionePOS)
         auditlog.register(models.FormatoEstratto)
+        auditlog.register(models.VoceImparata)

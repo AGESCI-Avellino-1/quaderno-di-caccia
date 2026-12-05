@@ -38,9 +38,10 @@ async function salva() {
     <h2 class="h5">Servizio di intelligenza artificiale</h2>
     <p class="small fg-2">
       Lo usa la funzione «IA per l'estratto conto» qui sopra, se accesa: per il file di una banca
-      che l'app non conosce, propone quali colonne sono data, descrizione e importi. Riceve solo le
-      intestazioni e due righe senza testi (restano date e importi). Il servizio lo paga il gruppo,
-      con la sua chiave.
+      che l'app non conosce, propone quali colonne sono data, descrizione e importi (riceve solo le
+      intestazioni e due righe senza testi); per le righe che l'app non sa dove mettere, propone la
+      voce del Modello D (riceve il testo della banca senza i nomi delle persone del gruppo, IBAN,
+      codici fiscali, email e numeri lunghi). Il servizio lo paga il gruppo, con la sua chiave.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">

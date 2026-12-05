@@ -1,10 +1,16 @@
-"""The optional AI for another bank's file (DEC-503): it proposes the format of the account
-(which column is the date, the description, the amounts…) and the treasurer checks it with
-the preview before saving.
+"""The optional AI of the bank statement.
 
-Only the headers and two lines leave the server, and in those two lines every text is
+For another bank's file (DEC-503) it proposes the format of the account (which column is the
+date, the description, the amounts…) and the treasurer checks it with the preview before
+saving. Only the headers and two lines leave the server, and in those two lines every text is
 replaced by «testo»: dates and amounts stay, no name, reason or account number goes out.
-Nothing of the answer nor of the file is logged.
+
+For the lines still without a category (DEC-513) it proposes one of the Modello D: the line's
+text leaves the server without the names of the group's people, IBANs, codici fiscali, emails
+and long numbers (`anonimo`), with the amount and whether money came in or went out. The
+treasurer confirms every line.
+
+Nothing of the answers, of the file or of the lines is logged.
 
 The service is the group's (`Impostazioni.ia_*`): Claude through the Anthropic SDK, or a
 service with OpenAI's chat completions interface (also a local one), by plain HTTP.
@@ -138,7 +144,7 @@ def _chiave(imp: Impostazioni) -> str:
     return chiave
 
 
-def _chiedi_claude(imp: Impostazioni, domanda: str, schema: dict) -> str:
+def _chiedi_claude(imp: Impostazioni, domanda: str, schema: dict, istruzioni: str) -> str:
     import anthropic
 
     chiave = _chiave(imp)
@@ -154,7 +160,7 @@ def _chiedi_claude(imp: Impostazioni, domanda: str, schema: dict) -> str:
         risposta = client.beta.messages.create(
             model=modello,
             max_tokens=4000,
-            system=ISTRUZIONI,
+            system=istruzioni,
             output_config={
                 "effort": "low",
                 "format": {"type": "json_schema", "schema": schema},
@@ -172,14 +178,14 @@ def _chiedi_claude(imp: Impostazioni, domanda: str, schema: dict) -> str:
         log.warning("IA dell'estratto conto: Claude ha risposto %s", e.status_code)
         raise ValidationError(f"Claude ha risposto con un errore ({e.status_code}).") from e
     if risposta.stop_reason == "refusal":
-        raise ValidationError("Claude non ha voluto rispondere: indica tu le colonne.")
+        raise ValidationError("Claude non ha voluto rispondere: fai tu la scelta.")
     testo = next((b.text for b in risposta.content if b.type == "text"), "")
     if not testo:
-        raise ValidationError("Claude non ha dato una proposta: indica tu le colonne.")
+        raise ValidationError("Claude non ha dato una proposta: fai tu la scelta.")
     return testo
 
 
-def _chiedi_openai(imp: Impostazioni, domanda: str, schema: dict) -> str:
+def _chiedi_openai(imp: Impostazioni, domanda: str, schema: dict, istruzioni: str) -> str:
     if not imp.ia_modello:
         raise ValidationError("Indica il modello del servizio di IA nelle impostazioni.")
     indirizzo = (imp.ia_indirizzo or INDIRIZZO_OPENAI).rstrip("/")
@@ -188,12 +194,12 @@ def _chiedi_openai(imp: Impostazioni, domanda: str, schema: dict) -> str:
     corpo = {
         "model": imp.ia_modello,
         "messages": [
-            {"role": "system", "content": ISTRUZIONI},
+            {"role": "system", "content": istruzioni},
             {"role": "user", "content": domanda},
         ],
         "response_format": {
             "type": "json_schema",
-            "json_schema": {"name": "formato_estratto", "strict": True, "schema": schema},
+            "json_schema": {"name": "proposta", "strict": True, "schema": schema},
         },
     }
     try:
@@ -215,18 +221,27 @@ def _chiedi_openai(imp: Impostazioni, domanda: str, schema: dict) -> str:
         raise ValidationError("La risposta del servizio di IA non si legge.") from e
 
 
-def proponi(contenuto: bytes) -> dict:
-    """The format proposed for the file, ready for the form and its preview."""
+def _servizio() -> Impostazioni:
     imp = Impostazioni.carica()
     if not imp.ia_servizio:
         raise ValidationError("Il servizio di IA non è impostato: lo fanno i capigruppo.")
+    return imp
+
+
+def _chiedi(imp: Impostazioni, domanda: str, schema: dict, istruzioni: str) -> str:
+    chiedi = _chiedi_claude if imp.ia_servizio == "anthropic" else _chiedi_openai
+    return chiedi(imp, domanda, schema, istruzioni)
+
+
+def proponi(contenuto: bytes) -> dict:
+    """The format proposed for the file, ready for the form and its preview."""
+    imp = _servizio()
     dati = campione(contenuto)
     schema = _schema(dati["intestazioni"])
     domanda = json.dumps(
         {"intestazioni": dati["intestazioni"], "esempi": dati["esempi"]}, ensure_ascii=False
     )
-    chiedi = _chiedi_claude if imp.ia_servizio == "anthropic" else _chiedi_openai
-    testo = chiedi(imp, domanda, schema)
+    testo = _chiedi(imp, domanda, schema, ISTRUZIONI)
     try:
         proposta = json.loads(testo)
     except ValueError as e:
@@ -248,3 +263,139 @@ def valida(proposta: dict, intestazioni: list[str], riga: int) -> dict:
     if uscita["colonna_importo"]:
         uscita["colonna_accrediti"] = uscita["colonna_addebiti"] = ""
     return uscita
+
+
+# --- The categories of the lines without one (DEC-513) ------------------------------------------
+
+ISTRUZIONI_VOCI = (
+    "You help the treasurer of an Italian scout group (AGESCI) file the lines of the group's "
+    "bank or PayPal statement under the categories of the Modello D, the association's "
+    "cash-basis budget. You receive some lines, each with a number, whether money came in "
+    "(entrata) or went out (uscita), the amount in euro and the bank's text, where the names "
+    "of people and every account, card or tax number were replaced by placeholders in square "
+    "brackets; and the categories, each with its id, side (E = income, U = expense), budget "
+    "line and name. For each line choose the category that fits it best, on the line's side, "
+    "or an empty string when the text does not tell enough. The treasurer checks every "
+    "proposal."
+)
+MASSIMO_RIGHE_IA = 50
+# Placeholders for what never leaves the server.
+PERSONA, NUMERO = "[persona]", "[numero]"
+# A letter: the text is in capitals without accents by then (`_maiuscolo`).
+_LETTERA = r"[^\W\d_]"
+_EMAIL = re.compile(r"[\w.%+-]+@[\w.-]+\.\w{2,}")
+_IBAN = re.compile(rf"\b{_LETTERA}{{2}}\d{{2}}[^\W_]{{11,30}}\b")
+_CODICE_FISCALE = re.compile(
+    rf"\b{_LETTERA}{{6}}\d{{2}}{_LETTERA}\d{{2}}{_LETTERA}\d{{3}}{_LETTERA}\b"
+)
+_CIFRE = re.compile(r"\d{5,}")
+
+
+def _maiuscolo(testo: str) -> str:
+    import unicodedata
+
+    testo = unicodedata.normalize("NFKD", testo.upper())
+    return "".join(c for c in testo if not unicodedata.combining(c))
+
+
+def nomi_del_gruppo() -> set[str]:
+    """Every word of the names and surnames in the registry, as the bank writes them."""
+    from apps.anagrafica.models import Persona
+
+    parole = set()
+    for nome, cognome in Persona.objects.values_list("nome", "cognome"):
+        parole.update(re.findall(rf"{_LETTERA}{{3,}}", _maiuscolo(f"{nome} {cognome}")))
+    return parole
+
+
+def anonimo(testo: str, nomi: set[str]) -> str:
+    """The bank's text without emails, IBANs, codici fiscali, long numbers and the words of
+    the group's people's names."""
+    testo = _maiuscolo(testo)
+    testo = _EMAIL.sub(PERSONA, testo)
+    testo = _IBAN.sub(NUMERO, testo)
+    testo = _CODICE_FISCALE.sub(NUMERO, testo)
+    testo = _CIFRE.sub(NUMERO, testo)
+    pezzi = re.split(rf"({_LETTERA}+)", testo)
+    testo = "".join(PERSONA if p in nomi else p for p in pezzi)
+    # One placeholder for a name and surname side by side.
+    testo = re.sub(r"\[persona\](?:[\s,.']*\[persona\])+", PERSONA, testo, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", testo).strip()
+
+
+def _schema_voci(ids: list[str]) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "proposte": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "n": {"type": "integer"},
+                        "voce_id": {"type": "string", "enum": [*ids, ""]},
+                    },
+                    "required": ["n", "voce_id"],
+                    "additionalProperties": False,
+                },
+            }
+        },
+        "required": ["proposte"],
+        "additionalProperties": False,
+    }
+
+
+def proponi_voci(righe: list) -> dict[int, str]:
+    """A category for each line (RigaBanca) the AI can place: {line id: category id}. Only
+    categories of the line's balance year, on its side, chosen by hand."""
+    from apps.cassa.catalogo import ENTRATA, USCITA, catalogo_del_giorno
+
+    imp = _servizio()
+    nomi = nomi_del_gruppo()
+    per_anno: dict[str, tuple] = {}
+    for riga in righe[:MASSIMO_RIGHE_IA]:
+        cat = catalogo_del_giorno(riga.data)
+        per_anno.setdefault(cat.anno_bilancio, (cat, []))[1].append(riga)
+    proposte: dict[int, str] = {}
+    for cat, del_anno in per_anno.values():
+        voci = [v for v in cat.voci if v.a_mano]
+        domanda = json.dumps(
+            {
+                "righe": [
+                    {
+                        "n": n,
+                        "verso": "entrata" if r.lordo > 0 else "uscita",
+                        "importo": str(abs(r.lordo)),
+                        "testo": anonimo(f"{r.operazione} {r.dettaglio}", nomi),
+                    }
+                    for n, r in enumerate(del_anno, 1)
+                ],
+                "voci": [
+                    {
+                        "id": v.id,
+                        "lato": v.lato,
+                        "riga": f"{v.riga} {v.titolo_riga}",
+                        "nome": v.nome,
+                    }
+                    for v in voci
+                ],
+            },
+            ensure_ascii=False,
+        )
+        testo = _chiedi(imp, domanda, _schema_voci([v.id for v in voci]), ISTRUZIONI_VOCI)
+        try:
+            risposta = json.loads(testo)
+            elenco = risposta["proposte"] if isinstance(risposta, dict) else []
+        except (ValueError, KeyError) as e:
+            raise ValidationError("La risposta del servizio di IA non si legge.") from e
+        lati = {v.id: v.lato for v in voci}
+        for proposta in elenco if isinstance(elenco, list) else []:
+            if not isinstance(proposta, dict):
+                continue
+            n, voce = proposta.get("n"), proposta.get("voce_id")
+            if not isinstance(n, int) or not 1 <= n <= len(del_anno) or voce not in lati:
+                continue
+            riga = del_anno[n - 1]
+            if lati[voce] == (ENTRATA if riga.lordo > 0 else USCITA):
+                proposte[riga.pk] = voce
+    return proposte

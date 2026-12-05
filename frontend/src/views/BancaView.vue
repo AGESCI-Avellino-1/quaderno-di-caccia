@@ -28,7 +28,9 @@ import { useErrore } from '@/composables/useErrore'
 // only: the bank's text holds personal data and is never stored on the device. The
 // PayPal account loads PayPal's activity the same way (DEC-494); on the bank account,
 // Nexi's list of POS payments explains the bank's POS payouts (DEC-495); another bank's
-// file is read with the account's own format (DEC-503).
+// file is read with the account's own format (DEC-503). The app proposes again what was
+// chosen for a line with the same text, and the optional AI a category for the lines without
+// one (DEC-513): always confirmed by the treasurer.
 const { errore, inCorso, esegui } = useErrore()
 const conti = ref<Cassa[]>([])
 const casse = ref<Cassa[]>([])
@@ -81,6 +83,8 @@ async function caricaRighe() {
   if (!letto) return
   dati.value = letto
   for (const r of letto.righe) prepara(r)
+  daConfermare.value = letto.righe.filter((r) => r.imparata).map((r) => r.id)
+  proposteIa.value = new Set([...proposteIa.value].filter((id) => scelte[id]))
   for (const a of new Set(letto.righe.map((r) => annoDelGiorno(r.data)))) {
     if (!voci.value[a]) voci.value[a] = (await esegui(() => api.vociModelloD(a))) ?? []
   }
@@ -130,6 +134,7 @@ const scelte = reactive<Record<number, Scelta>>({})
 
 function prepara(r: RigaBanca) {
   const famiglia = r.famiglie[0]
+  const prima = scelte[r.id]
   scelte[r.id] = {
     versato_da: r.ordinante,
     famiglia: 0,
@@ -142,6 +147,86 @@ function prepara(r: RigaBanca) {
     cassa_destinazione_id: r.uscita?.cassa_destinazione_id ?? null,
     cassa_origine_id: r.cassa_origine_id,
   }
+  const s = scelte[r.id]!
+  const ultima = r.imparata
+  if (ultima?.azione === 'movimento') {
+    Object.assign(s, {
+      voce_id: ultima.voce_id,
+      unita_id: ultima.unita_id,
+      descrizione: ultima.descrizione,
+    })
+  } else if (ultima?.azione === 'giroconto') {
+    s.descrizione = ultima.descrizione
+    if (entrata(r)) s.cassa_origine_id = ultima.altra_cassa_id
+    else s.cassa_destinazione_id = ultima.altra_cassa_id
+  } else if (prima && proposteIa.value.has(r.id)) {
+    // The AI's category stays after reloading the lines.
+    s.voce_id = prima.voce_id
+  }
+}
+
+// --- As last time, several lines at once (DEC-513) ------------------------------------------
+const daConfermare = ref<number[]>([])
+const comeUltimaVolta = computed(() => (dati.value?.righe ?? []).filter((r) => r.imparata))
+function cosaFa(r: RigaBanca): string {
+  const u = r.imparata!
+  if (u.azione === 'giroconto') {
+    const altra = casse.value.find((c) => c.id === u.altra_cassa_id)?.nome ?? "un'altra cassa"
+    return entrata(r) ? `giroconto da «${altra}»` : `giroconto verso «${altra}»`
+  }
+  const voce = vociPer(r).find((v) => v.id === u.voce_id)
+  const dove = unita.value.find((x) => x.id === u.unita_id)
+  return [voce ? `${voce.riga} · ${voce.nome}` : u.voce_id, dove ? nomeUnita(dove) : '']
+    .filter(Boolean)
+    .join(', ')
+}
+function corpoUltimaVolta(r: RigaBanca): ConfermaRiga {
+  const u = r.imparata!
+  if (u.azione === 'giroconto') {
+    return entrata(r)
+      ? { azione: 'giroconto', descrizione: u.descrizione, cassa_origine_id: u.altra_cassa_id }
+      : { azione: 'giroconto', descrizione: u.descrizione, cassa_destinazione_id: u.altra_cassa_id }
+  }
+  return {
+    azione: 'movimento',
+    descrizione: u.descrizione,
+    voce_id: u.voce_id,
+    unita_id: u.unita_id,
+  }
+}
+async function confermaComeUltimaVolta() {
+  esito.value = ''
+  avviso.value = ''
+  const scelte_ = comeUltimaVolta.value.filter((r) => daConfermare.value.includes(r.id))
+  let fatte = 0
+  const avvisi: string[] = []
+  for (const r of scelte_) {
+    const fatto = await esegui(() => api.confermaRigaBanca(r.id, corpoUltimaVolta(r)))
+    if (!fatto) break
+    fatte++
+    if (fatto.avviso) avvisi.push(fatto.avviso)
+  }
+  if (fatte) esito.value = fatte === 1 ? 'Una riga registrata.' : `${fatte} righe registrate.`
+  avviso.value = avvisi.join(' ')
+  await caricaRighe()
+}
+
+// --- The AI's categories for the lines without one (DEC-513) --------------------------------
+const proposteIa = ref(new Set<number>())
+async function proponiConIa() {
+  if (conto.value === null) return
+  esito.value = ''
+  const fatto = await esegui(() => api.proposteIaBanca(conto.value!))
+  if (!fatto) return
+  for (const p of fatto.proposte) {
+    const s = scelte[p.riga_id]
+    if (!s) continue
+    s.voce_id = p.voce_id
+    proposteIa.value.add(p.riga_id)
+  }
+  esito.value = fatto.proposte.length
+    ? `L'IA ha proposto la voce di ${fatto.proposte.length === 1 ? 'una riga' : `${fatto.proposte.length} righe`}: controllale prima di registrarle.`
+    : "L'IA non ha proposte per queste righe."
 }
 
 function scegliFamiglia(r: RigaBanca, indice: number) {
@@ -393,7 +478,49 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
           </div>
         </div>
 
-        <h2 class="h5">Da confermare ({{ dati.righe.length }})</h2>
+        <section v-if="comeUltimaVolta.length" class="card card-body mb-5">
+          <h2 class="h5">Come l'ultima volta ({{ comeUltimaVolta.length }})</h2>
+          <p class="small fg-2">
+            Righe con lo stesso testo di una già confermata: l'app propone la stessa scelta. Togli
+            la spunta a quelle da fare in un altro modo, poi conferma.
+          </p>
+          <div v-for="r in comeUltimaVolta" :key="r.id" class="form-field">
+            <input
+              :id="`ultima-${r.id}`"
+              v-model="daConfermare"
+              type="checkbox"
+              class="check"
+              :value="r.id"
+            />
+            <label :for="`ultima-${r.id}`" class="small">
+              {{ data(r.data) }} · {{ r.operazione }} · {{ euro(r.importo) }} →
+              <strong>{{ cosaFa(r) }}</strong>
+            </label>
+          </div>
+          <div>
+            <button
+              type="button"
+              class="btn btn-sm btn-solid theme-primary mt-3"
+              :disabled="inCorso || !daConfermare.length"
+              @click="confermaComeUltimaVolta"
+            >
+              Conferma le spuntate ({{ daConfermare.length }})
+            </button>
+          </div>
+        </section>
+
+        <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+          <h2 class="h5 mb-0">Da confermare ({{ dati.righe.length }})</h2>
+          <button
+            v-if="dati.ia && dati.righe.length"
+            type="button"
+            class="btn btn-sm btn-outline theme-primary"
+            :disabled="inCorso"
+            @click="proponiConIa"
+          >
+            Proponi le voci con l'IA
+          </button>
+        </div>
         <p v-if="!dati.righe.length" class="small fg-2">
           Nessuna riga da confermare<template v-if="dati.confermate">
             ({{ dati.confermate }} già in prima nota)</template
@@ -408,6 +535,9 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
             <strong :class="entrata(r) ? 'fg-success' : ''">{{ euro(r.importo) }}</strong>
           </div>
           <p class="small fg-2 mb-3 text-break">{{ r.dettaglio }}</p>
+          <p v-if="r.imparata" class="small mb-3">
+            <span class="badge theme-info">come l'ultima volta</span> {{ cosaFa(r) }}
+          </p>
           <p v-if="commissione(r)" class="small mb-3">
             {{ entrata(r) ? 'Ricevuti' : 'Pagati' }} {{ euro(r.lordo) }},
             {{ suPaypal ? 'trattenuti da PayPal' : 'commissioni del POS' }}
@@ -548,7 +678,11 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
           </div>
 
           <div
-            v-if="r.uscita?.tipo === 'GIROCONTO' && scelte[r.id]"
+            v-if="
+              !entrata(r) &&
+              (r.uscita?.tipo === 'GIROCONTO' || r.imparata?.azione === 'giroconto') &&
+              scelte[r.id]
+            "
             class="d-flex flex-wrap align-items-end gap-3 mb-3"
           >
             <div>
@@ -606,8 +740,18 @@ const data = (d: string) => new Date(d).toLocaleDateString('it-IT')
           <SezioneApribile
             v-if="scelte[r.id]"
             :titolo="entrata(r) ? 'Altra entrata' : 'Spesa o altra uscita'"
-            :aperta="!entrata(r) && r.uscita?.tipo !== 'GIROCONTO'"
+            :aperta="
+              (!entrata(r) &&
+                r.uscita?.tipo !== 'GIROCONTO' &&
+                r.imparata?.azione !== 'giroconto') ||
+              r.imparata?.azione === 'movimento' ||
+              proposteIa.has(r.id)
+            "
           >
+            <p v-if="proposteIa.has(r.id)" class="small mb-3">
+              <span class="badge theme-warning">proposta dall'IA</span> controlla la voce prima di
+              registrare.
+            </p>
             <div class="row g-3">
               <div class="col-12 md:col-5">
                 <label class="form-label small" :for="`voce-${r.id}`">Voce del Modello D</label>

@@ -5,6 +5,7 @@ POS payouts (DEC-495), and another bank's with the account's own format (DEC-503
 Proposals only: nothing enters the cash book until the treasurer confirms. The bank's
 text holds personal data: never logged."""
 
+import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass, field
@@ -18,7 +19,7 @@ from django.utils import timezone
 
 from apps.anagrafica.models import Persona
 from apps.cassa import servizi as cassa_servizi
-from apps.cassa.catalogo import TRATTENUTA_PAYPAL, USCITA, catalogo_del_giorno
+from apps.cassa.catalogo import ENTRATA, TRATTENUTA_PAYPAL, USCITA, catalogo_del_giorno
 from apps.cassa.models import Cassa, Movimento, TipoCassa, TipoMovimento
 from apps.quote.models import MetodoPagamento, Quota
 from apps.quote.segnalazioni import movimenti_paypal
@@ -26,7 +27,7 @@ from apps.quote.servizi import Riga, famiglia, invia_ricevuta, registra_pagament
 
 from . import configurabile, nexi, paypal
 from . import estratto as lettore
-from .models import CartaUnita, EstrattoConto, RigaBanca, TransazionePOS
+from .models import CartaUnita, EstrattoConto, RigaBanca, TransazionePOS, VoceImparata
 
 ZERO = Decimal("0.00")
 # A movement recorded by hand may carry a date a few days off the bank's.
@@ -593,6 +594,67 @@ def proposta_uscita(riga: RigaBanca) -> dict:
     return {"tipo": TipoMovimento.USCITA, "unita": unita, "voce_id": voce}
 
 
+# --- What the treasurer chose last time (DEC-513) ----------------------------------------
+
+
+def impronta_testo(riga: RigaBanca) -> str:
+    """The same text for the lines that only differ by dates, amounts, codes and numbers: the
+    words without a digit, money in and money out apart. Only its fingerprint is kept."""
+    testo = unicodedata.normalize("NFKD", f"{riga.operazione} {riga.dettaglio}".upper())
+    testo = "".join(c for c in testo if not unicodedata.combining(c))
+    parole = [p for p in re.split(r"[^A-Z0-9]+", testo) if p and not re.search(r"\d", p)]
+    lato = "E" if riga.importo > ZERO else "U"
+    return hashlib.sha256(f"{lato} {' '.join(parole)}".encode()).hexdigest()
+
+
+def _impara(riga: RigaBanca, *, voce_id: str, unita, descrizione: str, altra_cassa) -> None:
+    azione = VoceImparata.Azione.GIROCONTO if altra_cassa else VoceImparata.Azione.MOVIMENTO
+    voce, creata = VoceImparata.objects.get_or_create(
+        cassa=riga.cassa,
+        impronta=impronta_testo(riga),
+        defaults={
+            "azione": azione,
+            "voce_id": voce_id,
+            "unita": unita,
+            "altra_cassa": altra_cassa,
+            "descrizione": descrizione[:300],
+        },
+    )
+    if not creata:
+        voce.azione, voce.voce_id, voce.unita = azione, voce_id, unita
+        voce.altra_cassa, voce.descrizione = altra_cassa, descrizione[:300]
+        voce.volte += 1
+        voce.save()
+
+
+def imparata(riga: RigaBanca) -> VoceImparata | None:
+    """What was chosen for a line with the same text, if it still applies: a category of the
+    line's balance year on the right side, an active other box."""
+    voce = (
+        VoceImparata.objects.filter(cassa=riga.cassa, impronta=impronta_testo(riga))
+        .select_related("altra_cassa")
+        .first()
+    )
+    if voce is None:
+        return None
+    if voce.azione == VoceImparata.Azione.GIROCONTO:
+        altra = voce.altra_cassa
+        return voce if altra is not None and altra.attiva and altra.pk != riga.cassa_id else None
+    trovata = catalogo_del_giorno(riga.data).voce(voce.voce_id)
+    lato = ENTRATA if riga.lordo > ZERO else USCITA
+    return voce if trovata is not None and trovata.lato == lato and trovata.a_mano else None
+
+
+def senza_voce(riga: RigaBanca) -> bool:
+    """A line the app has nothing to propose for: what the optional AI may look at (DEC-513)."""
+    if imparata(riga) is not None:
+        return False
+    if riga.lordo > ZERO:
+        return proposta_entrata(riga)["cassa_origine"] is None and not quote_proposte(riga)
+    proposta = proposta_uscita(riga)
+    return proposta["tipo"] == TipoMovimento.USCITA and not proposta.get("voce_id")
+
+
 # --- Confirmations ---------------------------------------------------------------------
 
 
@@ -724,6 +786,17 @@ def nuovo_movimento(
         unita = cassa_origine.unita
     else:
         tipo = TipoMovimento.ENTRATA if riga.lordo > ZERO else TipoMovimento.USCITA
+    _impara(
+        riga,
+        voce_id=voce_id if tipo != TipoMovimento.GIROCONTO else "",
+        unita=unita,
+        descrizione=descrizione,
+        altra_cassa=(
+            cassa_origine
+            if cassa_origine is not None
+            else cassa_destinazione if tipo == TipoMovimento.GIROCONTO else None
+        ),
+    )
     movimento = cassa_servizi.registra(
         cassa=cassa,
         tipo=tipo,

@@ -68,10 +68,14 @@ _FUNZIONI += (
     Funzione(
         IA_ESTRATTO,
         "IA per l'estratto conto",
-        "Per il file di una banca che l'app non conosce, un servizio di intelligenza "
-        "artificiale propone quali colonne sono data, descrizione e importi. Riceve solo le "
-        "intestazioni e due righe senza testi (restano date e importi): nessun nome o "
-        "descrizione. Va impostato il servizio, con la sua chiave, più sotto.",
+        "Un servizio di intelligenza artificiale aiuta il tesoriere con l'estratto conto. Per "
+        "il file di una banca che l'app non conosce propone quali colonne sono data, "
+        "descrizione e importi: riceve solo le intestazioni e due righe senza testi (restano "
+        "date e importi). Per le righe che l'app non sa dove mettere propone la voce del "
+        "Modello D: riceve il testo della banca senza i nomi delle persone del gruppo, gli "
+        "IBAN, i codici fiscali, le email e i numeri lunghi, con l'importo. Il tesoriere "
+        "conferma sempre. Accenderla è una scelta della Comunità capi. Va impostato il "
+        "servizio, con la sua chiave, più sotto.",
     ),
 )
 FUNZIONI: dict[str, Funzione] = {f.chiave: f for f in _FUNZIONI}

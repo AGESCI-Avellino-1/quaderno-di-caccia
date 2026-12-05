@@ -38,6 +38,24 @@ Per ogni riga in **Da confermare**:
   tocca **Registra in prima nota**. Per commissioni e canoni l'app propone già gli oneri
   bancari.
 
+## Come l'ultima volta
+
+Quando registri una riga come **Altra entrata**, **Spesa o altra uscita** o giroconto, l'app se
+lo ricorda. Alle righe dei caricamenti successivi con lo stesso testo (a parte date, importi e
+numeri, per esempio il canone di ogni mese) propone la stessa scelta, con la scritta **come
+l'ultima volta**. In cima, in **Come l'ultima volta**, le trovi tutte insieme: togli la spunta a
+quelle da fare in un altro modo e tocca **Conferma le spuntate**. Niente si registra senza la tua
+conferma.
+
+## Le voci proposte dall'IA
+
+Se il gruppo ha acceso l'**IA per l'estratto conto** nelle [impostazioni](impostazioni), accanto a
+**Da confermare** c'è **Proponi le voci con l'IA**. Per le righe che l'app non sa dove mettere,
+l'IA propone una voce del Modello D, segnata **proposta dall'IA**: controllala e registra la riga
+come sempre. All'IA va il testo della banca senza i nomi delle persone del gruppo, gli IBAN, i
+codici fiscali, le email e i numeri lunghi, con l'importo e se è un'entrata o un'uscita; non vanno
+le righe per cui l'app ha già una proposta, come i pagamenti di quote.
+
 ## PayPal
 
 PayPal trattiene una tariffa sui pagamenti ricevuti: la riga mostra quanto ha pagato la

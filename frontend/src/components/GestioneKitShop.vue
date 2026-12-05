@@ -86,6 +86,13 @@ function apri(k: KitShop | null) {
     })),
   })
 }
+// A copy to change and save as a new kit; nothing is created before «Salva» (DEC-510).
+function duplica(k: KitShop) {
+  apri(k)
+  aperto.value = 'nuovo'
+  modulo.nome = `Copia di ${k.nome}`
+  esito.value = ''
+}
 // What may be added: the generic items and the items, «v:3» and «a:5», by writing (DEC-505).
 const nuovoArticolo = ref<string | null>(null)
 const daAggiungere = computed<Opzione<string>[]>(() => [
@@ -184,14 +191,10 @@ async function togli(k: KitShop) {
           <strong>{{ k.nome }}</strong>
           <span class="small fg-2">{{ k.di_chi }}</span>
           <span v-if="k.per_chi_entra" class="badge theme-info">per chi entra</span>
-          <button
-            v-if="aperto !== k.id"
-            type="button"
-            class="btn btn-sm btn-link ms-auto"
-            @click="apri(k)"
-          >
-            Modifica
-          </button>
+          <span v-if="aperto !== k.id" class="ms-auto d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-link" @click="apri(k)">Modifica</button>
+            <button type="button" class="btn btn-sm btn-link" @click="duplica(k)">Duplica</button>
+          </span>
         </div>
         <div class="small fg-2">
           <span v-for="(r, n) in k.righe" :key="n"

@@ -62,6 +62,10 @@ e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per
   la famiglia ha già pagato, prima restituisci la quota dalla sua ricevuta.
 - **Cambia prezzo…**, con il motivo: la quota non pagata si corregge; se la famiglia ha pagato di
   più, restituisci la differenza dalla ricevuta.
+- Accanto a **Confermate, da ordinare** vedi quanto fa tutto quello che c'è da ordinare e, mentre
+  spunti, quanto fanno le richieste spuntate. **Tutte** le spunta in una volta, tranne quelle
+  mancanti allo ScoutShop per cui la famiglia aspetta (quelle le spunti a mano quando l'articolo
+  torna); **Nessuna** toglie le spunte.
 - Per **ordinare**, spunta le richieste confermate: in fondo compare **Ordine allo ScoutShop**.
   Scrivi la data, quanto hai pagato davvero (l'app propone la somma dei prezzi), la cassa e, se
   vuoi, la foto della fattura, e tocca **Registra l'ordine**: in prima nota nasce l'uscita alla
@@ -131,6 +135,10 @@ Spunta **facoltativo** per ciò che si può comprare anche altrove; con le frecc
 l'ordine. Se spunti **Per chi entra**, le famiglie di chi è entrato nel gruppo quest'anno lo
 trovano in cima al Negozio. Le famiglie vedono i kit dell'unità del figlio/a, della sua branca e
 del gruppo.
+
+Per un kit simile a uno che c'è già, tocca **Duplica** accanto a quello: si apre un kit nuovo già
+compilato, «Copia di …», con le stesse righe. Cambia il nome, per chi è e le righe che servono,
+poi tocca **Salva**: finché non salvi non nasce niente.
 
 ## Il catalogo
 

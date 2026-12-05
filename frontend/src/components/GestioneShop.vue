@@ -125,9 +125,16 @@ async function registraRimborso() {
 
 // --- The order ----------------------------------------------------------------------------
 const scelte = reactive<Record<number, boolean>>({})
-const daOrdinare = computed(() =>
-  (dati.value?.richieste ?? []).filter((r) => r.stato === 'CONFERMATA' && scelte[r.id]),
-)
+// What can go in an order: as the list for the order counts it (DEC-500, DEC-502, DEC-506).
+const ordinabile = (r: RichiestaShop) =>
+  r.stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA' && !r.dalla_scorta
+const ordinabili = computed(() => (dati.value?.richieste ?? []).filter(ordinabile))
+const daOrdinare = computed(() => ordinabili.value.filter((r) => scelte[r.id]))
+const somma = (richieste: RichiestaShop[]) => richieste.reduce((t, r) => t + Number(r.totale), 0)
+// "Tutte" leaves out what is missing at the shop: ticked by hand when it is back (DEC-512).
+function scegliTutte(si: boolean) {
+  for (const r of ordinabili.value) scelte[r.id] = si && !r.mancante_il
+}
 const piuUnita = computed(() => new Set(daOrdinare.value.map((r) => r.unita_id)).size > 1)
 const ordine = reactive({
   data: oggi(),
@@ -140,7 +147,7 @@ const casse = ref<{ id: number; nome: string }[]>([])
 watch(
   () => [daOrdinare.value.length, piuUnita.value, ordine.del_gruppo] as const,
   async () => {
-    ordine.importo = daOrdinare.value.reduce((t, r) => t + Number(r.totale), 0).toFixed(2)
+    ordine.importo = somma(daOrdinare.value).toFixed(2)
     if (piuUnita.value) ordine.del_gruppo = true
     const primo = daOrdinare.value[0]
     if (!primo) return
@@ -200,11 +207,38 @@ const perChi = computed(() =>
 
     <section v-for="[stato, richieste] in perStato" :key="stato" class="mb-5">
       <h2 class="h6">{{ TITOLI[stato] }} ({{ richieste.length }})</h2>
+      <!-- The order's total and the choice of all at once (DEC-511, DEC-512). -->
+      <div
+        v-if="stato === 'CONFERMATA' && ordinabili.length"
+        class="d-flex flex-wrap align-items-center gap-3 mb-3 small"
+      >
+        <span>
+          Da ordinare: <strong>{{ euro(somma(ordinabili)) }}</strong>
+          <template v-if="daOrdinare.length">
+            · spuntate: <strong>{{ euro(somma(daOrdinare)) }}</strong></template
+          >
+        </span>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-primary"
+          @click="scegliTutte(true)"
+        >
+          Tutte
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-secondary"
+          :disabled="!daOrdinare.length"
+          @click="scegliTutte(false)"
+        >
+          Nessuna
+        </button>
+      </div>
       <ul class="list-group">
         <li v-for="r in richieste" :key="r.id" class="list-group-item">
           <div class="d-flex flex-wrap align-items-baseline gap-3">
             <input
-              v-if="stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA' && !r.dalla_scorta"
+              v-if="ordinabile(r)"
               :id="`ordina-${r.id}`"
               v-model="scelte[r.id]"
               type="checkbox"

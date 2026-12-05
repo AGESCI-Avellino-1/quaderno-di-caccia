@@ -11,14 +11,14 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                 | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      | WIP    |
-| [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4)                   | Funzione   | Basso   | Bassa      | WIP    |
+| [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      | VER    |
+| [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4)                   | Funzione   | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                 | Funzione   | Medio   | Media      | VAL    |
-| [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164) | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (D12) | Funzione   | Medio   | Media      | WIP    |
-| [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163) | Icona dell'app piccola nel Dock del Mac (D20)                                          | Correzione | Basso   | Bassa      | WIP    |
-| [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162) | ScoutShop: «Tutte» per scegliere le richieste da ordinare (D26)                        | Funzione   | Basso   | Bassa      | WIP    |
-| [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161) | ScoutShop: il totale dell'ordine da fare in Richieste da gestire (D25)                 | Funzione   | Basso   | Bassa      | WIP    |
-| [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160) | ScoutShop: duplicare un kit (D24)                                                      | Funzione   | Basso   | Bassa      | WIP    |
+| [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164) | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (D12) | Funzione   | Medio   | Media      | VER    |
+| [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163) | Icona dell'app piccola nel Dock del Mac (D20)                                          | Correzione | Basso   | Bassa      | VER    |
+| [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162) | ScoutShop: «Tutte» per scegliere le richieste da ordinare (D26)                        | Funzione   | Basso   | Bassa      | VER    |
+| [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161) | ScoutShop: il totale dell'ordine da fare in Richieste da gestire (D25)                 | Funzione   | Basso   | Bassa      | VER    |
+| [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160) | ScoutShop: duplicare un kit (D24)                                                      | Funzione   | Basso   | Bassa      | VER    |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -67,25 +67,26 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
-**Valutazioni del 05/12** (decisioni nell'analisi e nelle issue):
+**Sviluppate il 05/12, come verificarle** (decisioni DEC-510…DEC-515 nell'analisi):
 
-- **#160 (D24)**: «Duplica» per chi può già modificare il kit; si apre il modulo del kit nuovo
-  compilato («Copia di …»), si cambia e si salva (DEC-510).
-- **#161 (D25)**: accanto a «Confermate, da ordinare» il totale da ordinare (come nell'Elenco) e,
-  mentre si spunta, quello delle spuntate (DEC-511).
-- **#162 (D26)**: «Tutte» e «Nessuna»; «Tutte» lascia fuori le mancanti in cui la famiglia aspetta
-  (DEC-512).
-- **#163 (D20)**: lo script delle icone toglie da solo il bianco intorno al logo e il margine scende
-  dall'8% a circa il 3%; la maskable di Android resta com'è. Prova sul Mac con Safari e Chrome e
-  immagini al maintainer prima della release.
-- **#164 (D12)**: voci imparate proposte, confermate dal tesoriere; IA facoltativa sulle righe
-  senza voce, con nomi, IBAN e numeri lunghi tolti prima di mandarle (DEC-513). [da verificare:
-  quando due righe sono «uguali»]
-- **#165 (D5.3)**: si aspetta il Consiglio generale 2027.
-- **#166 (D5.4)**: un tipo in più nella formazione del capo, «Momento formativo d'ingresso in
-  Co.Ca.», solo la data (DEC-514).
-- **#167 (D5.5)**: un punto in più tra quelli dell'ordine del giorno dell'assemblea, già scelto,
-  che si può togliere (DEC-515).
+- **#160**: in **ScoutShop → Kit**, **Duplica** accanto a un kit apre «Copia di …» con le stesse
+  righe; si cambia e si salva (prima di salvare non nasce niente).
+- **#161 e #162**: in **Richieste da gestire**, sotto «Confermate, da ordinare», «Da ordinare» con
+  il totale e, spuntando, «spuntate»; **Tutte** lascia fuori le mancanti in cui la famiglia
+  aspetta, **Nessuna** toglie le spunte.
+- **#163**: icone rifatte (bianco intorno al logo tolto, margine dal 8% al 3%; la «maskable» di
+  Android com'era). Da provare dopo la release: reinstallare l'app sul Mac con Safari e con
+  Chrome e guardarla nel Dock; su iPhone l'icona arriva fino quasi ai bordi arrotondati.
+- **#164**: in **Estratto conto**, registra una spesa (per esempio il canone) con la voce; al
+  caricamento successivo la stessa riga ha «come l'ultima volta» e compare il riquadro **Come
+  l'ultima volta** con **Conferma le spuntate**. Con l'IA accesa, **Proponi le voci con l'IA**
+  mette la voce alle righe senza proposta, segnate «proposta dall'IA». [da verificare: righe
+  «uguali» = stesso testo senza date, importi e numeri]
+- **#166**: nel fascicolo del capo, **Formazione → Aggiungi**, tipo «Momento formativo d'ingresso
+  in Co.Ca.».
+- **#167**: nella convocazione dell'assemblea il punto «Tutela dei minori: i riferimenti nel
+  Gruppo» è già spuntato; nel verbale diventa un paragrafo. [da verificare: il testo del paragrafo
+  è dell'app, non di un modello AGESCI]
 
 ### Da verificare sul server (senza issue)
 

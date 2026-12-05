@@ -11,13 +11,13 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                 | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      |        |
-| [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4)                   | Funzione   | Basso   | Bassa      |        |
-| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                 | Funzione   | Medio   | Media      |        |
-| [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164) | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (D12) | Funzione   | Medio   | Media      |        |
-| [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163) | Icona dell'app piccola nel Dock del Mac (D20)                                          | Correzione | Basso   | Bassa      |        |
-| [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162) | ScoutShop: «Tutte» per scegliere le richieste da ordinare (D26)                        | Funzione   | Basso   | Bassa      |        |
-| [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161) | ScoutShop: il totale dell'ordine da fare in Richieste da gestire (D25)                 | Funzione   | Basso   | Bassa      |        |
+| [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      | VAL    |
+| [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4)                   | Funzione   | Basso   | Bassa      | VAL    |
+| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                 | Funzione   | Medio   | Media      | VAL    |
+| [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164) | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (D12) | Funzione   | Medio   | Media      | VAL    |
+| [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163) | Icona dell'app piccola nel Dock del Mac (D20)                                          | Correzione | Basso   | Bassa      | VAL    |
+| [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162) | ScoutShop: «Tutte» per scegliere le richieste da ordinare (D26)                        | Funzione   | Basso   | Bassa      | VAL    |
+| [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161) | ScoutShop: il totale dell'ordine da fare in Richieste da gestire (D25)                 | Funzione   | Basso   | Bassa      | VAL    |
 | [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160) | ScoutShop: duplicare un kit (D24)                                                      | Funzione   | Basso   | Bassa      | VAL    |
 
 Nessuna segnalazione di sicurezza aperta.
@@ -27,16 +27,16 @@ Nessuna segnalazione di sicurezza aperta.
 Dal file dei desiderata del maintainer (nota «Desiderata» in Apple Note). Un desiderata diventa una
 issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata realizzati».
 
-| Desiderata | Cosa                                                                                                                                                                                                                                       | Stato                                                                                                                                          | Difficoltà |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                                                                                   | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); In attesa del Consiglio generale 2027 (forse su BuonaStrada) | Media      |
-| D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                                                                                                              | Issue [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166); Da valutare, in attesa dell'associazione                     | Bassa      |
-| D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                                                                                                                       | Issue [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167); Da valutare, in attesa dell'associazione                     | Bassa      |
-| D12        | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (seguito di #150)                                                                                                                                         | Issue [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164); da decidere a parte                                          | Media      |
-| D20        | Icona dell'app piccola nel Dock del Mac: margine dell'8% delle icone (`scripts/icone.ts`), bianco intorno al logo del gruppo e riquadro che macOS aggiunge alle web app; provare icona senza margine e logo ritagliato, su Safari e Chrome | Issue [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163); Raccolto il 03/12                                            | Bassa      |
-| D24        | ScoutShop: «Duplica» per i kit (un kit copiato con le sue righe, poi si modifica); per ora i kit R/S e capi sono stati copiati a mano in produzione                                                                                        | Issue [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160); raccolto il 03/12, da valutare, non ancora da fare           | Bassa      |
-| D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | Issue [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161); Raccolto il 05/12, valutato (dettagli sotto)                 | Bassa      |
-| D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | Issue [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162); Raccolto il 05/12, valutato (dettagli sotto)                 | Bassa      |
+| Desiderata | Cosa                                                                                                                                                                                                                                       | Stato                                                                                                                                       | Difficoltà |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                                                                                   | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
+| D5.4       | Crescere protetti: formazione iniziale di chi entra in Co.Ca.                                                                                                                                                                              | Issue [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166); valutato il 05/12 (DEC-514)                               | Bassa      |
+| D5.5       | Crescere protetti: punto fisso sulla tutela nell'assemblea di gruppo                                                                                                                                                                       | Issue [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167); valutato il 05/12 (DEC-515)                               | Bassa      |
+| D12        | Estratto conto: voci imparate dalle conferme e IA per le righe senza abbinamento (seguito di #150)                                                                                                                                         | Issue [#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164); valutato il 05/12 (DEC-513)                               | Media      |
+| D20        | Icona dell'app piccola nel Dock del Mac: margine dell'8% delle icone (`scripts/icone.ts`), bianco intorno al logo del gruppo e riquadro che macOS aggiunge alle web app; provare icona senza margine e logo ritagliato, su Safari e Chrome | Issue [#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163); valutato il 05/12                                         | Bassa      |
+| D24        | ScoutShop: «Duplica» per i kit (un kit copiato con le sue righe, poi si modifica); per ora i kit R/S e capi sono stati copiati a mano in produzione                                                                                        | Issue [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160); valutato il 05/12 (DEC-510)                               | Bassa      |
+| D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | Issue [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161); valutato il 05/12 (DEC-511)                               | Bassa      |
+| D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | Issue [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162); valutato il 05/12 (DEC-512)                               | Bassa      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -67,20 +67,25 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
-**D12, il seguito** (issue #164): regole imparate dalle conferme dell'estratto conto (stesso
-testo → stessa voce); l'IA per proporre la voce delle righe rimaste senza abbinamento, sempre senza
-dati personali e con la conferma del tesoriere. Mandare dati delle righe a un servizio esterno è una
-decisione della Co.Ca. (fornitore che tratta dati, informativa; DEC-226).
+**Valutazioni del 05/12** (decisioni nell'analisi e nelle issue):
 
-**D25 e D26. ScoutShop, Richieste da gestire** (maintainer, 05/12, dalla nota). Oggi il totale
-dell'ordine da fare c'è solo nell'**Elenco per l'ordine** (le richieste confermate da ordinare, senza
-quelle dalla scorta del gruppo e quelle che la famiglia ha scelto di annullare), e l'importo del
-modulo «Ordine allo ScoutShop» si riempie con la somma delle sole richieste spuntate, una alla volta.
-Proposta: nel titolo della sezione «Confermate, da ordinare (n)» lo stesso totale dell'Elenco, e
-sotto il titolo i pulsanti **Tutte** e **Nessuna**, che spuntano o tolgono solo le richieste che si
-possono ordinare; il modulo dell'ordine si riempie come oggi. Se «Tutte» prende richieste di più
-unità, vale la regola di oggi (solo chi può ordinare per il gruppo le ordina insieme). Solo frontend
-(`GestioneShop.vue`), nessuna decisione nuova da prendere. [proposta di Claude, da confermare]
+- **#160 (D24)**: «Duplica» per chi può già modificare il kit; si apre il modulo del kit nuovo
+  compilato («Copia di …»), si cambia e si salva (DEC-510).
+- **#161 (D25)**: accanto a «Confermate, da ordinare» il totale da ordinare (come nell'Elenco) e,
+  mentre si spunta, quello delle spuntate (DEC-511).
+- **#162 (D26)**: «Tutte» e «Nessuna»; «Tutte» lascia fuori le mancanti in cui la famiglia aspetta
+  (DEC-512).
+- **#163 (D20)**: lo script delle icone toglie da solo il bianco intorno al logo e il margine scende
+  dall'8% a circa il 3%; la maskable di Android resta com'è. Prova sul Mac con Safari e Chrome e
+  immagini al maintainer prima della release.
+- **#164 (D12)**: voci imparate proposte, confermate dal tesoriere; IA facoltativa sulle righe
+  senza voce, con nomi, IBAN e numeri lunghi tolti prima di mandarle (DEC-513). [da verificare:
+  quando due righe sono «uguali»]
+- **#165 (D5.3)**: si aspetta il Consiglio generale 2027.
+- **#166 (D5.4)**: un tipo in più nella formazione del capo, «Momento formativo d'ingresso in
+  Co.Ca.», solo la data (DEC-514).
+- **#167 (D5.5)**: un punto in più tra quelli dell'ordine del giorno dell'assemblea, già scelto,
+  che si può togliere (DEC-515).
 
 ### Da verificare sul server (senza issue)
 

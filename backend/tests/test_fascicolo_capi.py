@@ -138,3 +138,21 @@ def test_codice_provvisorio_livello_uno(capo, capogruppo):
     assert livello_formazione(nuovo) == 2
     capo.livello_formazione = None
     assert livello_formazione(capo) is None
+
+
+def test_momento_formativo_di_ingresso(capo, capogruppo):
+    """A type of its own, entered like the others, never a BuonaCaccia camp (DEC-514)."""
+    from apps.buonacaccia.models import TipoCampoFormazione
+
+    url = f"/api/v1/persone/{capo.pk}/fascicolo-capo"
+    tipi = [t["valore"] for t in _client(capo).get(url).json()["tipi_formazione"]]
+    assert "INGRESSO" in tipi
+    assert "INGRESSO" not in TipoCampoFormazione.values
+    risposta = _post(capogruppo, f"{url}/formazione", {"tipo": "INGRESSO", "data": "2026-10-05"})
+    assert risposta.status_code == 201
+    voce = next(f for f in risposta.json()["formazione"] if f["tipo"] == "INGRESSO")
+    assert voce["tipo_nome"] == "Momento formativo d'ingresso in Co.Ca."
+    assert (
+        _post(capogruppo, f"{url}/formazione", {"tipo": "XYZ", "data": "2026-10-05"}).status_code
+        == 400
+    )

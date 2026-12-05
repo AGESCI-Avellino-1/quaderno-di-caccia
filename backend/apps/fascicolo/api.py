@@ -265,13 +265,11 @@ def _capo(request, persona_id: int) -> Persona:
 
 
 def _fascicolo_capo(request, persona: Persona) -> dict:
-    from apps.buonacaccia.models import TipoCampoFormazione
-
-    from .models import RuoloPassato
+    from .models import RuoloPassato, TipoFormazione
 
     return capi.fascicolo(persona) | {
         "puo_modificare": policy.puo_modificare_fascicolo_capo(request.auth, persona),
-        "tipi_formazione": [{"valore": v, "etichetta": e} for v, e in TipoCampoFormazione.choices],
+        "tipi_formazione": [{"valore": v, "etichetta": e} for v, e in TipoFormazione.choices],
         "ruoli_passati": [
             {"valore": v, "etichetta": e}
             for v, e in RuoloPassato.choices

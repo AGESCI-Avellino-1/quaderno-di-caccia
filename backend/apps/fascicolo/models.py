@@ -14,6 +14,20 @@ from apps.core.date_parziali import PrecisioneData
 from apps.core.models import ModelloTracciato
 
 
+class TipoFormazione(models.TextChoices):
+    """The camps BuonaCaccia knows (`TipoCampoFormazione`, same values) and the group's own
+    moment for who enters the Co.Ca. (policy «Crescere protetti» 2026, DEC-514): only here,
+    never a type of BuonaCaccia event."""
+
+    CFT = TipoCampoFormazione.CFT.value, TipoCampoFormazione.CFT.label
+    CFM = TipoCampoFormazione.CFM.value, TipoCampoFormazione.CFM.label
+    CFA = TipoCampoFormazione.CFA.value, TipoCampoFormazione.CFA.label
+    CCG = TipoCampoFormazione.CCG.value, TipoCampoFormazione.CCG.label
+    INGRESSO = "INGRESSO", "Momento formativo d'ingresso in Co.Ca."
+    MODULO = TipoCampoFormazione.MODULO.value, TipoCampoFormazione.MODULO.label
+    ALTRO = TipoCampoFormazione.ALTRO.value, TipoCampoFormazione.ALTRO.label
+
+
 class RuoloPassato(models.TextChoices):
     CAPO_UNITA = "CAPO_UNITA", "Capo unità"
     STAFF = "STAFF", "Staff di unità"
@@ -82,7 +96,7 @@ class Formazione(ModelloTracciato):
     """A training camp or module, entered by hand (DEC-134, DEC-208)."""
 
     persona = models.ForeignKey(Persona, on_delete=models.CASCADE, related_name="formazione")
-    tipo = models.CharField(max_length=8, choices=TipoCampoFormazione.choices)
+    tipo = models.CharField(max_length=8, choices=TipoFormazione.choices)
     # The title of a module, or what "other" is.
     specifica = models.CharField(max_length=160, blank=True)
     data = models.DateField()
@@ -104,7 +118,7 @@ class Formazione(ModelloTracciato):
         return f"{self.get_tipo_display()} di {self.persona}"
 
     def clean(self) -> None:
-        if self.tipo in (TipoCampoFormazione.MODULO, TipoCampoFormazione.ALTRO) and not (
+        if self.tipo in (TipoFormazione.MODULO, TipoFormazione.ALTRO) and not (
             self.specifica.strip()
         ):
             raise ValidationError(

@@ -302,8 +302,13 @@ def importa(dati: dict, utente) -> dict:
     """Into the person with the same codice fiscale, who must already be in this group's
     registry (BuonaStrada moves the membership). The periods keep where they come from;
     an open period stays open only if the person has none here (DEC-213)."""
-    from apps.buonacaccia.models import TipoCampoFormazione
-    from apps.fascicolo.models import Formazione, ProgettoCapo, RuoloPassato, ServizioPassato
+    from apps.fascicolo.models import (
+        Formazione,
+        ProgettoCapo,
+        RuoloPassato,
+        ServizioPassato,
+        TipoFormazione,
+    )
     from apps.impostazioni.html import pulisci
     from apps.note.models import Nota
     from apps.progressione.models import (
@@ -468,7 +473,7 @@ def importa(dati: dict, utente) -> dict:
             )
             conteggio["anni_di_servizio"] += 1
         for f in capo.get("formazione", []):
-            if f.get("tipo") not in TipoCampoFormazione.values:
+            if f.get("tipo") not in TipoFormazione.values:
                 continue
             Formazione.objects.create(
                 persona=persona,

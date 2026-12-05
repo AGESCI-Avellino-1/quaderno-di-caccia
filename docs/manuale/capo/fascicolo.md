@@ -36,8 +36,10 @@ Comunità capi; lo modifichi tu (o un capogruppo).
   quando l'esportazione li ha. Per gli anni di prima, tocca **Aggiungi un anno prima
   dell'app**: l'anno (quello in cui finisce: 2014/15 è 2015), il ruolo, l'unità e, se non
   era il nostro, il gruppo.
-- **Formazione**: tocca **Aggiungi** per un campo (CFT, CFM, CFA, campo per capigruppo), un
-  modulo formativo o altro, con quando e dove. I campi di formazione capi registrati come
+- **Formazione**: tocca **Aggiungi** per un campo (CFT, CFM, CFA, campo per capigruppo), il
+  **momento formativo d'ingresso in Co.Ca.** che i capigruppo danno a chi entra (sul Patto
+  associativo e sulla tutela dei minori, policy «Crescere protetti»), un modulo formativo o
+  altro, con quando e dove. I campi di formazione capi registrati come
   eventi su BuonaCaccia compaiono da soli.
 
 In alto vedi anche i dati di BuonaStrada: da quando sei in Comunità capi, il livello di

@@ -5,6 +5,38 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.6.0 — 5 dicembre 2026
+
+### Novità
+
+**Estratto conto: come l'ultima volta** ([#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164)): quando registri una riga come entrata, spesa o giroconto, l'app se lo ricorda e alle righe dei caricamenti successivi con lo stesso testo (a parte date, importi e numeri, per esempio il canone di ogni mese) propone la stessa scelta. In cima, **Come l'ultima volta** le raccoglie: togli la spunta a quelle da fare in un altro modo e tocca **Conferma le spuntate**. Niente si registra senza conferma.
+
+**Estratto conto: le voci proposte dall'IA** ([#164](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/164)): se il gruppo ha acceso l'**IA per l'estratto conto**, **Proponi le voci con l'IA** mette una voce del Modello D alle righe che l'app non sa dove mettere, da controllare prima di registrare. All'IA va il testo della banca senza i nomi delle persone del gruppo, gli IBAN, i codici fiscali, le email e i numeri lunghi.
+
+**ScoutShop: Duplica per i kit** ([#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160)): un kit nuovo già compilato, «Copia di …», con le stesse righe, da cambiare e salvare.
+
+**ScoutShop: totale e Tutte nelle richieste da gestire** ([#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161), [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162)): accanto a «Confermate, da ordinare» il totale da ordinare e quello delle richieste spuntate; **Tutte** e **Nessuna** per spuntarle in una volta (Tutte lascia fuori le mancanti per cui la famiglia aspetta).
+
+**Crescere protetti: formazione d'ingresso e assemblea** ([#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166), [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167)): nel fascicolo del capo il tipo di formazione «Momento formativo d'ingresso in Co.Ca.»; nella convocazione dell'assemblea il punto «Tutela dei minori: i riferimenti nel Gruppo», già spuntato, che nel verbale diventa un paragrafo.
+
+**Icona dell'app più grande** ([#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163)): il logo riempie di più l'icona, che nel Dock del Mac sembrava piccola. Per vederla, reinstalla l'app sul computer.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.6.0
+```
+
+Con due migrazioni del database (le voci imparate dell'estratto conto, il nuovo tipo di formazione). Se il gruppo usa l'IA per l'estratto conto, ora manda anche il testo delle righe senza i nomi: la descrizione della funzione nelle impostazioni lo dice; accenderla resta una scelta della Comunità capi.
+
+### Documentazione
+
+Il manuale spiega le voci come l'ultima volta e quelle dell'IA (estratto conto), Duplica e il totale delle richieste (ScoutShop), il momento formativo d'ingresso (fascicolo del capo) e il punto sulla tutela (assemblea).
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.5.0 — 3 dicembre 2026
 
 ### Novità

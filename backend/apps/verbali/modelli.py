@@ -26,8 +26,12 @@ REGOLAMENTO = "REGOLAMENTO"
 ELEZIONE = "ELEZIONE"
 BILANCIO = "BILANCIO"
 QUOTA = "QUOTA"
+# Who are the references for safeguarding, policy «Crescere protetti» 2026 (DEC-515): proposed
+# already chosen, the one who convenes may drop it.
+TUTELA = "TUTELA"
 VARIE = "VARIE"
-PUNTI = (REGOLAMENTO, ELEZIONE, BILANCIO, QUOTA, VARIE)
+PUNTI = (REGOLAMENTO, ELEZIONE, BILANCIO, QUOTA, TUTELA, VARIE)
+TESTO_TUTELA = "tutela dei minori e degli adulti vulnerabili: i riferimenti nel Gruppo;"
 # What the assembly votes on.
 DELIBERE = {
     REGOLAMENTO: "Regolamento",
@@ -178,6 +182,7 @@ def punti_convocazione(dati: dict) -> list[str]:
             "definizione in merito alla quota associativa di Gruppo per l'anno scout "
             f"{_anno(dati.get('anno_elezione'))};"
         ),
+        TUTELA: TESTO_TUTELA,
         VARIE: "varie ed eventuali.",
     }
     return _chiudi_elenco([voci[p] for p in PUNTI if p in dati.get("punti", [])])
@@ -476,6 +481,7 @@ def testo_assemblea(verbale: Verbale) -> str:
             "definizione in merito alla quota associativa di Gruppo per l'anno scout "
             f"{_anno(elezione)};"
         ),
+        TUTELA: TESTO_TUTELA,
         VARIE: "varie ed eventuali.",
     }
     parti = [
@@ -526,6 +532,14 @@ def testo_assemblea(verbale: Verbale) -> str:
             "informa altresì l'Assemblea che l'entità della quota associativa di Gruppo verrà "
             "portata a conoscenza del Comitato di Zona.</p>",
         ]
+    if TUTELA in punti:
+        # [da verificare] the wording is the app's, not from an AGESCI template (DEC-515).
+        parti.append(
+            "<p>La Presidenza dà quindi la parola ai Capi Gruppo, che ricordano all'Assemblea "
+            "che, secondo la policy «Crescere protetti» dell'AGESCI, i riferimenti per la tutela "
+            "dei minori e degli adulti vulnerabili nel Gruppo sono i capi unità, i Capi Gruppo e "
+            "gli assistenti ecclesiastici.</p>"
+        )
     varie = str(dati.get("varie") or "").strip()
     ora_fine = _e(dati.get("ora_chiusura"))
     if varie and VARIE in punti:

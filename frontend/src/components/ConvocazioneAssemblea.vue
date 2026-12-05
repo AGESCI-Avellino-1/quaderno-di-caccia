@@ -20,6 +20,8 @@ const PUNTI = [
   { valore: 'ELEZIONE', nome: 'Elezione dell’organo esecutivo e di amministrazione' },
   { valore: 'BILANCIO', nome: 'Bilancio d’esercizio' },
   { valore: 'QUOTA', nome: 'Quota associativa di Gruppo' },
+  // DEC-515
+  { valore: 'TUTELA', nome: 'Tutela dei minori: i riferimenti nel Gruppo' },
   { valore: 'VARIE', nome: 'Varie ed eventuali' },
 ]
 

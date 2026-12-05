@@ -600,3 +600,20 @@ def test_cancellazione(capogruppo, capo, di_coca):
 def test_tipo_di_un_altra_riunione(capogruppo, assemblea):
     risposta = _put(capogruppo, _url(assemblea, CAPI_GRUPPO), {})
     assert risposta.status_code == 404
+
+
+def test_tutela_proposta_e_toglibile(capogruppo, capo, assemblea):
+    """The safeguarding point comes already chosen and may be dropped (DEC-515)."""
+    verbale = Verbale.objects.get_or_create(evento=assemblea)[0]
+    assert modelli.TUTELA in modelli.dati_convocazione(verbale)["punti"]
+    _convocazione(assemblea, capogruppo, punti=("BILANCIO", "TUTELA", "VARIE"))
+    _segna(assemblea, capo)
+    _verbale_compilato(assemblea, capogruppo, capo)
+    verbale = Verbale.objects.get(evento=assemblea)
+    assert "i riferimenti nel Gruppo" in "\n".join(
+        modelli.punti_convocazione(modelli.dati_convocazione(verbale))
+    )
+    assert "riferimenti per la tutela" in modelli.testo_assemblea(verbale)
+    _convocazione(assemblea, capogruppo, punti=("BILANCIO", "VARIE"))
+    verbale = Verbale.objects.get(evento=assemblea)
+    assert "tutela" not in modelli.testo_assemblea(verbale)

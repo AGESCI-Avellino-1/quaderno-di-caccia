@@ -278,6 +278,7 @@ def test_assemblea_regolamento_non_spuntato_e_punti_nell_email(capogruppo):
         "ELEZIONE",
         "BILANCIO",
         "QUOTA",
+        "TUTELA",
         "VARIE",
     ]
     risposta = _put(

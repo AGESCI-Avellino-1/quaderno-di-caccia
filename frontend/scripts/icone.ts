@@ -32,7 +32,9 @@ const ICONE: [string, number, number, boolean][] = [
   ['icons/icon-192.png', 192, 0.03, true],
   ['icons/icon-512.png', 512, 0.03, true],
   // Android may cut a maskable icon to a circle: the logo stays in the safe zone, as before.
-  ['icons/icon-512-maskable.png', 512, 0.2, false],
+  // 192 pixels, smaller than the icon above: Safari on the Mac takes a maskable icon for the
+  // Dock when it is at least as big as the plain one, and its logo looked small (issue #163).
+  ['icons/icon-192-maskable.png', 192, 0.2, false],
 ]
 
 /** The logo on white, without the white (or transparent) border around it. */

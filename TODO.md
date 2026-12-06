@@ -77,6 +77,10 @@ riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 - **#163**: icone rifatte (bianco intorno al logo tolto, margine dal 8% al 3%; la «maskable» di
   Android com'era). Da provare dopo la release: reinstallare l'app sul Mac con Safari e con
   Chrome e guardarla nel Dock; su iPhone l'icona arriva fino quasi ai bordi arrotondati.
+  Provata la v2.6.0 il 06/12: Safari sul Mac metteva nel Dock la «maskable» di Android (logo
+  piccolo) quando è grande quanto l'icona normale; prove in locale con varianti: con la maskable
+  da 192 px il logo è grande. Corretto: maskable da 192 px (`icon-192-maskable.png`). Da provare
+  dopo la prossima release: reinstallare con Safari; su Android l'icona non cambia.
 - **#164**: in **Estratto conto**, registra una spesa (per esempio il canone) con la voce; al
   caricamento successivo la stessa riga ha «come l'ultima volta» e compare il riquadro **Come
   l'ultima volta** con **Conferma le spuntate**. Con l'IA accesa, **Proponi le voci con l'IA**

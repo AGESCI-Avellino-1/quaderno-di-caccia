@@ -536,6 +536,16 @@ const SCENE: Scena[] = [
     },
     mostra: 'Scheda sanitaria',
   },
+  // The documents checked one after the other (DEC-516): the PDF drawn in the page.
+  {
+    nome: 'capo/documenti-da-verificare',
+    chi: 'capoReparto',
+    percorso: '/documenti-da-verificare',
+    prepara: async (pagina) => {
+      await pagina.locator('[data-documento] canvas').first().waitFor()
+    },
+    intera: true,
+  },
   {
     nome: 'capo/invito',
     chi: 'capoReparto',

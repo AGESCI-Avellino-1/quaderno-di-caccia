@@ -268,7 +268,7 @@ const dataBreve = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 
 <style scoped>
 .anteprima {
-  max-height: 70vh;
+  max-height: min(70vh, 32rem);
   overflow: auto;
 }
 </style>

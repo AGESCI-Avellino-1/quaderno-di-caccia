@@ -5,6 +5,36 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.7.0 — 10 dicembre 2026
+
+### Novità
+
+**Documenti da verificare, uno dopo l'altro** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): una pagina nuova in **Il mio gruppo** raccoglie i moduli privacy firmati e i documenti della scheda medica (tessera sanitaria, documenti d'identità, scheda firmata) caricati dalle famiglie che puoi verificare tu: lo staff quelli della sua unità, i capigruppo tutti. Si parte dal più vecchio; il documento si vede nella pagina, lo confermi o lo rifiuti e arriva il successivo, senza aprire la scheda di ogni socio. **Salta** lo rimanda in fondo. Il numero dei documenti che aspettano te è nel menu e nella Home.
+
+**Censimento più chiaro** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): in cima alla tabella un riquadro dice cosa hai da verificare, con **Inizia a verificare**; nelle righe, i documenti da verificare portano a quelli del socio. Lo staff di un'unità ora vede la tabella per i suoi ragazzi/e, senza poterla cambiare.
+
+**Documenti della scheda medica rifiutati con il motivo** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): come per il modulo privacy, un documento che non va bene si rifiuta scrivendo il motivo; il documento è tolto e chi l'ha caricato riceve il motivo per email, per caricarne un altro.
+
+### Correzioni
+
+**Icona nel Dock del Mac** ([#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163)): Safari sul Mac metteva nel Dock l'icona pensata per Android, con il logo piccolo. Per vederla, reinstalla l'app sul computer con Safari.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.7.0
+```
+
+Nessuna migrazione del database. C'è un'email nuova, «Documento della scheda medica da rifare», che parte sempre come quella del modulo privacy da rifare; il testo si può cambiare nelle impostazioni delle email.
+
+### Documentazione
+
+Il manuale spiega la pagina Documenti da verificare (privacy dei soci), il rifiuto dei documenti della scheda medica e il riquadro del censimento.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.6.0 — 5 dicembre 2026
 
 ### Novità

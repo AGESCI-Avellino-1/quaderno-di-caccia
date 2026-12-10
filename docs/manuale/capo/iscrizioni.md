@@ -197,5 +197,10 @@ vecchio, uno alla volta:
    **Salva sul Drive del gruppo** o, dopo averlo scaricato, **L'ho salvato sul mio computer**;
    se non va bene, spunta **Il documento non va bene**, scrivi il motivo e tocca **Rifiuta**.
 
+:::{container} schermate
+![I documenti da verificare sul telefono](../img/capo/documenti-da-verificare-telefono.png){.telefono width="30%"}
+![I documenti da verificare sul computer](../img/capo/documenti-da-verificare-computer.png){.computer width="65%"}
+:::
+
 Fatto uno, arriva il successivo. **Salta** lo rimanda in fondo; con **Unità** vedi solo quelli
 di un'unità. Chi rifiuta un documento manda il motivo per email a chi l'ha caricato.

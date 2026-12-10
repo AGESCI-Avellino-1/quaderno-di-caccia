@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 05/12/2026 (ultima versione: v2.6.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 10/12/2026 (ultima versione: v2.7.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -101,8 +101,6 @@ non verifica documenti, come oggi]
 - In **Censimento**, il riquadro «Da verificare da te: …» con **Inizia a verificare**; nella riga,
   i badge portano ai documenti di quel socio. Come capo unità (non capogruppo) la tabella mostra
   solo i ragazzi/e della propria unità, senza interruttori né **Salva**.
-- Schermate del manuale da fare alla release: la pagina nuova (servono documenti da verificare in
-  `dati_di_prova`) e `gruppo/censimento` con il riquadro.
 
 **Sviluppate il 05/12, come verificarle** (decisioni DEC-510…DEC-515 nell'analisi):
 

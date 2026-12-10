@@ -37,6 +37,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D24        | ScoutShop: «Duplica» per i kit (un kit copiato con le sue righe, poi si modifica); per ora i kit R/S e capi sono stati copiati a mano in produzione                                                                                        | Issue [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160); valutato il 05/12 (DEC-510)                               | Bassa      |
 | D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | Issue [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161); valutato il 05/12 (DEC-511)                               | Bassa      |
 | D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | Issue [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162); valutato il 05/12 (DEC-512)                               | Bassa      |
+| D27        | Censimento: documenti da verificare (privacy firmata, allegati della scheda medica) più visibili per staff e capigruppo, e verificati uno dopo l'altro senza entrare nella scheda del socio                                                 | Valutato il 10/12 (sotto); in attesa del via del maintainer                                                                                 | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -66,6 +67,26 @@ Consiglio generale 2027: niente è obbligatorio oggi. Punti 1 e 2 realizzati ([#
 Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il minore solo ai capi,
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
+
+**D27. Documenti del censimento da verificare** (maintainer, 10/12). Oggi la privacy firmata
+(`PrivacyFirmata`, DEC-447) e gli allegati della scheda medica (`AllegatoSanitario`, DEC-290) si
+verificano solo dalla scheda del socio; la tabella del censimento (DEC-458) la vedono capigruppo e
+delegato, e chi ha cose da verificare non se ne accorge senza scorrerla. Scelte del maintainer:
+
+1. **Pagina «Documenti da verificare», uno dopo l'altro**: la coda dei documenti che *io* posso
+   verificare (privacy: `policy.puo_gestire_privacy`; scheda: `puo_registrare_firma_sanitaria`),
+   cioè staff della propria unità e capigruppo. Per ognuno l'anteprima nella pagina, le azioni di
+   oggi (privacy: consensi foto e commerciale, Valida / Rifiuta con motivo; allegati: data della
+   firma per la scheda firmata, Verificato con salvataggio sul Drive o sul computer), poi il
+   successivo; «Salta» lo lascia in fondo. Le letture restano nel registro degli accessi (DEC-101).
+2. **Più visibile**: contatore nella home e riquadro in cima al Censimento («Da verificare da te:
+   N privacy, M documenti della scheda medica» con il pulsante per iniziare).
+3. **Lo staff vede la tabella del censimento della propria unità, in sola lettura**; gli
+   interruttori (gestione digitale/cartacea, caricato su BuonaStrada) restano a capigruppo e
+   delegato. Cambia DEC-458: serve un nuovo DEC nell'analisi al via.
+
+[da verificare: ordine della coda (dal più vecchio), filtro per unità; il delegato censimenti
+non verifica documenti, come oggi]
 
 **Sviluppate il 05/12, come verificarle** (decisioni DEC-510…DEC-515 nell'analisi):
 

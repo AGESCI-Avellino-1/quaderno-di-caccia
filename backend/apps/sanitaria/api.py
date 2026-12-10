@@ -688,6 +688,8 @@ class AllegatiSanitari(Schema):
     puo_verificare: bool
     # The group's Drive is linked: the capo may save there.
     drive: bool
+    # The signed form is confirmed on the medical form in the app (DEC-517).
+    scheda_compilata: bool = True
 
 
 class ConfermaAllegato(Schema):
@@ -731,6 +733,7 @@ def _allegati(request, persona: Persona) -> dict:
         "puo_caricare": policy.puo_modificare_sanitarie(request.auth, persona),
         "puo_verificare": policy.puo_registrare_firma_sanitaria(request.auth, persona),
         "drive": drive.configurato(),
+        "scheda_compilata": InformazioniSanitarie.objects.filter(persona=persona).exists(),
     }
 
 

@@ -10,7 +10,7 @@ from .models import PrivacyFirmata, StatoFirmata
 
 
 def da_verificare(user) -> list[dict]:
-    from apps.sanitaria.models import AllegatoSanitario
+    from apps.sanitaria.models import AllegatoSanitario, InformazioniSanitarie
 
     if policy.e_capo_in_attesa(user):
         return []
@@ -34,6 +34,9 @@ def da_verificare(user) -> list[dict]:
                 | {"tipo_contenuto": "application/pdf"}
             )
     sanitarie: dict[int, bool] = {}
+    # The signed form is confirmed on the medical form in the app: without one, a capo
+    # transcribes the paper first (DEC-517).
+    con_scheda = set(InformazioniSanitarie.objects.values_list("persona_id", flat=True))
     for a in (
         AllegatoSanitario.objects.filter(verificato_il__isnull=True)
         .exclude(file="")
@@ -45,6 +48,10 @@ def da_verificare(user) -> list[dict]:
             documenti.append(
                 _voce("SANITARIO", a, a.get_tipo_display(), unita)
                 | {"tipo": a.tipo, "nome_file": a.nome_file, "tipo_contenuto": a.tipo_contenuto}
+                | {
+                    "scheda_compilata": a.persona_id in con_scheda,
+                    "puo_trascrivere": policy.puo_modificare_sanitarie(user, a.persona),
+                }
             )
     return sorted(documenti, key=lambda d: (d["caricato_il"], d["genere"], d["id"]))
 

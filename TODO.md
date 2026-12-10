@@ -102,6 +102,17 @@ non verifica documenti, come oggi]
   i badge portano ai documenti di quel socio. Come capo unità (non capogruppo) la tabella mostra
   solo i ragazzi/e della propria unità, senza interruttori né **Salva**.
 
+**Corretta il 10/12: scheda firmata senza scheda nell'app** (#169, DEC-517). Confermando la scheda
+firmata di chi non aveva la scheda medica nell'app, la conferma si fermava con «La scheda non è
+ancora compilata nell'app.» (e con il Drive il file restava caricato lì). Scelta del maintainer: il
+capo trascrive i dati scritti a penna sul modulo firmato, poi conferma la firma. Come verificarla:
+
+- In **Documenti da verificare**, la scheda firmata di chi non ha la scheda nell'app mostra un
+  avviso al posto dei pulsanti, con **Trascrivi la scheda**; salvata la scheda si torna al
+  documento, che ora si conferma con **Firmata il**.
+- Nella scheda del socio, sotto i documenti da allegare, la stessa indicazione (usa **Compila**).
+- Con il Drive collegato, il tentativo prima della trascrizione non carica niente sul Drive.
+
 **Sviluppate il 05/12, come verificarle** (decisioni DEC-510…DEC-515 nell'analisi):
 
 - **#160**: in **ScoutShop → Kit**, **Duplica** accanto a un kit apre «Copia di …» con le stesse

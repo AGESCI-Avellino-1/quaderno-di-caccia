@@ -89,7 +89,15 @@ async function salva(id: number, dove: 'drive' | 'computer') {
           · caricato il {{ new Date(a.caricato_il).toLocaleDateString('it-IT') }}, da verificare
           <div class="d-flex flex-wrap align-items-center gap-3 mt-1">
             <a :href="fileAllegatoSanitario(a.id)" download>Scarica</a>
-            <template v-if="dati.puo_verificare">
+            <span
+              v-if="dati.puo_verificare && a.tipo === 'SCHEDA' && dati.scheda_compilata === false"
+              class="fg-2"
+              data-senza-scheda
+            >
+              Per confermare la firma, prima trascrivi la scheda dal modulo firmato
+              (<strong>Compila</strong>, qui sopra).
+            </span>
+            <template v-else-if="dati.puo_verificare">
               <label v-if="a.tipo === 'SCHEDA'" class="d-flex align-items-center gap-1">
                 Firmata il
                 <input

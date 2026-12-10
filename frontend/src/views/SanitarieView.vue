@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 
 import {
   ANAMNESI,
@@ -23,6 +23,7 @@ import { scrivi } from '@/offline/outbox'
 // the group's form (DEC-289), section by section as on paper, and the other data
 // (DEC-48, DEC-49).
 const props = defineProps<{ id: number }>()
+const route = useRoute()
 const router = useRouter()
 const { errore, inCorso, esegui } = useErrore()
 
@@ -188,6 +189,11 @@ async function salva() {
   await salvaInCache(`sanitarie:${props.id}`, copia)
   if (risultato.inCoda) {
     esito.value = 'Salvato su questo dispositivo: verrà inviato appena c’è la rete.'
+    return
+  }
+  // Transcribed from the signed form found among the documents to check: back to it (DEC-517).
+  if (route.query.da === 'documenti') {
+    await router.push({ name: 'documenti-da-verificare', query: { persona: props.id } })
     return
   }
   await router.push({ name: 'persona', params: { id: props.id } })

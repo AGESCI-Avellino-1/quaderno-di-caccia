@@ -94,6 +94,33 @@ def test_sul_drive_del_gruppo(genitore, ragazza, capo):
     assert secondo.file and secondo.verificato_il is None
 
 
+def test_scheda_firmata_senza_scheda_nell_app(genitore, ragazza, capo):
+    """Only the paper was filled in: the capo transcribes it, then confirms; nothing goes to
+    the Drive before (DEC-517)."""
+    _carica(genitore, ragazza, tipo="SCHEDA")
+    allegato = AllegatoSanitario.objects.get()
+    giorno = {"firmata_il": date.today().isoformat()}
+    assert (
+        not _client(capo)
+        .get(f"/api/v1/persone/{ragazza.pk}/sanitarie/allegati")
+        .json()["scheda_compilata"]
+    )
+    with mock.patch("apps.archivio.drive.carica") as carica:
+        risposta = _post(capo, f"/api/v1/allegati-sanitari/{allegato.pk}/drive", giorno)
+    assert risposta.status_code == 400
+    assert "trascrivi" in risposta.json()["detail"]
+    carica.assert_not_called()
+    allegato.refresh_from_db()
+    assert allegato.file and allegato.verificato_il is None
+    # Transcribed by the capo: now the signature lands on it.
+    InformazioniSanitarie.objects.create(persona=ragazza, inserite_da="CAPO")
+    with mock.patch("apps.archivio.drive.carica") as carica:
+        risposta = _post(capo, f"/api/v1/allegati-sanitari/{allegato.pk}/drive", giorno)
+    assert risposta.status_code == 200, risposta.content
+    carica.assert_called_once()
+    assert InformazioniSanitarie.objects.get(persona=ragazza).firmata_il == date.today()
+
+
 def test_chi_carica_puo_togliere_prima_della_verifica(genitore, ragazza):
     _carica(genitore, ragazza)
     allegato = AllegatoSanitario.objects.get()

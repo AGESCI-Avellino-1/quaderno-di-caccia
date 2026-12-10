@@ -128,6 +128,20 @@ describe('Documenti da verificare', () => {
     expect(pagina.find('[data-niente]').exists()).toBe(true)
   })
 
+  it('a signed form with no medical form in the app asks to transcribe it first', async () => {
+    // DEC-517
+    vi.spyOn(api, 'documentiDaVerificare').mockResolvedValue({
+      documenti: [{ ...DOCUMENTI[1]!, scheda_compilata: false, puo_trascrivere: true }],
+      drive: true,
+    })
+    const pagina = monta()
+    await flushPromises()
+    expect(pagina.find('[data-senza-scheda]').text()).toContain('non è ancora nell')
+    expect(pagina.find('[data-trascrivi]').exists()).toBe(true)
+    expect(pagina.find('[data-drive]').exists()).toBe(false)
+    expect(pagina.find('[data-computer]').exists()).toBe(false)
+  })
+
   it('filters by unit and says when nothing is left', async () => {
     vi.spyOn(api, 'documentiDaVerificare').mockResolvedValue({ documenti: [], drive: false })
     const pagina = monta()

@@ -438,6 +438,10 @@ class DocumentoDaVerificare(Schema):
     nome_file: str
     tipo_contenuto: str
     caricato_il: datetime
+    # A scan: the medical form exists in the app (the signed form is confirmed on it,
+    # DEC-517), and this user may transcribe it.
+    scheda_compilata: bool = True
+    puo_trascrivere: bool = False
 
 
 class DocumentiDaVerificare(Schema):

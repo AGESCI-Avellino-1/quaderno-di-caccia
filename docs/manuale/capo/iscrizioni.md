@@ -196,6 +196,9 @@ vecchio, uno alla volta:
 3. Per un documento della scheda medica (per la scheda firmata prima **Firmata il**) tocca
    **Salva sul Drive del gruppo** o, dopo averlo scaricato, **L'ho salvato sul mio computer**;
    se non va bene, spunta **Il documento non va bene**, scrivi il motivo e tocca **Rifiuta**.
+   Se la famiglia ha compilato solo il modulo di carta, la scheda firmata non si può ancora
+   confermare: tocca **Trascrivi la scheda**, copia i dati scritti sul modulo, salva e torni al
+   documento per indicare **Firmata il**.
 
 :::{container} schermate
 ![I documenti da verificare sul telefono](../img/capo/documenti-da-verificare-telefono.png){.telefono width="30%"}

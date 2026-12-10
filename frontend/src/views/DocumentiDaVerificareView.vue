@@ -127,6 +127,11 @@ onBeforeUnmount(() => {
   if (immagine.value) URL.revokeObjectURL(immagine.value)
 })
 
+// The signed form is confirmed on the medical form in the app: when the family filled in only
+// the paper, the capo transcribes it first, then comes back here (DEC-517).
+const senzaScheda = (d: DocumentoDaVerificare) =>
+  d.genere === 'SANITARIO' && d.tipo === 'SCHEDA' && d.scheda_compilata === false
+
 const dataBreve = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 </script>
 
@@ -223,6 +228,35 @@ const dataBreve = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               Rifiuta
             </button>
           </form>
+          <div
+            v-else-if="senzaScheda(corrente)"
+            class="alert theme-warning small"
+            data-senza-scheda
+          >
+            <div>
+              La scheda sanitaria di {{ corrente.nome }} non è ancora nell'app: la famiglia ha
+              compilato solo il modulo di carta.
+              <template v-if="corrente.puo_trascrivere">
+                Trascrivi nell'app i dati scritti sul modulo firmato, poi torni qui per confermare
+                la firma.
+                <div class="mt-3">
+                  <RouterLink
+                    :to="{
+                      name: 'sanitarie',
+                      params: { id: corrente.persona_id },
+                      query: { da: 'documenti' },
+                    }"
+                    class="btn btn-sm btn-solid theme-primary"
+                    data-trascrivi
+                    >Trascrivi la scheda</RouterLink
+                  >
+                </div>
+              </template>
+              <template v-else>
+                Prima va trascritta nell'app dai dati scritti sul modulo firmato.
+              </template>
+            </div>
+          </div>
           <template v-else>
             <p class="small mb-3">
               Se il documento va bene, salvalo: dopo il salvataggio viene cancellato dal server.

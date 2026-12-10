@@ -1269,6 +1269,9 @@ export interface DocumentoDaVerificare {
   nome_file: string
   tipo_contenuto: string
   caricato_il: string
+  /** A scan: the medical form is in the app, and this user may transcribe it (DEC-517). */
+  scheda_compilata?: boolean
+  puo_trascrivere?: boolean
 }
 
 export interface DocumentiDaVerificare {
@@ -1842,6 +1845,8 @@ export interface AllegatiSanitari {
   puo_caricare: boolean
   puo_verificare: boolean
   drive: boolean
+  /** The signed form is confirmed on the medical form in the app (DEC-517). */
+  scheda_compilata?: boolean
 }
 
 export const fileAllegatoSanitario = (id: number) => `/api/v1/allegati-sanitari/${id}/file`

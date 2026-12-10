@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.7.1 — 10 dicembre 2026
+
+### Correzioni
+
+**Scheda firmata di chi non ha ancora la scheda nell'app** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): confermando la scheda sanitaria firmata di chi aveva compilato solo il modulo di carta, l'app si fermava con «La scheda non è ancora compilata nell'app.», e con il Drive del gruppo collegato il file restava comunque caricato lì. Ora la pagina lo dice prima, con **Trascrivi la scheda**: copi nell'app i dati scritti sul modulo firmato, salvi e torni al documento per confermare la firma. Niente viene caricato sul Drive finché la conferma non può andare a buon fine.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.7.1
+```
+
+Nessuna migrazione del database. Se prima di questa versione hai provato a salvare sul Drive una scheda firmata senza scheda nell'app, sul Drive può esserne rimasta una copia: controlla e togli i doppioni dopo la conferma.
+
+### Documentazione
+
+Il manuale (privacy dei soci, Documenti da verificare) spiega come trascrivere la scheda prima di confermare la firma.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.7.0 — 10 dicembre 2026
 
 ### Novità

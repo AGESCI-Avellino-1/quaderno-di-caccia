@@ -22,7 +22,7 @@ const riga = (dati: Partial<RigaCensimento>): RigaCensimento => ({
   modulo: null,
   caricato_su_buonastrada: false,
   quota: 'DA_PAGARE',
-  scheda: { compilata: false, firmata_il: null },
+  scheda: { compilata: false, firmata_il: null, documenti_da_verificare: 0 },
   da_completare: true,
   ...dati,
 })
@@ -32,6 +32,7 @@ describe('Censimento', () => {
   it('changes rows and saves them together', async () => {
     const dati: Censimento = {
       anno: '2026/27',
+      puo_modificare: true,
       righe: [
         riga({}),
         riga({
@@ -43,12 +44,13 @@ describe('Censimento', () => {
           modo: 'DIGITALE',
           privacy_a_posto: true,
           quota: 'PAGATA',
-          scheda: { compilata: true, firmata_il: '2026-10-15' },
+          scheda: { compilata: true, firmata_il: '2026-10-15', documenti_da_verificare: 0 },
           da_completare: false,
         }),
       ],
     }
     vi.spyOn(api, 'censimento').mockResolvedValue(dati)
+    vi.spyOn(api, 'documentiDaVerificare').mockResolvedValue({ documenti: [], drive: false })
     const salva = vi.spyOn(api, 'salvaCensimento').mockResolvedValue(dati)
     const pagina = mount(CensimentoView, { global: { stubs: { RouterLink: true } } })
     await flushPromises()
@@ -74,5 +76,48 @@ describe('Censimento', () => {
     // Only who is to complete.
     await pagina.get('#censimento-da-completare').setValue(true)
     expect(pagina.findAll('tbody tr')).toHaveLength(1)
+  })
+
+  // DEC-516: a staff reads its units' rows; what it has to check is on top, with the way in.
+  it('shows the staff its rows read only and what to check', async () => {
+    vi.spyOn(api, 'censimento').mockResolvedValue({
+      anno: '2026/27',
+      puo_modificare: false,
+      righe: [
+        riga({
+          modo: 'CARTACEA',
+          modulo: 'DA_VERIFICARE',
+          scheda: { compilata: true, firmata_il: null, documenti_da_verificare: 2 },
+        }),
+      ],
+    })
+    const documento = {
+      persona_id: 1,
+      nome: 'Giulia',
+      cognome: 'Rossi',
+      unita: 'Reparto Antares (N1)',
+      tipo: 'SCHEDA',
+      nome_file: 'scheda.pdf',
+      tipo_contenuto: 'application/pdf',
+      caricato_il: '2026-11-01T10:00:00Z',
+    }
+    vi.spyOn(api, 'documentiDaVerificare').mockResolvedValue({
+      drive: false,
+      documenti: [
+        { ...documento, genere: 'PRIVACY', id: 1, documento: 'Privacy firmata' },
+        { ...documento, genere: 'SANITARIO', id: 2, documento: 'Scheda sanitaria firmata' },
+        { ...documento, genere: 'SANITARIO', id: 3, documento: 'Tessera sanitaria' },
+      ],
+    })
+    const pagina = mount(CensimentoView, { global: { stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(pagina.get('[data-da-verificare]').text()).toContain(
+      'Da verificare da te: 1 modulo privacy, 2 documenti della scheda medica.',
+    )
+    expect((pagina.get('#modo-1').element as HTMLSelectElement).disabled).toBe(true)
+    expect((pagina.get('#caricato-1').element as HTMLInputElement).disabled).toBe(true)
+    expect(pagina.findAll('button').some((b) => b.text().startsWith('Salva'))).toBe(false)
+    expect(pagina.find('[data-verifica-modulo]').exists()).toBe(true)
+    expect(pagina.find('[data-verifica-scheda]').exists()).toBe(true)
   })
 })

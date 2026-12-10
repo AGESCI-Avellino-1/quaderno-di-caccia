@@ -359,6 +359,17 @@ def puo_gestire_censimento(user) -> bool:
     return (e_capogruppo(user) and not e_capo_in_attesa(user)) or e_delegato_censimenti(user)
 
 
+def unita_censimento(user) -> set[int] | None:
+    """Whose rows of the census table the user reads (DEC-516): None = every member, for who
+    changes it (`puo_gestire_censimento`); the units a staff serves, read only; empty = none.
+    Never a capo still waiting for BuonaStrada (DEC-123)."""
+    if puo_gestire_censimento(user):
+        return None
+    if e_capo_in_attesa(user):
+        return set()
+    return _unita_servite(user)
+
+
 def puo_importare(user) -> bool:
     """BuonaStrada import: a capogruppo, the technical administrator (DEC-27), the census
     delegate (DEC-458)."""

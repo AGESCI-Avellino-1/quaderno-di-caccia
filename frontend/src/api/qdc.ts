@@ -92,6 +92,8 @@ export interface Profilo {
   tesoriere: boolean
   /** The census table and BuonaStrada (DEC-458): capigruppo and the census delegate. */
   censimento?: boolean
+  /** A staff reads its units' rows of the census table, without changing them (DEC-516). */
+  vede_censimento?: boolean
   delegato_censimenti?: boolean
   amministratore_tecnico: boolean
   squadriglie_guidate: number[]
@@ -140,6 +142,8 @@ export interface Profilo {
   ambiente?: 'GIUNGLA' | 'BOSCO' | null
   /** Payments families reported that this user may check (DEC-255). */
   pagamenti_da_verificare?: number
+  /** Signed privacy forms and scans of the medical form this user may check (DEC-516). */
+  documenti_da_verificare?: number
   /** Expenses of capi: who may refund them, and how many wait for this user (DEC-379). */
   rimborsa_spese?: boolean
   spese_da_rimborsare?: number
@@ -1240,13 +1244,37 @@ export interface RigaCensimento {
   modulo: 'VALIDA' | 'DA_VERIFICARE' | 'RIFIUTATA' | null
   caricato_su_buonastrada: boolean
   quota: 'PAGATA' | 'DA_PAGARE' | 'NESSUNA'
-  scheda: { compilata: boolean; firmata_il: string | null }
+  scheda: { compilata: boolean; firmata_il: string | null; documenti_da_verificare: number }
   da_completare: boolean
 }
 
 export interface Censimento {
   anno: string
+  /** False for a staff, who reads its units' rows only (DEC-516). */
+  puo_modificare: boolean
   righe: RigaCensimento[]
+}
+
+/** A document waiting for a check, in the list to go through one by one (DEC-516). */
+export interface DocumentoDaVerificare {
+  genere: 'PRIVACY' | 'SANITARIO'
+  id: number
+  persona_id: number
+  nome: string
+  cognome: string
+  unita: string
+  documento: string
+  /** For a scan: SCHEDA asks the day of the signature. */
+  tipo: string
+  nome_file: string
+  tipo_contenuto: string
+  caricato_il: string
+}
+
+export interface DocumentiDaVerificare {
+  documenti: DocumentoDaVerificare[]
+  /** The group's Drive is linked: a scan may be saved there. */
+  drive: boolean
 }
 
 export type ModificaCensimento = Pick<
@@ -4937,6 +4965,7 @@ export const api = {
   download: () => richiesta<Download>('/api/v1/download'),
   aChiRivolgersi: () => richiesta<ARivolgersi>('/api/v1/a-chi-rivolgersi'),
   censimento: () => richiesta<Censimento>('/api/v1/censimento'),
+  documentiDaVerificare: () => richiesta<DocumentiDaVerificare>('/api/v1/documenti-da-verificare'),
   stimaPaypal: (importo: number) =>
     richiesta<StimaPaypal>(`/api/v1/quote/stima-paypal?importo=${importo.toFixed(2)}`),
   salvaCensimento: (righe: ModificaCensimento[]) =>
@@ -5261,6 +5290,11 @@ export const api = {
     }),
   togliAllegatoSanitario: (id: number) =>
     richiesta<AllegatiSanitari>(`/api/v1/allegati-sanitari/${id}`, { metodo: 'DELETE' }),
+  rifiutaAllegatoSanitario: (id: number, motivo: string) =>
+    richiesta<AllegatiSanitari>(`/api/v1/allegati-sanitari/${id}/rifiuta`, {
+      metodo: 'POST',
+      corpo: { motivo },
+    }),
   allegatoSulDrive: (id: number, firmataIl: string | null) =>
     richiesta<AllegatiSanitari>(`/api/v1/allegati-sanitari/${id}/drive`, {
       metodo: 'POST',

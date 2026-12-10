@@ -45,8 +45,11 @@ def test_chi_usa_la_tabella(capo, capogruppo, delegato, csq, ragazza, genitore, 
         assert _client(chi).get("/api/v1/io").json()["censimento"]
     for chi in (capo, csq, ragazza, genitore, estraneo):
         assert not policy.puo_gestire_censimento(chi.utente)
-        assert _client(chi).get(URL).status_code == 403
         assert _client(chi).put(URL, {"righe": []}, "application/json").status_code == 403
+    # The staff reads its units' rows (DEC-516); the others nothing.
+    assert _client(capo).get(URL).status_code == 200
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert _client(chi).get(URL).status_code == 403
 
 
 def test_il_delegato_importa_e_carica_su_buonastrada(capo, capogruppo, delegato):
@@ -74,7 +77,11 @@ def test_righe_della_tabella(capogruppo, capo, ragazza, csq):
     riga = _riga(capogruppo, ragazza)
     assert riga["modo"] == "" and not riga["privacy_a_posto"]
     assert riga["quota"] == "NESSUNA"
-    assert riga["scheda"] == {"compilata": False, "firmata_il": None}
+    assert riga["scheda"] == {
+        "compilata": False,
+        "firmata_il": None,
+        "documenti_da_verificare": 0,
+    }
     assert riga["da_completare"]
     # A capo: the digital way only, already chosen.
     assert _riga(capogruppo, capo)["modo"] == "DIGITALE"
@@ -133,7 +140,11 @@ def test_quota_e_scheda(capogruppo, ragazza):
     )
     assert _riga(capogruppo, ragazza)["quota"] == "DA_PAGARE"
     InformazioniSanitarie.objects.create(persona=ragazza, firmata_il=date(2026, 10, 15))
-    assert _riga(capogruppo, ragazza)["scheda"] == {"compilata": True, "firmata_il": "2026-10-15"}
+    assert _riga(capogruppo, ragazza)["scheda"] == {
+        "compilata": True,
+        "firmata_il": "2026-10-15",
+        "documenti_da_verificare": 0,
+    }
 
 
 def test_ai_capi_mai_il_modulo_cartaceo(capo, capogruppo):

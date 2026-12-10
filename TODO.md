@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                 | Tipo       | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ---------- | ------- | ---------- | ------ |
-| [#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169) | Censimento: documenti da verificare uno dopo l'altro (D27)                             | Funzione   | Medio   | Media      | WIP    |
+| [#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169) | Censimento: documenti da verificare uno dopo l'altro (D27)                             | Funzione   | Medio   | Media      | VER    |
 | [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5)                           | Funzione   | Basso   | Bassa      | VER    |
 | [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4)                   | Funzione   | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                 | Funzione   | Medio   | Media      | VAL    |
@@ -38,7 +38,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D24        | ScoutShop: «Duplica» per i kit (un kit copiato con le sue righe, poi si modifica); per ora i kit R/S e capi sono stati copiati a mano in produzione                                                                                        | Issue [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160); valutato il 05/12 (DEC-510)                               | Bassa      |
 | D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | Issue [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161); valutato il 05/12 (DEC-511)                               | Bassa      |
 | D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | Issue [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162); valutato il 05/12 (DEC-512)                               | Bassa      |
-| D27        | Censimento: documenti da verificare (privacy firmata, allegati della scheda medica) più visibili per staff e capigruppo, e verificati uno dopo l'altro senza entrare nella scheda del socio                                                | Issue [#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169); valutato il 10/12 (sotto), in sviluppo                    | Media      |
+| D27        | Censimento: documenti da verificare (privacy firmata, allegati della scheda medica) più visibili per staff e capigruppo, e verificati uno dopo l'altro senza entrare nella scheda del socio                                                | Issue [#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169); valutato il 10/12 (DEC-516), sviluppato il 10/12          | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -69,25 +69,40 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
-**D27. Documenti del censimento da verificare** (maintainer, 10/12; issue #169, in sviluppo). Oggi la privacy firmata
-(`PrivacyFirmata`, DEC-447) e gli allegati della scheda medica (`AllegatoSanitario`, DEC-290) si
-verificano solo dalla scheda del socio; la tabella del censimento (DEC-458) la vedono capigruppo e
-delegato, e chi ha cose da verificare non se ne accorge senza scorrerla. Scelte del maintainer:
+**D27. Documenti del censimento da verificare** (maintainer, 10/12; issue #169, DEC-516). Oggi la
+privacy firmata (`PrivacyFirmata`, DEC-447) e gli allegati della scheda medica
+(`AllegatoSanitario`, DEC-290) si verificano solo dalla scheda del socio; la tabella del
+censimento (DEC-458) la vedono capigruppo e delegato, e chi ha cose da verificare non se ne
+accorge senza scorrerla. Scelte del maintainer:
 
 1. **Pagina «Documenti da verificare», uno dopo l'altro**: la coda dei documenti che _io_ posso
    verificare (privacy: `policy.puo_gestire_privacy`; scheda: `puo_registrare_firma_sanitaria`),
    cioè staff della propria unità e capigruppo. Per ognuno l'anteprima nella pagina, le azioni di
-   oggi (privacy: consensi foto e commerciale, Valida / Rifiuta con motivo; allegati: data della
-   firma per la scheda firmata, Verificato con salvataggio sul Drive o sul computer), poi il
-   successivo; «Salta» lo lascia in fondo. Le letture restano nel registro degli accessi (DEC-101).
-2. **Più visibile**: contatore nella home e riquadro in cima al Censimento («Da verificare da te:
-   N privacy, M documenti della scheda medica» con il pulsante per iniziare).
-3. **Lo staff vede la tabella del censimento della propria unità, in sola lettura**; gli
-   interruttori (gestione digitale/cartacea, caricato su BuonaStrada) restano a capigruppo e
-   delegato. Cambia DEC-458: serve un nuovo DEC nell'analisi al via.
+   oggi, poi il successivo; «Salta» lo lascia in fondo. Le letture restano nel registro degli
+   accessi (DEC-101).
+2. **Più visibile**: contatore nel menu e nella Home, riquadro in cima al Censimento.
+3. **Lo staff vede la tabella del censimento della propria unità, in sola lettura.**
+4. **Rifiuto con il motivo per email anche per i documenti della scheda medica**, come per la
+   privacy: il documento è tolto dal server (anche dalla scheda del socio, dove «Togli» resta a
+   chi l'ha caricato).
 
 [da verificare: ordine della coda (dal più vecchio), filtro per unità; il delegato censimenti
 non verifica documenti, come oggi]
+
+**Sviluppata il 10/12, come verificarla** (#169, DEC-516):
+
+- Come capo unità o capogruppo, con un modulo privacy e un documento della scheda medica caricati
+  da un genitore: in **Il mio gruppo** c'è **Documenti da verificare** con il numero (anche nella
+  Home); la pagina mostra il più vecchio, con il PDF o la foto nella pagina; **Segna valido** o
+  **Salva sul Drive** / **L'ho salvato sul mio computer** e arriva il successivo; **Salta** lo
+  manda in fondo.
+- **Il documento non va bene** → motivo → **Rifiuta**: il documento sparisce e al genitore arriva
+  l'email «… da rifare» con il motivo.
+- In **Censimento**, il riquadro «Da verificare da te: …» con **Inizia a verificare**; nella riga,
+  i badge portano ai documenti di quel socio. Come capo unità (non capogruppo) la tabella mostra
+  solo i ragazzi/e della propria unità, senza interruttori né **Salva**.
+- Schermate del manuale da fare alla release: la pagina nuova (servono documenti da verificare in
+  `dati_di_prova`) e `gruppo/censimento` con il riquadro.
 
 **Sviluppate il 05/12, come verificarle** (decisioni DEC-510…DEC-515 nell'analisi):
 

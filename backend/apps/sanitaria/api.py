@@ -813,6 +813,22 @@ def togli_allegato_sanitario(request, allegato_id: int):
     return _allegati(request, persona)
 
 
+class RifiutoAllegato(Schema):
+    motivo: str
+
+
+@router.post("/allegati-sanitari/{allegato_id}/rifiuta", response=AllegatiSanitari)
+def rifiuta_allegato_sanitario(request, allegato_id: int, dati: RifiutoAllegato):
+    """Not good: removed, and who uploaded it gets the reason by email (DEC-516)."""
+    from . import allegati
+
+    allegato = _verificabile(request, allegato_id)
+    persona = allegato.persona
+    _errore_validazione(allegati.rifiuta, allegato, request.auth, dati.motivo)
+    registra_accessi(request, [persona], Categoria.SANITARIE, Azione.MODIFICA)
+    return _allegati(request, persona)
+
+
 @router.post("/allegati-sanitari/{allegato_id}/drive", response=AllegatiSanitari)
 def allegato_sul_drive(request, allegato_id: int, dati: ConfermaAllegato):
     from . import allegati

@@ -181,3 +181,21 @@ il loro stato dice «gestione digitale da completare».
   **Rifiuta**: chi l'ha caricato riceve un'email.
 - **18 anni:** il consenso dei genitori decade; al socio serve il suo modulo, e torna
   nell'elenco.
+
+### Documenti da verificare
+
+In **Il mio gruppo**, tocca **Documenti da verificare**: il numero accanto, anche nella Home,
+dice quanti ne aspettano te. Ci sono i moduli privacy firmati e i documenti della scheda
+medica (tessera sanitaria, documenti d'identità, scheda firmata) caricati dalle famiglie dei
+soci che puoi verificare: lo staff quelli della sua unità, i capigruppo tutti. Si parte dal più
+vecchio, uno alla volta:
+
+1. Guarda il documento, mostrato nella pagina (**Scarica** per salvarlo).
+2. Per il modulo privacy indica i consensi e tocca **Segna valido**, oppure spunta **Il modulo
+   non va bene**, scrivi il motivo e tocca **Rifiuta**.
+3. Per un documento della scheda medica (per la scheda firmata prima **Firmata il**) tocca
+   **Salva sul Drive del gruppo** o, dopo averlo scaricato, **L'ho salvato sul mio computer**;
+   se non va bene, spunta **Il documento non va bene**, scrivi il motivo e tocca **Rifiuta**.
+
+Fatto uno, arriva il successivo. **Salta** lo rimanda in fondo; con **Unità** vedi solo quelli
+di un'unità. Chi rifiuta un documento manda il motivo per email a chi l'ha caricato.

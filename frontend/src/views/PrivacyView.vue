@@ -8,6 +8,7 @@ import {
   type PrivacyFirmata,
   type PrivacyPersona,
 } from '@/api/qdc'
+import VerificaPrivacy, { type EsitoVerificaPrivacy } from '@/components/VerificaPrivacy.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // A member's privacy form (DEC-447): the adult fills in their own, the parents a minor's.
@@ -19,13 +20,8 @@ const { errore, inCorso, esegui } = useErrore()
 const privacy = ref<PrivacyPersona | null>(null)
 const scelti = ref<File[]>([])
 const esito = ref('')
-const verifica = reactive({
-  id: 0,
-  foto: null as boolean | null,
-  commerciale: null as boolean | null,
-  motivo: '',
-  rifiuta: false,
-})
+// The form being checked; the consents are in the component.
+const verifica = reactive({ id: 0 })
 
 async function carica() {
   privacy.value = (await esegui(() => api.privacyPersona(props.id))) ?? privacy.value
@@ -47,13 +43,10 @@ async function invia() {
 }
 
 function apriVerifica(f: PrivacyFirmata) {
-  Object.assign(verifica, { id: f.id, foto: null, commerciale: null, motivo: '', rifiuta: false })
+  verifica.id = f.id
 }
 
-async function conferma() {
-  const dati = verifica.rifiuta
-    ? { valida: false, motivo: verifica.motivo }
-    : { valida: true, consenso_foto: verifica.foto, consenso_commerciale: verifica.commerciale }
+async function conferma(dati: EsitoVerificaPrivacy) {
   const nuovo = await esegui(() => api.verificaPrivacy(verifica.id, dati))
   if (!nuovo) return
   privacy.value = nuovo
@@ -160,100 +153,13 @@ const sino = (v: boolean | null) => (v === null ? '' : v ? 'sì' : 'no')
               >; foto: {{ sino(f.consenso_foto) }}, usi commerciali:
               {{ sino(f.consenso_commerciale) }}.
             </p>
-            <form
+            <VerificaPrivacy
               v-if="verifica.id === f.id"
-              class="border rounded p-5 mt-3"
-              data-verifica
-              @submit.prevent="conferma"
-            >
-              <div class="form-field mb-3">
-                <input
-                  id="privacy-rifiuta"
-                  v-model="verifica.rifiuta"
-                  type="checkbox"
-                  class="check"
-                />
-                <label for="privacy-rifiuta">Il modulo non va bene</label>
-              </div>
-              <template v-if="verifica.rifiuta">
-                <label class="form-label small" for="privacy-motivo"
-                  >Perché (arriva a chi l'ha caricato)</label
-                >
-                <input
-                  id="privacy-motivo"
-                  v-model="verifica.motivo"
-                  class="form-control form-control-sm mb-3"
-                  maxlength="300"
-                  required
-                />
-              </template>
-              <template v-else>
-                <fieldset class="mb-3">
-                  <legend class="small">Consenso alle foto (punto b)</legend>
-                  <div class="d-flex gap-5">
-                    <div class="form-field mb-0">
-                      <input
-                        id="foto-si"
-                        v-model="verifica.foto"
-                        type="radio"
-                        class="radio"
-                        :value="true"
-                        required
-                      />
-                      <label for="foto-si">Sì</label>
-                    </div>
-                    <div class="form-field mb-0">
-                      <input
-                        id="foto-no"
-                        v-model="verifica.foto"
-                        type="radio"
-                        class="radio"
-                        :value="false"
-                      />
-                      <label for="foto-no">No</label>
-                    </div>
-                  </div>
-                </fieldset>
-                <fieldset class="mb-3">
-                  <legend class="small">Consenso agli usi commerciali (punto c)</legend>
-                  <div class="d-flex gap-5">
-                    <div class="form-field mb-0">
-                      <input
-                        id="comm-si"
-                        v-model="verifica.commerciale"
-                        type="radio"
-                        class="radio"
-                        :value="true"
-                        required
-                      />
-                      <label for="comm-si">Sì</label>
-                    </div>
-                    <div class="form-field mb-0">
-                      <input
-                        id="comm-no"
-                        v-model="verifica.commerciale"
-                        type="radio"
-                        class="radio"
-                        :value="false"
-                      />
-                      <label for="comm-no">No</label>
-                    </div>
-                  </div>
-                </fieldset>
-              </template>
-              <div class="d-flex flex-wrap gap-3">
-                <button
-                  type="submit"
-                  class="btn btn-sm btn-solid theme-primary"
-                  :disabled="inCorso"
-                >
-                  {{ verifica.rifiuta ? 'Rifiuta' : 'Segna valido' }}
-                </button>
-                <button type="button" class="btn btn-sm btn-link" @click="verifica.id = 0">
-                  Annulla
-                </button>
-              </div>
-            </form>
+              :in-corso="inCorso"
+              annullabile
+              @conferma="conferma"
+              @annulla="verifica.id = 0"
+            />
           </li>
         </ul>
       </section>

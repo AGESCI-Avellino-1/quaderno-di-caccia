@@ -2,13 +2,21 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, type Censimento, type ModificaCensimento, type RigaCensimento } from '@/api/qdc'
+import {
+  api,
+  type Censimento,
+  type DocumentoDaVerificare,
+  type ModificaCensimento,
+  type RigaCensimento,
+} from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
 
 // The census of the year, member by member (DEC-458): how the privacy goes to BuonaStrada
 // (digital, completed or not; paper, the form verified and then entered on BuonaStrada), the
 // census fee and the medical form (filled in or not, never its data). The capigruppo and the
-// census delegate; switches in the table and one save. Online only.
+// census delegate; switches in the table and one save. A staff reads its units' rows only
+// (DEC-516). On top, what this capo has to check, with the way into the documents checked one
+// after the other. Online only.
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<Censimento | null>(null)
 const modifiche = reactive<Record<number, ModificaCensimento>>({})
@@ -20,10 +28,38 @@ function mostra(nuovi: Censimento) {
   dati.value = nuovi
   for (const k of Object.keys(modifiche)) delete modifiche[Number(k)]
 }
+const documenti = ref<DocumentoDaVerificare[]>([])
 onMounted(async () => {
-  const letti = await esegui(() => api.censimento())
+  const [letti, daVerificare] = await Promise.all([
+    esegui(() => api.censimento()),
+    api.documentiDaVerificare().catch(() => null),
+  ])
   if (letti) mostra(letti)
+  documenti.value = daVerificare?.documenti ?? []
 })
+const privacyDaVerificare = computed(
+  () => documenti.value.filter((d) => d.genere === 'PRIVACY').length,
+)
+const schedeDaVerificare = computed(
+  () => documenti.value.filter((d) => d.genere === 'SANITARIO').length,
+)
+/** The member has a document this capo may check: the link goes there. */
+const daVerificareDa = computed(() => new Set(documenti.value.map((d) => d.persona_id)))
+const plurale = (n: number, uno: string, tanti: string) => `${n} ${n === 1 ? uno : tanti}`
+const testoDaVerificare = computed(() =>
+  [
+    privacyDaVerificare.value &&
+      plurale(privacyDaVerificare.value, 'modulo privacy', 'moduli privacy'),
+    schedeDaVerificare.value &&
+      plurale(
+        schedeDaVerificare.value,
+        'documento della scheda medica',
+        'documenti della scheda medica',
+      ),
+  ]
+    .filter(Boolean)
+    .join(', '),
+)
 
 const unita = computed(() => [...new Set(dati.value?.righe.map((r) => r.unita) ?? [])].sort())
 const righe = computed(() =>
@@ -75,11 +111,31 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
   <section>
     <h1 class="h4 mb-1">{{ dati ? `Censimento ${dati.anno}` : 'Censimento' }}</h1>
     <p class="small fg-2">
-      Per ogni socio nel gruppo: come va su BuonaStrada la privacy (gestione digitale, completata o
-      no; gestione cartacea, con il modulo verificato nell'app e poi caricato su BuonaStrada), la
-      quota di censimento e la scheda medica. I capi hanno solo la gestione digitale. Cambia gli
-      interruttori e salva una volta sola.
+      Per ogni socio<template v-if="dati && !dati.puo_modificare"> delle tue unità</template>
+      <template v-else> nel gruppo</template>: come va su BuonaStrada la privacy (gestione digitale,
+      completata o no; gestione cartacea, con il modulo verificato nell'app e poi caricato su
+      BuonaStrada), la quota di censimento e la scheda medica.
+      <template v-if="dati && !dati.puo_modificare"
+        >La tabella la cambiano i capigruppo e il delegato censimenti.</template
+      >
+      <template v-else
+        >I capi hanno solo la gestione digitale. Cambia gli interruttori e salva una volta
+        sola.</template
+      >
     </p>
+    <div
+      v-if="documenti.length"
+      class="alert theme-warning d-flex flex-wrap align-items-center justify-content-between gap-3"
+      role="status"
+      data-da-verificare
+    >
+      <div><strong>Da verificare da te:</strong> {{ testoDaVerificare }}.</div>
+      <RouterLink
+        :to="{ name: 'documenti-da-verificare' }"
+        class="btn btn-sm btn-solid theme-primary"
+        >Inizia a verificare</RouterLink
+      >
+    </div>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <p v-if="esito" class="alert theme-success small" role="status">{{ esito }}</p>
     <template v-if="dati">
@@ -101,6 +157,7 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
           <label for="censimento-da-completare">Solo chi è da completare</label>
         </div>
         <button
+          v-if="dati.puo_modificare"
           type="button"
           class="btn btn-sm btn-solid theme-primary"
           :disabled="inCorso || !daSalvare.length"
@@ -137,7 +194,7 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                   class="form-control form-control-sm mb-1"
                   :aria-label="`Gestione della privacy di ${r.nome} ${r.cognome}`"
                   :value="valori(r).modo"
-                  :disabled="r.capo || r.digitale_da_export"
+                  :disabled="!dati.puo_modificare || r.capo || r.digitale_da_export"
                   @change="
                     cambia(r, {
                       modo: ($event.target as HTMLSelectElement)
@@ -157,7 +214,7 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                       type="checkbox"
                       role="switch"
                       :checked="valori(r).digitale_completata"
-                      :disabled="r.digitale_da_export"
+                      :disabled="!dati.puo_modificare || r.digitale_da_export"
                       @change="
                         cambia(r, {
                           digitale_completata: ($event.target as HTMLInputElement).checked,
@@ -170,7 +227,14 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                   </label>
                 </div>
                 <template v-else-if="valori(r).modo === 'CARTACEA'">
-                  <span v-if="r.modulo" class="badge" :class="MODULO[r.modulo][1]">{{
+                  <RouterLink
+                    v-if="r.modulo === 'DA_VERIFICARE' && daVerificareDa.has(r.persona_id)"
+                    :to="{ name: 'documenti-da-verificare', query: { persona: r.persona_id } }"
+                    class="badge theme-warning"
+                    data-verifica-modulo
+                    >modulo da verificare: verifica</RouterLink
+                  >
+                  <span v-else-if="r.modulo" class="badge" :class="MODULO[r.modulo][1]">{{
                     MODULO[r.modulo][0]
                   }}</span>
                   <span v-else class="badge theme-secondary">modulo da caricare</span>
@@ -181,6 +245,7 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                         type="checkbox"
                         role="switch"
                         :checked="valori(r).caricato_su_buonastrada"
+                        :disabled="!dati.puo_modificare"
                         @change="
                           cambia(r, {
                             caricato_su_buonastrada: ($event.target as HTMLInputElement).checked,
@@ -205,6 +270,20 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                 <span v-else class="badge theme-secondary">da compilare</span>
                 <div v-if="r.scheda.firmata_il" class="small fg-2">
                   firmata il {{ dataBreve(r.scheda.firmata_il) }}
+                </div>
+                <div v-if="r.scheda.documenti_da_verificare" class="mt-1">
+                  <RouterLink
+                    v-if="daVerificareDa.has(r.persona_id)"
+                    :to="{ name: 'documenti-da-verificare', query: { persona: r.persona_id } }"
+                    class="badge theme-warning"
+                    data-verifica-scheda
+                    >{{ plurale(r.scheda.documenti_da_verificare, 'documento', 'documenti') }} da
+                    verificare</RouterLink
+                  >
+                  <span v-else class="badge theme-warning"
+                    >{{ plurale(r.scheda.documenti_da_verificare, 'documento', 'documenti') }} da
+                    verificare</span
+                  >
                 </div>
               </td>
             </tr>

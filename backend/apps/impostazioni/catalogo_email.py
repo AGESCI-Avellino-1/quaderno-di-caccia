@@ -428,6 +428,23 @@ _TIPI = [
         "<p><em>[Motivo]</em></p><p>Correggilo e caricalo di nuovo:<br>[Link]</p>",
         (PERSONA, MOTIVO, _link("la pagina del modulo")),
     ),
+    TipoEmail(
+        "documento_sanitario_rifiutato",
+        "Documento della scheda medica da rifare",
+        "A chi ha caricato un documento della scheda medica (tessera sanitaria, documento "
+        "d'identità, scheda firmata) che lo staff o un capogruppo non ha accettato, con il "
+        "motivo.",
+        "[Nome sito]: [Documento] di [Persona] da rifare",
+        "<p>Ciao,</p><p>il documento «[Documento]» di [Persona] che hai caricato non va bene:"
+        "</p><p><em>[Motivo]</em></p><p>Caricalo di nuovo, in «Documenti da allegare»:<br>"
+        "[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Documento", "il documento caricato", "Tessera sanitaria", True),
+            MOTIVO,
+            _link("la pagina della persona"),
+        ),
+    ),
     # --- Technical administration ----------------------------------------------------------
     TipoEmail(
         "aggiornamento_server",
@@ -1115,6 +1132,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("Squadriglie", ("animale_squadriglia",)),
     ("Riepiloghi per i capigruppo", ("correzioni_da_inoltrare", "promemoria_fine_anno")),
     ("Privacy dei soci", ("privacy_da_compilare", "privacy_in_scadenza", "privacy_rifiutata")),
+    ("Scheda medica", ("documento_sanitario_rifiutato",)),
     ("Amministrazione tecnica", ("aggiornamento_server",)),
     (
         "Babbo Natale segreto",

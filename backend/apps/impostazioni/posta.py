@@ -63,6 +63,8 @@ SEMPRE = {
     "privacy_da_compilare",
     "privacy_in_scadenza",
     "privacy_rifiutata",
+    # A scan of the medical form refused: the family must upload it again (DEC-516).
+    "documento_sanitario_rifiutato",
     # Everyone gives and receives a gift, without exceptions (DEC-422).
     "babbo_natale_account",
     "babbo_natale_partecipante",

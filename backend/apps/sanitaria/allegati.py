@@ -46,6 +46,36 @@ def togli(allegato: AllegatoSanitario) -> None:
     allegato.delete()
 
 
+def rifiuta(allegato: AllegatoSanitario, utente, motivo: str) -> None:
+    """Not good (DEC-516): the file and the row go, as when it is taken away, and who uploaded
+    it gets the reason by email to upload it again. Nothing about the health data in it."""
+    from django.conf import settings
+
+    from apps.impostazioni.email import invia
+
+    if allegato.verificato_il is not None:
+        raise ValidationError("Questo documento è già stato verificato.")
+    motivo = motivo.strip()[:300]
+    if not motivo:
+        raise ValidationError("Scrivi perché il documento non va bene: arriva a chi l'ha caricato.")
+    caricato_da = allegato.caricato_da
+    persona = allegato.persona
+    documento = allegato.get_tipo_display()
+    togli(allegato)
+    if caricato_da is None or not caricato_da.email or caricato_da == utente:
+        return
+    invia(
+        "documento_sanitario_rifiutato",
+        {
+            "Persona": f"{persona.nome} {persona.cognome}",
+            "Documento": documento,
+            "Motivo": motivo,
+            "Link": f"{settings.FRONTEND_URL}/persone/{persona.pk}",
+        },
+        [caricato_da.email],
+    )
+
+
 def nome_sul_drive(allegato: AllegatoSanitario) -> str:
     p = allegato.persona
     estensione = ESTENSIONI.get(allegato.tipo_contenuto, "")

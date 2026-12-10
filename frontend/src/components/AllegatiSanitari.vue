@@ -40,6 +40,17 @@ async function togli(id: number) {
   dati.value = (await esegui(() => api.togliAllegatoSanitario(id))) ?? dati.value
 }
 
+// A document refused with a reason, emailed to who uploaded it (DEC-516).
+const rifiuto = reactive({ id: 0, motivo: '' })
+async function rifiuta() {
+  const esito = await esegui(() => api.rifiutaAllegatoSanitario(rifiuto.id, rifiuto.motivo))
+  if (esito) {
+    dati.value = esito
+    rifiuto.id = 0
+    emit('cambiati')
+  }
+}
+
 // The signed form asks the day of the signature before it is confirmed.
 const firmataIl = reactive<Record<number, string>>({})
 
@@ -104,8 +115,18 @@ async function salva(id: number, dove: 'drive' | 'computer') {
               >
                 L'ho salvato sul mio computer
               </button>
+              <button
+                v-if="rifiuto.id !== a.id"
+                type="button"
+                class="btn btn-sm btn-link fg-danger px-0"
+                :disabled="inCorso"
+                @click="Object.assign(rifiuto, { id: a.id, motivo: '' })"
+              >
+                Non va bene
+              </button>
             </template>
             <button
+              v-if="!dati.puo_verificare"
               type="button"
               class="btn btn-sm btn-link fg-danger px-0"
               :disabled="inCorso"
@@ -114,6 +135,31 @@ async function salva(id: number, dove: 'drive' | 'computer') {
               Togli
             </button>
           </div>
+          <form
+            v-if="rifiuto.id === a.id"
+            class="d-flex flex-wrap align-items-end gap-3 mt-3"
+            data-rifiuto
+            @submit.prevent="rifiuta"
+          >
+            <div class="flex-grow-1">
+              <label class="form-label small mb-0" :for="`allegato-motivo-${a.id}`"
+                >Perché (arriva a chi l'ha caricato)</label
+              >
+              <input
+                :id="`allegato-motivo-${a.id}`"
+                v-model="rifiuto.motivo"
+                class="form-control form-control-sm"
+                maxlength="300"
+                required
+              />
+            </div>
+            <button type="submit" class="btn btn-sm btn-solid theme-danger" :disabled="inCorso">
+              Rifiuta
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @click="rifiuto.id = 0">
+              Annulla
+            </button>
+          </form>
         </template>
       </li>
     </ul>

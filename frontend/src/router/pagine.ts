@@ -94,6 +94,7 @@ export const PAGINE: Record<string, Pagina> = {
   spese: { titolo: 'Le mie spese' },
   'a-chi-rivolgersi': { titolo: 'A chi rivolgersi' },
   censimento: { titolo: 'Censimento' },
+  'documenti-da-verificare': { titolo: 'Documenti da verificare' },
   email: { titolo: 'Privacy e preferenze' },
   importazione: { titolo: 'Importa da BuonaStrada' },
   dispositivi: { titolo: 'Password e sicurezza' },

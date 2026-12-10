@@ -37,7 +37,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D24        | ScoutShop: «Duplica» per i kit (un kit copiato con le sue righe, poi si modifica); per ora i kit R/S e capi sono stati copiati a mano in produzione                                                                                        | Issue [#160](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/160); valutato il 05/12 (DEC-510)                               | Bassa      |
 | D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | Issue [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161); valutato il 05/12 (DEC-511)                               | Bassa      |
 | D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | Issue [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162); valutato il 05/12 (DEC-512)                               | Bassa      |
-| D27        | Censimento: documenti da verificare (privacy firmata, allegati della scheda medica) più visibili per staff e capigruppo, e verificati uno dopo l'altro senza entrare nella scheda del socio                                                 | Valutato il 10/12 (sotto); in attesa del via del maintainer                                                                                 | Media      |
+| D27        | Censimento: documenti da verificare (privacy firmata, allegati della scheda medica) più visibili per staff e capigruppo, e verificati uno dopo l'altro senza entrare nella scheda del socio                                                | Valutato il 10/12 (sotto); in attesa del via del maintainer                                                                                 | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -73,7 +73,7 @@ riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 verificano solo dalla scheda del socio; la tabella del censimento (DEC-458) la vedono capigruppo e
 delegato, e chi ha cose da verificare non se ne accorge senza scorrerla. Scelte del maintainer:
 
-1. **Pagina «Documenti da verificare», uno dopo l'altro**: la coda dei documenti che *io* posso
+1. **Pagina «Documenti da verificare», uno dopo l'altro**: la coda dei documenti che _io_ posso
    verificare (privacy: `policy.puo_gestire_privacy`; scheda: `puo_registrare_firma_sanitaria`),
    cioè staff della propria unità e capigruppo. Per ognuno l'anteprima nella pagina, le azioni di
    oggi (privacy: consensi foto e commerciale, Valida / Rifiuta con motivo; allegati: data della

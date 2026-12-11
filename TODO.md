@@ -9,10 +9,11 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                  | Tipo     | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28) | Funzione | Medio   | Media      | VER    |
-| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)  | Funzione | Medio   | Media      | VAL    |
+| Issue                                                                      | Titolo                                                           | Tipo     | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171) | Eventi su BuonaCaccia: soci scelti e date delle iscrizioni (D29) | Funzione | Medio   | Media      | WIP    |
+| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28)          | Funzione | Medio   | Media      | VER    |
+| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)           | Funzione | Medio   | Media      | VAL    |
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -25,7 +26,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                 | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
 | D28        | Link personale con QR code per attivare l'account (caposquadriglia e capi); sotto i 14 anni solo con la funzione accesa e il ragazzo segnato «autoiscrizione» da un capo | Issue [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170); sviluppato l'11/12 (DEC-518, DEC-519)                     | Media      |
-| D29        | Eventi su BuonaCaccia: «Chi può iscriversi» per soci scelti uno per uno, al posto delle branche; apertura e chiusura delle iscrizioni                                    | Da avviare                                                                                                                                  | Media      |
+| D29        | Eventi su BuonaCaccia: «Chi può iscriversi» per soci scelti uno per uno, al posto delle branche; apertura e chiusura delle iscrizioni                                    | Issue [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171); in sviluppo                                               | Media      |
 
 **D28. Link personale con QR code, anche sotto i 14 anni** (maintainer, 11/12). Il link personale
 per creare l'account (DEC-309) esiste già per i ragazzi dai 14 ai 18 anni, generato dallo staff

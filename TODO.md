@@ -38,7 +38,7 @@ dell'unità, dai capigruppo e dal caposquadriglia; contiene il codice socio e un
    grandi. Basta la spunta, senza date né moduli caricati (maintainer, 11/12): chi l'ha messa
    resta nel registro delle modifiche. [da verificare: i «capi» sono lo staff dell'unità del ragazzo
    e i capigruppo, come per il link]
-3. **Avellino 1** (da fare in produzione dopo la release): funzione accesa e tutti i ragazzi sotto i 14 anni già segnati (i genitori hanno
+3. **Avellino 1** (fatto in produzione l'11/12, v2.8.0: 13 ragazzi/e del reparto): funzione accesa e tutti i ragazzi sotto i 14 anni già segnati (i genitori hanno
    dato l'autorizzazione per iscritto).
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti

@@ -59,7 +59,8 @@ registrare un'iscrizione fuori da queste date dà solo un avviso, perché su Buo
 essere già fatta. Promemoria (maintainer, 11/12): per i minorenni che possono iscriversi allo
 staff della loro unità (ai capigruppo se l'unità non ha staff); i capi e i soci maggiorenni che
 possono iscriversi (per branca, età e livello, oppure scelti uno per uno) lo ricevono direttamente,
-perché si iscrivono da soli (DEC-164). Il giorno dell'apertura, poi 2 giorni prima della chiusura
+perché si iscrivono da soli (DEC-164). Per rover e scolte maggiorenni va anche allo staff della loro unità
+(maintainer, 11/12). Il giorno dell'apertura, poi 2 giorni prima della chiusura
 e la mattina della chiusura, prima delle 09:00.
 [da verificare: i due campi facoltativi]
 

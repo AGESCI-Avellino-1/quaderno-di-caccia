@@ -3730,7 +3730,20 @@ export type EventoBCIn = {
   link: string
   /** The type, always, and its constraints for this event (DEC-398). */
   tipologia_id: number
+  /** Only these members, instead of the branches (DEC-520); left out = as they are. */
+  soci?: number[]
+  /** BuonaCaccia's window, only the day: there it is always 09:00 (DEC-521). */
+  apertura_iscrizioni: string | null
+  chiusura_iscrizioni: string | null
 } & VincoliBC
+
+/** A member who may be chosen for an event open only to some (DEC-520). */
+export interface SocioBC {
+  id: number
+  nome: string
+  cognome: string
+  unita: string
+}
 
 /** Who may register (DEC-398): empty = no limit. The two maximums only warn. */
 export interface VincoliBC {
@@ -3898,6 +3911,13 @@ export interface DettaglioBC extends VincoliBC {
   tipologia_id: number
   tipologia: string
   branche_nomi: string[]
+  /** Open only to some members (DEC-520); their names only to who may choose them. */
+  solo_soci_scelti: boolean
+  soci: SocioBC[]
+  apertura_iscrizioni: string | null
+  chiusura_iscrizioni: string | null
+  /** Registering today is outside BuonaCaccia's window: a warning only (DEC-521). */
+  fuori_dalle_iscrizioni: string | null
   /** Past a maximum of participants: a warning only. */
   avvisi: string[]
   /** Why the user may not add themself. */
@@ -6038,6 +6058,7 @@ export const api = {
   modificaEventoBC: (id: number, dati: EventoBCIn) =>
     richiesta<EventoBCTrovato>(`/api/v1/buonacaccia/eventi/${id}`, { metodo: 'PUT', corpo: dati }),
   eventoBC: (id: number) => richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${id}`),
+  sociBC: () => richiesta<SocioBC[]>('/api/v1/buonacaccia/soci'),
   tipologieBC: (tutte = false) =>
     richiesta<TipologiaBC[]>(`/api/v1/buonacaccia/tipologie${tutte ? '?tutte=true' : ''}`),
   creaTipologiaBC: (dati: TipologiaBCIn) =>

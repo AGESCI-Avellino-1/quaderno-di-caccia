@@ -162,6 +162,11 @@ class EventoBCIn(Schema):
     livello_minimo: int | None = None
     massimo_per_unita: int | None = None
     massimo_per_gruppo: int | None = None
+    # Only these members, instead of the branches (DEC-520); None leaves them as they are.
+    soci: list[int] | None = None
+    # BuonaCaccia's window, always at 09:00 there (DEC-521).
+    apertura_iscrizioni: date | None = None
+    chiusura_iscrizioni: date | None = None
 
 
 class EventoTrovato(Schema):
@@ -224,6 +229,20 @@ def _compila(evento: Evento, dettagli: EventoBuonaCaccia, dati: EventoBCIn) -> N
     servizi.applica_tipologia(dettagli, tipologia)
     for campo in Vincoli.CAMPI_VINCOLI:
         setattr(dettagli, campo, getattr(dati, campo))
+    dettagli.apertura_iscrizioni = dati.apertura_iscrizioni
+    dettagli.chiusura_iscrizioni = dati.chiusura_iscrizioni
+
+
+def _soci(request, dati: EventoBCIn) -> list[Persona] | None:
+    """The members chosen (DEC-520): only a capo chooses them, among the group's members."""
+    if dati.soci is None:
+        return None
+    if not policy.puo_scegliere_soci_buonacaccia(request.auth):
+        raise HttpError(403, "Solo i capi scelgono i soci che possono iscriversi.")
+    scelti = list(servizi.soci_del_gruppo().filter(pk__in=set(dati.soci)))
+    if len(scelti) != len(set(dati.soci)):
+        raise HttpError(400, "Si possono scegliere solo i soci del gruppo.")
+    return scelti
 
 
 @router.post("/buonacaccia/eventi", response={201: EventoTrovato})
@@ -232,7 +251,7 @@ def crea_evento(request, dati: EventoBCIn):
         raise HttpError(403, "Non puoi registrare eventi su BuonaCaccia.")
     evento, dettagli = Evento(), EventoBuonaCaccia()
     _compila(evento, dettagli, dati)
-    _esegui(servizi.salva_evento, evento, dettagli, request.auth)
+    _esegui(servizi.salva_evento, evento, dettagli, request.auth, _soci(request, dati))
     return Status(201, _eventi_trovati([evento])[0])
 
 
@@ -268,10 +287,25 @@ def modifica_evento(request, evento_id: int, dati: EventoBCIn):
 
     prima = quando()
     _compila(evento, dettagli, dati)
-    _esegui(servizi.salva_evento, evento, dettagli, request.auth)
+    _esegui(servizi.salva_evento, evento, dettagli, request.auth, _soci(request, dati))
     if quando() != prima:
         transaction.on_commit(lambda: avvisi_eventi.modificato(evento))
     return _eventi_trovati([evento])[0]
+
+
+class SocioScelto(Schema):
+    id: int
+    nome: str
+    cognome: str
+    unita: str
+
+
+@router.get("/buonacaccia/soci", response=list[SocioScelto])
+def soci_selezionabili(request):
+    """Who may be chosen for an event open only to some members (DEC-520)."""
+    if not policy.puo_scegliere_soci_buonacaccia(request.auth):
+        raise HttpError(403, "Solo i capi scelgono i soci che possono iscriversi.")
+    return con_unita(servizi.soci_del_gruppo().order_by("cognome", "nome"))
 
 
 # --- Types of event and their constraints (DEC-398) ----------------------------------------
@@ -533,6 +567,13 @@ class DettaglioBC(Schema):
     livello_minimo: int | None
     massimo_per_unita: int | None
     massimo_per_gruppo: int | None
+    # Open only to some members (DEC-520); their names only to who may choose them.
+    solo_soci_scelti: bool
+    soci: list[SocioScelto]
+    apertura_iscrizioni: date | None
+    chiusura_iscrizioni: date | None
+    # Registering today is outside BuonaCaccia's window: only a warning (DEC-521).
+    fuori_dalle_iscrizioni: str | None
     # Past a maximum: a warning, never a refusal (DEC-398).
     avvisi: list[str]
     # Why the user may not add themself, when the constraints say no.
@@ -606,6 +647,15 @@ def _dettaglio(request, evento: Evento) -> dict:
         "tipologia": str(dettagli.tipologia),
         **{campo: getattr(dettagli, campo) for campo in Vincoli.CAMPI_VINCOLI},
         "branche_nomi": [Branca(b).label for b in dettagli.branche],
+        "solo_soci_scelti": dettagli.soci.exists(),
+        "soci": (
+            con_unita(dettagli.soci.order_by("cognome", "nome"))
+            if policy.puo_scegliere_soci_buonacaccia(user)
+            else []
+        ),
+        "apertura_iscrizioni": dettagli.apertura_iscrizioni,
+        "chiusura_iscrizioni": dettagli.chiusura_iscrizioni,
+        "fuori_dalle_iscrizioni": servizi.fuori_dalle_iscrizioni(evento, servizi.oggi()),
         "avvisi": servizi.avvisi_massimi(evento) if policy.e_capo(user) else [],
         "non_puoi_partecipare": (
             servizi.motivo_esclusione(evento, propria) if propria is not None else None

@@ -1778,6 +1778,13 @@ def puo_registrare_iscrizioni_buonacaccia(user) -> bool:
     return not e_capo_in_attesa(user) and unita_da_approvare(user).exists()
 
 
+def puo_scegliere_soci_buonacaccia(user) -> bool:
+    """Who chooses the members alone allowed on a BuonaCaccia event and sees their names
+    (DEC-520): the capi, who choose among every member of the group; not a capo still
+    waiting for BuonaStrada (DEC-123)."""
+    return e_capo(user) and not e_capo_in_attesa(user)
+
+
 def puo_creare_evento_buonacaccia(user) -> bool:
     """Who registers someone: the capi; an adult member for themself (DEC-164)."""
     if e_capo(user):

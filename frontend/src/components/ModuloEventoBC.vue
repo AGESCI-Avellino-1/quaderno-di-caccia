@@ -1,10 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 
 import { api, type DettaglioBC, type EventoBCIn, type TipologiaBC, type VincoliBC } from '@/api/qdc'
 import CampiVincoliBC from '@/components/CampiVincoliBC.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
+import SceltaPersone from '@/components/SceltaPersone.vue'
+import { opzioniDa, type Opzione } from '@/components/sceltaDaElenco'
+import { useErrore } from '@/composables/useErrore'
 import { GIORNI, ORE, useFineCheSegue } from '@/composables/useFineCheSegue'
+import { useSessioneStore } from '@/stores/sessione'
 
 // An event on BuonaCaccia, new or to change (DEC-158, DEC-391): the day is required, the hour of
 // start and end may come later. Its type is required and brings its default constraints, which
@@ -31,7 +35,26 @@ const modulo = reactive({
   luogo: e?.luogo ?? '',
   descrizione: e?.descrizione ?? '',
   link: e?.link ?? '',
+  // BuonaCaccia's window, only the day: there it is always 09:00 (DEC-521).
+  apertura: e?.apertura_iscrizioni ?? '',
+  chiusura: e?.chiusura_iscrizioni ?? '',
 })
+
+// Open by branch or only to some members, chosen by a capo among the group's (DEC-520).
+const sessione = useSessioneStore()
+const { errore, esegui } = useErrore()
+const sceglieSoci = computed(() => sessione.capo && !sessione.profilo?.capo_in_attesa)
+const perSoci = ref(e?.solo_soci_scelti ?? false)
+const soci = ref<number[]>(e?.soci.map((s) => s.id) ?? [])
+const selezionabili = ref<Opzione[]>([])
+watch(
+  perSoci,
+  async (si) => {
+    if (si && sceglieSoci.value && !selezionabili.value.length)
+      selezionabili.value = opzioniDa((await esegui(() => api.sociBC())) ?? [])
+  },
+  { immediate: true },
+)
 
 // The end follows the start (DEC-429); an hour not known yet stays empty.
 const stessoGiorno = () => !modulo.giornoFine || modulo.giornoFine === modulo.giornoInizio
@@ -110,6 +133,11 @@ function invia() {
     link: modulo.link,
     tipologia_id: tipologiaId.value!,
     ...vincoli.value,
+    ...(perSoci.value ? { branche: [] } : {}),
+    // Who may not choose leaves the list as it is.
+    ...(sceglieSoci.value ? { soci: perSoci.value ? soci.value : [] } : {}),
+    apertura_iscrizioni: modulo.apertura || null,
+    chiusura_iscrizioni: modulo.chiusura || null,
   })
 }
 </script>
@@ -206,8 +234,72 @@ function invia() {
           I vincoli qui sotto vengono dal tipo: cambiali se per questo evento sono diversi.
         </div>
       </div>
+      <div class="col-6 md:col-3">
+        <label class="form-label small" for="bc-apertura">Apertura iscrizioni</label>
+        <input
+          id="bc-apertura"
+          v-model="modulo.apertura"
+          type="date"
+          class="form-control form-control-sm"
+        />
+      </div>
+      <div class="col-6 md:col-3">
+        <label class="form-label small" for="bc-chiusura">Chiusura iscrizioni</label>
+        <input
+          id="bc-chiusura"
+          v-model="modulo.chiusura"
+          type="date"
+          :min="modulo.apertura || undefined"
+          class="form-control form-control-sm"
+        />
+      </div>
+      <div class="col-12 form-text mt-0">
+        Su BuonaCaccia si aprono e si chiudono alle 09:00. Il giorno dell'apertura, due giorni prima
+        della chiusura e la mattina della chiusura l'app lo ricorda a chi può iscriversi.
+      </div>
+      <div v-if="sceglieSoci || perSoci" class="col-12">
+        <div class="d-flex flex-wrap gap-5">
+          <div class="form-field">
+            <input
+              id="bc-per-branca"
+              v-model="perSoci"
+              type="radio"
+              class="radio"
+              :value="false"
+              :disabled="!sceglieSoci"
+            />
+            <label class="small" for="bc-per-branca">Per branca</label>
+          </div>
+          <div class="form-field">
+            <input
+              id="bc-per-soci"
+              v-model="perSoci"
+              type="radio"
+              class="radio"
+              :value="true"
+              :disabled="!sceglieSoci"
+            />
+            <label class="small" for="bc-per-soci">Solo alcuni soci</label>
+          </div>
+        </div>
+        <div v-if="errore" class="alert theme-danger small mt-3" role="alert">{{ errore }}</div>
+        <div v-if="perSoci && sceglieSoci" class="mt-3">
+          <SceltaPersone
+            id="bc-soci"
+            v-model="soci"
+            :opzioni="selezionabili"
+            titolo="Soci che possono iscriversi"
+          />
+          <div v-if="!soci.length" class="form-text">
+            Nessun socio scelto: possono iscriversi tutti.
+          </div>
+        </div>
+        <p v-else-if="perSoci" class="small fg-2 mt-3">
+          L'evento è solo per alcuni soci, scelti da un capo.
+        </p>
+      </div>
       <div class="col-12">
-        <CampiVincoliBC v-model="vincoli" />
+        <CampiVincoliBC v-model="vincoli" :con-branche="!perSoci" />
       </div>
     </div>
     <div class="d-flex gap-3 mt-3">

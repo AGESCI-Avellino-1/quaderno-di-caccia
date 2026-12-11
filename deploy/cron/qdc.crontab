@@ -7,7 +7,8 @@
 #   emetti_quote           issue the fees whose period has started (monthly fees on the 1st)
 #   riassumi_presenze      attendance older than two years becomes yearly totals
 #   promemoria_quote       reminders of unpaid fees due within a week
-#   promemoria_buonacaccia deadlines of BuonaCaccia registrations, to staff and families
+#   promemoria_buonacaccia deadlines of BuonaCaccia registrations, to staff and families,
+#                          and registration windows opening and closing (before 09:00)
 #   promemoria_lista_attesa after two years on the waiting list, asks whether to stay
 #   promemoria_verbali     minutes still to write; names kept for five years; broken uploads
 #   promemoria_fine_anno   the year to close and who is due for archiving, to the capigruppo

@@ -52,18 +52,28 @@ def oggi() -> date:
 
 
 @transaction.atomic
-def salva_evento(evento: Evento, dettagli: EventoBuonaCaccia, utente) -> Evento:
-    """Create or change an external event and what BuonaCaccia adds to it."""
+@transaction.atomic
+def salva_evento(
+    evento: Evento, dettagli: EventoBuonaCaccia, utente, soci: list[Persona] | None = None
+) -> Evento:
+    """Create or change an external event and what BuonaCaccia adds to it. `soci`: who
+    alone may register, instead of the branches (DEC-520); None leaves them as they are."""
     evento.livello = Livello.ESTERNO
     if evento.pk is None:
         evento.creato_da = utente
     if dettagli.tipologia_id is None:
         dettagli.tipologia = tipologia_altro()
+    ci_sono = soci if soci is not None else (dettagli.pk and dettagli.soci.exists())
+    if ci_sono and dettagli.branche:
+        raise ValidationError("Scegli chi può iscriversi per branca oppure per nome, non insieme.")
     evento.full_clean()
     dettagli.full_clean(exclude=["evento"])
     evento.save()
     dettagli.evento = evento
     dettagli.save()
+    if soci is not None:
+        # Who is already registered and taken off the list stays registered (DEC-520).
+        dettagli.soci.set(soci)
     return evento
 
 
@@ -179,9 +189,12 @@ def _giorno(evento: Evento) -> date:
 
 
 def motivo_esclusione(evento: Evento, persona: Persona) -> str | None:
-    """Why the person may not take part, by branch, age on the first day or training level
-    (DEC-398); None when they may. A level missing from BuonaStrada only warns."""
+    """Why the person may not take part, by branch or the members chosen (DEC-520), age on
+    the first day or training level (DEC-398); None when they may. A level missing from BuonaStrada only warns.
+    """
     d = dettagli(evento)
+    if d.soci.exists() and not d.soci.filter(pk=persona.pk).exists():
+        return "l'evento è solo per alcuni soci scelti."
     if d.branche and not branche_di(persona) & set(d.branche):
         nomi = ", ".join(Branca(b).label for b in d.branche)
         return f"l'evento è per {nomi}."
@@ -204,6 +217,49 @@ def controlla_vincoli(evento: Evento, persona: Persona) -> None:
     motivo = motivo_esclusione(evento, persona)
     if motivo:
         raise ValidationError(f"Non può partecipare: {motivo}")
+
+
+def fuori_dalle_iscrizioni(evento: Evento, giorno: date) -> str | None:
+    """A registration on a day outside BuonaCaccia's window: only a warning, since on
+    BuonaCaccia it may already be done (DEC-521)."""
+    d = dettagli(evento)
+    if d.apertura_iscrizioni and giorno < d.apertura_iscrizioni:
+        return (
+            "Su BuonaCaccia le iscrizioni si aprono il "
+            f"{d.apertura_iscrizioni:%d/%m/%Y} alle 09:00."
+        )
+    if d.chiusura_iscrizioni and giorno > d.chiusura_iscrizioni:
+        return (
+            "Su BuonaCaccia le iscrizioni si sono chiuse il "
+            f"{d.chiusura_iscrizioni:%d/%m/%Y} alle 09:00: controlla che sia già iscritto."
+        )
+    return None
+
+
+def soci_del_gruppo() -> QuerySet[Persona]:
+    """Every member of the group today: who may be chosen for an event (DEC-520)."""
+    return Persona.objects.filter(
+        pk__in=Appartenenza.objects.attive().values("persona_id")
+    ).distinct()
+
+
+def possono_iscriversi(evento: Evento) -> list[Persona]:
+    """Who in the group may still register: active members within the constraints, not
+    already registered or taking part (the reminders of the window, DEC-521)."""
+    gia = Partecipazione.objects.filter(evento=evento, stato=StatoPartecipazione.INVITATO).values(
+        "persona_id"
+    )
+    attive = IscrizioneBuonaCaccia.objects.filter(
+        partecipazione__evento=evento, stato__in=ATTIVE
+    ).values("partecipazione__persona_id")
+    persone = (
+        soci_del_gruppo()
+        .exclude(pk__in=gia)
+        .exclude(pk__in=attive)
+        .select_related("utente")
+        .order_by("cognome", "nome")
+    )
+    return [p for p in persone if motivo_esclusione(evento, p) is None]
 
 
 def avvisi_persona(evento: Evento, persona: Persona) -> list[str]:

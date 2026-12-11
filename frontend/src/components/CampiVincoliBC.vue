@@ -7,6 +7,8 @@ import { BRANCHE_VINCOLO, type BrancaVincolo, type VincoliBC } from '@/api/qdc'
 // day, minimum training level; the two maximums only warn. Empty = no limit. Used for a type's
 // defaults and for one event.
 const vincoli = defineModel<VincoliBC>({ required: true })
+// Without the branches when the event is open only to some members (DEC-520).
+const { conBranche = true } = defineProps<{ conBranche?: boolean }>()
 const id = useId()
 
 function branca(b: BrancaVincolo, scelta: boolean) {
@@ -32,7 +34,7 @@ function numero(campo: (typeof NUMERI)[number][0], valore: string) {
     <legend class="small mb-0">
       Chi può iscriversi <span class="fg-2">(vuoto: nessun limite)</span>
     </legend>
-    <div class="col-12 d-flex flex-wrap gap-3">
+    <div v-if="conBranche" class="col-12 d-flex flex-wrap gap-3">
       <div v-for="[valore, nome] in BRANCHE_VINCOLO" :key="valore" class="form-field">
         <input
           :id="`${id}-${valore}`"

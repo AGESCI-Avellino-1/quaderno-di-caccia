@@ -838,6 +838,25 @@ _TIPI = [
             _link("la pagina degli eventi su BuonaCaccia"),
         ),
     ),
+    TipoEmail(
+        "buonacaccia_iscrizioni",
+        "Iscrizioni su BuonaCaccia",
+        "Il giorno in cui si aprono le iscrizioni a un evento su BuonaCaccia, due giorni "
+        "prima e il giorno in cui si chiudono: allo staff per i ragazzi/e che possono "
+        "iscriversi, direttamente ai capi e ai soci maggiorenni.",
+        "Iscrizioni su BuonaCaccia",
+        "<p>Ciao,</p><p>iscrizioni su BuonaCaccia da non perdere:<br>[Elenco]</p>"
+        "<p>Nell'app: [Link]</p>",
+        (
+            _elenco(
+                "gli eventi, uno per riga, con chi può iscriversi e il link",
+                "- Campo di specialità (dal 10/01/2027): le iscrizioni su BuonaCaccia si "
+                "aprono oggi alle 09:00. Possono iscriversi: Rossi Giulia. "
+                "https://qdc.esempio.it/eventi/5",
+            ),
+            _link("la pagina degli eventi su BuonaCaccia"),
+        ),
+    ),
     # --- At 18 (DEC-26) --------------------------------------------------------------------
     TipoEmail(
         "maggiore_eta_mese_prima",
@@ -1126,6 +1145,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "liberatoria_rigettata",
             "promemoria_liberatoria",
             "buonacaccia_scadenze",
+            "buonacaccia_iscrizioni",
         ),
     ),
     ("Maggiore età", ("maggiore_eta_mese_prima", "maggiore_eta", "maggiore_eta_genitori")),

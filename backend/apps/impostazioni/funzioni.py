@@ -19,6 +19,7 @@ BABBO_NATALE = "babbo_natale"
 CERIMONIE = "cerimonie"
 SCOUTSHOP = "scoutshop"
 IA_ESTRATTO = "ia_estratto"
+AUTOISCRIZIONE = "autoiscrizione"
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,18 @@ _FUNZIONI += (
         "IBAN, i codici fiscali, le email e i numeri lunghi, con l'importo. Il tesoriere "
         "conferma sempre. Accenderla è una scelta della Comunità capi. Va impostato il "
         "servizio, con la sua chiave, più sotto.",
+    ),
+)
+# DEC-519
+_FUNZIONI += (
+    Funzione(
+        AUTOISCRIZIONE,
+        "Account dei ragazzi/e sotto i 14 anni dal link personale",
+        "Il link personale per creare l'account, che lo staff, i capigruppo e il capo "
+        "squadriglia mandano ai ragazzi/e dai 14 anni, vale anche per chi ne ha meno, se i "
+        "genitori lo hanno autorizzato per iscritto. Lo staff dell'unità o un capogruppo lo "
+        "segna nella scheda del ragazzo/a con «Autoiscrizione»; l'autorizzazione firmata la "
+        "conserva il gruppo.",
     ),
 )
 FUNZIONI: dict[str, Funzione] = {f.chiave: f for f in _FUNZIONI}

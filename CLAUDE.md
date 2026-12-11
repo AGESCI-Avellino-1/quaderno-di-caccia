@@ -462,7 +462,9 @@ implements them:
   DEC-402), shown in the page, the iCal feed and the emails (`Evento.dove()`); the assembly never.
 - Accounts (DEC-308, DEC-309, DEC-313): several invitations at once
   (`accounts.servizi.invita_molti`), a minor's personal link (`accounts/attivazione.py`: only
-  the secret's fingerprint is kept; it ends in an ordinary invitation), every account for the
+  the secret's fingerprint is kept; it ends in an ordinary invitation; its QR code is drawn on the
+  device, DEC-518; under 14 only with the feature `autoiscrizione` on and `Persona.autoiscrizione_il`
+  set by the unit staff or a capogruppo, checked again when the link is used, DEC-519), every account for the
   technical administrator (`accounts/gestione.py`, actions with a reason in `AzioneAccount`,
   blocked while impersonating). A parent enters the Co.Ca. in two steps that can be undone
   (`iscrizioni.PassaggioInCoca`, DEC-307).

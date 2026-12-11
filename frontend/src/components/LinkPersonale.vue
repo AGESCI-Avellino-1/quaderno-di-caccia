@@ -3,11 +3,13 @@ import { onMounted, ref } from 'vue'
 
 import { api } from '@/api/qdc'
 import CondividiLink from '@/components/CondividiLink.vue'
+import QrCode from '@/components/QrCode.vue'
 import { useErrore } from '@/composables/useErrore'
 
-// A ragazzo's personal link to create their account (DEC-309), from 14 to 18 and without
-// an account: shown once, to send by any channel. A new one voids the old. Hidden to who
-// may not generate it (the server answers 404). Online only.
+// A ragazzo's personal link to create their account (DEC-309), from 14 to 18 (under 14 when
+// marked, DEC-519) and without an account, with its QR code drawn on the device (DEC-518):
+// shown once, to send by any channel. A new one voids the old. Hidden to who may not
+// generate it (the server answers 404). Online only.
 const props = defineProps<{ persona: number; nome: string; sempre?: boolean }>()
 const { errore, inCorso, esegui } = useErrore()
 const visibile = ref(!!props.sempre)
@@ -50,6 +52,12 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       <p class="small text-break mb-3">
         <strong>{{ generato.link }}</strong>
       </p>
+      <div class="mb-3" data-qr-link>
+        <QrCode :valore="generato.link" :etichetta="`QR code del link personale di ${nome}`" />
+        <p class="small fg-2 text-center mt-3 mb-0">
+          Oppure fallo inquadrare con la fotocamera del suo telefono.
+        </p>
+      </div>
       <CondividiLink
         :url="generato.link"
         titolo="Il tuo account del Quaderno di Caccia"

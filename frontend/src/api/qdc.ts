@@ -791,6 +791,9 @@ export interface PersonaDettaglio extends PersonaBreve {
   puo_annullare_coca?: boolean
   /** A ragazzo's personal link to create their account (DEC-309). */
   puo_link_attivazione?: boolean
+  /** Under 14, allowed in writing by the parents to use it (DEC-519). */
+  autoiscrizione?: boolean
+  puo_segnare_autoiscrizione?: boolean
   vede_storico_foto?: boolean
   vede_registro_accessi?: boolean
   /** The capi's file (DEC-47, DEC-206), when the person has been a capo. */
@@ -5249,6 +5252,10 @@ export const api = {
     richiesta<null>(`/api/v1/persone/${persona}/censito`, { metodo: 'POST' }),
   togliAbilitazione: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/censito`, { metodo: 'DELETE' }),
+  segnaAutoiscrizione: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/autoiscrizione`, { metodo: 'POST' }),
+  togliAutoiscrizione: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/autoiscrizione`, { metodo: 'DELETE' }),
   invita: (dati: NuovoInvito) =>
     richiesta<{ id: number }>('/api/v1/inviti', { metodo: 'POST', corpo: dati }),
   annullaInvito: (id: number) =>

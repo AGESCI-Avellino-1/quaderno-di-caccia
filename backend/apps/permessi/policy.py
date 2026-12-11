@@ -387,13 +387,23 @@ def puo_invitare(user, persona: Persona) -> bool:
     return bool(unita & _unita_servite(user, {RuoloIncarico.CAPO_UNITA}))
 
 
+def autoiscrizione_consentita(persona: Persona) -> bool:
+    """Under 14, the personal link works only with the feature on and the ragazzo marked
+    (DEC-519); from 14 always (DEC-117)."""
+    from apps.impostazioni import funzioni
+
+    return persona.autoiscrizione_il is not None and funzioni.attiva(funzioni.AUTOISCRIZIONE)
+
+
 def puo_generare_link_attivazione(user, persona: Persona) -> bool:
-    """A ragazzo from 14 to 18 without an account (DEC-309, DEC-117): the staff of their
-    unit, the capigruppo, their capo squadriglia."""
+    """A ragazzo under 18 without an account (DEC-309, DEC-117), under 14 only when marked
+    for it (DEC-519): the staff of their unit, the capigruppo, their capo squadriglia."""
     if persona.utente_id is not None or e_capo_in_attesa(user):
         return False
     eta = persona.eta()
-    if eta is None or not 14 <= eta < 18:
+    if eta is None or eta >= 18:
+        return False
+    if eta < 14 and not autoiscrizione_consentita(persona):
         return False
     if e_capogruppo(user):
         return True
@@ -403,6 +413,30 @@ def puo_generare_link_attivazione(user, persona: Persona) -> bool:
     if unita & _unita_servite(user):
         return True
     return _membri_squadriglie(squadriglie_guidate(user)).filter(pk=persona.pk).exists()
+
+
+def puo_segnare_autoiscrizione(user, persona: Persona) -> bool:
+    """Marks a ragazzo under 14 as allowed in writing by the parents to create their own
+    account (DEC-519): the staff of their unit and the capigruppo, never a capo squadriglia
+    nor a capo still waiting for BuonaStrada; only with the feature on and while the ragazzo
+    has no account."""
+    from apps.impostazioni import funzioni
+
+    if not funzioni.attiva(funzioni.AUTOISCRIZIONE) or e_capo_in_attesa(user):
+        return False
+    if persona.utente_id is not None:
+        return False
+    eta = persona.eta()
+    if eta is None or eta >= 14:
+        return False
+    unita = set(
+        Appartenenza.objects.attive()
+        .filter(persona=persona, ruolo=RuoloAppartenenza.RAGAZZO)
+        .values_list("unita_id", flat=True)
+    )
+    if not unita:
+        return False
+    return e_capogruppo(user) or bool(unita & _unita_servite(user))
 
 
 def tema_branca(user) -> str:

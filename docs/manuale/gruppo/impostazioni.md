@@ -167,7 +167,10 @@ aggiorni l'app, una funzione nuova di questo tipo arriva **spenta**.
 
 Oggi ci sono il [Babbo Natale segreto](../babbo-natale), il libro delle
 [cerimonie e tradizioni](../cerimonie), gli [ordini allo ScoutShop](../scoutshop) di uniformi e
-distintivi e l'**IA per l'estratto conto** (sotto).
+distintivi, l'**IA per l'estratto conto** (sotto) e gli **account dei ragazzi/e sotto i 14 anni
+dal link personale** ([il link personale](../capo/persone)): accesa, lo staff dell'unità o un
+capogruppo può segnare nella scheda di un ragazzo/a sotto i 14 anni l'**Autoiscrizione**, se i
+genitori l'hanno autorizzata per iscritto (l'autorizzazione firmata la conserva il gruppo).
 
 ## Servizio di intelligenza artificiale
 

@@ -131,8 +131,18 @@ class Invito(ModelloTracciato):
         eta = self.persona.eta()
         return eta is not None and eta < 14
 
+    def autorizzato_per_iscritto(self) -> bool:
+        """Asked from the personal link of a ragazzo under 14 marked for it (DEC-519): the
+        parents' written authorisation is with the group, the app does not know which
+        parent signed it."""
+        return (
+            self.da_link_id is not None
+            and self.consenso_genitore_metodo == MetodoVerificaGenitore.MODULO_FIRMATO
+            and self.persona.autoiscrizione_il is not None
+        )
+
     def clean(self) -> None:
-        if self.richiede_consenso_genitore():
+        if self.richiede_consenso_genitore() and not self.autorizzato_per_iscritto():
             if not (
                 self.consenso_genitore_da_id
                 and self.consenso_genitore_il

@@ -11,6 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                           | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172) | Riunioni di gruppo con tutti i soci invitati (D30)               | Funzione | Medio   | Media      | VAL    |
 | [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171) | Eventi su BuonaCaccia: soci scelti e date delle iscrizioni (D29) | Funzione | Medio   | Media      | WIP    |
 | [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28)          | Funzione | Medio   | Media      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)           | Funzione | Medio   | Media      | VAL    |
@@ -27,6 +28,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                 | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
 | D28        | Link personale con QR code per attivare l'account (caposquadriglia e capi); sotto i 14 anni solo con la funzione accesa e il ragazzo segnato «autoiscrizione» da un capo | Issue [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170); sviluppato l'11/12 (DEC-518, DEC-519)                     | Media      |
 | D29        | Eventi su BuonaCaccia: «Chi può iscriversi» per soci scelti uno per uno, al posto delle branche; apertura e chiusura delle iscrizioni                                    | Issue [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171); in sviluppo                                               | Media      |
+| D30        | Riunioni di gruppo: tutti i soci invitati (ragazzi/e e capi), create da qualunque capo                                                                                   | Issue [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172); nella stessa release di D29                               | Media      |
 
 **D28. Link personale con QR code, anche sotto i 14 anni** (maintainer, 11/12). Il link personale
 per creare l'account (DEC-309) esiste già per i ragazzi dai 14 ai 18 anni, generato dallo staff
@@ -64,6 +66,13 @@ perché si iscrivono da soli (DEC-164). Per rover e scolte maggiorenni va anche 
 (maintainer, 11/12). Il giorno dell'apertura, poi 2 giorni prima della chiusura
 e la mattina della chiusura, prima delle 09:00.
 [da verificare: i due campi facoltativi]
+
+**D30. Riunioni di gruppo** (maintainer, 11/12). Tra i tipi di riunione («Di chi», DEC-310) manca
+quella di tutto il gruppo. Invitati tutti i soci attivi, ragazzi/e di ogni unità e capi; i genitori
+dei minorenni la vedono come le altre riunioni, senza essere invitati. La crea qualunque capo
+censito; la gestiscono chi l'ha creata e i capigruppo. Nella stessa release di D29. [da verificare:
+per il resto come le altre riunioni: serie o singola, presenze, uniforme, località, calendario,
+avviso alla creazione]
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.8.0 — 11 dicembre 2026
+
+### Novità
+
+**QR code del link personale** ([#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170)): quando lo staff, un capogruppo o il capo squadriglia genera il link personale di un ragazzo/a per creare il suo account, sotto il link compare anche il suo QR code, da far inquadrare con la fotocamera del suo telefono.
+
+**Account dei ragazzi/e sotto i 14 anni dal link personale** ([#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170)): una nuova funzione facoltativa, spenta finché il gruppo non la accende in **Impostazioni → Funzioni facoltative**. Accesa, nella scheda di un ragazzo/a sotto i 14 anni senza account lo staff della sua unità o un capogruppo trova **Account sotto i 14 anni** con l'interruttore **Autoiscrizione**: si accende quando i genitori hanno autorizzato per iscritto il ragazzo/a a creare il suo account (l'autorizzazione firmata la conserva il gruppo). Da quel momento il link personale si genera come per i più grandi, anche dal capo squadriglia. Spegnendo l'interruttore, o la funzione, un link già mandato non vale più.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.8.0
+```
+
+Una migrazione del database, veloce (due campi nuovi nella scheda delle persone). La nuova funzione resta spenta finché non la accendi.
+
+### Documentazione
+
+Il manuale (persone, capo squadriglia, accesso dei ragazzi/e, impostazioni) spiega il QR code e l'autoiscrizione sotto i 14 anni.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.7.1 — 10 dicembre 2026
 
 ### Correzioni

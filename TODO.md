@@ -9,9 +9,10 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                 | Tipo     | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ------------------------------------------------------ | -------- | ------- | ---------- | ------ |
-| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3) | Funzione | Medio   | Media      | VAL    |
+| Issue                                                                      | Titolo                                                  | Tipo     | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28) | Funzione | Medio   | Media      | WIP    |
+| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)  | Funzione | Medio   | Media      | VAL    |
 
 Nessuna segnalazione di sicurezza aperta.
 

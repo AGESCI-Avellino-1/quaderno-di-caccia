@@ -58,8 +58,8 @@ spegni **Compleanni del giorno** in **Privacy e preferenze**: si spengono anche 
 ## Creare le riunioni
 
 1. Tocca **Nuove riunioni**.
-2. In **Di chi** scegli **Di un'unità** (anche la Comunità capi), **Di staff**, **Di una
-   squadriglia** o **Partecipanti selezionati**.
+2. In **Di chi** scegli **Di un'unità** (anche la Comunità capi), **Di gruppo**, **Di staff**,
+   **Di una squadriglia** o **Partecipanti selezionati**.
 3. Per un'unità scegli l'**Unità** e **Chi è invitato**: tutta l'unità oppure, per un reparto,
    l'Alta Squadriglia, il Consiglio Capi o il Con.Ca.Vi., per un branco o un cerchio il
    Consiglio degli Anziani. Se l'unità è collegata a un'altra, puoi spuntare **Insieme a…**.
@@ -90,6 +90,13 @@ Le riunioni dell'unità le crea lo staff, quelle della Comunità capi i capigrup
 squadriglia il capo squadriglia (o chi ha delegato) e lo staff del reparto. Un'altra email parte
 quando sposti o annulli una singola riunione. Per le riunioni dei genitori e l'assemblea non c'è la
 spunta: gli invitati ricevono la convocazione.
+
+## Le riunioni di gruppo
+
+In **Di chi** scegli **Di gruppo** per una riunione di tutto il gruppo: sono invitati tutti i soci,
+i ragazzi e le ragazze di ogni unità e i capi. I genitori dei minorenni la vedono come le altre
+riunioni dei loro figli. La crea qualunque capo; la gestiscono chi l'ha creata e i capigruppo, che
+sono anche i soli a stamparne le schede sanitarie. Le presenze le segna ogni capo.
 
 ## Partecipanti selezionati
 

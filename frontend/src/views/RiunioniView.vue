@@ -128,7 +128,7 @@ const LC = ['BRANCO', 'CERCHIO', 'BRANCO_CERCHIO']
 const mancanti = ref<{ id: number; titolo: string; inizio: string }[]>([])
 const vuoto = () => ({
   perChi: (sessione.capo ? 'unita' : 'squadriglia') as
-    'unita' | 'squadriglia' | 'genitori' | 'assemblea' | 'staff' | 'scelti',
+    'unita' | 'squadriglia' | 'genitori' | 'assemblea' | 'staff' | 'scelti' | 'gruppo',
   // A meeting of the parents (DEC-325): of the whole group, or of one or more units.
   diGruppo: false,
   unitaGenitori: [] as number[],
@@ -254,6 +254,8 @@ async function salva() {
   const genitori = m.perChi === 'genitori' || assemblea
   const staff = m.perChi === 'staff'
   const scelti = m.perChi === 'scelti'
+  // The whole group, by any capo already in BuonaStrada (DEC-522).
+  const diGruppo = m.perChi === 'gruppo'
   const online = puoEssereOnline.value ? m.online : { modalita: 'PRESENZA' as const, link: '' }
   const fatte = await esegui(() =>
     api.creaRiunioni({
@@ -266,9 +268,11 @@ async function salva() {
             ? 'STAFF'
             : scelti
               ? 'SCELTI'
-              : perSquadriglia
-                ? 'TUTTI'
-                : m.cerchia,
+              : diGruppo
+                ? 'GRUPPO'
+                : perSquadriglia
+                  ? 'TUTTI'
+                  : m.cerchia,
       di_gruppo: assemblea || (genitori && m.diGruppo),
       unita: genitori
         ? m.diGruppo || assemblea
@@ -276,7 +280,7 @@ async function salva() {
           : m.unitaGenitori
         : staff
           ? m.unitaStaff
-          : perSquadriglia || scelti
+          : perSquadriglia || scelti || diGruppo
             ? []
             : [m.unita!, ...(m.insieme && collegata.value ? [collegata.value.id] : [])],
       squadriglia_id: perSquadriglia ? m.squadriglia : null,
@@ -434,6 +438,9 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
           <label class="form-label small" for="riu-per">Di chi</label>
           <select id="riu-per" v-model="modulo.perChi" class="form-control form-control-sm">
             <option v-if="sessione.capo" value="unita">Di un'unità</option>
+            <option v-if="sessione.capo && !sessione.profilo?.capo_in_attesa" value="gruppo">
+              Di gruppo
+            </option>
             <option v-if="squadriglie.length" value="squadriglia">Di una squadriglia</option>
             <option v-if="sessione.capo" value="staff">Di staff</option>
             <option v-if="sessione.capo" value="scelti">Partecipanti selezionati</option>
@@ -510,6 +517,10 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
             La vedono solo loro, i genitori dei minorenni, tu e i capigruppo.
           </p>
         </div>
+        <p v-else-if="modulo.perChi === 'gruppo'" class="form-text md:col-8 mb-0">
+          Sono invitati tutti i soci: i ragazzi e le ragazze di ogni unità e i capi. La gestite tu e
+          i capigruppo.
+        </p>
         <p v-else-if="modulo.perChi === 'assemblea'" class="form-text md:col-8 mb-0">
           Sono invitati i capi, i rover e le scolte maggiorenni e i genitori. Gli invitati ricevono
           l'email quando invii la convocazione dalla pagina dell'assemblea.

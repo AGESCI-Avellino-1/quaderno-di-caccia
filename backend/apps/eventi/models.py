@@ -70,6 +70,8 @@ class Cerchia(models.TextChoices):
     STAFF = "STAFF", "Riunione di staff"
     # People chosen one by one, of no unit (DEC-430).
     SCELTI = "SCELTI", "Partecipanti selezionati"
+    # Every member of the group, ragazzi/e and capi, created by any capo (DEC-522).
+    GRUPPO = "GRUPPO", "Riunione di gruppo"
 
 
 # Convened one at a time with an email and documents; nobody says whether they come (DEC-327).
@@ -195,6 +197,9 @@ class RiunioneRicorrente(ModelloTracciato):
         if self.cerchia == Cerchia.SCELTI:
             if not self.titolo:
                 errori.append("Scrivi il titolo della riunione.")
+        elif self.cerchia == Cerchia.GRUPPO:
+            if self.unita_id:
+                errori.append("Una riunione di gruppo non è di un'unità.")
         elif not self.unita_id:
             errori.append("Scegli l'unità.")
         if not 0 <= self.giorno_settimana <= 6:
@@ -327,6 +332,9 @@ class Evento(ModelloTracciato):
         elif self.cerchia == Cerchia.SCELTI:
             if self.tipo != TipoEvento.RIUNIONE or self.livello != Livello.UNITA:
                 errori.append("Solo una riunione può avere partecipanti selezionati.")
+        elif self.cerchia == Cerchia.GRUPPO:
+            if self.tipo != TipoEvento.RIUNIONE or self.livello != Livello.GRUPPO:
+                errori.append("Una riunione di gruppo è una riunione di tutto il gruppo.")
         elif self.cerchia != Cerchia.TUTTI and self.livello != Livello.UNITA:
             errori.append(
                 "Consiglio Capi, Con.Ca.Vi., Alta Squadriglia e Consiglio degli Anziani "

@@ -81,6 +81,7 @@ def previsti(evento: Evento) -> QuerySet[Persona]:
         Cerchia.SOCI,
         Cerchia.STAFF,
         Cerchia.SCELTI,
+        Cerchia.GRUPPO,  # the whole group: a passage moves nobody out of it (DEC-522)
     ):
         return base
     giorno = giorno_evento(evento)
@@ -510,9 +511,18 @@ def titolo_riunione(serie: RiunioneRicorrente, unita: list[Unita] | None = None)
         alta = alta_aperta(serie.unita)
         if alta is not None:
             return str(alta)
+    if serie.cerchia == Cerchia.GRUPPO:
+        return "Riunione di gruppo"
     if serie.cerchia != Cerchia.TUTTI:
         return serie.get_cerchia_display()
     return f"Riunione di {serie.unita}"
+
+
+def livello_riunione(cerchia: str, squadriglia_id: int | None = None) -> str:
+    """A group meeting is of the whole group (DEC-522), a patrol's of the patrol."""
+    if cerchia == Cerchia.GRUPPO:
+        return Livello.GRUPPO
+    return Livello.SQUADRIGLIA if squadriglia_id else Livello.UNITA
 
 
 def unita_della_serie(serie: RiunioneRicorrente) -> list[Unita]:
@@ -535,7 +545,7 @@ def genera_riunioni(riunione: RiunioneRicorrente, utente, persone=()) -> list[Ev
             evento = Evento(
                 titolo=titolo_riunione(riunione),
                 tipo=TipoEvento.RIUNIONE,
-                livello=Livello.SQUADRIGLIA if riunione.squadriglia_id else Livello.UNITA,
+                livello=livello_riunione(riunione.cerchia, riunione.squadriglia_id),
                 squadriglia=riunione.squadriglia,
                 cerchia=riunione.cerchia,
                 inizio=datetime.combine(giorno, riunione.ora_inizio, zona),

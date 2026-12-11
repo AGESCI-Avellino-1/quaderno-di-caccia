@@ -510,6 +510,9 @@ def puo_stampare_schede_evento(user, evento) -> bool:
     one by one: inviting someone must not open their medical form (DEC-430)."""
     if evento.cerchia == "SCELTI":
         return False
+    if evento.cerchia == "GRUPPO":
+        # Created by any capo: it must not open everyone's medical form (DEC-522).
+        return e_capogruppo(user)
     return e_capo_censito(user) and not e_capo_in_attesa(user) and puo_gestire_evento(user, evento)
 
 
@@ -1478,6 +1481,9 @@ def puo_creare_evento(
         return False  # through apps.buonacaccia (puo_creare_evento_buonacaccia)
     if e_capogruppo(user):
         return True
+    if cerchia == "GRUPPO":
+        # A group meeting: any capo already in BuonaStrada (DEC-522).
+        return tipo == "RIUNIONE" and e_capo_censito(user)
     if livello == "GRUPPO":
         return False
     if livello == "BRANCA":
@@ -1520,7 +1526,8 @@ def puo_gestire_evento(user, evento) -> bool:
     CSQ is managed by the CSQ and the reparto staff."""
     if evento.livello == "ESTERNO":
         return puo_gestire_evento_buonacaccia(user, evento)
-    if evento.cerchia == "SCELTI":
+    if evento.cerchia in ("SCELTI", "GRUPPO"):
+        # Who created it and the capigruppo (DEC-430, DEC-522).
         return e_capogruppo(user) or puo_gestire_selezionati(user, evento.creato_da_id)
     return puo_creare_evento(
         user,

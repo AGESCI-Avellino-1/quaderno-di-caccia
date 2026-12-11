@@ -3052,6 +3052,8 @@ export type Cerchia =
   | 'STAFF'
   /** People chosen one by one (DEC-430). */
   | 'SCELTI'
+  /** Every member of the group, ragazzi/e and capi (DEC-522). */
+  | 'GRUPPO'
 /** Where a meeting is held (DEC-402): online it has only the link, mixed place and link. */
 export type ModalitaRiunione = 'PRESENZA' | 'ONLINE' | 'MISTA'
 export type LivelloEvento = 'GRUPPO' | 'BRANCA' | 'UNITA' | 'SQUADRIGLIA' | 'ESTERNO'

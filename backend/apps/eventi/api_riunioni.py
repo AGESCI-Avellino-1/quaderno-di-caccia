@@ -244,7 +244,7 @@ def _puo_creare(user, unita: list[Unita], squadriglia, cerchia: str, livello=Non
 
 
 def _puo_gestire_serie(user, serie: RiunioneRicorrente) -> bool:
-    if serie.cerchia == Cerchia.SCELTI:
+    if serie.cerchia in (Cerchia.SCELTI, Cerchia.GRUPPO):
         return policy.puo_gestire_selezionati(user, serie.creata_da_id)
     return _puo_creare(user, servizi.unita_della_serie(serie), serie.squadriglia, serie.cerchia)
 
@@ -260,7 +260,7 @@ def _localita(request, dati: RiunioneIn) -> Localita | None:
 
 
 def _unita_e_squadriglia(dati: RiunioneIn) -> tuple[list[Unita], Squadriglia | None]:
-    if dati.cerchia == Cerchia.SCELTI:
+    if dati.cerchia in (Cerchia.SCELTI, Cerchia.GRUPPO):
         return [], None
     if dati.squadriglia_id:
         squadriglia = get_object_or_404(Squadriglia, pk=dati.squadriglia_id)
@@ -298,7 +298,8 @@ def crea_riunioni(request, dati: RiunioneIn):
     unita, squadriglia = _unita_e_squadriglia(dati)
     cerchia = Cerchia.TUTTI if squadriglia else dati.cerchia
     scelti = cerchia == Cerchia.SCELTI
-    if not _puo_creare(request.auth, unita, squadriglia, cerchia):
+    livello = servizi.livello_riunione(cerchia, squadriglia and squadriglia.pk)
+    if not _puo_creare(request.auth, unita, squadriglia, cerchia, livello):
         raise HttpError(403, "Non puoi creare questa riunione.")
     try:
         servizi.controlla_cerchia(cerchia, unita)
@@ -318,7 +319,7 @@ def crea_riunioni(request, dati: RiunioneIn):
             evento = Evento(
                 titolo=dati.titolo.strip() or _titolo_singola(unita, squadriglia, cerchia),
                 tipo=TipoEvento.RIUNIONE,
-                livello=Livello.SQUADRIGLIA if squadriglia else Livello.UNITA,
+                livello=livello,
                 squadriglia=squadriglia,
                 cerchia=cerchia,
                 inizio=datetime.combine(dati.giorno, dati.ora_inizio, zona),
@@ -460,7 +461,9 @@ def _crea_riunione_convocata(request, dati: RiunioneIn):
 
 
 def _titolo_singola(unita: list[Unita], squadriglia, cerchia: str) -> str:
-    serie = RiunioneRicorrente(unita=unita[0], squadriglia=squadriglia, cerchia=cerchia)
+    serie = RiunioneRicorrente(
+        unita=unita[0] if unita else None, squadriglia=squadriglia, cerchia=cerchia
+    )
     return servizi.titolo_riunione(serie, unita)
 
 

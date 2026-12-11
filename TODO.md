@@ -20,9 +20,25 @@ Nessuna segnalazione di sicurezza aperta.
 Dal file dei desiderata del maintainer (nota «Desiderata» in Apple Note). Un desiderata diventa una
 issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata realizzati».
 
-| Desiderata | Cosa                                                                                     | Stato                                                                                                                                       | Difficoltà |
-| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione) | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
+| Desiderata | Cosa                                                                                                                                                                     | Stato                                                                                                                                       | Difficoltà |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                 | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
+| D28        | Link personale con QR code per attivare l'account (caposquadriglia e capi); sotto i 14 anni solo con la funzione accesa e il ragazzo segnato «autoiscrizione» da un capo | Da valutare (maintainer, 11/12)                                                                                                             | Media      |
+
+**D28. Link personale con QR code, anche sotto i 14 anni** (maintainer, 11/12). Il link personale
+per creare l'account (DEC-309) esiste già per i ragazzi dai 14 ai 18 anni, generato dallo staff
+dell'unità, dai capigruppo e dal caposquadriglia; contiene il codice socio e un segreto casuale
+(il solo codice socio non basta: non è segreto). Richiesto:
+
+1. **QR code** accanto al link, da far inquadrare al ragazzo.
+2. **Sotto i 14 anni**: una funzione che il gruppo accende nelle impostazioni. Accesa, i capi
+   (non i capisquadriglia) segnano ogni ragazzo sotto i 14 anni con «autoiscrizione», perché i
+   genitori lo hanno autorizzato per iscritto; per quei ragazzi il link si genera come per i più
+   grandi. Basta la spunta, senza date né moduli caricati (maintainer, 11/12): chi l'ha messa
+   resta nel registro delle modifiche. [da verificare: i «capi» sono lo staff dell'unità del ragazzo
+   e i capigruppo, come per il link]
+3. **Avellino 1**: funzione accesa e tutti i ragazzi sotto i 14 anni già segnati (i genitori hanno
+   dato l'autorizzazione per iscritto).
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

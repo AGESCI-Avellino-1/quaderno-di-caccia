@@ -25,6 +25,7 @@ issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
 | D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                 | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
 | D28        | Link personale con QR code per attivare l'account (caposquadriglia e capi); sotto i 14 anni solo con la funzione accesa e il ragazzo segnato «autoiscrizione» da un capo | Issue [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170); sviluppato l'11/12 (DEC-518, DEC-519)                     | Media      |
+| D29        | Eventi su BuonaCaccia: «Chi può iscriversi» per soci scelti uno per uno, al posto delle branche                                                                          | Da avviare                                                                                                                                  | Media      |
 
 **D28. Link personale con QR code, anche sotto i 14 anni** (maintainer, 11/12). Il link personale
 per creare l'account (DEC-309) esiste già per i ragazzi dai 14 ai 18 anni, generato dallo staff
@@ -40,6 +41,16 @@ dell'unità, dai capigruppo e dal caposquadriglia; contiene il codice socio e un
    e i capigruppo, come per il link]
 3. **Avellino 1** (fatto in produzione l'11/12, v2.8.0: 13 ragazzi/e del reparto): funzione accesa e tutti i ragazzi sotto i 14 anni già segnati (i genitori hanno
    dato l'autorizzazione per iscritto).
+
+**D29. Eventi su BuonaCaccia aperti solo a soci scelti** (maintainer, 11/12). Nei vincoli
+«Chi può iscriversi» (DEC-398) oggi si spuntano solo le branche; serve poter indicare invece alcuni
+soci specifici. Deciso (maintainer, 11/12): l'elenco è **al posto delle branche** (o per branca, o
+solo i soci scelti, tra tutti i soci del gruppo); età minima e massima e livello Fo.Ca. minimo
+valgono comunque, e chi non è nell'elenco non è proposto e il server rifiuta l'iscrizione con il
+motivo, come per gli altri vincoli. [da verificare: l'elenco solo sull'evento, non sul tipo di
+evento; lo cambia chi modifica l'evento (DEC-391); chi è già iscritto e viene tolto dall'elenco
+resta iscritto; la visibilità non cambia: gli eventi su BuonaCaccia li vedono già tutti i capi e,
+degli altri, solo gli iscritti e le loro famiglie]
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il

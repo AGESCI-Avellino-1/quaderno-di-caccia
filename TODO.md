@@ -52,6 +52,13 @@ evento; lo cambia chi modifica l'evento (DEC-391); chi è già iscritto e viene 
 resta iscritto; la visibilità non cambia: gli eventi su BuonaCaccia li vedono già tutti i capi e,
 degli altri, solo gli iscritti e le loro famiglie]
 
+Inoltre (maintainer, 11/12) l'evento ha **apertura e chiusura delle iscrizioni**, le date di
+BuonaCaccia: si scrive solo il giorno, perché su BuonaCaccia l'orario è sempre le 09:00. Si
+vedono nella pagina dell'evento; promemoria allo staff all'apertura e prima della chiusura;
+registrare un'iscrizione fuori da queste date dà solo un avviso, perché su BuonaCaccia potrebbe
+essere già fatta. [da verificare: promemoria a chi (staff delle unità ammesse o tutti i capi) e
+quanti giorni prima della chiusura; campi facoltativi]
+
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
 Consiglio generale 2027: niente è obbligatorio oggi. Punti 1, 2, 4 e 5 realizzati ([#130](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/130), [#131](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/131), [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166), [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167));

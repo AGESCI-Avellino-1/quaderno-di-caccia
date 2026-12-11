@@ -56,10 +56,11 @@ Inoltre (maintainer, 11/12) l'evento ha **apertura e chiusura delle iscrizioni**
 BuonaCaccia: si scrive solo il giorno, perché su BuonaCaccia l'orario è sempre le 09:00. Si
 vedono nella pagina dell'evento; promemoria allo staff all'apertura e prima della chiusura;
 registrare un'iscrizione fuori da queste date dà solo un avviso, perché su BuonaCaccia potrebbe
-essere già fatta. Promemoria (maintainer, 11/12) allo staff delle unità che hanno almeno un socio
-che può iscriversi (per branca, età e livello, oppure i soci scelti), ai capigruppo se l'unità non
-ha staff, e per gli eventi aperti ai capi ai capi che possono iscriversi: il giorno
-dell'apertura, poi 2 giorni prima della chiusura e la mattina della chiusura, prima delle 09:00.
+essere già fatta. Promemoria (maintainer, 11/12): per i minorenni che possono iscriversi allo
+staff della loro unità (ai capigruppo se l'unità non ha staff); i capi e i soci maggiorenni che
+possono iscriversi (per branca, età e livello, oppure scelti uno per uno) lo ricevono direttamente,
+perché si iscrivono da soli (DEC-164). Il giorno dell'apertura, poi 2 giorni prima della chiusura
+e la mattina della chiusura, prima delle 09:00.
 [da verificare: i due campi facoltativi]
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti

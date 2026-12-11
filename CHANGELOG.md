@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.9.0 — 11 dicembre 2026
+
+### Novità
+
+**Eventi su BuonaCaccia solo per alcuni soci** ([#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171)): nel modulo dell'evento, in **Chi può iscriversi**, un capo sceglie **Per branca** oppure **Solo alcuni soci** e spunta chi può iscriversi, tra tutti i soci del gruppo. Età e livello di formazione valgono comunque; chi non è tra i soci scelti non compare tra chi si può registrare e l'app non lo iscrive. Chi è già iscritto e viene tolto dall'elenco resta iscritto. I nomi scelti li vedono solo i capi.
+
+**Apertura e chiusura delle iscrizioni su BuonaCaccia** ([#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171)): l'evento ha, facoltativi, il giorno in cui le iscrizioni si aprono e quello in cui si chiudono (su BuonaCaccia sempre alle 09:00). Si vedono nella pagina dell'evento; registrare un'iscrizione fuori da questi giorni dà solo un avviso. Il giorno dell'apertura, due giorni prima della chiusura e la mattina della chiusura parte un promemoria a chi può ancora iscriversi: allo staff per i ragazzi/e della sua unità, con i nomi; ai capi e ai soci maggiorenni direttamente, e per rover e scolte maggiorenni anche al loro staff. È la nuova email «Iscrizioni su BuonaCaccia», che trovi tra i modelli.
+
+**Riunioni di gruppo** ([#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172)): in **Nuove riunioni**, **Di chi** ha anche **Di gruppo**: sono invitati tutti i soci, ragazzi/e di ogni unità e capi, e i genitori dei minorenni la vedono come le altre riunioni dei figli. La crea qualunque capo; la gestiscono chi l'ha creata e i capigruppo.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.9.0
+```
+
+Due migrazioni del database, veloci (i soci scelti e le date delle iscrizioni degli eventi su BuonaCaccia, il nuovo tipo di riunione). I promemoria delle iscrizioni partono con il comando giornaliero che c'è già, `promemoria_buonacaccia`: non serve cambiare il cron.
+
+### Documentazione
+
+Il manuale del capo (eventi su BuonaCaccia, riunioni) spiega i soci scelti, le date delle iscrizioni e le riunioni di gruppo.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.8.0 — 11 dicembre 2026
 
 ### Novità

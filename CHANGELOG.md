@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.13.0 — 12 dicembre 2026
+
+### Novità
+
+**Guarda l'app come un altro** ([#177](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/177)): i capigruppo, dal menu del profilo (**Guarda l'app come…**) o dalla scheda di una persona, vedono l'app come la vede un altro ruolo (genitore, lupetto o coccinella, esploratore o guida, capo squadriglia, rover o scolta, capo in servizio, tesorieri), con una persona di esempio che si può cambiare, oppure come una persona qualunque, anche senza account. Solo visione: ogni modifica viene rifiutata e non partono email né notifiche. Non serve un motivo e la persona non lo vede tra chi ha usato l'app al suo posto; la Comunità capi trova l'elenco nella pagina **Impersona**. Dura al massimo 30 minuti; **Torna a te** la chiude. «Impersona» resta com'era.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.13.0
+```
+
+Una migrazione del database, veloce (il registro di chi guarda l'app come un altro).
+
+### Documentazione
+
+Nuovo capitolo del manuale dei capigruppo: «Guardare l'app come un altro».
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.12.0 — 12 dicembre 2026
 
 ### Novità

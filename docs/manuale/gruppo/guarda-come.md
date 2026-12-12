@@ -10,6 +10,8 @@ diverso da **Impersona**: qui non puoi salvare niente e niente parte a nome dell
    ha ancora l'account.
 3. Tocca **Guarda** (o **Guarda come …**).
 
+L'app si ricarica: se il telefono è protetto, ti chiede il PIN.
+
 :::{container} schermate
 ![Guarda l'app come sul telefono](../img/gruppo/guarda-come-telefono.png){.telefono width="30%"}
 ![Guarda l'app come sul computer](../img/gruppo/guarda-come-computer.png){.computer width="65%"}

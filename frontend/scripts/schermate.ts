@@ -1093,7 +1093,12 @@ const SCENE: Scena[] = [
     prepara: async (pagina) => {
       await pagina.getByLabel('Ruolo').selectOption({ label: 'Genitore di un ragazzo/a' })
       await pagina.getByRole('button', { name: 'Guarda', exact: true }).click()
-      await pagina.getByText('Solo visione: qui non si salva niente.').waitFor()
+      // The app reloads, so it locks: unlock as after any reload.
+      const pin = pagina.getByLabel('PIN', { exact: true })
+      const barra = pagina.getByText('Solo visione: qui non si salva niente.')
+      await pin.or(barra).first().waitFor()
+      if (await pin.isVisible()) await pin.fill(PIN)
+      await barra.waitFor()
     },
   },
   {

@@ -5,6 +5,22 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.10.1 — 12 dicembre 2026
+
+### Correzioni
+
+**Specialità da confermare: prima di cancellarle l'app chiede se sei sicuro** ([#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174)): **Scarta** (staff del reparto) e **Togli** (chi l'ha aggiunta) non cancellano più al primo tocco: compare «Sei sicuro?» con **Sì, scarta** (o **Sì, togli**) e **Lascia stare**, perché la specialità si cancella con la carta e gli allegati.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.10.1
+```
+
+Nessuna migrazione del database.
+
 ## 2.10.0 — 12 dicembre 2026
 
 ### Novità

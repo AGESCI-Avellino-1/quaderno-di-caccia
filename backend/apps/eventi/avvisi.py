@@ -214,7 +214,8 @@ def _riunione(evento: Evento) -> bool:
     return evento.tipo == TipoEvento.RIUNIONE
 
 
-def nuovo(evento: Evento) -> int:
+def nuovo(evento: Evento, persone: list[Persona] | None = None) -> int:
+    """`persone`: only these, added later to an event of people chosen (DEC-531)."""
     if not _da_annunciare(evento) or _riunione(evento):
         return 0
     dettagli = []
@@ -223,9 +224,11 @@ def nuovo(evento: Evento) -> int:
     tipo = getattr(evento, "quota", None)
     if tipo is not None:
         dettagli.append(f"Quota: {tipo.importo} €")
-    return _invia(
-        evento, "evento_nuovo", {"Quando": _quando(evento), "Dettagli": "\n".join(dettagli)}
-    )
+    valori = {"Quando": _quando(evento), "Dettagli": "\n".join(dettagli)}
+    if persone is not None:
+        chi = _invitati_e_genitori(Persona.objects.filter(pk__in=[p.pk for p in persone]))
+        return _invia_a(chi, "evento_nuovo", evento.titolo, valori, f"/eventi/{evento.pk}")
+    return _invia(evento, "evento_nuovo", valori)
 
 
 def modificato(evento: Evento) -> int:

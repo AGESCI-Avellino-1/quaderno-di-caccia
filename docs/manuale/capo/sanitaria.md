@@ -60,7 +60,9 @@ soci](iscrizioni.md#documenti-da-verificare)).
 
 Prima di un campo o di un'uscita, apri l'evento e, nel riquadro **Partecipanti**, tocca
 **Schede sanitarie dei partecipanti**: stampa i moduli di tutti gli invitati, ognuno con il
-recapito per le emergenze di quell'evento, se la famiglia ne ha indicato uno.
+recapito per le emergenze di quell'evento, se la famiglia ne ha indicato uno. In un evento con
+[persone scelte una per una](eventi) chi lo gestisce stampa le schede dei ragazzi/e invitati; quelle
+dei capi invitati le stampano solo i capigruppo.
 
 :::{note}
 Ogni stampa resta scritta nel registro degli accessi ai dati sanitari.

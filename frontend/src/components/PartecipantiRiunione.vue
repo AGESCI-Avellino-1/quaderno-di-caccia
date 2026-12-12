@@ -6,7 +6,7 @@ import { opzioniDa, type Opzione } from '@/components/sceltaDaElenco'
 import SceltaPersone from '@/components/SceltaPersone.vue'
 import { useErrore } from '@/composables/useErrore'
 
-// Who is invited to a meeting of people chosen one by one (DEC-430): added and taken away by
+// Who is invited to a meeting or an event of people chosen one by one (DEC-430, DEC-531): added and taken away by
 // who manages it, with an email to the new ones if wanted (DEC-431). Online only.
 const props = defineProps<{ riunione: DettaglioEvento }>()
 const emit = defineEmits<{ salvati: [dati: DettaglioEvento]; chiusa: [] }>()
@@ -47,7 +47,10 @@ async function salva() {
       <input id="partecipanti-avvisa" v-model="avvisa" type="checkbox" class="check" />
       <label for="partecipanti-avvisa">Avvisa chi aggiungi</label>
     </div>
-    <p class="form-text mb-0">Chi togli non vede più la riunione e non riceve email.</p>
+    <p class="form-text mb-0">
+      Chi togli non vede più {{ riunione.tipo === 'RIUNIONE' ? 'la riunione' : "l'evento" }} e non
+      riceve email.
+    </p>
     <div class="d-flex gap-3 mt-3">
       <button
         type="submit"

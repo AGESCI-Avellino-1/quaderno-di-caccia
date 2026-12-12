@@ -320,17 +320,51 @@ def cambia_scelti(evento: Evento, persone, utente) -> list[Persona]:
     prima = {p.persona_id: p for p in evento.partecipazioni.select_related("persona")}
     tolti = [p for i, p in prima.items() if i not in persone]
     segnati = set(evento.presenze.values_list("persona_id", flat=True))
+    hanno_pagato = _hanno_pagato(evento)
     for p in tolti:
         if p.persona_id in segnati:
             raise ValidationError(
                 f"{p.persona.nome} {p.persona.cognome} ha già una presenza segnata: "
                 "non si può togliere."
             )
+        if p.persona_id in hanno_pagato:
+            raise ValidationError(
+                f"{p.persona.nome} {p.persona.cognome} ha già pagato la quota: "
+                "non si può togliere."
+            )
         p.delete()
     nuovi = [p for i, p in persone.items() if i not in prima]
     for persona in nuovi:
         Partecipazione.objects.create(evento=evento, persona=persona, cambiato_da=utente)
+    if evento.di_scelti:
+        _allinea_quote(evento)  # fees to the new ones, withdrawn from who went (DEC-531)
     return nuovi
+
+
+def _hanno_pagato(evento: Evento) -> set[int]:
+    """Who paid something on the event's fees, or reported a payment still to check."""
+    from apps.quote.models import RipartizionePagamento, SegnalazionePagamento, StatoSegnalazione
+
+    pagate = RipartizionePagamento.objects.filter(
+        quota__tipo__evento=evento, pagamento__annullato_il__isnull=True
+    ).values_list("quota__persona_id", flat=True)
+    segnalate = SegnalazionePagamento.objects.filter(
+        quote__tipo__evento=evento, stato=StatoSegnalazione.IN_VERIFICA
+    ).values_list("quote__persona_id", flat=True)
+    return set(pagate) | set(segnalate)
+
+
+def con_soldi(evento: Evento) -> bool:
+    """Payments or expenses recorded for the event: its cash no longer changes (DEC-531)."""
+    from apps.cassa.models import Movimento, SpesaAnticipata
+    from apps.quote.models import Pagamento, RipartizionePagamento
+
+    return (
+        Movimento.objects.filter(evento=evento).exists()
+        or SpesaAnticipata.objects.filter(evento=evento).exists()
+        or Pagamento.objects.filter(evento=evento).exists()
+        or RipartizionePagamento.objects.filter(quota__tipo__evento=evento).exists()
+    )
 
 
 def miei(utente, eventi) -> set[int]:
@@ -887,14 +921,31 @@ def togli_dall_alta(membro: MembroAltaSquadriglia, giorno: date | None = None) -
 
 
 def numero_partecipanti(evento: Evento) -> int:
-    """Who is invited, and who is not in the registry and paid after the event (DEC-461)."""
-    return evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).count() + (
-        evento.quote_esterne.filter(annullato_il__isnull=True).count()
+    """Who is invited, and who is not in the registry and paid after the event (DEC-461).
+    Of an event of people chosen, the capi chosen are its staff, not participants (DEC-531)."""
+    invitati = evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO)
+    if evento.di_scelti:
+        invitati = invitati.exclude(persona_id__in=capi_scelti(evento))
+    return invitati.count() + evento.quote_esterne.filter(annullato_il__isnull=True).count()
+
+
+def capi_scelti(evento: Evento) -> set[int]:
+    """The capi invited to an event of people chosen: its only staff (DEC-531)."""
+    from apps.quote.servizi import capi_dell_evento
+
+    invitati = set(
+        evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).values_list(
+            "persona_id", flat=True
+        )
     )
+    return invitati & capi_dell_evento(evento)
 
 
 def staff_al_campo(evento: Evento) -> int:
-    """All the staff of the units involved (DEC-156)."""
+    """All the staff of the units involved (DEC-156); of an event of people chosen only the
+    capi chosen (DEC-531)."""
+    if evento.di_scelti:
+        return len(capi_scelti(evento))
     giorno = giorno_evento(evento)
     return (
         Incarico.objects.attivi(giorno)
@@ -916,8 +967,9 @@ def con_staff(evento: Evento) -> bool:
 
 def staff_proposto(evento: Evento) -> set[int]:
     """The capi proposed as the event's staff when attendance is marked (DEC-452): the capi
-    unità and staff of the units involved, as in the budget (DEC-156)."""
-    if not con_staff(evento):
+    unità and staff of the units involved, as in the budget (DEC-156). An event of people
+    chosen has no staff but the capi chosen, who are among its participants (DEC-531)."""
+    if not con_staff(evento) or evento.di_scelti:
         return set()
     return set(
         Incarico.objects.attivi(giorno_evento(evento))

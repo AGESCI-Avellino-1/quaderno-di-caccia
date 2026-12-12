@@ -10,7 +10,8 @@ riunioni hanno una pagina loro: vedi [Riunioni](riunioni).
 3. In **Per chi** scegli:
    - **Una o più unità**: spunta le unità e, in **Chi è invitato**, tutti i soci oppure, per i
      reparti, Consiglio Capi, Con.Ca.Vi. o Alta Squadriglia (con **Invita anche chi è
-     nell'anticamera** se vuoi anche chi sta per entrare);
+     nell'anticamera** se vuoi anche chi sta per entrare), oppure **Persone scelte una per una**
+     (vedi sotto);
    - **Una branca**, per un evento di tutta la branca;
    - **Una squadriglia**, per un evento di squadriglia (anche la **Missione di squadriglia**,
      con le **Note per i genitori**, che non leggono i ragazzi/e).
@@ -34,6 +35,35 @@ entra in quelli dell'unità di arrivo, anche prima che il passaggio sia eseguito
 
 Alle famiglie degli invitati arriva un'email quando crei l'evento, quando cambiano date,
 orari o luogo e se lo annulli.
+
+## Persone scelte una per una
+
+In **Chi è invitato** scegli **Persone scelte una per una** quando all'evento vanno proprio
+alcune persone, per esempio un'uscita per chi prepara una specialità o un campo di servizio. Non
+scegli le unità: cerchi le persone per nome e le spunti; tu sei già tra loro e puoi toglierti. Con
+il menu delle unità vedi solo le persone di un'unità (o della Co.Ca.).
+
+:::{container} schermate
+![Un evento con persone scelte sul telefono](../img/capo/evento-scelti-telefono.png){.telefono width="30%"}
+![Un evento con persone scelte sul computer](../img/capo/evento-scelti-computer.png){.computer width="65%"}
+:::
+
+Lo staff sceglie tra i ragazzi/e delle sue unità (anche collegate) e tutti i capi; i capigruppo tra
+tutti i soci. L'evento lo vedono solo gli invitati, i genitori dei minorenni invitati, chi l'ha
+creato e i capigruppo. Lo gestiscono, presenze comprese, chi l'ha creato e i capigruppo.
+
+In **Cassa di quote e spese** scegli dove vanno i soldi dell'evento: la cassa di una delle tue
+unità o quella del gruppo (i capigruppo possono scegliere quella di qualunque unità). La vedi nei
+dettagli dell'evento e la puoi cambiare con **Modifica** finché non ci sono pagamenti o spese.
+
+Per il resto è un evento come gli altri: quota anche a rate, budget, presenze e avvisi. Non c'è lo
+staff delle unità: contano come staff, anche nel budget, solo i capi che hai invitato. Le
+**schede sanitarie** dei ragazzi/e invitati le stampa chi gestisce l'evento; quelle dei capi
+invitati solo i capigruppo.
+
+Per aggiungere o togliere qualcuno apri l'evento e, in **Partecipanti**, tocca **Cambia i
+partecipanti**: chi aggiungi riceve la quota e, se spunti **Avvisa chi aggiungi**, l'email; a chi
+togli si annulla la quota non pagata. Chi ha una presenza segnata o ha già pagato non si toglie.
 
 ## Modificare un evento
 

@@ -493,7 +493,11 @@ implements them:
   participants are the list itself; who created it and the capigruppo manage it
   (`policy.puo_gestire_selezionati`), only who is invited, the parents of the minors and they see
   it, never the medical forms. The email at creation is a choice (`avvisi.riunioni_nuove`,
-  DEC-431). `mio` tells one's own events from the others (`eventi.servizi.miei`, DEC-432); the end
+  DEC-431). Events (not the patrol's mission) may be of people chosen too (DEC-531,
+  `Evento.di_scelti`): no units, the cash chosen when created (`Evento.unita_cassa`, None = the
+  group's; `policy.unita_cassa_sceglibili`, changed while `servizi.con_soldi` is false, read by
+  `cassa.servizi`), the capi chosen are the only staff, medical forms of the ragazzi by who manages
+  it and of the capi by the capigruppo only (`policy.schede_stampabili`). `mio` tells one's own events from the others (`eventi.servizi.miei`, DEC-432); the end
   follows the start in the forms (`composables/useFineCheSegue.ts`, DEC-429).
 - Minutes (DEC-322…DEC-331, `apps/verbali`): online only, never cached. Attachments go to the
   Drive in 8 MB pieces through the app (the proxies stop at 20 MB, the session address stays on

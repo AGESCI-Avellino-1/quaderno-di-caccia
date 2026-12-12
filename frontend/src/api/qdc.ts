@@ -3127,6 +3127,10 @@ export interface EventoIn {
   cerchia: Cerchia
   /** An Alta Squadriglia's: its antechamber invited too (DEC-439); left out, as it is. */
   anticamera?: boolean
+  /** Of people chosen one by one (DEC-531): who is invited, when it is created. */
+  persone?: number[]
+  /** Its cash: a unit's, null for the group's; left out of a change, it stays. */
+  unita_cassa_id?: number | null
 }
 
 export interface MiaPartecipazione {
@@ -3192,6 +3196,10 @@ export interface Evento {
   puo_gestire: boolean
   /** The event's fee, also in instalments (DEC-77); null: no fee. */
   quota: QuotaEvento | null
+  /** Of people chosen (DEC-531): its cash, and whether it may still change (no money yet). */
+  unita_cassa_id?: number | null
+  cassa?: string
+  cassa_modificabile?: boolean
 }
 
 export interface RataEvento {
@@ -5659,6 +5667,7 @@ export const api = {
     richiesta<PropostaIndirizzo[]>(`/api/v1/localita/cerca?testo=${encodeURIComponent(testo)}`),
   creaRiunioni: (dati: RiunioneIn) =>
     richiesta<Evento[]>('/api/v1/riunioni', { metodo: 'POST', corpo: dati }),
+  casseEvento: () => richiesta<{ id: number; nome: string }[]>('/api/v1/eventi/casse'),
   personeSelezionabili: () =>
     richiesta<{ id: number; nome: string; cognome: string; unita: string }[]>(
       '/api/v1/riunioni/selezionabili',

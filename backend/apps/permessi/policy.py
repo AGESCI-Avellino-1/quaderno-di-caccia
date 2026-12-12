@@ -516,14 +516,43 @@ def puo_registrare_firma_sanitaria(user, persona: Persona) -> bool:
 
 def puo_stampare_schede_evento(user, evento) -> bool:
     """The medical forms of an event's participants, with the contacts given for it
-    (DEC-53): the capi who manage the event (DEC-195), never a CSQ. Never of people chosen
-    one by one: inviting someone must not open their medical form (DEC-430)."""
-    if evento.cerchia == "SCELTI":
+    (DEC-53): the capi who manage the event (DEC-195), never a CSQ. Never of a meeting of
+    people chosen one by one: inviting someone must not open their medical form (DEC-430).
+    Of an event of people chosen who manages it prints the ragazzi's, the capigruppo also
+    the capi's (`schede_stampabili`, DEC-531)."""
+    if evento.cerchia == "SCELTI" and evento.tipo == "RIUNIONE":
         return False
     if evento.cerchia == "GRUPPO":
         # Created by any capo: it must not open everyone's medical form (DEC-522).
         return e_capogruppo(user)
     return e_capo_censito(user) and not e_capo_in_attesa(user) and puo_gestire_evento(user, evento)
+
+
+def schede_stampabili(user, evento, persone: list) -> list:
+    """Of the participants, whose medical forms this user prints: of an event of people chosen
+    the capi invited only by a capigruppo, so that inviting a capo does not open their form
+    (DEC-531)."""
+    if not puo_stampare_schede_evento(user, evento):
+        return []
+    if evento.cerchia != "SCELTI" or e_capogruppo(user):
+        return persone
+    from apps.quote.servizi import capi_dell_evento
+
+    capi = capi_dell_evento(evento)
+    return [p for p in persone if p.pk not in capi]
+
+
+def unita_cassa_sceglibili(user):
+    """The units whose cash an event of people chosen may use, besides the group's (DEC-531):
+    the staff's own units, linked ones too; every active unit for the capigruppo."""
+    from apps.organizzazione.models import Unita
+
+    unita = Unita.objects.filter(attiva=True, archiviata_il__isnull=True)
+    if e_capogruppo(user):
+        return unita
+    if e_capo_in_attesa(user):
+        return Unita.objects.none()
+    return unita.filter(pk__in=_unita_servite(user))
 
 
 def _staff_della_persona(user, persona: Persona) -> bool:

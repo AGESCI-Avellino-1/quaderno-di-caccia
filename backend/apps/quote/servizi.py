@@ -262,6 +262,15 @@ def allinea_quote_evento(evento) -> None:
         .exclude(persona_id__in=invitati | set(segnati))
         .values_list("persona_id", flat=True)
     )
+    if evento.di_scelti:
+        # Taken away from the people chosen (DEC-531): no participation left at all.
+        assenti |= set(
+            Quota.objects.valide()
+            .filter(tipo=tipo)
+            .exclude(persona_id__in=evento.partecipazioni.values("persona_id"))
+            .exclude(persona_id__in=set(segnati))
+            .values_list("persona_id", flat=True)
+        )
     for quota in Quota.objects.valide().filter(tipo=tipo, persona_id__in=assenti):
         if not quota.pagato:
             quota.annullata_il = timezone.now()

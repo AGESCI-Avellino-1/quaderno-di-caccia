@@ -268,7 +268,10 @@ def unita_del_socio(persona):
 
 
 def _unita_dell_evento(evento):
-    """The unit an event's income goes to: its only unit; none (the group) otherwise."""
+    """The unit an event's income goes to: its only unit; none (the group) otherwise. An
+    event of people chosen has the one chosen when it was created (DEC-531)."""
+    if evento.di_scelti:
+        return evento.unita_cassa
     unita = list(evento.unita.all()[:2])
     return unita[0] if len(unita) == 1 else None
 
@@ -276,7 +279,19 @@ def _unita_dell_evento(evento):
 def _di_gruppo(evento) -> bool:
     from apps.eventi.models import Livello
 
+    if evento is not None and evento.di_scelti:
+        return evento.unita_cassa_id is None  # the group's cash chosen (DEC-531)
     return evento is not None and evento.livello == Livello.GRUPPO
+
+
+def _unita_della_quota(evento, persona):
+    """The unit a fee's income is recorded for: none for the group's money, the chosen one for
+    an event of people chosen (DEC-531), otherwise the member's."""
+    if _di_gruppo(evento):
+        return None
+    if evento is not None and evento.di_scelti:
+        return evento.unita_cassa
+    return unita_del_socio(persona)
 
 
 def _cassa_contanti_del_gruppo() -> Cassa | None:
@@ -298,10 +313,16 @@ def cassa_per_pagamento(pagamento, righe) -> Cassa | None:
             cassa = _cassa_contanti_del_gruppo()
             if cassa:
                 return cassa
+        evento_riga = righe[0].quota.tipo.evento if righe else None
         unita = (
             _unita_dell_evento(pagamento.evento)
             if pagamento.evento_id
-            else unita_del_socio(righe[0].quota.persona)
+            # The unit chosen for an event of people chosen (DEC-531).
+            else (
+                evento_riga.unita_cassa
+                if evento_riga is not None and evento_riga.di_scelti and evento_riga.unita_cassa_id
+                else unita_del_socio(righe[0].quota.persona)
+            )
         )
         # The shared box of two linked units (DEC-288) is of one of them.
         cassa = (
@@ -334,7 +355,7 @@ def registra_pagamento(pagamento, righe, utente, cassa: Cassa | None = None) -> 
         voce = voce_quota(riga.quota.tipo.categoria, pagamento.data)
         evento = riga.quota.tipo.evento
         # A group event's fees are the group's money, not the member's unit (DEC-462).
-        unita = None if _di_gruppo(evento) else unita_del_socio(riga.quota.persona)
+        unita = _unita_della_quota(evento, riga.quota.persona)
         chiave = (voce.id, unita, evento)
         gruppi[chiave] += riga.importo
     return [
@@ -692,7 +713,7 @@ def registra_restituzione(restituzione, cassa: Cassa, utente) -> Movimento:
             f"{restituzione.motivo}"
         )[:300],
         voce_id=voce_quota(quota.tipo.categoria, restituzione.data).id,
-        unita=None if _di_gruppo(evento) else unita_del_socio(persona),
+        unita=_unita_della_quota(evento, persona),
         evento=evento,
         restituzione=restituzione,
         utente=utente,

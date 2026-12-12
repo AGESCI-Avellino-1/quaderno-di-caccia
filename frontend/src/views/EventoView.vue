@@ -98,7 +98,10 @@ const modifica = ref<{
   luogo: string
   descrizione: string
   note_genitori: string
+  // Of people chosen (DEC-531): the cash, while it may still change.
+  unita_cassa_id?: number | null
 } | null>(null)
+const casse = ref<{ id: number; nome: string }[]>([])
 // An ISO instant as the value of a datetime-local field, in local time.
 const inLocale = (iso: string) => {
   const d = new Date(iso)
@@ -115,8 +118,17 @@ function apriModifica() {
     luogo: e.luogo,
     descrizione: e.descrizione,
     note_genitori: e.note_genitori ?? '',
+    ...(e.cassa_modificabile ? { unita_cassa_id: e.unita_cassa_id ?? null } : {}),
   }
+  if (e.cassa_modificabile && !casse.value.length)
+    void esegui(() => api.casseEvento()).then((c) => (casse.value = c ?? []))
 }
+// The cash chosen stays among the choices, also if this user could not choose it.
+const casseModifica = computed(() => {
+  const e = evento.value
+  if (!e?.unita_cassa_id || casse.value.some((c) => c.id === e.unita_cassa_id)) return casse.value
+  return [...casse.value, { id: e.unita_cassa_id, nome: e.cassa ?? '' }]
+})
 
 useFineCheSegue({
   inizio: () => modifica.value?.inizio,
@@ -367,6 +379,7 @@ useGruppiPagina('evento', () => {
               >mappa</a
             >
           </div>
+          <div v-if="evento.cassa"><strong>Cassa</strong> {{ evento.cassa }}</div>
           <!-- Online or mixed: the platform's link (DEC-402). -->
           <div v-if="evento.modalita && evento.modalita !== 'PRESENZA' && evento.link">
             <strong>{{ evento.modalita === 'ONLINE' ? 'Online' : 'Anche online' }}</strong>
@@ -514,6 +527,19 @@ useGruppiPagina('evento', () => {
                   class="form-control form-control-sm"
                   required
                 />
+              </div>
+              <div v-if="modifica.unita_cassa_id !== undefined" class="md:col-6">
+                <label class="form-label small" for="mod-cassa">Cassa di quote e spese</label>
+                <select
+                  id="mod-cassa"
+                  v-model="modifica.unita_cassa_id"
+                  class="form-control form-control-sm"
+                >
+                  <option :value="null">Cassa del gruppo</option>
+                  <option v-for="c in casseModifica" :key="c.id" :value="c.id">
+                    {{ c.nome }}
+                  </option>
+                </select>
               </div>
               <div class="col-12">
                 <label class="form-label small" for="mod-luogo">Luogo</label>

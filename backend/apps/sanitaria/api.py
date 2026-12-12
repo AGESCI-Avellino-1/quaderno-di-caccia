@@ -480,6 +480,10 @@ def schede_evento(request, evento_id: int):
     ]
     if not persone:
         raise HttpError(400, "Nessun partecipante.")
+    # Of an event of people chosen, the capi's only for the capigruppo (DEC-531).
+    persone = policy.schede_stampabili(request.auth, evento, persone)
+    if not persone:
+        raise HttpError(400, "Le schede dei capi invitati le stampano i capigruppo.")
     registra_accessi(request, persone, Categoria.SANITARIE, Azione.STAMPA)
     return _pdf(stampa.pdf(persone, evento), f"schede-sanitarie-evento-{evento.pk}.pdf")
 

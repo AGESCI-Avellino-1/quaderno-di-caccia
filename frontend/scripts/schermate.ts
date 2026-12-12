@@ -648,6 +648,19 @@ const SCENE: Scena[] = [
     intera: true,
   },
   {
+    // People chosen one by one (DEC-531): the chooser and the cash.
+    nome: 'capo/evento-scelti',
+    chi: 'capoReparto',
+    percorso: '/eventi',
+    prepara: async (pagina) => {
+      await pagina.getByRole('button', { name: 'Nuovo evento' }).click()
+      await pagina.getByLabel('Titolo').fill('Uscita di specialità')
+      await pagina.getByLabel('Chi è invitato').selectOption('SCELTI')
+      await pagina.getByLabel('Cassa di quote e spese').waitFor()
+    },
+    intera: true,
+  },
+  {
     // Saved once unchanged (the form must round-trip), then opened again for the picture.
     nome: 'capo/evento-modifica',
     chi: 'capoReparto',

@@ -357,3 +357,41 @@ def test_chi_propone_specialita_e_brevetti(
     assert not policy.puo_proporre_competenza(genitore.utente, ragazza)
     # The staff does not propose: it records (and confirms).
     assert policy.puo_gestire_progressione(capo.utente, ragazza)
+
+
+def test_casse_di_un_evento_con_persone_scelte(capo, capogruppo, csq, ragazza, genitore, estraneo):
+    """DEC-531: the staff's units, every unit for the capigruppo, nobody else."""
+    from apps.organizzazione.models import Unita
+
+    tutte = set(Unita.objects.filter(attiva=True).values_list("pk", flat=True))
+    assert set(policy.unita_cassa_sceglibili(capogruppo.utente).values_list("pk", flat=True)) == (
+        tutte
+    )
+    reparto = capo.incarichi.get().unita
+    assert list(policy.unita_cassa_sceglibili(capo.utente)) == [reparto]
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert not policy.unita_cassa_sceglibili(chi.utente).exists()
+
+
+def test_schede_di_un_evento_con_persone_scelte(capo, capogruppo, csq, ragazza, genitore, estraneo):
+    """DEC-531: who manages it prints the ragazzi's, the capigruppo also the capi's."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.eventi.models import Evento
+
+    evento = Evento.objects.create(
+        titolo="Uscita",
+        tipo="USCITA",
+        livello="UNITA",
+        cerchia="SCELTI",
+        inizio=timezone.now() + timedelta(days=5),
+        fine=timezone.now() + timedelta(days=6),
+        creato_da=capo.utente,
+    )
+    persone = [ragazza, capo]
+    assert policy.schede_stampabili(capo.utente, evento, persone) == [ragazza]
+    assert policy.schede_stampabili(capogruppo.utente, evento, persone) == persone
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert policy.schede_stampabili(chi.utente, evento, persone) == []

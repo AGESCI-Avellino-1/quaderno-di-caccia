@@ -404,9 +404,9 @@ def scegli_partecipanti(request, evento_id: int, dati: SceltiIn):
         policy.eventi_visibili(request.auth), pk=evento_id, cerchia=Cerchia.SCELTI
     )
     if not policy.puo_gestire_evento(request.auth, evento):
-        raise HttpError(403, "Non puoi cambiare i partecipanti di questa riunione.")
+        raise HttpError(403, "Non puoi cambiare i partecipanti.")
     if evento.annullato_il:
-        raise HttpError(400, "La riunione è annullata.")
+        raise HttpError(400, "È annullato: i partecipanti non si cambiano.")
     gia = evento.partecipazioni.values_list("persona_id", flat=True)
     persone = _selezionate(request.auth, dati.persone, gia)
     try:
@@ -414,7 +414,10 @@ def scegli_partecipanti(request, evento_id: int, dati: SceltiIn):
     except ValidationError as errore:
         raise _errore(errore) from errore
     if dati.avvisa and nuovi:
-        transaction.on_commit(lambda: avvisi.riunioni_nuove([evento], nuovi))
+        if evento.di_scelti:
+            transaction.on_commit(lambda: avvisi.nuovo(evento, nuovi))  # DEC-531
+        else:
+            transaction.on_commit(lambda: avvisi.riunioni_nuove([evento], nuovi))
     return _dettaglio(request.auth, evento)
 
 

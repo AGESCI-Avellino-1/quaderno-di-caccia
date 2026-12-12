@@ -280,6 +280,11 @@ class Evento(ModelloTracciato):
     creato_da = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # An event of people chosen (DEC-531): the unit whose cash its fees and expenses go to,
+    # chosen when it is created; None is the group's.
+    unita_cassa = models.ForeignKey(
+        "organizzazione.Unita", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
 
     class Meta:
         verbose_name = "evento"
@@ -296,6 +301,11 @@ class Evento(ModelloTracciato):
             return online
         luogo = f"a {self.luogo}" if self.luogo else ""
         return " e ".join(p for p in (luogo, online) if p)
+
+    @property
+    def di_scelti(self) -> bool:
+        """An event, not a meeting, of people chosen one by one (DEC-531)."""
+        return self.cerchia == Cerchia.SCELTI and self.tipo != TipoEvento.RIUNIONE
 
     def con_uniforme(self) -> bool | None:
         """A meeting's uniform: its own choice, or its series' (DEC-310)."""
@@ -330,8 +340,11 @@ class Evento(ModelloTracciato):
             if self.livello != Livello.UNITA:
                 errori.append("Una riunione di staff è di una o più unità.")
         elif self.cerchia == Cerchia.SCELTI:
-            if self.tipo != TipoEvento.RIUNIONE or self.livello != Livello.UNITA:
-                errori.append("Solo una riunione può avere partecipanti selezionati.")
+            # A meeting (DEC-430) or an event (DEC-531), never a patrol's mission.
+            if self.tipo == TipoEvento.MISSIONE:
+                errori.append("La missione di squadriglia non ha partecipanti selezionati.")
+            elif self.livello != Livello.UNITA:
+                errori.append("Con partecipanti selezionati non si sceglie il livello.")
         elif self.cerchia == Cerchia.GRUPPO:
             if self.tipo != TipoEvento.RIUNIONE or self.livello != Livello.GRUPPO:
                 errori.append("Una riunione di gruppo è una riunione di tutto il gruppo.")

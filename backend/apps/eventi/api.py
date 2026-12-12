@@ -56,6 +56,10 @@ class EventoIn(Schema):
     cerchia: Cerchia = Cerchia.TUTTI
     # An Alta Squadriglia's: its antechamber invited too (DEC-439). None: as it is.
     anticamera: bool | None = None
+    # Of people chosen one by one (DEC-531): who is invited, when it is created (then through
+    # /riunioni/{id}/partecipanti), and the unit whose cash it uses, None for the group's.
+    persone: list[int] = []
+    unita_cassa_id: int | None = None
 
 
 class MiaPartecipazione(Schema):
@@ -169,6 +173,11 @@ class EventoOut(Schema):
     mio: bool = True
     puo_gestire: bool
     quota: QuotaEvento | None
+    # Of an event of people chosen (DEC-531): its cash, the unit's or the group's (None), and
+    # whether it may still change (no payments or expenses yet).
+    unita_cassa_id: int | None = None
+    cassa: str = ""
+    cassa_modificabile: bool = False
 
 
 def _mie(user, evento: Evento) -> list[dict]:
@@ -243,6 +252,18 @@ def _evento_out(user, evento: Evento, cache: dict | None = None) -> dict:
         in (cache["miei"] if cache and "miei" in cache else servizi.miei(user, [evento])),
         "puo_gestire": policy.puo_gestire_evento(user, evento),
         "quota": _quota_evento(evento),
+        **_cassa_out(user, evento),
+    }
+
+
+def _cassa_out(user, evento: Evento) -> dict:
+    if not evento.di_scelti:
+        return {}
+    return {
+        "unita_cassa_id": evento.unita_cassa_id,
+        "cassa": str(evento.unita_cassa) if evento.unita_cassa_id else "Cassa del gruppo",
+        "cassa_modificabile": policy.puo_gestire_evento(user, evento)
+        and not servizi.con_soldi(evento),
     }
 
 
@@ -389,18 +410,59 @@ def _dati(request, evento: Evento, dati: EventoIn) -> list[Unita]:
     evento.descrizione = dati.descrizione.strip()
     evento.note_genitori = dati.note_genitori.strip() if dati.tipo == TipoEvento.MISSIONE else ""
     evento.cerchia = dati.cerchia if dati.livello == Livello.UNITA else Cerchia.TUTTI
+    if evento.cerchia == Cerchia.SCELTI:
+        unita = []  # whoever is chosen, of any unit (DEC-531)
+        # A change sent without the cash keeps it.
+        if evento.pk is None or "unita_cassa_id" in dati.model_fields_set:
+            _cassa(request, evento, dati.unita_cassa_id)
     if dati.anticamera is not None:
         evento.anticamera = dati.anticamera
     evento.anticamera = evento.anticamera and evento.cerchia == Cerchia.ALTA_SQUADRIGLIA
     return unita
 
 
+def _cassa(request, evento: Evento, unita_id: int | None) -> None:
+    """The cash of an event of people chosen (DEC-531): the staff's units or the group's, every
+    unit's for the capigruppo; it changes only while no money was recorded."""
+    if evento.pk and unita_id == evento.unita_cassa_id:
+        return
+    if evento.pk and servizi.con_soldi(evento):
+        raise HttpError(400, "Ci sono già pagamenti o spese: la cassa non si cambia più.")
+    if unita_id is None:
+        evento.unita_cassa = None
+        return
+    unita = policy.unita_cassa_sceglibili(request.auth).filter(pk=unita_id).first()
+    if unita is None:
+        raise HttpError(403, "Non puoi usare la cassa di questa unità.")
+    evento.unita_cassa = unita
+
+
+class CassaSceglibile(Schema):
+    id: int
+    nome: str
+
+
+@router.get("/eventi/casse", response=list[CassaSceglibile])
+def casse_sceglibili(request):
+    """The units whose cash an event of people chosen may use; the group's is always there
+    (DEC-531)."""
+    return [
+        {"id": u.pk, "nome": str(u)}
+        for u in policy.unita_cassa_sceglibili(request.auth).order_by("tipo", "nome")
+    ]
+
+
 @router.post("/eventi", response={201: EventoOut})
 def crea_evento(request, dati: EventoIn):
     evento = Evento()
     unita = _dati(request, evento, dati)
+    persone = []
+    if evento.cerchia == Cerchia.SCELTI:
+        from .api_riunioni import _selezionate
+
+        persone = _selezionate(request.auth, dati.persone)
     try:
-        servizi.crea(evento, unita, request.auth)
+        servizi.crea(evento, unita, request.auth, persone)
     except ValidationError as errore:
         raise _errore(errore) from errore
     transaction.on_commit(lambda: avvisi.nuovo(evento))
@@ -545,8 +607,9 @@ def _staff(evento: Evento, puo_presenze: bool) -> dict:
     Co.Ca. to add, so it works offline too (DEC-452)."""
     from apps.quote.servizi import capi_dell_evento
 
-    if not servizi.con_staff(evento):
-        return {}  # events only, not meetings (DEC-452)
+    if not servizi.con_staff(evento) or evento.di_scelti:
+        # Events only, not meetings (DEC-452); of people chosen, the capi chosen (DEC-531).
+        return {}
     capi = capi_dell_evento(evento)
     partecipanti = set(evento.partecipazioni.values_list("persona_id", flat=True))
     proposti = servizi.staff_proposto(evento) & capi

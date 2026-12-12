@@ -4,6 +4,8 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { api, nomeUnita, type Evento, type EventoIn, type Squadriglia, type Unita } from '@/api/qdc'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import { opzioniDa, type Opzione } from '@/components/sceltaDaElenco'
+import SceltaPersone from '@/components/SceltaPersone.vue'
 import LegendaMiei from '@/components/LegendaMiei.vue'
 import { MOMENTI, useFineCheSegue } from '@/composables/useFineCheSegue'
 import { useErrore } from '@/composables/useErrore'
@@ -99,8 +101,27 @@ const vuoto = (): EventoIn => ({
   note_genitori: '',
   cerchia: 'TUTTI',
   anticamera: false,
+  persone: [],
+  unita_cassa_id: null,
 })
 const modulo = ref<EventoIn | null>(null)
+
+// People chosen one by one (DEC-531): who may be chosen and the cash, read when needed. Who
+// creates it starts chosen, as for the meetings (DEC-430).
+const diScelti = computed(
+  () => modulo.value?.livello === 'UNITA' && modulo.value.cerchia === 'SCELTI',
+)
+const selezionabili = ref<Opzione[]>([])
+const casse = ref<{ id: number; nome: string }[]>([])
+watch(diScelti, async (scelti) => {
+  if (!scelti) return
+  if (!selezionabili.value.length)
+    selezionabili.value = opzioniDa((await esegui(() => api.personeSelezionabili())) ?? [])
+  if (!casse.value.length) casse.value = (await esegui(() => api.casseEvento())) ?? []
+  const io = sessione.profilo?.persona?.id
+  if (modulo.value && !modulo.value.persone?.length && selezionabili.value.some((o) => o.id === io))
+    modulo.value.persone = [io!]
+})
 
 useFineCheSegue({
   inizio: () => modulo.value?.inizio,
@@ -117,6 +138,7 @@ async function salva() {
     ...modulo.value,
     inizio: daLocale(modulo.value.inizio),
     fine: daLocale(modulo.value.fine || modulo.value.inizio),
+    ...(diScelti.value ? {} : { persone: [], unita_cassa_id: null }),
   }
   const fatto = await esegui(() => api.creaEvento(dati))
   if (!fatto) return
@@ -228,7 +250,7 @@ const statoMio = {
             <option value="COCA">Comunità Capi</option>
           </select>
         </div>
-        <fieldset v-if="modulo.livello === 'UNITA'" class="md:col-8">
+        <fieldset v-if="modulo.livello === 'UNITA' && !diScelti" class="md:col-8">
           <legend class="form-label small">Unità</legend>
           <div class="d-flex flex-wrap gap-5">
             <div v-for="u in unita" :key="u.id" class="form-field mb-0">
@@ -243,7 +265,7 @@ const statoMio = {
             </div>
           </div>
         </fieldset>
-        <div v-if="modulo.livello === 'UNITA'" class="md:col-4">
+        <div v-if="modulo.livello === 'UNITA'" :class="diScelti ? 'md:col-8' : 'md:col-4'">
           <label class="form-label small" for="ev-cerchia">Chi è invitato</label>
           <select id="ev-cerchia" v-model="modulo.cerchia" class="form-control form-control-sm">
             <option value="TUTTI">Tutti i soci delle unità</option>
@@ -251,8 +273,25 @@ const statoMio = {
             <option value="CONCAVI">Con.Ca.Vi., capi e vice (reparti)</option>
             <option value="ALTA_SQ">Alta Squadriglia (reparti)</option>
             <option value="CDA">Consiglio degli Anziani (branchi e cerchi)</option>
+            <option value="SCELTI">Persone scelte una per una</option>
           </select>
         </div>
+        <template v-if="diScelti">
+          <div class="col-12">
+            <SceltaPersone id="ev-persone" v-model="modulo.persone!" :opzioni="selezionabili" />
+          </div>
+          <div class="md:col-6">
+            <label class="form-label small" for="ev-cassa">Cassa di quote e spese</label>
+            <select
+              id="ev-cassa"
+              v-model="modulo.unita_cassa_id"
+              class="form-control form-control-sm"
+            >
+              <option :value="null">Cassa del gruppo</option>
+              <option v-for="c in casse" :key="c.id" :value="c.id">{{ c.nome }}</option>
+            </select>
+          </div>
+        </template>
         <div v-if="modulo.livello === 'UNITA' && modulo.cerchia === 'ALTA_SQ'" class="col-12">
           <div class="form-field mb-0">
             <input id="ev-anticamera" v-model="modulo.anticamera" type="checkbox" class="check" />
@@ -318,12 +357,20 @@ const statoMio = {
           ></textarea>
         </div>
       </div>
-      <p class="form-text mt-3 mb-0">
+      <p v-if="diScelti" class="form-text mt-3 mb-0">
+        Sono invitate solo le persone scelte: lo vedono loro, i genitori dei minorenni, tu e i
+        capigruppo. La cassa si può cambiare finché non ci sono pagamenti o spese.
+      </p>
+      <p v-else class="form-text mt-3 mb-0">
         Partecipano di default tutti i soci delle unità coinvolte: le famiglie possono dire che non
         partecipano, lo staff può non invitare qualcuno indicando il motivo.
       </p>
       <div class="d-flex gap-3 mt-3">
-        <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+        <button
+          type="submit"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="inCorso || (diScelti && !modulo.persone?.length)"
+        >
           Crea l'evento
         </button>
         <button type="button" class="btn btn-sm btn-link" @click="modulo = null">Annulla</button>

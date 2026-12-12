@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.16.0 — 12 dicembre 2026
+
+### Novità
+
+**Eventi con persone scelte una per una** ([#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180)): un'uscita, un campo, un autofinanziamento o un altro evento può avere come invitati solo alcune persone, scelte per nome come nelle riunioni con partecipanti selezionati: in **Chi è invitato** scegli **Persone scelte una per una**. Lo staff sceglie tra i ragazzi/e delle sue unità e tutti i capi, i capigruppo tra tutti i soci. Lo vedono solo gli invitati, i genitori dei minorenni, chi l'ha creato e i capigruppo; lo gestiscono chi l'ha creato e i capigruppo. Quando lo crei scegli la **cassa** di quote e spese, di una tua unità o del gruppo: si cambia finché non ci sono pagamenti o spese. Quota anche a rate, budget e presenze come negli altri eventi; contano come staff solo i capi invitati. Le schede sanitarie dei ragazzi/e le stampa chi gestisce l'evento, quelle dei capi invitati solo i capigruppo.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.16.0
+```
+
+Una migrazione del database, veloce (la cassa scelta di un evento).
+
+### Documentazione
+
+Il manuale del capo (Eventi e presenze, Dati sanitari) spiega gli eventi con persone scelte, con le schermate nuove.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.15.0 — 12 dicembre 2026
 
 ### Novità

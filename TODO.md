@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#176](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/176) | Ordine dei membri della squadriglia: capo, fiamma, gli altri, vice (DEC-527)             | Funzione | Basso   | Bassa      |        |
+| [#176](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/176) | Ordine dei membri della squadriglia: capo, fiamma, gli altri, vice (DEC-527)             | Funzione | Basso   | Bassa      | VER    |
 | [#175](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/175) | Fiamma del reparto e simboli accanto al nome (DEC-525, DEC-526)                          | Funzione | Medio   | Media      |        |
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |

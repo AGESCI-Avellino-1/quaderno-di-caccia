@@ -315,6 +315,19 @@ def guide(posto: SquadrigliaInBozza, capo: Persona | None, vice: Persona | None)
 # --- The PDF (DEC-411) -------------------------------------------------------------------
 
 
+def membri_del_posto(posto, membri: list, fiamme: set[int]) -> list:
+    """The draft's members of one patrol in the patrol's order (DEC-527), with the CSQ and
+    the VCSQ chosen in the draft and today's flame."""
+    from .servizi import chiave_in_squadriglia
+
+    capi = {posto.capo_id} if posto.capo_id else set()
+    vici = {posto.vice_id} if posto.vice_id else set()
+    return sorted(
+        (m for m in membri if m.squadriglia_id == posto.pk),
+        key=lambda m: chiave_in_squadriglia(m.persona, capi, vici, fiamme),
+    )
+
+
 def pdf(bozza: BozzaSquadriglie, oggi: date | None = None) -> bytes:
     """The draft on the group's letterhead, marked as such, never stored."""
     oggi = oggi or timezone.localdate()
@@ -355,8 +368,9 @@ def pdf(bozza: BozzaSquadriglie, oggi: date | None = None) -> bytes:
     )
     posti = list(bozza.squadriglie.select_related("squadriglia", "animale", "unita").order_by("pk"))
     senza_animale = 0
+    fiamme = {r.fiamma_id for r in reparti_ if r.fiamma_id}
     for posto in posti:
-        dentro = [m for m in membri if m.squadriglia_id == posto.pk]
+        dentro = membri_del_posto(posto, membri, fiamme)
         if posto.squadriglia_id and not dentro:
             continue  # left empty: it will not exist from that day
         nome = posto.nome

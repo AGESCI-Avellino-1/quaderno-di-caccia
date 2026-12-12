@@ -593,14 +593,19 @@ class NuovaImpostazioneTelefono(Schema):
 
 
 def _membri(squadriglia: Squadriglia, capo: bool, utente) -> tuple[list[dict], list[dict]]:
+    from apps.organizzazione.servizi import ordina_in_squadriglia
+
     oggi = date.today()
-    persone = [
-        a.persona
-        for a in AppartenenzaSquadriglia.objects.attive(oggi)
-        .filter(squadriglia=squadriglia)
-        .select_related("persona__telefono_squadriglia_da")
-        .order_by("persona__cognome", "persona__nome")
-    ]
+    # CSQ, flame, the others, VCSQ (DEC-527).
+    persone = ordina_in_squadriglia(
+        squadriglia,
+        [
+            a.persona
+            for a in AppartenenzaSquadriglia.objects.attive(oggi)
+            .filter(squadriglia=squadriglia)
+            .select_related("persona__telefono_squadriglia_da")
+        ],
+    )
     incarichi = dict(
         Incarico.objects.attivi()
         .filter(squadriglia=squadriglia, ruolo__in=[RuoloIncarico.CSQ, RuoloIncarico.VCSQ])

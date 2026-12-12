@@ -535,11 +535,15 @@ def dettaglio_unita(request, unita_id: int):
             "animale": breve(s.animale),
             "sesso": s.sesso,
             "attiva": s.attiva,
-            "membri": list(
-                AppartenenzaSquadriglia.objects.attive()
-                .filter(squadriglia=s)
-                .select_related("persona")
-                .order_by("persona__cognome", "persona__nome")
+            # CSQ, flame, the others, VCSQ (DEC-527).
+            "membri": servizi.ordina_in_squadriglia(
+                s,
+                list(
+                    AppartenenzaSquadriglia.objects.attive()
+                    .filter(squadriglia=s)
+                    .select_related("persona")
+                ),
+                persona=lambda a: a.persona,
             ),
             "incarichi": _incarichi_della_squadriglia(s),
             "nomina": _nomina(utente, RUOLI_DI_SQUADRIGLIA_IN_ORDINE, squadriglia=s),

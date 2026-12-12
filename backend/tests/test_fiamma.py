@@ -158,3 +158,60 @@ def test_simboli_nelle_pagine_del_reparto(capo, csq, ragazza, reparto, squadrigl
     )
     Squadriglia.objects.create(unita=altro, nome="Lupi", sesso="F")
     assert servizi.simboli_reparto(altro) == {}
+
+
+# --- The order of a patrol's members (DEC-527) -----------------------------------------------
+
+
+def test_ordine_dei_membri_della_squadriglia(capo, reparto, squadriglia):
+    """CSQ, flame, the others by name, VCSQ last; the role wins over the flame."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    def guida(cognome, login=None):
+        persona = crea_persona("G", cognome, login, data_nascita=nato_anni_fa(13), sesso="F")
+        Appartenenza.objects.create(
+            persona=persona,
+            unita=reparto,
+            ruolo=RuoloAppartenenza.RAGAZZO,
+            data_inizio=INIZIO_ANNO,
+        )
+        AppartenenzaSquadriglia.objects.create(
+            persona=persona, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+        )
+        return persona
+
+    vice = guida("Abate")
+    bianchi = guida("Bianchi")
+    fiamma = guida("Zanetti")
+    capo_sq = guida("Zucca", "zucca@example.invalid")
+    conti = guida("conti")
+    for persona, ruolo in ((capo_sq, RuoloIncarico.CSQ), (vice, RuoloIncarico.VCSQ)):
+        Incarico.objects.create(
+            persona=persona, ruolo=ruolo, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+        )
+    servizi.nomina_fiamma(reparto, fiamma)
+    atteso = [capo_sq.pk, fiamma.pk, bianchi.pk, conti.pk, vice.pk]
+
+    pagina = _client(capo).get(f"/api/v1/unita/{reparto.pk}").json()
+    assert [m["persona"]["id"] for m in pagina["squadriglie"][0]["membri"]] == atteso
+    mia = _client(capo_sq).get("/api/v1/mia-squadriglia").json()
+    assert [m["id"] for m in mia[0]["membri"]] == atteso
+    bozza = _client(capo).post(
+        f"/api/v1/unita/{reparto.pk}/bozza-squadriglie",
+        {"data_inizio": (timezone.localdate() + timedelta(days=10)).isoformat()},
+        content_type="application/json",
+    )
+    assert [m["id"] for m in bozza.json()["squadriglie"][0]["membri"]] == atteso
+
+    # The VCSQ who carries the flame stays last.
+    servizi.nomina_fiamma(reparto, vice)
+    pagina = _client(capo).get(f"/api/v1/unita/{reparto.pk}").json()
+    assert [m["persona"]["id"] for m in pagina["squadriglie"][0]["membri"]] == [
+        capo_sq.pk,
+        bianchi.pk,
+        conti.pk,
+        fiamma.pk,
+        vice.pk,
+    ]

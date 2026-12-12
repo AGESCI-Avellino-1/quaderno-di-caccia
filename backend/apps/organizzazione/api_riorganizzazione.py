@@ -99,6 +99,7 @@ def _bozza_out(user, bozza: BozzaSquadriglie) -> dict:
     posti = list(bozza.squadriglie.select_related("squadriglia", "animale", "unita").order_by("pk"))
     senza_animale = 0
     squadriglie = []
+    fiamme = {r.fiamma_id for r in reparti if r.fiamma_id}
     for posto in posti:
         nome = posto.nome
         if not posto.squadriglia_id and not posto.animale_id:
@@ -115,7 +116,10 @@ def _bozza_out(user, bozza: BozzaSquadriglie) -> dict:
                 "sesso": posto.sesso,
                 "capo_id": posto.capo_id,
                 "vice_id": posto.vice_id,
-                "membri": [_persona(m.persona) for m in membri if m.squadriglia_id == posto.pk],
+                # CSQ, flame, the others, VCSQ (DEC-527).
+                "membri": [
+                    _persona(m.persona) for m in rio.membri_del_posto(posto, membri, fiamme)
+                ],
                 "equiparati": (
                     [m.persona_id for m in membri if m.squadriglia_id == posto.pk and m.equiparato]
                     if gestisce

@@ -146,6 +146,47 @@ def nomina_fiamma(unita: Unita, persona: Persona | None) -> Unita:
 FIAMMA, CSQ, VCSQ = "fiamma", "csq", "vcsq"
 
 
+# --- The order of a patrol's members (DEC-527) -----------------------------------------------
+
+
+def fiamme_dei_reparti(unita: Unita) -> set[int]:
+    """Who carries the flame of the reparto or of the reparto linked to it."""
+    return {r.fiamma_id for r in reparti_insieme(unita) if r.fiamma_id}
+
+
+def guide_della_squadriglia(squadriglia: Squadriglia) -> tuple[set[int], set[int]]:
+    """Today's CSQ and VCSQ of a patrol, as person ids."""
+    capi, vici = set(), set()
+    for persona_id, ruolo in (
+        Incarico.objects.attivi()
+        .filter(squadriglia=squadriglia, ruolo__in=[RuoloIncarico.CSQ, RuoloIncarico.VCSQ])
+        .values_list("persona_id", "ruolo")
+    ):
+        (capi if ruolo == RuoloIncarico.CSQ else vici).add(persona_id)
+    return capi, vici
+
+
+def chiave_in_squadriglia(persona: Persona, capi: set[int], vici: set[int], fiamme: set[int]):
+    """The CSQ first, then who carries the flame, the others by name, the VCSQ last; the
+    role wins over the flame (DEC-527)."""
+    if persona.pk in capi:
+        posto = 0
+    elif persona.pk in vici:
+        posto = 3
+    elif persona.pk in fiamme:
+        posto = 1
+    else:
+        posto = 2
+    return (posto, persona.cognome.casefold(), persona.nome.casefold())
+
+
+def ordina_in_squadriglia(squadriglia: Squadriglia, elementi: list, persona=lambda e: e) -> list:
+    """`elementi` of one patrol (people, or rows with a person) in the patrol's order."""
+    capi, vici = guide_della_squadriglia(squadriglia)
+    fiamme = fiamme_dei_reparti(squadriglia.unita)
+    return sorted(elementi, key=lambda e: chiave_in_squadriglia(persona(e), capi, vici, fiamme))
+
+
 def simboli_reparto(unita: Unita) -> dict[str, list[str]]:
     """The symbols by the names on the reparto's pages (DEC-526): who carries the flame,
     the CSQ and the VCSQ of the reparto and of the linked one, by person id."""

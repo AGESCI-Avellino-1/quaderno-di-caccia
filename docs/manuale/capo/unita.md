@@ -62,6 +62,9 @@ Le squadriglie le compongono lo staff del reparto e i capigruppo.
 - **I simboli accanto ai nomi**, nelle pagine del reparto (unità, squadriglia, sentiero del
   reparto, imprese): una fiamma per chi porta la fiamma del reparto, una stella per il capo
   squadriglia, una mezza stella per il vice.
+- **L'ordine dei membri** di ogni squadriglia, in tutte le pagine e nel PDF della
+  riorganizzazione: prima il capo squadriglia, poi chi porta la fiamma, poi gli altri in ordine
+  alfabetico, per ultimo il vice. Se la fiamma la porta il capo o il vice, resta al suo posto.
 - **Come capo squadriglia**: un vice, o uno squadrigliere, che fa parte del Consiglio capi può
   avere nell'app gli stessi compiti del capo squadriglia, nella sua squadriglia e insieme al capo
   squadriglia, compreso l'invito alle riunioni del Consiglio capi. Lo staff del reparto accende

@@ -5,12 +5,14 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
+from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.anagrafica.models import Persona
 from apps.iscrizioni.models import DA_COMPLETARE, RichiestaIscrizione, StatoIscrizione
 from apps.permessi import policy
 from apps.progressione.api import ambiente
 
+from . import senza_email
 from .adapters import CHIAVE_SESSIONE_INVITO
 from .models import Invito, MetodoVerificaGenitore, User
 from .servizi import MOTIVO_MINORENNE, invia_invito, invita_molti, perche_non_invitabile
@@ -104,6 +106,11 @@ class Profilo(Schema):
     puo_impersonare: bool
     # Looking at the app as someone else, view only: the capigruppo (DEC-528).
     puo_vedere_come: bool = False
+    # An account without an email (DEC-530): one logs in with this codice socio; in R/S
+    # the app asks for an email.
+    senza_email: bool = False
+    codice_socio: str = ""
+    email_da_aggiungere: bool = False
     impersonazione: ImpersonazioneInCorso | None
     # A ragazzo who helps run imprese (CSQ, Consiglio d'impresa): their reparto (DEC-187).
     imprese_reparto: int | None
@@ -208,6 +215,13 @@ def profilo(request):
         ),
         "impersonazione": _impersonazione(request),
         "puo_vedere_come": policy.puo_vedere_come(getattr(request, "impersonatore", None) or user),
+        "senza_email": senza_email.e_interno(user.email),
+        "codice_socio": (
+            (persona.codice_socio or "")
+            if persona is not None and senza_email.e_interno(user.email)
+            else ""
+        ),
+        "email_da_aggiungere": senza_email.da_aggiungere(persona),
         "imprese_reparto": policy.reparto_imprese(user),
         "vede_impostazioni": policy.vede_impostazioni(user),
         "unita_servizio": [
@@ -436,6 +450,9 @@ class SchedaAccount(Schema):
     # The person's own address from the registry, proposed in the invitation form.
     email: str | None
     inviti: list[InvitoOut]
+    # An account without an email (DEC-530), and in R/S without one yet.
+    senza_email: bool = False
+    email_da_aggiungere: bool = False
 
 
 class Scelta(Schema):
@@ -472,6 +489,8 @@ def _scheda_account(user, persona: Persona) -> dict:
         "richiede_consenso_genitore": Invito(persona=persona).richiede_consenso_genitore(),
         "email": persona.email or None,
         "inviti": [_invito_out(i) for i in persona.inviti.order_by("-creato_il")],
+        "senza_email": senza_email.account_senza_email(persona),
+        "email_da_aggiungere": senza_email.da_aggiungere(persona),
     }
 
 
@@ -519,6 +538,9 @@ class AccettaInvito(Schema):
 class EsitoInvito(Schema):
     email: str
     persona: str
+    # Without an email (DEC-530): one logs in with the codice socio, the address is internal.
+    senza_email: bool = False
+    codice_socio: str = ""
 
 
 @router.post("/inviti/accetta", response=EsitoInvito, auth=None)
@@ -531,7 +553,13 @@ def accetta_invito(request, dati: AccettaInvito):
     if invito is None or not invito.valido:
         raise HttpError(404, "Invito non valido o scaduto.")
     request.session[CHIAVE_SESSIONE_INVITO] = invito.token
-    return {"email": invito.email, "persona": str(invito.persona)}
+    senza = senza_email.e_interno(invito.email)
+    return {
+        "email": invito.email,
+        "persona": str(invito.persona),
+        "senza_email": senza,
+        "codice_socio": (invito.persona.codice_socio or "") if senza else "",
+    }
 
 
 # --- Every account, for the technical administrator (DEC-313) -----------------------------
@@ -754,16 +782,39 @@ class LinkGenerato(Schema):
 
 class LinkAperto(Schema):
     nome: str
+    # The ragazzo/a may go on without an email (L/C and E/G, DEC-530).
+    senza_email: bool = False
+    # They already have an account without an email: the link gives a new password.
+    nuova_password: bool = False
 
 
 class UsoLink(Schema):
     codice_socio: str
     segreto: str
     data_nascita: date
-    email: str
+    email: str = ""
+    # «Non ho un'email» (DEC-530).
+    senza_email: bool = False
 
 
 class LinkUsato(Schema):
+    email: str
+    # Without an email: the invitation's link, to go on at once (DEC-530).
+    link: str | None = None
+
+
+class NuovaPasswordLink(Schema):
+    codice_socio: str
+    segreto: str
+    data_nascita: date
+    password: str
+
+
+class CodiceAccesso(Schema):
+    codice_socio: str
+
+
+class IndirizzoAccesso(Schema):
     email: str
 
 
@@ -803,7 +854,11 @@ def apri_link_attivazione(request, codice_socio: str, segreto: str):
         voce = attivazione.controlla(codice_socio, segreto)
     except attivazione.LinkNonValido as errore:
         raise HttpError(400, str(errore)) from errore
-    return {"nome": voce.persona.nome}
+    return {
+        "nome": voce.persona.nome,
+        "senza_email": attivazione.senza_email_possibile(voce),
+        "nuova_password": attivazione.nuova_password(voce),
+    }
 
 
 @router.post("/attivazione", response=LinkUsato, auth=None)
@@ -811,7 +866,59 @@ def usa_link_attivazione(request, dati: UsoLink):
     from . import attivazione
 
     try:
-        invito = attivazione.usa(dati.codice_socio, dati.segreto, dati.data_nascita, dati.email)
+        invito = attivazione.usa(
+            dati.codice_socio, dati.segreto, dati.data_nascita, dati.email, dati.senza_email
+        )
     except attivazione.LinkNonValido as errore:
         raise HttpError(400, str(errore)) from errore
+    if dati.senza_email:
+        from .servizi import link_invito
+
+        return {"email": "", "link": link_invito(invito)}
     return {"email": invito.email}
+
+
+@router.post("/attivazione/password", response=dict, auth=None)
+def password_da_link(request, dati: NuovaPasswordLink):
+    """A new password for an account without an email, from a new personal link (DEC-530)."""
+    from . import attivazione
+
+    try:
+        attivazione.cambia_password(
+            dati.codice_socio, dati.segreto, dati.data_nascita, dati.password
+        )
+    except attivazione.LinkNonValido as errore:
+        raise HttpError(400, str(errore)) from errore
+    return {"ok": True}
+
+
+class EmailPropria(Schema):
+    email: str
+
+
+@router.post("/io/email-propria", response=dict)
+def email_propria(request, dati: EmailPropria):
+    """An account without an email gives its own (DEC-530): confirmed, it replaces the
+    internal address."""
+    from django.core.exceptions import ValidationError
+
+    if not senza_email.e_interno(request.auth.email):
+        raise HttpError(400, "Il tuo account ha già un'email.")
+    try:
+        senza_email.aggiungi_email(request, request.auth, dati.email)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return {"ok": True}
+
+
+@router.post(
+    "/accesso/codice",
+    response=IndirizzoAccesso,
+    auth=None,
+    throttle=[AnonRateThrottle("30/h"), AuthRateThrottle("60/h")],
+)
+def indirizzo_per_codice(request, dati: CodiceAccesso):
+    """Logging in with the codice socio (DEC-530): the address allauth then logs in with.
+    Every code gets one, so the answer tells nobody whether it exists; the password, django-
+    axes and the second factor still decide."""
+    return {"email": senza_email.indirizzo_per_codice(dati.codice_socio)}

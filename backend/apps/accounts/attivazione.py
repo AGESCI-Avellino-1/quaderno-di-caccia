@@ -6,7 +6,11 @@ secret. Who opens it confirms the birth date and writes their own email; the app
 there an ordinary invitation, so the address is confirmed by opening it, and the account
 is created as with every invitation. The link is spent, and the parents are told, when the
 account is created (`adapters.collega_invito`); until then another address may replace a
-mistyped one."""
+mistyped one.
+
+Without an email (DEC-530, L/C and E/G only): the invitation goes to an internal address and
+its link is returned to who opened the personal link, who goes on at once. A ragazzo/a who
+already has such an account gets, from a new personal link, a new password instead."""
 
 import hashlib
 import secrets
@@ -18,6 +22,7 @@ from django.utils import timezone
 
 from apps.impostazioni.email import invia
 
+from . import senza_email
 from .models import Invito, LinkAttivazione, MetodoVerificaGenitore, User
 
 VALIDITA = timedelta(days=30)
@@ -74,7 +79,9 @@ def _trova(codice_socio: str, segreto: str) -> LinkAttivazione:
     if (
         voce is None
         or not voce.valido
-        or voce.persona.utente_id is not None
+        or (
+            voce.persona.utente_id is not None and not senza_email.account_senza_email(voce.persona)
+        )
         or not _eta_ammessa(voce.persona)
     ):
         raise LinkNonValido(
@@ -98,8 +105,16 @@ def controlla(codice_socio: str, segreto: str) -> LinkAttivazione:
     return _trova(codice_socio, segreto)
 
 
-def usa(codice_socio: str, segreto: str, data_nascita: date, email: str) -> Invito:
-    voce = _trova(codice_socio, segreto)
+def nuova_password(voce: LinkAttivazione) -> bool:
+    """The link gives a new password to an account without an email (DEC-530)."""
+    return senza_email.account_senza_email(voce.persona)
+
+
+def senza_email_possibile(voce: LinkAttivazione) -> bool:
+    return voce.persona.utente_id is None and senza_email.branca_ammessa(voce.persona)
+
+
+def _controlla_data(voce: LinkAttivazione, data_nascita: date) -> None:
     if voce.persona.data_nascita != data_nascita:
         with transaction.atomic():
             voce = LinkAttivazione.objects.select_for_update().get(pk=voce.pk)
@@ -108,7 +123,71 @@ def usa(codice_socio: str, segreto: str, data_nascita: date, email: str) -> Invi
                 voce.annullato_il = timezone.now()
             voce.save(update_fields=["date_sbagliate", "annullato_il", "aggiornato_il"])
         raise _DataSbagliata(voce)
+
+
+def usa(
+    codice_socio: str, segreto: str, data_nascita: date, email: str, senza: bool = False
+) -> Invito:
+    voce = _trova(codice_socio, segreto)
+    if voce.persona.utente_id is not None:
+        raise LinkNonValido("Hai già l'account: con questo link scegli una nuova password.")
+    _controlla_data(voce, data_nascita)
+    if senza:
+        return _crea_invito_senza_email(voce)
     return _crea_invito(voce, email)
+
+
+@transaction.atomic
+def _crea_invito_senza_email(voce: LinkAttivazione) -> Invito:
+    """No email (DEC-530): an invitation to an internal address, not sent; who opened the
+    link goes on with it at once. A pending invitation to another address (a wrong or
+    made-up one) stops working."""
+    voce = LinkAttivazione.objects.select_for_update().select_related("persona").get(pk=voce.pk)
+    if not voce.valido:
+        raise LinkNonValido("Questo link non vale più: chiedine uno nuovo.")
+    persona = voce.persona
+    if not senza_email.branca_ammessa(persona):
+        raise LinkNonValido(
+            "Senza email si entra solo da lupetti, coccinelle, esploratori e guide: "
+            "scrivi la tua email."
+        )
+    Invito.objects.filter(persona=persona, usato_il__isnull=True).update(scadenza=timezone.now())
+    invito = Invito(
+        email=senza_email.nuovo_indirizzo(),
+        persona=persona,
+        creato_da=voce.creato_da,
+        da_link=voce,
+    )
+    if invito.richiede_consenso_genitore():
+        invito.consenso_genitore_il = persona.autoiscrizione_il
+        invito.consenso_genitore_metodo = MetodoVerificaGenitore.MODULO_FIRMATO
+    invito.save()
+    return invito
+
+
+def cambia_password(codice_socio: str, segreto: str, data_nascita: date, password: str) -> None:
+    """A new password for an account without an email, from a new personal link (DEC-530).
+    The link is spent."""
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+
+    voce = _trova(codice_socio, segreto)
+    if not nuova_password(voce):
+        raise LinkNonValido("Questo link serve a creare l'account.")
+    _controlla_data(voce, data_nascita)
+    utente = voce.persona.utente
+    try:
+        validate_password(password, utente)
+    except ValidationError as errore:
+        raise LinkNonValido(" ".join(errore.messages)) from errore
+    with transaction.atomic():
+        voce = LinkAttivazione.objects.select_for_update().get(pk=voce.pk)
+        if not voce.valido:
+            raise LinkNonValido("Questo link non vale più: chiedine uno nuovo.")
+        utente.set_password(password)
+        utente.save(update_fields=["password"])
+        voce.usato_il = timezone.now()
+        voce.save(update_fields=["usato_il", "aggiornato_il"])
 
 
 @transaction.atomic

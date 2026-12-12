@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import EmailDaAggiungere from '@/components/EmailDaAggiungere.vue'
 import Icona from '@/components/Icona.vue'
 import VociHome from '@/components/VociHome.vue'
 import {
@@ -75,6 +76,7 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
 <template>
   <section v-if="sessione.profilo">
     <h1 class="h4 mb-5">Ciao {{ sessione.profilo.persona?.nome ?? sessione.profilo.email }}</h1>
+    <EmailDaAggiungere v-if="sessione.profilo.email_da_aggiungere" />
     <div v-if="sessione.profilo.capo_in_attesa" class="alert theme-info small" role="status">
       <div>
         Sei iscritto dall'app e non ancora in BuonaStrada: fino ad allora non vedi i contatti, i

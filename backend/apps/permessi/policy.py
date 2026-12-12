@@ -403,7 +403,12 @@ def autoiscrizione_consentita(persona: Persona) -> bool:
 def puo_generare_link_attivazione(user, persona: Persona) -> bool:
     """A ragazzo under 18 without an account (DEC-309, DEC-117), under 14 only when marked
     for it (DEC-519): the staff of their unit, the capigruppo, their capo squadriglia."""
-    if persona.utente_id is not None or e_capo_in_attesa(user):
+    from apps.accounts.senza_email import account_senza_email
+
+    # An account without an email gets a new password from a new link (DEC-530).
+    if (persona.utente_id is not None and not account_senza_email(persona)) or e_capo_in_attesa(
+        user
+    ):
         return False
     eta = persona.eta()
     if eta is None or eta >= 18:

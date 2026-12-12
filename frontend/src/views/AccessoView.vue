@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { allauth, flussoInSospeso, type SessioneAllauth } from '@/api/allauth'
 import { ErroreApi } from '@/api/http'
+import { api } from '@/api/qdc'
 import CampoOtp from '@/components/CampoOtp.vue'
 import CampoPassword from '@/components/CampoPassword.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -53,7 +54,15 @@ async function dopoRisposta(risposta: SessioneAllauth | undefined) {
   else errore.value = 'Accesso non riuscito.'
 }
 
-const accedi = () => esegui(() => allauth.accedi(email.value, password.value)).then(dopoRisposta)
+// A codice socio instead of an email: an account without an email (DEC-530). The server
+// gives the address to log in with; allauth decides as for everyone.
+async function indirizzo(): Promise<string> {
+  const scritto = email.value.trim()
+  if (scritto.includes('@')) return scritto
+  return (await api.indirizzoDaCodice(scritto)).email
+}
+const accedi = () =>
+  esegui(async () => allauth.accedi(await indirizzo(), password.value)).then(dopoRisposta)
 const chiediCodice = () => esegui(() => allauth.richiediCodice(email.value)).then(dopoRisposta)
 const confermaCodice = () =>
   esegui(() => allauth.confermaCodice(codice.value.trim())).then(dopoRisposta)
@@ -156,9 +165,12 @@ const provider = (nome: 'google' | 'apple') =>
         <input
           v-model="email"
           class="form-control"
-          type="email"
-          placeholder="Email"
+          type="text"
+          inputmode="email"
+          placeholder="Email o codice socio"
+          aria-label="Email o codice socio"
           autocomplete="username"
+          autocapitalize="off"
           required
         />
         <CampoPassword

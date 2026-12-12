@@ -13,7 +13,12 @@ const router = useRouter()
 const sessione = useSessioneStore()
 const { errore, inCorso, esegui } = useErrore()
 
-const invito = ref<{ email: string; persona: string } | null>(null)
+const invito = ref<{
+  email: string
+  persona: string
+  senza_email?: boolean
+  codice_socio?: string
+} | null>(null)
 const password = ref('')
 const verificaInviata = ref(false)
 
@@ -47,7 +52,13 @@ const provider = (nome: 'google' | 'apple') =>
       l'iscrizione.
     </div>
     <template v-else-if="invito">
-      <p>
+      <!-- Without an email (DEC-530): the address is internal, one logs in with the code. -->
+      <p v-if="invito.senza_email">
+        Account per <strong>{{ invito.persona }}</strong>, senza email. Per entrare userai il tuo
+        codice socio <strong>{{ invito.codice_socio }}</strong> e la password che scegli qui; poi,
+        in «Password e sicurezza», puoi aggiungere l'impronta o il volto del telefono.
+      </p>
+      <p v-else>
         Account per <strong>{{ invito.persona }}</strong> con l'indirizzo
         <strong>{{ invito.email }}</strong>.
       </p>
@@ -63,9 +74,11 @@ const provider = (nome: 'google' | 'apple') =>
         />
         <button class="btn btn-solid theme-primary" :disabled="inCorso">Crea l'account</button>
       </form>
-      <hr />
-      <p class="small">Oppure usa un account esistente con la stessa email:</p>
-      <div class="vstack gap-3">
+      <hr v-if="!invito.senza_email" />
+      <p v-if="!invito.senza_email" class="small">
+        Oppure usa un account esistente con la stessa email:
+      </p>
+      <div v-if="!invito.senza_email" class="vstack gap-3">
         <button type="button" class="btn btn-outline theme-secondary" @click="provider('google')">
           Continua con Google
         </button>

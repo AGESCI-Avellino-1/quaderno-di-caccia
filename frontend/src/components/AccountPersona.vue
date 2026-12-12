@@ -75,6 +75,9 @@ const schede = () => (stato.value ? [stato.value.persona, ...stato.value.genitor
         <strong>{{ s.nome }} {{ s.cognome }}</strong>
         <span v-if="s.id !== stato.persona.id" class="fg-2 small">genitore</span>
         <span v-if="s.ha_account" class="badge theme-success">Ha un account</span>
+        <!-- DEC-530 -->
+        <span v-if="s.senza_email" class="badge theme-secondary">senza email</span>
+        <span v-if="s.email_da_aggiungere" class="badge theme-warning">manca l'email</span>
         <span v-else class="badge theme-secondary">Nessun account</span>
         <button
           v-if="!s.ha_account && s.puo_invitare && aperto !== s.id"
@@ -88,7 +91,12 @@ const schede = () => (stato.value ? [stato.value.persona, ...stato.value.genitor
 
       <ul v-if="s.inviti.some((i) => i.valido)" class="list-unstyled small mb-0 mt-1">
         <li v-for="i in s.inviti.filter((i) => i.valido)" :key="i.id">
-          Invito a {{ i.email }}, valido fino al {{ data(i.scadenza) }}
+          <template v-if="i.email.endsWith('@senza-email.qdc.invalid')"
+            >Invito senza email</template
+          >
+          <template v-else>Invito a {{ i.email }}</template
+          >, valido fino al
+          {{ data(i.scadenza) }}
           <button
             v-if="s.puo_invitare"
             type="button"

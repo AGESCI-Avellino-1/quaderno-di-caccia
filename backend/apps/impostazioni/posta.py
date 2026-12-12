@@ -173,12 +173,25 @@ def mittente_di(imp) -> str:
     return ""
 
 
+def _senza_interni(email_messages):
+    """Never to the internal address of an account without an email (DEC-530): nobody
+    receives it; an email left with nobody goes nowhere."""
+    from apps.accounts.senza_email import e_interno
+
+    for email in email_messages:
+        for campo in ("to", "cc", "bcc"):
+            setattr(email, campo, [i for i in getattr(email, campo) if not e_interno(i)])
+        if email.to or email.cc or email.bcc:
+            yield email
+
+
 class PostaQdC(BaseEmailBackend):
     def send_messages(self, email_messages):
         from .models import Impostazioni
 
         imp = Impostazioni.carica()
         if imp.email_di_prova_attiva():
+            email_messages = list(_senza_interni(email_messages))
             for email in email_messages:
                 email.extra_headers.pop(INTESTAZIONE_TIPO, None)
             return mailers["mailpit"].send_messages(email_messages)
@@ -187,7 +200,7 @@ class PostaQdC(BaseEmailBackend):
         accesi = imp.email_accese()
         scartate: dict[str, int] = {}
         da_inviare = []
-        for email in email_messages:
+        for email in _senza_interni(email_messages):
             tipo = email.extra_headers.get(INTESTAZIONE_TIPO, "")
             if tenuta := _filtra(email, accesi, scartate):
                 da_inviare.append((tenuta, tipo))

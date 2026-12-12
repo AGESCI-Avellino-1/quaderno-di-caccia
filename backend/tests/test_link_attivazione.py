@@ -91,7 +91,7 @@ def test_un_link_nuovo_annulla_il_vecchio(capo, senza_account):
     assert vecchio != nuovo
     assert Client().get(f"/api/v1/attivazione/{'/'.join(_parti(vecchio))}").status_code == 400
     aperto = Client().get(f"/api/v1/attivazione/{'/'.join(_parti(nuovo))}").json()
-    assert aperto == {"nome": "Leo"}
+    assert aperto["nome"] == "Leo"
     # Only the fingerprint of the secret is kept.
     assert _parti(nuovo)[1] not in LinkAttivazione.objects.values_list("impronta", flat=True)
     stato = _client(capo).get(f"/api/v1/persone/{senza_account.pk}/link-attivazione").json()
@@ -125,7 +125,7 @@ def test_dal_link_all_account_e_genitori_avvisati(capo, senza_account):
     link = _genera(capo, senza_account).json()["link"]
     # A mistyped address first: the second replaces it.
     assert _usa(link, senza_account.data_nascita, "sbagliato@example.invalid").status_code == 200
-    assert _usa(link, senza_account.data_nascita).json() == {"email": "leo@example.invalid"}
+    assert _usa(link, senza_account.data_nascita).json()["email"] == "leo@example.invalid"
     assert [m.to for m in mail.outbox] == [["sbagliato@example.invalid"], ["leo@example.invalid"]]
     assert "crea il tuo account" in mail.outbox[1].subject
     invito = Invito.objects.get(email="leo@example.invalid")

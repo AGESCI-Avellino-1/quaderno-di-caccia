@@ -133,6 +133,11 @@ export interface Profilo {
   } | null
   /** Capigruppo: may look at the app as someone else, view only (DEC-528). */
   puo_vedere_come?: boolean
+  /** An account without an email: one logs in with this codice socio (DEC-530). */
+  senza_email?: boolean
+  codice_socio?: string
+  /** Without an email and now in R/S: the app asks for one. */
+  email_da_aggiungere?: boolean
   /** A ragazzo who helps run imprese (CSQ, Consiglio d'impresa): their reparto. */
   imprese_reparto: number | null
   /** The settings page: capigruppo, technical administrator, group treasurer. */
@@ -853,6 +858,9 @@ export interface SchedaAccount extends PersonaBreve {
   /** The person's own address from the registry, proposed in the form. */
   email: string | null
   inviti: Invito[]
+  /** An account without an email (DEC-530), and in R/S without one yet. */
+  senza_email?: boolean
+  email_da_aggiungere?: boolean
 }
 
 export interface StatoAccount {
@@ -5345,7 +5353,7 @@ export const api = {
       metodo: 'POST',
     }),
   apriLinkAttivazione: (codice: string, segreto: string) =>
-    richiesta<{ nome: string }>(
+    richiesta<{ nome: string; senza_email?: boolean; nuova_password?: boolean }>(
       `/api/v1/attivazione/${encodeURIComponent(codice)}/${encodeURIComponent(segreto)}`,
     ),
   usaLinkAttivazione: (dati: {
@@ -5353,9 +5361,35 @@ export const api = {
     segreto: string
     data_nascita: string
     email: string
-  }) => richiesta<{ email: string }>('/api/v1/attivazione', { metodo: 'POST', corpo: dati }),
+    senza_email?: boolean
+  }) =>
+    richiesta<{ email: string; link?: string | null }>('/api/v1/attivazione', {
+      metodo: 'POST',
+      corpo: dati,
+    }),
+  /** A new password for an account without an email, from a new personal link (DEC-530). */
+  passwordDaLink: (dati: {
+    codice_socio: string
+    segreto: string
+    data_nascita: string
+    password: string
+  }) => richiesta<{ ok: boolean }>('/api/v1/attivazione/password', { metodo: 'POST', corpo: dati }),
+  /** An account without an email gives its own; confirmed, it replaces the internal one. */
+  emailPropria: (email: string) =>
+    richiesta<{ ok: boolean }>('/api/v1/io/email-propria', { metodo: 'POST', corpo: { email } }),
+  /** The address to log in with for a codice socio (DEC-530). */
+  indirizzoDaCodice: (codice_socio: string) =>
+    richiesta<{ email: string }>('/api/v1/accesso/codice', {
+      metodo: 'POST',
+      corpo: { codice_socio },
+    }),
   accettaInvito: (token: string) =>
-    richiesta<{ email: string; persona: string }>('/api/v1/inviti/accetta', {
+    richiesta<{
+      email: string
+      persona: string
+      senza_email?: boolean
+      codice_socio?: string
+    }>('/api/v1/inviti/accetta', {
       metodo: 'POST',
       corpo: { token },
     }),

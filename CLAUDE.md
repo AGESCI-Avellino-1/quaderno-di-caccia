@@ -479,7 +479,11 @@ implements them:
   device, DEC-518; under 14 only with the feature `autoiscrizione` on and `Persona.autoiscrizione_il`
   set by the unit staff or a capogruppo, checked again when the link is used, DEC-519), every account for the
   technical administrator (`accounts/gestione.py`, actions with a reason in `AzioneAccount`,
-  blocked while impersonating). A parent enters the Co.Ca. in two steps that can be undone
+  blocked while impersonating). L/C and E/G may choose «Non ho un'email» on their link (DEC-530,
+  `accounts/senza_email.py`): an internal address nobody receives (dropped by `impostazioni.posta`),
+  login with the passkey or codice socio + password (`/accesso/codice` gives the address, allauth
+  decides), a new link gives a new password, in R/S the app asks for an email
+  (`/io/email-propria`, confirmed it replaces the internal one). A parent enters the Co.Ca. in two steps that can be undone
   (`iscrizioni.PassaggioInCoca`, DEC-307).
 - Start screen (DEC-332): `frontend/scripts/avvio.ts` makes the iOS images at every build into the
   copy of `public/`, out of the precache; the same page is inside `#app` in `index.html`; a new

@@ -11,6 +11,12 @@ l'email con l'invito, e da lì vai avanti come sotto. Il link vale 30 giorni; se
 scrivere l'email, riapri il link e scrivi quella giusta. I tuoi genitori ricevono un'email
 quando hai creato l'account.
 
+**Non hai un'email?** Se sei lupetto, coccinella, esploratore o guida, sul link spunta **Non ho
+un'email**: vai subito avanti, scegli una password e da allora entri con il tuo **codice socio** e
+quella password (o con l'impronta o il volto del telefono, che aggiungi in **Password e
+sicurezza**). Se la dimentichi o cambi telefono, chiedi ai capi un nuovo link: ti fa scegliere una
+nuova password. In clan e in noviziato ti servirà un'email: l'app te la chiederà.
+
 :::{container} schermate
 ![Il link personale sul telefono](../img/ragazzo/attiva-telefono.png){.telefono width="30%"}
 ![Il link personale sul computer](../img/ragazzo/attiva-computer.png){.computer width="65%"}
@@ -33,7 +39,8 @@ tua email, tocca **Inviami il codice** e scrivi nelle caselle il codice che ti a
 appena è completo, entri.
 Puoi entrare anche con la password, con Google o Apple, o con una passkey (l'impronta o il
 volto del telefono): i passi sono gli stessi dei genitori, in [Primo
-accesso](../genitore/accesso).
+accesso](../genitore/accesso). Senza email, in **Password** scrivi il tuo codice socio al posto
+dell'email.
 
 :::{container} schermate
 ![La pagina di accesso sul telefono](../img/comune/accesso-telefono.png){.telefono width="30%"}

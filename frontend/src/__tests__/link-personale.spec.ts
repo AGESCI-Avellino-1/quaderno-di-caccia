@@ -115,6 +115,7 @@ describe('AttivaView', () => {
       segreto: 'abc',
       data_nascita: '2011-05-04',
       email: 'leo@example.invalid',
+      senza_email: false,
     })
     expect(vista.text()).toContain("Ti abbiamo mandato un'email a leo@example.invalid")
   })

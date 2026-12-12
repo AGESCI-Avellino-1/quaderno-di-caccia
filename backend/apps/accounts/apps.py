@@ -14,3 +14,9 @@ class AccountsConfig(AppConfig):
         auditlog.register(models.Invito, exclude_fields=["token"])
         auditlog.register(models.AzioneAccount)
         auditlog.register(models.LinkAttivazione, exclude_fields=["impronta"])
+
+        from allauth.account.signals import email_confirmed
+
+        from .senza_email import email_confermata
+
+        email_confirmed.connect(email_confermata, dispatch_uid="qdc_senza_email")

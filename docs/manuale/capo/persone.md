@@ -159,6 +159,15 @@ creare il suo account. Allora lo staff della sua unità o un capogruppo, nella s
 **Autoiscrizione** in **Account sotto i 14 anni**: da quel momento il link si genera come per i
 più grandi, anche dal capo squadriglia. Spegnendo l'interruttore, un link già mandato non vale più.
 
+**Senza email.** Un lupetto, una coccinella, un esploratore o una guida che non può avere
+un'email sceglie, dal suo link, **Non ho un'email**: entra con il suo codice socio e una password,
+oppure con l'impronta o il volto del telefono. Nel riquadro dell'account lo vedi segnato **senza
+email**. Se dimentica la password o cambia telefono, generagli un nuovo link: gli fa scegliere una
+nuova password sullo stesso account. Un invito a un'email sbagliata o inventata lo annulli con
+**annulla** accanto all'invito (scegliendo «Non ho un'email» si annulla da solo). In clan e in
+noviziato serve sempre un'email: chi ci arriva senza la vede chiesta a ogni accesso, e qui lo trovi
+segnato **manca l'email**.
+
 :::{container} schermate
 ![Il link personale sul telefono](../img/capo/link-personale-telefono.png){.telefono width="30%"}
 ![Il link personale sul computer](../img/capo/link-personale-computer.png){.computer width="65%"}

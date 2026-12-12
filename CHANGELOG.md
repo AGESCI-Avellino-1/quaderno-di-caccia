@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.15.0 — 12 dicembre 2026
+
+### Novità
+
+**Attivare l'app senza email** ([#179](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/179)): un lupetto, una coccinella, un esploratore o una guida che non può avere un'email apre il suo link personale (o il QR code), spunta **Non ho un'email** e va subito avanti: sceglie una password e da allora entra con il suo **codice socio** e la password, oppure con l'impronta o il volto del telefono. Se dimentica la password o cambia telefono, un capo gli genera un nuovo link, che fa scegliere una nuova password sullo stesso account. Al ragazzo/a arrivano le notifiche sul telefono; le email continuano ad andare ai genitori. Un invito a un'email sbagliata o inventata si annulla da solo; nel riquadro dell'account i capi lo vedono segnato **senza email**. In clan e in noviziato serve sempre un'email: chi ci arriva senza la vede chiesta in Home, e una volta confermata entra con quella.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.15.0
+```
+
+Nessuna migrazione del database.
+
+### Documentazione
+
+Il manuale del ragazzo/a (primo accesso) e del capo (link personale) spiega l'accesso senza email.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.14.0 — 12 dicembre 2026
 
 ### Novità

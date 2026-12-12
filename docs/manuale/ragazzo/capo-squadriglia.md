@@ -19,6 +19,9 @@ vedono. Usali solo per la squadriglia. La pagina funziona anche senza rete.
 
 Gli altri squadriglieri vedono solo i numeri gli uni degli altri.
 
+Accanto ai nomi, una stella indica il capo squadriglia, una mezza stella il vice e una fiamma
+chi porta la fiamma del reparto.
+
 A uno squadrigliere dai 14 anni che non ha ancora l'account puoi dare il suo link personale
 (se ha meno di 14 anni, solo quando i capi lo hanno permesso): tocca **Link per creare il suo
 account** sotto il suo nome, poi **Genera il link**, e mandaglielo (per esempio su WhatsApp)

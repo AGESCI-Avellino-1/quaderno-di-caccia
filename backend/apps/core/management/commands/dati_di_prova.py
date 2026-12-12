@@ -267,6 +267,10 @@ class Command(BaseCommand):
         incarico("Giulia Rossi", RuoloIncarico.CRONISTA, squadriglia=pantere)
         incarico("Luca Rossi", RuoloIncarico.MAGAZZINIERE, squadriglia=volpi)
         incarico("Luca Rossi", RuoloIncarico.MERCURIO, squadriglia=volpi)
+        incarico("Alice Marino", RuoloIncarico.VCSQ, squadriglia=pantere)
+        # Alice carries the reparto's flame (DEC-525).
+        unita["reparto"].fiamma = persona["Alice Marino"]
+        unita["reparto"].save(update_fields=["fiamma"])
 
         # Chiara is of age: BuonaStrada no longer lists her parents, the app keeps the
         # link from when she was a minor (DEC-26).

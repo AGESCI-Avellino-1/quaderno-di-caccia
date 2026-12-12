@@ -960,6 +960,14 @@ def puo_gestire_squadriglie(user, unita: Unita) -> bool:
     return e_capogruppo(user) or e_staff(user, unita)
 
 
+def puo_nominare_fiamma(user, unita: Unita) -> bool:
+    """Who carries the reparto's flame: its staff, linked reparto included, and the
+    capigruppo (DEC-525); never a capo waiting for BuonaStrada."""
+    if e_capo_in_attesa(user):
+        return False
+    return e_capogruppo(user) or e_staff(user, unita)
+
+
 def puo_scegliere_animale(user, squadriglia: Squadriglia) -> bool:
     """The animal of a patrol created without one (DEC-409): its CSQ, once, and the reparto
     staff and the capigruppo, while it still has its provisional name."""

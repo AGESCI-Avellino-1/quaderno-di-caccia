@@ -94,6 +94,8 @@ import gift from 'bootstrap-icons/icons/gift.svg?raw'
 import printer from 'bootstrap-icons/icons/printer.svg?raw'
 import qrCode from 'bootstrap-icons/icons/qr-code.svg?raw'
 import share from 'bootstrap-icons/icons/share.svg?raw'
+import starFill from 'bootstrap-icons/icons/star-fill.svg?raw'
+import starHalf from 'bootstrap-icons/icons/star-half.svg?raw'
 import codeSlash from 'bootstrap-icons/icons/code-slash.svg?raw'
 import textCenter from 'bootstrap-icons/icons/text-center.svg?raw'
 import textLeft from 'bootstrap-icons/icons/text-left.svg?raw'
@@ -197,6 +199,8 @@ export const ICONE = {
   wallet2: wallet2,
   whatsapp: whatsapp,
   'x-lg': xLg,
+  'star-fill': starFill,
+  'star-half': starHalf,
   tenda,
 } as const
 

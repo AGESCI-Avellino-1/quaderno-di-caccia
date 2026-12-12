@@ -24,6 +24,7 @@ import ElencoIncarichi from '@/components/ElencoIncarichi.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
 import ImmagineAnimale from '@/components/ImmagineAnimale.vue'
 import ModuloUnita from '@/components/ModuloUnita.vue'
+import SimboliSocio from '@/components/SimboliSocio.vue'
 import SestiglieUnita from '@/components/SestiglieUnita.vue'
 import TurniUnita from '@/components/TurniUnita.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -98,6 +99,25 @@ const squadriglieDi = (reparto: number) =>
   dettaglio.value?.squadriglie.filter((s) => s.unita_id === reparto) ?? []
 const insieme = computed(() => (dettaglio.value?.reparti?.length ?? 0) > 1)
 const nomeReparto = (id: number) => dettaglio.value?.reparti?.find((r) => r.id === id)?.nome ?? ''
+
+// The reparto's flame (DEC-525): among the E/G of the reparto and of the linked one.
+const ragazziDeiReparti = computed(() => {
+  const d = dettaglio.value
+  if (!d) return []
+  const tutti = [
+    ...d.squadriglie.flatMap((s) => s.membri.map((m) => m.persona)),
+    ...d.senza_squadriglia,
+  ].map((p) => ({ id: p.id, nome: `${p.cognome} ${p.nome}` }))
+  return tutti.sort((a, b) => a.nome.localeCompare(b.nome, 'it'))
+})
+const nomeRagazzo = (id: number | null) =>
+  ragazziDeiReparti.value.find((r) => r.id === id)?.nome ?? 'nessuna'
+
+async function nominaFiamma(reparto: number, evento: Event) {
+  const valore = (evento.target as HTMLSelectElement).value
+  const nuovo = await esegui(() => api.nominaFiamma(reparto, valore ? Number(valore) : null))
+  if (nuovo) dettaglio.value = nuovo
+}
 
 // Patrol composition (DEC-65): moving a ragazzo closes the previous membership from today.
 // `verso` is a patrol id, or "fuori" to take them out of their patrol.
@@ -537,6 +557,7 @@ useGruppiPagina('unita', () =>
                 <RouterLink :to="{ name: 'persona', params: { id: m.persona.id } }">
                   {{ m.persona.nome }} {{ m.persona.cognome }}
                 </RouterLink>
+                <SimboliSocio :simboli="dettaglio.simboli?.[m.persona.id]" />
                 <span v-if="m.equiparato && !s.puo_equiparare" class="badge theme-primary">
                   come capo squadriglia
                 </span>
@@ -623,6 +644,7 @@ useGruppiPagina('unita', () =>
                 <RouterLink :to="{ name: 'persona', params: { id: p.id } }">
                   {{ p.nome }} {{ p.cognome }}
                 </RouterLink>
+                <SimboliSocio :simboli="dettaglio.simboli?.[p.id]" />
                 <span v-if="insieme" class="fg-2">{{ nomeReparto(p.reparto_id) }}</span>
                 <select
                   v-if="dettaglio.puo_gestire_squadriglie && squadriglieDi(p.reparto_id).length"
@@ -638,6 +660,39 @@ useGruppiPagina('unita', () =>
                 </select>
               </li>
             </ul>
+          </div>
+          <div v-if="dettaglio.fiamme?.length" class="border-top pt-3 mt-3 small">
+            <!-- DEC-525 -->
+            <strong>Fiamma del reparto</strong>
+            <div
+              v-for="f in dettaglio.fiamme"
+              :key="f.reparto_id"
+              class="d-flex align-items-center flex-wrap gap-3 py-1"
+            >
+              <label v-if="insieme" :for="`fiamma-${f.reparto_id}`">{{ f.reparto }}</label>
+              <select
+                v-if="dettaglio.puo_nominare_fiamma"
+                :id="`fiamma-${f.reparto_id}`"
+                class="form-control form-control-sm w-auto"
+                :aria-label="insieme ? undefined : 'Chi porta la fiamma del reparto'"
+                :value="f.persona_id ?? ''"
+                :disabled="inCorso"
+                @change="nominaFiamma(f.reparto_id, $event)"
+              >
+                <option value="">Nessuna</option>
+                <option v-for="r in ragazziDeiReparti" :key="r.id" :value="r.id">
+                  {{ r.nome }}
+                </option>
+              </select>
+              <span v-else>
+                {{ nomeRagazzo(f.persona_id) }}
+                <SimboliSocio v-if="f.persona_id" :simboli="['fiamma']" />
+              </span>
+            </div>
+            <p v-if="insieme && dettaglio.puo_nominare_fiamma" class="fg-2 mb-0">
+              Per una sola fiamma dei due reparti lascia «Nessuna» all'altro; altrimenti una per
+              reparto.
+            </p>
           </div>
           <p v-if="dettaglio.puo_gestire_squadriglie" class="small mt-3 mb-0">
             <!-- DEC-410 -->

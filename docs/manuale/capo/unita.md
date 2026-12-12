@@ -54,6 +54,14 @@ Le squadriglie le compongono lo staff del reparto e i capigruppo.
   **Nessuna squadriglia**): vale da oggi. Chi non è in nessuna squadriglia è in **Senza
   squadriglia**, con **Metti in…**.
 - Prima di spostare un capo o vice capo squadriglia, chiudi il suo incarico.
+- **Fiamma del reparto**: sotto le squadriglie scegli chi la porta, oppure **Nessuna**; chi la
+  nomini prende il posto di chi la portava. La scelgono lo staff del reparto e i capigruppo.
+  Con due reparti collegati puoi nominarne una per reparto, oppure una sola per tutti e due
+  lasciando **Nessuna** all'altro. Non dà permessi e finisce da sola quando il ragazzo/a esce
+  dal reparto.
+- **I simboli accanto ai nomi**, nelle pagine del reparto (unità, squadriglia, sentiero del
+  reparto, imprese): una fiamma per chi porta la fiamma del reparto, una stella per il capo
+  squadriglia, una mezza stella per il vice.
 - **Come capo squadriglia**: un vice, o uno squadrigliere, che fa parte del Consiglio capi può
   avere nell'app gli stessi compiti del capo squadriglia, nella sua squadriglia e insieme al capo
   squadriglia, compreso l'invito alle riunioni del Consiglio capi. Lo staff del reparto accende

@@ -16,6 +16,7 @@ from apps.buonacaccia.models import IscrizioneBuonaCaccia
 from apps.core.date_parziali import PrecisioneData
 from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, TipoUnita, Unita
+from apps.organizzazione.servizi import simboli_reparto
 from apps.permessi import policy
 
 from . import servizi
@@ -939,6 +940,8 @@ class SentieroUnita(Schema):
     branca: str
     ragazzi: list[RagazzoSentiero]
     puo_gestire: bool
+    # Flame, CSQ and VCSQ by the names, by person id; reparti only (DEC-526).
+    simboli: dict[str, list[str]] = {}
 
 
 def _brevetto(periodo) -> str | None:
@@ -1026,6 +1029,7 @@ def sentiero_unita(request, unita_id: int):
         "branca": unita.branca,
         "ragazzi": righe,
         "puo_gestire": policy.e_staff(request.auth, unita),
+        "simboli": simboli_reparto(unita) if unita.tipo == TipoUnita.REPARTO else {},
     }
 
 
@@ -1248,6 +1252,8 @@ class ImpreseOut(Schema):
     puo_gestire: bool
     puo_creare: bool
     sedi: list[dict]
+    # Flame, CSQ and VCSQ by the names, by person id (DEC-526).
+    simboli: dict[str, list[str]] = {}
 
 
 def _imprese(user, reparto: Unita) -> dict:
@@ -1313,6 +1319,7 @@ def _imprese(user, reparto: Unita) -> dict:
             }
         )
     return {
+        "simboli": simboli_reparto(reparto),
         "reparto_id": reparto.pk,
         "reparto": str(reparto),
         "imprese": [

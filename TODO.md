@@ -31,7 +31,7 @@ per il capo squadriglia, `star-half` per il vice; niente disegnato a mano.
   i reparti che l'utente vede, la mappa «id persona → simboli» (solo numeri, nessun nome), salvata
   anche offline come le altre letture; nella PWA un componente unico `NomeSocio` mostra il nome con i
   simboli e il titolo per i lettori di schermo.
-- **Dove (da confermare):** «ovunque» sono circa 49 pagine e componenti; quelli che riguardano il
+- **Dove (deciso dal maintainer il 12/12: solo le pagine del reparto):** «ovunque» sono circa 49 pagine e componenti; quelli che riguardano il
   reparto sono una dozzina: squadriglia, «Mia squadriglia», pagina dell'unità, sentiero del reparto,
   imprese, soci, scheda della persona, presenze di eventi e riunioni, campo, passaggi. Quote, cassa,
   banca, iscrizioni, fascicoli e PDF restano senza simboli.

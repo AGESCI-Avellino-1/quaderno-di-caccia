@@ -33,6 +33,7 @@ from .models import (
     Squadriglia,
     TipoUnita,
     Unita,
+    reparti_insieme,
 )
 
 
@@ -100,7 +101,68 @@ def esci_dal_reparto(persona: Persona, unita: Unita, giorno: date) -> list[str]:
     ):
         deroga.revocata_il = giorno
         deroga.save(update_fields=["revocata_il", "aggiornato_il"])
+    # The flame goes with the reparto (DEC-525), also when carried for the linked one.
+    for reparto in reparti_insieme(unita):
+        if reparto.fiamma_id == persona.pk:
+            reparto.fiamma = None
+            reparto.save(update_fields=["fiamma", "aggiornato_il"])
+            chiusi.append(f"{persona} — fiamma del reparto")
     return chiusi
+
+
+# --- The flame of the reparto and the symbols by the names (DEC-525, DEC-526) -------------
+
+
+def ragazzi_dei_reparti(unita: Unita) -> models.QuerySet:
+    """Active E/G of a reparto and of the reparto linked to it."""
+    from apps.anagrafica.models import RuoloAppartenenza
+
+    return Persona.objects.filter(
+        pk__in=Appartenenza.objects.attive()
+        .filter(unita__in=reparti_insieme(unita), ruolo=RuoloAppartenenza.RAGAZZO)
+        .values("persona_id")
+    )
+
+
+def nomina_fiamma(unita: Unita, persona: Persona | None) -> Unita:
+    """One flame per reparto at most: a new one replaces the previous. Two linked reparti
+    may have one each, or one on a single reparto for both (DEC-525)."""
+    if unita.tipo != TipoUnita.REPARTO:
+        raise ValidationError("La fiamma è del reparto.")
+    if persona is not None and not ragazzi_dei_reparti(unita).filter(pk=persona.pk).exists():
+        raise ValidationError("La fiamma la porta un esploratore o una guida del reparto.")
+    with transaction.atomic():
+        if persona is not None:
+            # The same E/G does not carry the flame of both linked reparti twice.
+            for altro in reparti_insieme(unita):
+                if altro.pk != unita.pk and altro.fiamma_id == persona.pk:
+                    altro.fiamma = None
+                    altro.save(update_fields=["fiamma", "aggiornato_il"])
+        unita.fiamma = persona
+        unita.save(update_fields=["fiamma", "aggiornato_il"])
+    return unita
+
+
+FIAMMA, CSQ, VCSQ = "fiamma", "csq", "vcsq"
+
+
+def simboli_reparto(unita: Unita) -> dict[str, list[str]]:
+    """The symbols by the names on the reparto's pages (DEC-526): who carries the flame,
+    the CSQ and the VCSQ of the reparto and of the linked one, by person id."""
+    reparti = reparti_insieme(unita)
+    simboli: dict[str, list[str]] = {}
+    for reparto in reparti:
+        if reparto.fiamma_id:
+            simboli.setdefault(str(reparto.fiamma_id), []).append(FIAMMA)
+    for persona_id, ruolo in (
+        Incarico.objects.attivi()
+        .filter(ruolo__in=[RuoloIncarico.CSQ, RuoloIncarico.VCSQ], squadriglia__unita__in=reparti)
+        .values_list("persona_id", "ruolo")
+    ):
+        simbolo = CSQ if ruolo == RuoloIncarico.CSQ else VCSQ
+        if simbolo not in simboli.setdefault(str(persona_id), []):
+            simboli[str(persona_id)].append(simbolo)
+    return simboli
 
 
 # --- The end of a unit (DEC-273, DEC-275) ------------------------------------------------

@@ -11,6 +11,7 @@ import DelegaSquadriglia from '@/components/DelegaSquadriglia.vue'
 import ImmagineAnimale from '@/components/ImmagineAnimale.vue'
 import IncarichiSquadriglia from '@/components/IncarichiSquadriglia.vue'
 import LinkPersonale from '@/components/LinkPersonale.vue'
+import SimboliSocio from '@/components/SimboliSocio.vue'
 import Telefono from '@/components/Telefono.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useRubrica } from '@/composables/useRubrica'
@@ -138,6 +139,7 @@ const genitoriDi = (s: MiaSquadriglia, id: number) => s.genitori.filter((g) => g
               ><strong>{{ m.nome }} {{ m.cognome }}</strong></RouterLink
             >
             <strong v-else>{{ m.nome }} {{ m.cognome }}</strong>
+            <SimboliSocio :simboli="s.simboli?.[m.id]" />
             <span v-if="m.incarico" class="badge theme-primary">{{ m.incarico }}</span>
             <Telefono
               v-if="m.telefono"

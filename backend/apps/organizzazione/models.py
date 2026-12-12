@@ -198,6 +198,11 @@ class Unita(ModelloTracciato):
     # Linked units with one cash box since this day (DEC-288), the same on both; None:
     # each unit has its own. Set only by cassa.servizi.unisci_casse / dividi_casse.
     cassa_comune_dal = models.DateField(null=True, blank=True)
+    # The E/G who carries the reparto's flame (DEC-525): no history, no permissions; on one of
+    # two linked reparti only, it is the flame of both. Set by `servizi.nomina_fiamma`.
+    fiamma = models.ForeignKey(
+        "anagrafica.Persona", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
     attiva = models.BooleanField(default=True)
     # Closed, with only archived people in its history: out of every list, back when one
     # of them returns (DEC-275).

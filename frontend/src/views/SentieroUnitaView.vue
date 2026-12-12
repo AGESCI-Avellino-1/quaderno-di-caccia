@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import { api, testoDataParziale, type SentieroUnita } from '@/api/qdc'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import SimboliSocio from '@/components/SimboliSocio.vue'
 import StagioniLC from '@/components/StagioniLC.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiConCache } from '@/offline/cache'
@@ -63,7 +64,10 @@ watch(
             class="d-block text-decoration-none"
           >
             <div class="d-flex flex-wrap justify-content-between gap-3">
-              <strong>{{ r.persona }}</strong>
+              <span>
+                <strong>{{ r.persona }}</strong>
+                <SimboliSocio :simboli="dati.simboli?.[r.persona_id]" />
+              </span>
               <span v-if="r.sentiero_aperto" class="small">
                 {{ r.tappa }} dal {{ testoDataParziale(r.tappa_dal) }}
               </span>

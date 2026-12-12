@@ -314,6 +314,12 @@ class RepartoBreve(Schema):
         return str(obj)
 
 
+class FiammaOut(Schema):
+    reparto_id: int
+    reparto: str
+    persona_id: int | None
+
+
 class UnitaDettaglio(Schema):
     unita: UnitaOut
     incarichi: list[IncaricoOut]
@@ -340,6 +346,11 @@ class UnitaDettaglio(Schema):
     squadriglie_archiviate: int = 0
     # The open draft of the patrols whose PDF the user may download (DEC-411).
     bozza_squadriglie_pdf: int | None = None
+    # The flame of each reparto on the page (DEC-525) and the symbols by the names, by
+    # person id (DEC-526); empty for other units.
+    fiamme: list[FiammaOut] = []
+    puo_nominare_fiamma: bool = False
+    simboli: dict[str, list[str]] = {}
 
 
 def _casse_unite(utente, unita: Unita) -> dict:
@@ -584,6 +595,13 @@ def dettaglio_unita(request, unita_id: int):
         **_casse_unite(utente, unita),
         "squadriglie_archiviate": unita.squadriglie.filter(attiva=False).count(),
         "bozza_squadriglie_pdf": _bozza_scaricabile(utente, unita),
+        "fiamme": [
+            {"reparto_id": r.pk, "reparto": str(r), "persona_id": r.fiamma_id}
+            for r in reparti_insieme(unita)
+        ],
+        "puo_nominare_fiamma": unita.tipo == TipoUnita.REPARTO
+        and policy.puo_nominare_fiamma(utente, unita),
+        "simboli": servizi.simboli_reparto(unita) if unita.tipo == TipoUnita.REPARTO else {},
         "nomina": _nomina(
             utente,
             (
@@ -601,6 +619,24 @@ def dettaglio_unita(request, unita_id: int):
             else []
         ),
     }
+
+
+class FiammaIn(Schema):
+    persona_id: int | None = None
+
+
+@router.put("/unita/{unita_id}/fiamma", response=UnitaDettaglio)
+def nomina_fiamma(request, unita_id: int, dati: FiammaIn):
+    """Who carries the reparto's flame, or nobody (DEC-525)."""
+    unita = get_object_or_404(Unita, pk=unita_id)
+    if not policy.puo_nominare_fiamma(request.auth, unita):
+        raise HttpError(403, "La fiamma la nominano lo staff del reparto e i capigruppo.")
+    persona = get_object_or_404(Persona, pk=dati.persona_id) if dati.persona_id else None
+    try:
+        servizi.nomina_fiamma(unita, persona)
+    except ValidationError as e:
+        raise HttpError(400, " ".join(e.messages)) from e
+    return dettaglio_unita(request, unita_id)
 
 
 class StaffUnita(Schema):

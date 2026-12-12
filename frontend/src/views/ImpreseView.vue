@@ -12,6 +12,7 @@ import {
 import ImmagineAnimale from '@/components/ImmagineAnimale.vue'
 import CompetenzaEG from '@/components/CompetenzaEG.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import SimboliSocio from '@/components/SimboliSocio.vue'
 import InputDataParziale from '@/components/InputDataParziale.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -273,7 +274,8 @@ const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('it
           <p v-if="i.descrizione" class="small testo-a-capo mb-1">{{ i.descrizione }}</p>
           <ul v-if="i.posti.length" class="small mb-1">
             <li v-for="p in i.posti" :key="p.id">
-              {{ p.persona }}: <strong>{{ p.ruolo }}</strong>
+              {{ p.persona }}<SimboliSocio :simboli="dati.simboli?.[p.persona_id]" />:
+              <strong>{{ p.ruolo }}</strong>
               <template v-if="p.verificato_il">
                 · verificato il {{ data(p.verificato_il) }} ({{ p.sede_nome }})</template
               >

@@ -1432,7 +1432,14 @@ export interface UnitaDettaglio {
   squadriglie_archiviate?: number
   /** The open draft of the patrols whose PDF the user may download (DEC-411). */
   bozza_squadriglie_pdf?: number | null
+  /** The flame of each reparto on the page (DEC-525). */
+  fiamme?: { reparto_id: number; reparto: string; persona_id: number | null }[]
+  puo_nominare_fiamma?: boolean
+  simboli?: SimboliReparto
 }
+
+/** Flame, CSQ and VCSQ by the names on the reparto's pages, by person id (DEC-526). */
+export type SimboliReparto = Record<string, string[]>
 
 /** One reparto in the patrols' history for the ragazzi (DEC-407): no names of people. */
 export interface StoriaReparto {
@@ -1602,6 +1609,7 @@ export interface MiaSquadriglia {
   /** The user is treated as its CSQ until that day (DEC-419). */
   equiparato_fino_al?: string | null
   membri: TelefonoMembro[]
+  simboli?: SimboliReparto
   /** Parents' phones: for the capo squadriglia only. */
   genitori: { figlio_id: number; id: number; nome: string; cognome: string; telefono: string }[]
 }
@@ -4413,6 +4421,7 @@ export interface ImpreseReparto {
     individuali: { id: number; testo: string }[]
   }[]
   ragazzi: { id: number; nome: string }[]
+  simboli?: SimboliReparto
   puo_gestire: boolean
   /** The staff, or a CSQ for their patrol's imprese. */
   puo_creare: boolean
@@ -4466,6 +4475,7 @@ export interface SentieroUnita {
   branca: string
   ragazzi: RagazzoSentiero[]
   puo_gestire: boolean
+  simboli?: SimboliReparto
 }
 
 /** Paths of the writes that may wait in the offline queue (DEC-95). */
@@ -4772,6 +4782,11 @@ export const api = {
     }),
   unita: (tutte = false) => richiesta<Unita[]>(`/api/v1/unita${tutte ? '?tutte=true' : ''}`),
   dettaglioUnita: (id: number) => richiesta<UnitaDettaglio>(`/api/v1/unita/${id}`),
+  nominaFiamma: (unita: number, persona_id: number | null) =>
+    richiesta<UnitaDettaglio>(`/api/v1/unita/${unita}/fiamma`, {
+      metodo: 'PUT',
+      corpo: { persona_id },
+    }),
   creaUnita: (dati: UnitaIn) => richiesta<Unita>('/api/v1/unita', { metodo: 'POST', corpo: dati }),
   modificaUnita: (id: number, dati: UnitaIn) =>
     richiesta<Unita>(`/api/v1/unita/${id}`, { metodo: 'PUT', corpo: dati }),

@@ -573,6 +573,8 @@ class MiaSquadriglia(Schema):
     equiparato_fino_al: date | None = None
     membri: list[TelefonoMembro]
     genitori: list[TelefonoGenitore]  # for the CSQ only
+    # Flame, CSQ and VCSQ by the names, by person id (DEC-526).
+    simboli: dict[str, list[str]] = {}
 
 
 class ImpostazioneTelefono(Schema):
@@ -638,6 +640,8 @@ def _membri(squadriglia: Squadriglia, capo: bool, utente) -> tuple[list[dict], l
 def mie_squadriglie(request):
     """Phones of the patrol for its members: each member sees the others' phone, the
     CSQ also the parents' (DEC-13, DEC-115). Phones only, no email."""
+    from apps.organizzazione.servizi import simboli_reparto
+
     guidate = set(policy.squadriglie_guidate(request.auth).values_list("pk", flat=True))
     risultato = []
     squadriglie = policy.squadriglie_di(request.auth).select_related("unita", "animale")
@@ -657,6 +661,7 @@ def mie_squadriglie(request):
                     fine_equiparazione(propria, sq) if propria is not None else None
                 ),
                 "membri": membri,
+                "simboli": simboli_reparto(sq.unita),
                 "genitori": genitori,
             }
         )

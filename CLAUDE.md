@@ -455,6 +455,10 @@ implements them:
   (`Squadriglia.provvisoria`, `animale_scelto_il`, DEC-409). A draft of the future patrols
   (`organizzazione/riorganizzazione.py`, `BozzaSquadriglie`, DEC-410) is applied by hand from its
   first day and undone exactly from `chiusure`, like the passages.
+  The reparto's flame (DEC-525) is `Unita.fiamma` (no history; one per reparto, on one of two
+  linked reparti it is both's; `organizzazione.servizi.nomina_fiamma`, `policy.puo_nominare_fiamma`,
+  cleared by `esci_dal_reparto`); the symbols by the names (fire, star, half star) only on the
+  reparto's pages, from `servizi.simboli_reparto` in their answers and `SimboliSocio.vue` (DEC-526).
   Staff meetings (`Cerchia.STAFF`, DEC-401) join the staffs of units chosen freely, linked or not;
   only who is invited, the staffs of those units and the capigruppo see them (`policy.eventi_visibili`,
   `puo_leggere_verbale`). Co.Ca., staff and parents' meetings may be online or mixed with a link

@@ -16,11 +16,30 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#175. Fiamma del reparto e simboli** (maintainer, 12/12). Decisioni in DEC-525 e DEC-526: la
-nominano staff del reparto e capigruppo, una per reparto (nei collegati una sola o una per reparto,
-liberamente), senza storico; guidoncino per la fiamma, stella per il capo squadriglia, mezza stella
-per il vice, accanto al nome in ogni elenco. Il punto più lungo sono i simboli: vanno in tutti gli
-elenchi di persone, quindi conviene un componente unico per il nome.
+**#175. Fiamma del reparto e simboli** (maintainer, 12/12; valutata il 12/12). Decisioni in DEC-525
+e DEC-526. Simboli dal set già incluso (`bootstrap-icons` 1.13.2): `fire` per la fiamma, `star-fill`
+per il capo squadriglia, `star-half` per il vice; niente disegnato a mano.
+
+- **Dati:** sul reparto un riferimento alla persona che porta la fiamma (`Unita.fiamma`, vuoto se
+  nessuna), registrato nel registro delle modifiche; nei collegati una fiamma su un solo reparto vale
+  per entrambi, una per reparto se le hanno tutti e due. Può portarla un ragazzo/a attivo del reparto
+  o del reparto collegato. Si toglie in `esci_dal_reparto` (uscita, importazione, passaggi) e se la
+  persona viene cancellata.
+- **Permessi:** nomina e revoca con lo stesso controllo di capo squadriglia e vice
+  (`policy.puo_nominare`, staff anche dei collegati e capigruppo); test per ogni ruolo.
+- **Simboli:** non si toccano le decine di endpoint che restituiscono nomi. Un solo endpoint dà, per
+  i reparti che l'utente vede, la mappa «id persona → simboli» (solo numeri, nessun nome), salvata
+  anche offline come le altre letture; nella PWA un componente unico `NomeSocio` mostra il nome con i
+  simboli e il titolo per i lettori di schermo.
+- **Dove (da confermare):** «ovunque» sono circa 49 pagine e componenti; quelli che riguardano il
+  reparto sono una dozzina: squadriglia, «Mia squadriglia», pagina dell'unità, sentiero del reparto,
+  imprese, soci, scheda della persona, presenze di eventi e riunioni, campo, passaggi. Quote, cassa,
+  banca, iscrizioni, fascicoli e PDF restano senza simboli.
+- **Pagina dell'unità:** per il reparto, una riga «Fiamma» con la scelta tra i ragazzi/e e
+  «Nessuna».
+- **Manuale e schermate:** capo (pagina dell'unità), ragazzo/a (squadriglia).
+
+Circa un giorno e mezzo, gran parte per sostituire il nome nelle pagine.
 
 **#173. Progressione e anno chiuso** (valutata e sviluppata il 12/12, in [v2.10.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.10.0), in produzione il 12/12). Il blocco sono le 17 chiamate a
 `controlla_anno_aperto` in `progressione/servizi.py` (sentiero, Promessa, tappe, distintivi,

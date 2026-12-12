@@ -13,9 +13,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      |        |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Medio   | Bassa      |        |
-| [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172) | Riunioni di gruppo con tutti i soci invitati (D30)                                       | Funzione | Medio   | Media      | VER    |
-| [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171) | Eventi su BuonaCaccia: soci scelti e date delle iscrizioni (D29)                         | Funzione | Medio   | Media      | VER    |
-| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28)                                  | Funzione | Medio   | Media      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
 Nessuna segnalazione di sicurezza aperta.
@@ -25,56 +22,9 @@ Nessuna segnalazione di sicurezza aperta.
 Dal file dei desiderata del maintainer (nota «Desiderata» in Apple Note). Un desiderata diventa una
 issue quando il maintainer decide di procedere; realizzato, passa a «Desiderata realizzati».
 
-| Desiderata | Cosa                                                                                                                                                                     | Stato                                                                                                                                                                                                                | Difficoltà |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione)                                                                                 | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12)                                                                          | Media      |
-| D28        | Link personale con QR code per attivare l'account (caposquadriglia e capi); sotto i 14 anni solo con la funzione accesa e il ragazzo segnato «autoiscrizione» da un capo | Issue [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170); sviluppato l'11/12 (DEC-518, DEC-519)                                                                                              | Media      |
-| D29        | Eventi su BuonaCaccia: «Chi può iscriversi» per soci scelti uno per uno, al posto delle branche; apertura e chiusura delle iscrizioni                                    | Issue [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171); in [v2.9.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.9.0), in produzione l'11/12 (DEC-520, DEC-521) | Media      |
-| D30        | Riunioni di gruppo: tutti i soci invitati (ragazzi/e e capi), create da qualunque capo                                                                                   | Issue [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172); in [v2.9.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.9.0), in produzione l'11/12 (DEC-522)          | Media      |
-
-**D28. Link personale con QR code, anche sotto i 14 anni** (maintainer, 11/12). Il link personale
-per creare l'account (DEC-309) esiste già per i ragazzi dai 14 ai 18 anni, generato dallo staff
-dell'unità, dai capigruppo e dal caposquadriglia; contiene il codice socio e un segreto casuale
-(il solo codice socio non basta: non è segreto). Richiesto:
-
-1. **QR code** accanto al link, da far inquadrare al ragazzo.
-2. **Sotto i 14 anni**: una funzione che il gruppo accende nelle impostazioni. Accesa, i capi
-   (non i capisquadriglia) segnano ogni ragazzo sotto i 14 anni con «autoiscrizione», perché i
-   genitori lo hanno autorizzato per iscritto; per quei ragazzi il link si genera come per i più
-   grandi. Basta la spunta, senza date né moduli caricati (maintainer, 11/12): chi l'ha messa
-   resta nel registro delle modifiche. [da verificare: i «capi» sono lo staff dell'unità del ragazzo
-   e i capigruppo, come per il link]
-3. **Avellino 1** (fatto in produzione l'11/12, v2.8.0: 13 ragazzi/e del reparto): funzione accesa e tutti i ragazzi sotto i 14 anni già segnati (i genitori hanno
-   dato l'autorizzazione per iscritto).
-
-**D29. Eventi su BuonaCaccia aperti solo a soci scelti** (maintainer, 11/12). Nei vincoli
-«Chi può iscriversi» (DEC-398) oggi si spuntano solo le branche; serve poter indicare invece alcuni
-soci specifici. Deciso (maintainer, 11/12): l'elenco è **al posto delle branche** (o per branca, o
-solo i soci scelti, tra tutti i soci del gruppo); età minima e massima e livello Fo.Ca. minimo
-valgono comunque, e chi non è nell'elenco non è proposto e il server rifiuta l'iscrizione con il
-motivo, come per gli altri vincoli. [da verificare: l'elenco solo sull'evento, non sul tipo di
-evento; lo cambia chi modifica l'evento (DEC-391); chi è già iscritto e viene tolto dall'elenco
-resta iscritto; la visibilità non cambia: gli eventi su BuonaCaccia li vedono già tutti i capi e,
-degli altri, solo gli iscritti e le loro famiglie]
-
-Inoltre (maintainer, 11/12) l'evento ha **apertura e chiusura delle iscrizioni**, le date di
-BuonaCaccia: si scrive solo il giorno, perché su BuonaCaccia l'orario è sempre le 09:00. Si
-vedono nella pagina dell'evento; promemoria allo staff all'apertura e prima della chiusura;
-registrare un'iscrizione fuori da queste date dà solo un avviso, perché su BuonaCaccia potrebbe
-essere già fatta. Promemoria (maintainer, 11/12): per i minorenni che possono iscriversi allo
-staff della loro unità (ai capigruppo se l'unità non ha staff); i capi e i soci maggiorenni che
-possono iscriversi (per branca, età e livello, oppure scelti uno per uno) lo ricevono direttamente,
-perché si iscrivono da soli (DEC-164). Per rover e scolte maggiorenni va anche allo staff della loro unità
-(maintainer, 11/12). Il giorno dell'apertura, poi 2 giorni prima della chiusura
-e la mattina della chiusura, prima delle 09:00.
-[da verificare: i due campi facoltativi]
-
-**D30. Riunioni di gruppo** (maintainer, 11/12). Tra i tipi di riunione («Di chi», DEC-310) manca
-quella di tutto il gruppo. Invitati tutti i soci attivi, ragazzi/e di ogni unità e capi; i genitori
-dei minorenni la vedono come le altre riunioni, senza essere invitati. La crea qualunque capo
-censito; la gestiscono chi l'ha creata e i capigruppo. Nella stessa release di D29. Sviluppato (DEC-522): per il resto come le altre
-riunioni (serie o singola, presenze segnate da ogni capo, uniforme, località, calendario, avviso);
-solo in presenza, senza verbale. [da verificare: le schede sanitarie le stampano solo i capigruppo]
+| Desiderata | Cosa                                                                                     | Stato                                                                                                                                       | Difficoltà |
+| ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| D5.3       | Crescere protetti: adempimenti annuali dei capi (policy sottoscritta, autodichiarazione) | Issue [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165); in attesa del Consiglio generale 2027 (maintainer, 05/12) | Media      |
 
 **D5. L'app e la policy AGESCI «Crescere protetti» 2026** (tutela dei minori e degli adulti
 vulnerabili; letta il 01/12/2026). La policy dice che gli adempimenti per attuarla arriveranno dopo il
@@ -168,6 +118,9 @@ richiesta per ultima: da tenere coerenti se si cambia uno dei due.
 | D25        | ScoutShop, Richieste da gestire: il totale dell'ordine da fare allo ScoutShop Campania accanto a «Confermate, da ordinare»                                                                                                                 | [#161](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/161)                                                                                                                                                         | DEC-511                  | [v2.6.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.6.0)                                                                                        |
 | D26        | ScoutShop, Richieste da gestire: «Tutte» per scegliere insieme le richieste da ordinare                                                                                                                                                    | [#162](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/162)                                                                                                                                                         | DEC-512                  | [v2.6.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.6.0)                                                                                        |
 | D27        | Censimento: documenti da verificare (privacy firmata, allegati della scheda medica) più visibili per staff e capigruppo, e verificati uno dopo l'altro senza entrare nella scheda del socio                                                | [#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)                                                                                                                                                         | DEC-516, DEC-517         | [v2.7.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.7.0), [v2.7.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.7.1) |
+| D28        | Link personale con QR code per attivare l'account; sotto i 14 anni con la funzione accesa e il ragazzo/a segnato «autoiscrizione»                                                                                                          | [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170)                                                                                                                                                         | DEC-518, DEC-519         | [v2.8.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.8.0)                                                                                        |
+| D29        | Eventi su BuonaCaccia: soci scelti uno per uno al posto delle branche; apertura e chiusura delle iscrizioni                                                                                                                                | [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171)                                                                                                                                                         | DEC-520, DEC-521         | [v2.9.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.9.0)                                                                                        |
+| D30        | Riunioni di gruppo: tutti i soci invitati, create da qualunque capo                                                                                                                                                                        | [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172)                                                                                                                                                         | DEC-522                  | [v2.9.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.9.0)                                                                                        |
 
 Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'analisi.
 
@@ -175,6 +128,9 @@ Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'a
 
 | Issue                                                                      | Titolo                                                                                                                                                                                                                                            | Release                                                                                                                                                                      |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172) | Riunioni di gruppo con tutti i soci invitati (D30) (DEC-522)                                                                                                                                                                                      | [v2.9.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.9.0)                                                                                        |
+| [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171) | Eventi su BuonaCaccia: soci scelti e date delle iscrizioni (D29) (DEC-520, DEC-521)                                                                                                                                                               | [v2.9.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.9.0)                                                                                        |
+| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28) (DEC-518, DEC-519)                                                                                                                                                                        | [v2.8.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.8.0)                                                                                        |
 | [#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169) | Censimento: documenti da verificare uno dopo l'altro (D27) (DEC-516, DEC-517)                                                                                                                                                                     | [v2.7.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.7.0), [v2.7.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.7.1) |
 | [#167](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/167) | Crescere protetti: la tutela nell'assemblea di gruppo (D5.5) (DEC-515)                                                                                                                                                                            | [v2.6.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.6.0)                                                                                        |
 | [#166](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/166) | Crescere protetti: formazione iniziale di chi entra in Co.Ca. (D5.4) (DEC-514)                                                                                                                                                                    | [v2.6.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.6.0)                                                                                        |

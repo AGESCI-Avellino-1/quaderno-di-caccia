@@ -11,12 +11,18 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#178](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/178) | Babbo Natale segreto avviato dal capo squadriglia (DEC-529)                              | Funzione | Basso   | Media      |        |
 | [#177](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/177) | Vedere l'app come un'altra persona o un ruolo, solo visione (DEC-528)                    | Funzione | Medio   | Media      | VER    |
 | [#176](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/176) | Ordine dei membri della squadriglia: capo, fiamma, gli altri, vice (DEC-527)             | Funzione | Basso   | Bassa      | VER    |
 | [#175](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/175) | Fiamma del reparto e simboli accanto al nome (DEC-525, DEC-526)                          | Funzione | Medio   | Media      |        |
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
+
+**#178. Babbo Natale segreto della squadriglia** (maintainer, 12/12). Decisione in DEC-529: lo
+avvia il capo squadriglia (o chi lo staff tratta come tale, non il vice) per i membri della sua
+squadriglia, lui compreso, senza aggiungere persone di fuori; lo estrae da solo; lo staff del reparto
+e i capigruppo lo vedono e lo gestiscono.
 
 **#177. Vedere l'app come un altro** (maintainer, 12/12; sviluppata il 12/12, in [v2.13.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.13.0), in produzione il 12/12).
 Decisioni in DEC-528: solo i capigruppo; una persona (anche senza account) o un ruolo con una persona

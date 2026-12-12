@@ -2,19 +2,21 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata l'11/12/2026 (ultima versione: v2.9.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.9.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                           | Tipo     | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172) | Riunioni di gruppo con tutti i soci invitati (D30)               | Funzione | Medio   | Media      | VER    |
-| [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171) | Eventi su BuonaCaccia: soci scelti e date delle iscrizioni (D29) | Funzione | Medio   | Media      | VER    |
-| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28)          | Funzione | Medio   | Media      | VER    |
-| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)           | Funzione | Medio   | Media      | VAL    |
+| Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      |        |
+| [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Medio   | Bassa      |        |
+| [#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172) | Riunioni di gruppo con tutti i soci invitati (D30)                                       | Funzione | Medio   | Media      | VER    |
+| [#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171) | Eventi su BuonaCaccia: soci scelti e date delle iscrizioni (D29)                         | Funzione | Medio   | Media      | VER    |
+| [#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170) | Link personale con QR code, anche sotto i 14 anni (D28)                                  | Funzione | Medio   | Media      | VER    |
+| [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
 Nessuna segnalazione di sicurezza aperta.
 

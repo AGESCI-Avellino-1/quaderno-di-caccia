@@ -394,7 +394,11 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
     <p class="small mb-3">
       <RouterLink :to="`/persone/${scheda.persona_id}`">Scheda della persona</RouterLink>
     </p>
-    <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
+    <!-- Stays in view while scrolling: the forms are far below it on a phone (DEC-523). -->
+    <div v-if="errore" class="alert theme-danger small errore-in-vista" role="alert">
+      <div class="flex-grow-1">{{ errore }}</div>
+      <button type="button" class="btn btn-sm btn-link" @click="errore = null">Chiudi</button>
+    </div>
     <div v-if="esito" class="alert theme-success small" role="status">
       <div>{{ esito }}</div>
     </div>
@@ -1226,3 +1230,11 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
   </section>
   <div v-else-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
 </template>
+
+<style scoped>
+.errore-in-vista {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+</style>

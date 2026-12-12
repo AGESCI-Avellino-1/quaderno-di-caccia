@@ -50,7 +50,7 @@ La meta resta una **Bozza** finché non ne parli con i capi: quando siete d'acco
 :::
 
 Resta **Da confermare** finché non la conferma lo staff del reparto: fino ad allora puoi
-cambiare la carta con **Carta e maestro** o toglierla con **Togli**.
+cambiare la carta con **Carta e maestro** o toglierla con **Togli** e poi **Sì, togli**.
 
 ## Pronto per la verifica
 

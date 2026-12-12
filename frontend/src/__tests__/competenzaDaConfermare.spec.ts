@@ -58,7 +58,20 @@ describe('specialità da confermare', () => {
     const scarta = vi.spyOn(api, 'scartaCompetenza').mockResolvedValue({} as SchedaProgressione)
     const pagina = monta(false, true)
     expect(pulsanti(pagina)).toEqual(['Carta e maestro', 'Togli'])
+    // Asked first: «Lascia stare» does nothing.
     await pagina.findAll('button')[1]!.trigger('click')
+    expect(pagina.text()).toContain('Sei sicuro?')
+    expect(scarta).not.toHaveBeenCalled()
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Lascia stare')!
+      .trigger('click')
+    expect(pagina.text()).not.toContain('Sei sicuro?')
+    await pagina.findAll('button')[1]!.trigger('click')
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Sì, togli')!
+      .trigger('click')
     await flushPromises()
     expect(scarta).toHaveBeenCalledWith(7)
   })

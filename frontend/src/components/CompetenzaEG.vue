@@ -34,7 +34,7 @@ const emit = defineEmits<{ cambiata: [inCoda: boolean] }>()
 const { errore, inCorso, esegui } = useErrore()
 const oggi = () => new Date().toLocaleDateString('sv')
 
-const aperta = ref<'' | 'modifica' | 'interrompi' | 'distintivo' | 'riconosci'>('')
+const aperta = ref<'' | 'modifica' | 'interrompi' | 'distintivo' | 'riconosci' | 'scarta'>('')
 // The day of the conquest, not the day it is recorded (DEC-190).
 const conquistata = ref(oggi())
 const modulo = reactive({
@@ -168,8 +168,7 @@ async function distintivo() {
         v-if="gestisce || propone"
         type="button"
         class="btn btn-sm btn-link"
-        :disabled="inCorso"
-        @click="scarta"
+        @click="aperta = aperta === 'scarta' ? '' : 'scarta'"
       >
         {{ gestisce ? 'Scarta' : 'Togli' }}
       </button>
@@ -240,6 +239,25 @@ async function distintivo() {
           Interrompi
         </button>
       </template>
+    </div>
+
+    <!-- Asked first: the voce goes with its carta and attachments, and cannot come back. -->
+    <div v-if="aperta === 'scarta'" class="alert theme-warning small mt-1" role="alert">
+      <div>
+        <p class="mb-1">
+          Sei sicuro? {{ voce.nome }} si cancella, con la carta e gli allegati, e non si può
+          recuperare.
+        </p>
+        <button
+          type="button"
+          class="btn btn-sm btn-solid theme-danger"
+          :disabled="inCorso"
+          @click="scarta"
+        >
+          {{ gestisce ? 'Sì, scarta' : 'Sì, togli' }}
+        </button>
+        <button type="button" class="btn btn-sm btn-link" @click="aperta = ''">Lascia stare</button>
+      </div>
     </div>
 
     <form

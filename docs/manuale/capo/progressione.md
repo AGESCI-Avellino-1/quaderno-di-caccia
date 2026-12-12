@@ -84,7 +84,7 @@ impegno, una meta, una specialità.
   pronto, **Conquistata (Consiglio della Legge)** con il giorno della conquista; poi
   **Distintivo consegnato**. Per ricostruire la storia spunta **Già conquistata in passato**.
 - **Da confermare**: specialità e brevetti li aggiungono anche il ragazzo/a e il suo capo
-  squadriglia. Non contano finché non tocchi **Conferma**; con **Scarta** li togli. Nella pagina
+  squadriglia. Non contano finché non tocchi **Conferma**; con **Scarta** e poi **Sì, scarta** li togli, con la carta e gli allegati. Nella pagina
   **Sentiero del reparto** vedi chi ne ha da confermare.
 - **Anni chiusi**: la Progressione si corregge sempre, anche con le date di un anno chiuso,
   senza farlo riaprire.

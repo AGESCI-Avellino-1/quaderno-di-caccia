@@ -90,6 +90,7 @@ export const PAGINE: Record<string, Pagina> = {
   'schede-buonacaccia': { titolo: 'Schede degli eventi', sopra: 'buonacaccia' },
   'formazione-capi': { titolo: 'Formazione capi', sopra: 'buonacaccia' },
   impersonazioni: { titolo: 'Impersona' },
+  'guarda-come': { titolo: "Guarda l'app come…" },
   cassa: { titolo: 'Prima nota' },
   spese: { titolo: 'Le mie spese' },
   'a-chi-rivolgersi': { titolo: 'A chi rivolgersi' },

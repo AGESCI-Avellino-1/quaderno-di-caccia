@@ -124,8 +124,15 @@ export interface Profilo {
   formazione_capi: boolean
   /** May use the app as another user (capigruppo, administrators, unit staff). */
   puo_impersonare: boolean
-  /** Set while using the app as another user. */
-  impersonazione: { impersonato: string; email: string; scade_il: string } | null
+  /** Set while using the app as another user; `solo_visione`: only looking (DEC-528). */
+  impersonazione: {
+    impersonato: string
+    email: string
+    scade_il: string
+    solo_visione?: boolean
+  } | null
+  /** Capigruppo: may look at the app as someone else, view only (DEC-528). */
+  puo_vedere_come?: boolean
   /** A ragazzo who helps run imprese (CSQ, Consiglio d'impresa): their reparto. */
   imprese_reparto: number | null
   /** The settings page: capigruppo, technical administrator, group treasurer. */
@@ -704,6 +711,29 @@ export interface Impersonazione {
   impersonatore: string
   impersonato: string
   motivo: string
+  iniziata_il: string
+  scade_il: string
+  finita_il: string | null
+}
+
+/** Looking at the app as someone else, view only (DEC-528). */
+export interface PersonaVista {
+  persona_id: number
+  nome: string
+  account: boolean
+}
+
+export interface RuoloVista {
+  chiave: string
+  nome: string
+  esempi: PersonaVista[]
+}
+
+export interface Visione {
+  id: number
+  capogruppo: string
+  persona: string
+  ruolo: string
   iniziata_il: string
   scade_il: string
   finita_il: string | null
@@ -6240,6 +6270,12 @@ export const api = {
     richiesta<{ ok: boolean }>('/api/v1/impersonazione/fine', { metodo: 'POST' }),
   impersonazioniMie: () => richiesta<Impersonazione[]>('/api/v1/impersonazioni/mie'),
   impersonazioni: () => richiesta<Impersonazione[]>('/api/v1/impersonazioni'),
+  ruoliVisione: () => richiesta<RuoloVista[]>('/api/v1/visione/ruoli'),
+  personeVisione: (cerca: string) =>
+    richiesta<PersonaVista[]>(`/api/v1/visione/persone?cerca=${encodeURIComponent(cerca)}`),
+  iniziaVisione: (dati: { persona_id: number; ruolo: string }) =>
+    richiesta<Visione>('/api/v1/visione', { metodo: 'POST', corpo: dati }),
+  visioni: () => richiesta<Visione[]>('/api/v1/visioni'),
   progressione: (persona: number) =>
     richiesta<SchedaProgressione>(`/api/v1/persone/${persona}/progressione`),
   apriSentiero: (persona: number, quando: DataParziale) =>

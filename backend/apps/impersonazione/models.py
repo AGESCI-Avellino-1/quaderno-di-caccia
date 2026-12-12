@@ -60,3 +60,47 @@ class Impersonazione(ModelloTracciato):
         if self.finita_il is None:
             self.finita_il = min(timezone.now(), self.scade_il)
             self.save(update_fields=["finita_il", "aggiornato_il"])
+
+
+class Visione(ModelloTracciato):
+    """A capogruppo looking at the app as another person sees it, without acting (DEC-528):
+    a person, with or without an account, chosen directly or as an example of a role.
+
+    - only the capigruppo in office, never a capo waiting for BuonaStrada
+      (`policy.puo_vedere_come`), checked again on every request;
+    - every write is refused by the server, not only hidden (`middleware`); no email, no
+      notification, nothing done in the person's name;
+    - no reason; it ends with "Torna a te" or by itself after 30 minutes, like the
+      impersonation [da verificare: the 30 minutes];
+    - recorded here for the Co.Ca., never in the person's own list; reads of sensitive data
+      stay in the access log under the capogruppo.
+    """
+
+    capogruppo = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    nome_capogruppo = models.CharField(max_length=200)
+    persona = models.ForeignKey(
+        "anagrafica.Persona", null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # Kept when the person goes (erasure, archiving).
+    nome_persona = models.CharField(max_length=200)
+    # The role chosen, when the person came as its example ("Genitore", "Capo squadriglia").
+    ruolo = models.CharField(max_length=100, blank=True)
+    scade_il = models.DateTimeField()
+    finita_il = models.DateTimeField(null=True, blank=True)
+
+    objects = ImpersonazioneQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "visione dell'app come un altro"
+        verbose_name_plural = "visioni dell'app come un altro"
+        ordering = ["-creato_il"]
+
+    def __str__(self) -> str:
+        return f"{self.nome_capogruppo} guarda come {self.nome_persona}"
+
+    def termina(self) -> None:
+        if self.finita_il is None:
+            self.finita_il = min(timezone.now(), self.scade_il)
+            self.save(update_fields=["finita_il", "aggiornato_il"])

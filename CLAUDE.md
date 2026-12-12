@@ -426,6 +426,13 @@ implements them:
   device and bypasses the offline queue (`sicurezza/impersonazione.ts`), hides "Esci"
   (it would wipe the capo's device) and shows "Torna a te". The person sees the list in
   their account (Dispositivi page); the Co.Ca. sees all of it (`/impersonazioni`).
+- Looking at the app as someone else, view only (DEC-528; `impersonazione.models.Visione`): the
+  capigruppo (`policy.puo_vedere_come`) choose a person, with or without an account, or a role
+  with an example (`impersonazione.servizi.ruoli`). The middleware refuses every write but
+  «Torna a te» (`CODICE_SOLO_VISIONE`) and swaps in the person's account, or for one without an
+  account the stand-in `policy.EMAIL_VISIONE` (no password, never listed) carrying
+  `persona_vista`, which `policy.persona_di` returns. No reason, not in the person's own list;
+  the Co.Ca. reads `/visioni`. The PWA treats it as an impersonation (`solo_visione` in `/io`).
 - Emails (DEC-276, DEC-277): every email goes through `impostazioni.posta.PostaQdC`. It
   drops what is addressed to a group (capi, genitori, ragazzi) switched off in the
   settings, counting it; the email type travels in the `X-QdC-Tipo` header set by

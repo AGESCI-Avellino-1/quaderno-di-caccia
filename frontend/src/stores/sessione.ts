@@ -78,6 +78,12 @@ export const useSessioneStore = defineStore('sessione', () => {
     window.location.assign('/')
   }
 
+  /** Look at the app as someone else, view only (DEC-528): a full reload, like above. */
+  async function guardaCome(dati: { persona_id: number; ruolo: string }) {
+    await api.iniziaVisione(dati)
+    window.location.assign('/')
+  }
+
   async function tornaATe() {
     try {
       await api.fineImpersonazione()
@@ -118,6 +124,7 @@ export const useSessioneStore = defineStore('sessione', () => {
     dimentica,
     esci,
     impersona,
+    guardaCome,
     tornaATe,
   }
 })

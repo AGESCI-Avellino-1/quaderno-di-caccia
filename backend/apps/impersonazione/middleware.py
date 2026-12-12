@@ -11,10 +11,15 @@ from django.contrib.auth import logout
 from django.http import JsonResponse
 from django.utils import timezone
 
-from .models import Impersonazione
+from .models import Impersonazione, Visione
 
 CHIAVE_SESSIONE = "qdc_impersonazione"
 CODICE_BLOCCATA = "impersonazione"
+# Looking at the app as someone else, view only (DEC-528).
+CHIAVE_VISIONE = "qdc_visione"
+CODICE_SOLO_VISIONE = "solo_visione"
+# "Torna a te": the one write a capogruppo may make while looking.
+FINE = re.compile(r"^/api/v1/impersonazione/fine$")
 
 # The account and the person's own choices: never while acting as someone else.
 BLOCCATE = [
@@ -56,6 +61,9 @@ class ImpersonazioneMiddleware:
     def __call__(self, request):
         request.impersonatore = None
         request.impersonazione = None
+        request.visione = None
+        if hasattr(request, "session") and request.session.get(CHIAVE_VISIONE) is not None:
+            return self._visione(request)
         pk = request.session.get(CHIAVE_SESSIONE) if hasattr(request, "session") else None
         if pk is None or not request.user.is_authenticated:
             return self.get_response(request)
@@ -88,6 +96,50 @@ class ImpersonazioneMiddleware:
         request.impersonatore = request.user
         request.impersonazione = impersonazione
         request.user = impersonazione.impersonato
+        return self.get_response(request)
+
+    def _visione(self, request):
+        """View only (DEC-528): reads as the person, every write refused by the server."""
+        from apps.permessi.policy import puo_vedere_come
+
+        from .servizi import utente_per
+
+        pk = request.session.get(CHIAVE_VISIONE)
+        visione = (
+            Visione.objects.in_corso()
+            .filter(pk=pk, capogruppo=request.user)
+            .select_related("persona__utente")
+            .first()
+            if request.user.is_authenticated
+            else None
+        )
+        if (
+            visione is None
+            or visione.persona is None
+            or not puo_vedere_come(request.user, visione.persona)
+        ):
+            Visione.objects.filter(pk=pk, finita_il__isnull=True).update(finita_il=timezone.now())
+            request.session.pop(CHIAVE_VISIONE, None)
+            return self.get_response(request)
+        if request.method == "DELETE" and USCITA.match(request.path):
+            visione.termina()
+            logout(request)
+            return self.get_response(request)
+        if request.method == "POST" and FINE.match(request.path):
+            request.visione = visione
+            return self.get_response(request)
+        if request.method not in LETTURE or bloccata(request.method, request.path):
+            return JsonResponse(
+                {
+                    "detail": "Stai solo guardando l'app come un'altra persona: qui non si "
+                    "salva niente. Torna a te per lavorare.",
+                    "codice": CODICE_SOLO_VISIONE,
+                },
+                status=403,
+            )
+        request.impersonatore = request.user
+        request.visione = visione
+        request.user = utente_per(visione.persona)
         return self.get_response(request)
 
 

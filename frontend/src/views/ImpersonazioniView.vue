@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 
-import { api, type CandidatoImpersonazione, type Impersonazione } from '@/api/qdc'
+import { api, type CandidatoImpersonazione, type Impersonazione, type Visione } from '@/api/qdc'
 import AvviaImpersonazione from '@/components/AvviaImpersonazione.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useRicercaMentreScrivi } from '@/composables/useRicercaMentreScrivi'
@@ -13,12 +13,19 @@ import { useRicercaMentreScrivi } from '@/composables/useRicercaMentreScrivi'
 const { errore, esegui } = useErrore()
 const cerca = ref('')
 const elenco = ref<Impersonazione[]>([])
+// Who looked at the app as someone else, view only (DEC-528).
+const visioni = ref<Visione[]>([])
 
 onMounted(async () => {
   try {
     elenco.value = await api.impersonazioni()
   } catch {
     elenco.value = []
+  }
+  try {
+    visioni.value = await api.visioni()
+  } catch {
+    visioni.value = []
   }
 })
 
@@ -70,6 +77,18 @@ const quando = (iso: string) =>
         <li v-for="i in elenco" :key="i.id" class="list-group-item">
           <strong>{{ i.impersonatore }}</strong> al posto di <strong>{{ i.impersonato }}</strong>,
           {{ quando(i.iniziata_il) }} – {{ quando(i.finita_il ?? i.scade_il) }}: {{ i.motivo }}
+        </li>
+      </ul>
+    </section>
+    <section v-if="visioni.length" class="mt-5">
+      <h2 class="h5">Chi ha guardato l'app come un altro</h2>
+      <ul class="list-group small">
+        <li v-for="v in visioni" :key="v.id" class="list-group-item">
+          <strong>{{ v.capogruppo }}</strong> come <strong>{{ v.persona }}</strong><template
+            v-if="v.ruolo"
+          >
+            ({{ v.ruolo.toLowerCase() }})</template
+          >, {{ quando(v.iniziata_il) }} – {{ quando(v.finita_il ?? v.scade_il) }}
         </li>
       </ul>
     </section>

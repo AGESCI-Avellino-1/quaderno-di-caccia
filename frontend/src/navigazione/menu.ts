@@ -610,6 +610,13 @@ export function vociProfilo(p: Profilo): Voce[] {
       to: '/invita',
       descrizione: "Link, QR code e volantino della lista d'attesa",
     },
+    p.puo_vedere_come &&
+      !p.impersonazione && {
+        nome: "Guarda l'app come…",
+        icona: 'eye',
+        to: '/guarda-come',
+        descrizione: 'Come la vede un altro ruolo o una persona, senza toccare niente',
+      },
     p.puo_impersonare &&
       !p.impersonazione && {
         nome: 'Impersona',

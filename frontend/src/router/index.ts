@@ -532,6 +532,13 @@ const router = createRouter({
       meta: { richiede: 'capo' },
     },
     {
+      // Looking at the app as someone else, view only: the capigruppo (DEC-528).
+      path: '/guarda-come',
+      name: 'guarda-come',
+      component: () => import('@/views/GuardaComeView.vue'),
+      meta: { richiede: 'capo' },
+    },
+    {
       // Events on BuonaCaccia: the capi's registrations to follow; adults add their own
       // events (DEC-158, DEC-164). The API decides.
       path: '/buonacaccia',

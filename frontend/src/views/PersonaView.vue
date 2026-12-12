@@ -383,6 +383,23 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
             :persona="persona.id"
             :nome="`${persona.nome} ${persona.cognome}`"
           />
+          <!-- DEC-528: view only, for the capigruppo -->
+          <p
+            v-if="
+              online &&
+              sessione.profilo?.puo_vedere_come &&
+              persona.id !== sessione.profilo?.persona?.id
+            "
+            class="mb-5"
+          >
+            <button
+              type="button"
+              class="btn btn-sm btn-outline theme-primary"
+              @click="sessione.guardaCome({ persona_id: persona.id, ruolo: '' })"
+            >
+              Guarda l'app come {{ persona.nome }} {{ persona.cognome }}
+            </button>
+          </p>
           <p v-if="sessione.capogruppo" class="small">
             <RouterLink :to="{ name: 'fascicolo', params: { id: persona.id } }">
               Fascicolo completo e cancellazione (richieste dell'interessato)

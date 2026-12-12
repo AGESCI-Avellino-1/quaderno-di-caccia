@@ -11,3 +11,4 @@ class ImpersonazioneConfig(AppConfig):
         from . import models
 
         auditlog.register(models.Impersonazione)
+        auditlog.register(models.Visione)

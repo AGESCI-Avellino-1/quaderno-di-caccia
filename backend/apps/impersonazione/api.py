@@ -14,7 +14,7 @@ from apps.anagrafica.models import Persona
 from apps.permessi import policy
 
 from . import servizi
-from .models import Impersonazione
+from .models import Impersonazione, Visione
 
 router = Router(tags=["impersonazione"])
 
@@ -133,3 +133,114 @@ def tutte(request):
     if not policy.puo_vedere_impersonazioni(request.auth):
         raise HttpError(403, "L'elenco lo vede la Co.Ca.")
     return [_out(i) for i in Impersonazione.objects.select_related("impersonato")[:500]]
+
+
+# --- Looking at the app as someone else, view only (DEC-528) -------------------------------
+
+
+def _capogruppo(request) -> None:
+    if not policy.puo_vedere_come(request.auth):
+        raise HttpError(403, "Guardare l'app come un altro possono solo i capigruppo.")
+
+
+class PersonaVista(Schema):
+    persona_id: int
+    nome: str
+    # Without an account the app is shown as it would be once they had one.
+    account: bool
+
+
+def _persona_vista(p: Persona) -> dict:
+    return {"persona_id": p.pk, "nome": f"{p.cognome} {p.nome}", "account": p.utente_id is not None}
+
+
+class RuoloVista(Schema):
+    chiave: str
+    nome: str
+    # Examples to choose from: with an account first, then by name.
+    esempi: list[PersonaVista]
+
+
+@router.get("/visione/ruoli", response=list[RuoloVista])
+def ruoli_visione(request):
+    _capogruppo(request)
+    propria = policy.persona_di(request.auth)
+    risultato = []
+    for chiave, nome, persone in servizi.ruoli():
+        if propria is not None:
+            persone = persone.exclude(pk=propria.pk)
+        esempi = sorted(
+            persone.order_by("cognome", "nome")[:200],
+            key=lambda p: (p.utente_id is None, p.cognome.casefold(), p.nome.casefold()),
+        )[:20]
+        risultato.append(
+            {"chiave": chiave, "nome": nome, "esempi": [_persona_vista(p) for p in esempi]}
+        )
+    return risultato
+
+
+@router.get("/visione/persone", response=list[PersonaVista])
+def persone_visione(request, cerca: str = ""):
+    """Anyone in the registry, with or without an account (at least 2 letters)."""
+    _capogruppo(request)
+    cerca = cerca.strip()
+    if len(cerca) < 2:
+        return []
+    filtro = Q()
+    for parola in cerca.split():
+        filtro &= Q(nome__icontains=parola) | Q(cognome__icontains=parola)
+    propria = policy.persona_di(request.auth)
+    trovate = Persona.objects.filter(filtro).order_by("cognome", "nome")
+    if propria is not None:
+        trovate = trovate.exclude(pk=propria.pk)
+    return [_persona_vista(p) for p in trovate[:30]]
+
+
+class VisioneIn(Schema):
+    persona_id: int
+    # The role's name, when the person came as its example.
+    ruolo: str = ""
+
+
+class VisioneOut(Schema):
+    id: int
+    capogruppo: str
+    persona: str
+    ruolo: str
+    iniziata_il: datetime
+    scade_il: datetime
+    finita_il: datetime | None
+
+
+def _visione_out(v: Visione) -> dict:
+    return {
+        "id": v.pk,
+        "capogruppo": v.nome_capogruppo,
+        "persona": v.nome_persona,
+        "ruolo": v.ruolo,
+        "iniziata_il": v.creato_il,
+        "scade_il": v.scade_il,
+        "finita_il": v.finita_il,
+    }
+
+
+@router.post("/visione", response={201: VisioneOut})
+def inizia_visione(request, dati: VisioneIn):
+    _capogruppo(request)
+    persona = get_object_or_404(Persona, pk=dati.persona_id)
+    nomi = {nome for _, nome, _ in servizi.ruoli()}
+    try:
+        visione = servizi.inizia_visione(request, persona, dati.ruolo if dati.ruolo in nomi else "")
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    except PermissionError as errore:
+        raise HttpError(403, "Non puoi guardare l'app come questa persona.") from errore
+    return Status(201, _visione_out(visione))
+
+
+@router.get("/visioni", response=list[VisioneOut])
+def visioni(request):
+    """Who looked at the app as someone else: the Co.Ca. (DEC-528)."""
+    if not policy.puo_vedere_impersonazioni(request.auth):
+        raise HttpError(403, "L'elenco lo vede la Co.Ca.")
+    return [_visione_out(v) for v in Visione.objects.all()[:500]]

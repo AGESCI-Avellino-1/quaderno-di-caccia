@@ -35,11 +35,22 @@ class ImpersonazioneInCorso(Schema):
     impersonato: str
     email: str
     scade_il: datetime
+    # Looking only, nothing is saved (DEC-528).
+    solo_visione: bool = False
 
 
 def _impersonazione(request) -> dict | None:
     from apps.impersonazione.servizi import nome
 
+    visione = getattr(request, "visione", None)
+    if visione is not None:
+        return {
+            "impersonato": visione.nome_persona
+            + (f" ({visione.ruolo.lower()})" if visione.ruolo else ""),
+            "email": "",
+            "scade_il": visione.scade_il,
+            "solo_visione": True,
+        }
     impersonazione = getattr(request, "impersonazione", None)
     if impersonazione is None:
         return None
@@ -91,6 +102,8 @@ class Profilo(Schema):
     formazione_capi: bool
     # Using the app as another user: who may, and the one in progress (None if not).
     puo_impersonare: bool
+    # Looking at the app as someone else, view only: the capigruppo (DEC-528).
+    puo_vedere_come: bool = False
     impersonazione: ImpersonazioneInCorso | None
     # A ragazzo who helps run imprese (CSQ, Consiglio d'impresa): their reparto (DEC-187).
     imprese_reparto: int | None
@@ -194,6 +207,7 @@ def profilo(request):
             getattr(request, "impersonatore", None) or user
         ),
         "impersonazione": _impersonazione(request),
+        "puo_vedere_come": policy.puo_vedere_come(getattr(request, "impersonatore", None) or user),
         "imprese_reparto": policy.reparto_imprese(user),
         "vede_impostazioni": policy.vede_impostazioni(user),
         "unita_servizio": [

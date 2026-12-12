@@ -42,6 +42,7 @@ impostazioni
 assemblea
 peg
 criteri-ammissione
+guarda-come
 ```
 
 ```{toctree}

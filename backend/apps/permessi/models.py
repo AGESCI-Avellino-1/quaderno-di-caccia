@@ -66,12 +66,20 @@ class AccessoDatoSensibile(models.Model):
         return f"{self.get_azione_display()} {self.get_categoria_display()} di {self.persona}"
 
 
+def _per_conto_di(request, impersonatore):
+    """The account the user acted or looked as; none for the stand-in of a person without
+    an account (DEC-528)."""
+    if impersonatore is None or getattr(request.auth, "persona_vista", None) is not None:
+        return None
+    return request.auth
+
+
 def registra_accesso_verbale(request, verbale, azione: str) -> None:
     """Who read the minutes of the Co.Ca. (DEC-329): they may speak of anyone."""
     impersonatore = getattr(request, "impersonatore", None)
     AccessoDatoSensibile.objects.create(
         utente=impersonatore or request.auth,
-        per_conto_di=request.auth if impersonatore else None,
+        per_conto_di=_per_conto_di(request, impersonatore),
         verbale=verbale,
         categoria=Categoria.VERBALI,
         azione=azione,
@@ -86,7 +94,7 @@ def registra_accessi(request, persone, categoria: str, azione: str) -> None:
     AccessoDatoSensibile.objects.bulk_create(
         AccessoDatoSensibile(
             utente=impersonatore or request.auth,
-            per_conto_di=request.auth if impersonatore else None,
+            per_conto_di=_per_conto_di(request, impersonatore),
             persona=persona,
             categoria=categoria,
             azione=azione,

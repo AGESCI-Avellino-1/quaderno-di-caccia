@@ -32,7 +32,10 @@ class AzioneNonPermessa(Exception):
 
 
 def elenco(cerca: str = "") -> list[dict]:
-    utenti = User.objects.select_related("persona").order_by("email")
+    from apps.permessi.policy import EMAIL_VISIONE
+
+    # Not the stand-in account of DEC-528: nobody's, no password.
+    utenti = User.objects.select_related("persona").exclude(email=EMAIL_VISIONE).order_by("email")
     if cerca:
         utenti = utenti.filter(email__icontains=cerca.strip())
     utenti = list(utenti)

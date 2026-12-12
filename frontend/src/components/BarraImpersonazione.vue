@@ -28,7 +28,12 @@ const ora = (iso: string) =>
 <template>
   <div v-if="impersonazione" class="alert theme-warning rounded-0 mb-0 py-3" role="status">
     <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
-      <span>
+      <span v-if="impersonazione.solo_visione">
+        <!-- DEC-528 -->
+        Stai guardando l'app come la vede <strong>{{ impersonazione.impersonato }}</strong>, fino
+        alle {{ ora(impersonazione.scade_il) }}. Solo visione: qui non si salva niente.
+      </span>
+      <span v-else>
         Stai usando l'app al posto di <strong>{{ impersonazione.impersonato }}</strong> ({{
           impersonazione.email
         }}) fino alle {{ ora(impersonazione.scade_il) }}. Quello che fai resta registrato a tuo

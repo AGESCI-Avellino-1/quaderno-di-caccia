@@ -27,3 +27,6 @@ ricevere, cosa vedono i genitori), e l'app non salva niente sul telefono.
 
 La persona vede, in **Password e sicurezza**, chi ha usato l'app al suo posto, quando e
 perché. La Comunità capi trova l'elenco completo nella pagina **Impersona**.
+
+I capigruppo possono anche solo guardare l'app come un altro, senza toccare niente: vedi
+{doc}`../gruppo/guarda-come`.

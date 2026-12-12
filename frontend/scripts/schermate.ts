@@ -1078,6 +1078,25 @@ const SCENE: Scena[] = [
   // Francesca Gallo is the group treasurer; Laura Bianchi the capogruppo.
   { nome: 'gruppo/home', chi: 'capogruppo', percorso: '/', intera: true },
   {
+    // DEC-528: a role and its example person, view only.
+    nome: 'gruppo/guarda-come',
+    chi: 'capogruppo',
+    percorso: '/guarda-come',
+    prepara: async (pagina) => {
+      await pagina.getByLabel('Ruolo').selectOption({ label: 'Genitore di un ragazzo/a' })
+    },
+  },
+  {
+    nome: 'gruppo/solo-visione',
+    chi: 'capogruppo',
+    percorso: '/guarda-come',
+    prepara: async (pagina) => {
+      await pagina.getByLabel('Ruolo').selectOption({ label: 'Genitore di un ragazzo/a' })
+      await pagina.getByRole('button', { name: 'Guarda', exact: true }).click()
+      await pagina.getByText('Solo visione: qui non si salva niente.').waitFor()
+    },
+  },
+  {
     nome: 'gruppo/importazione',
     chi: 'capogruppo',
     percorso: '/importazione',

@@ -51,6 +51,11 @@ def persona_di(user) -> Persona | None:
     (DEC-125)."""
     if not getattr(user, "is_authenticated", False):
         return None
+    # Seeing the app as a person without an account (DEC-528): the stand-in account of
+    # `impersonazione.servizi.utente_per` carries the person.
+    vista = getattr(user, "persona_vista", None)
+    if vista is not None:
+        return vista
     persona = Persona.objects.filter(utente=user).first()
     if persona is not None and persona.pk in _sospese(user):
         return None
@@ -1918,11 +1923,26 @@ def puo_impersonare(user, bersaglio) -> bool:
         return False
     if bersaglio.pk == user.pk or not bersaglio.is_active or not e_capo_censito(user):
         return False
+    if bersaglio.email == EMAIL_VISIONE:  # the stand-in of DEC-528, nobody's account
+        return False
     if e_capogruppo(user) or e_amministratore(user):
         return True
     if bersaglio.is_superuser or e_amministratore(bersaglio):
         return False
     return _impersonabili_dallo_staff(user).filter(utente=bersaglio).exists()
+
+
+# The account that stands in for a person without one while a capogruppo looks at the app
+# as them (DEC-528): no password, an address nobody receives, never listed.
+EMAIL_VISIONE = "visione@qdc.invalid"
+
+
+def puo_vedere_come(user, persona: Persona | None = None) -> bool:
+    """Look at the app as another person or role, view only: the capigruppo in office,
+    never a capo waiting for BuonaStrada (DEC-528). Not as oneself."""
+    if not (e_capogruppo(user) and e_capo_censito(user)):
+        return False
+    return persona is None or persona.pk != getattr(persona_di(user), "pk", None)
 
 
 def puo_vedere_impersonazioni(user) -> bool:

@@ -1,5 +1,6 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { defineComponent, h, ref } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { api, type CondizioneVoce, type LibroCerimonie, type VoceLibro } from '@/api/qdc'
@@ -274,15 +275,26 @@ describe('libro delle cerimonie', () => {
     }
 
     function monta(iniziali: CondizioneVoce[][]) {
-      const gruppi = { valore: iniziali }
-      const pagina = mount(CondizioniVoce, {
-        props: {
-          libro,
-          modelValue: iniziali,
-          'onUpdate:modelValue': (v: CondizioneVoce[][]) => (gruppi.valore = v),
+      // A real parent with v-model, so every change goes back in as the prop.
+      const modello = ref(iniziali)
+      const pagina = mount(
+        defineComponent({
+          setup: () => () =>
+            h(CondizioniVoce, {
+              libro,
+              modelValue: modello.value,
+              'onUpdate:modelValue': (v: CondizioneVoce[][]) => (modello.value = v),
+            }),
+        }),
+      )
+      return {
+        pagina,
+        gruppi: {
+          get valore() {
+            return modello.value
+          },
         },
-      })
-      return { pagina, gruppi }
+      }
     }
 
     const pulsante = (pagina: ReturnType<typeof mount>, testo: string) =>

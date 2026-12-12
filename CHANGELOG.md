@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.14.0 — 12 dicembre 2026
+
+### Novità
+
+**Babbo Natale segreto della squadriglia** ([#178](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/178)): il capo squadriglia (non il vice) crea uno scambio di regali per la sua squadriglia, scegliendo la squadriglia in **Per chi**. Parte con tutti gli squadriglieri, lui compreso; può togliere qualcuno ma non aggiungere persone di fuori, e fa l'estrazione da solo. Partecipa come gli altri: vede solo a chi fa il regalo lui. Lo staff del reparto e i capigruppo vedono lo scambio e lo possono gestire.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.14.0
+```
+
+Una migrazione del database, veloce (la squadriglia dello scambio).
+
+### Documentazione
+
+Il capitolo «Babbo Natale segreto» del manuale spiega lo scambio della squadriglia.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.13.0 — 12 dicembre 2026
 
 ### Novità

@@ -387,6 +387,21 @@ const SCENE: Scena[] = [
     mostra: 'Nuova meta',
   },
   {
+    // DEC-524: the E/G adds a specialità, for the reparto staff to confirm.
+    nome: 'ragazzo/nuova-specialita',
+    chi: 'capoSquadriglia',
+    percorso: '/',
+    prepara: async (pagina) => {
+      await apri('Il mio Sentiero')(pagina)
+      await pagina.locator('summary', { hasText: 'Specialità e brevetti' }).click()
+      await pagina.getByRole('button', { name: 'Aggiungi', exact: true }).click()
+      await pagina
+        .getByLabel('Carta (si può scrivere anche dopo)')
+        .fill('Costruire una cassetta nido')
+    },
+    mostra: 'conta quando lo conferma',
+  },
+  {
     nome: 'ragazzo/verifica',
     chi: 'capoSquadriglia',
     percorso: '/',

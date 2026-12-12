@@ -323,3 +323,37 @@ def test_chiudere_lo_scoutshop(capogruppo, capo, csq, ragazza, genitore, estrane
     assert policy.puo_chiudere_shop(capogruppo.utente)
     for chi in (csq, ragazza, genitore, estraneo):
         assert not policy.puo_chiudere_shop(chi.utente), chi
+
+
+def test_chi_propone_specialita_e_brevetti(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, reparto, squadriglia
+):
+    """DEC-524: the E/G their own, the CSQ those of the patrol (never the VCSQ); the staff
+    records directly, parents and others never."""
+    from apps.accounts.models import User
+    from apps.anagrafica.models import AppartenenzaSquadriglia, RuoloAppartenenza
+    from tests.conftest import crea_persona, nato_anni_fa
+
+    vice = crea_persona("Vera", "Vice", "vice@example.invalid", data_nascita=nato_anni_fa(14))
+    Appartenenza.objects.create(
+        persona=vice, unita=reparto, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=INIZIO_ANNO
+    )
+    AppartenenzaSquadriglia.objects.create(
+        persona=vice, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+    )
+    Incarico.objects.create(
+        persona=vice, ruolo=RuoloIncarico.VCSQ, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+    )
+    assert policy.puo_proporre_competenza(ragazza.utente, ragazza)
+    assert policy.puo_proporre_competenza(csq.utente, ragazza)
+    assert not policy.puo_proporre_competenza(vice.utente, ragazza)
+    assert not policy.puo_proporre_competenza(ragazza.utente, csq)
+    assert not policy.puo_proporre_competenza(estraneo.utente, ragazza)
+    assert not policy.puo_proporre_competenza(capogruppo.utente, ragazza)
+    genitore.utente = User.objects.create_user(
+        email="lucia@example.invalid", password="x"
+    )  # noqa: S106
+    genitore.save()
+    assert not policy.puo_proporre_competenza(genitore.utente, ragazza)
+    # The staff does not propose: it records (and confirms).
+    assert policy.puo_gestire_progressione(capo.utente, ragazza)

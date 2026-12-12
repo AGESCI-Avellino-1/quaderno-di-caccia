@@ -14,8 +14,8 @@ Nella Home tocca **Il mio Sentiero**. Trovi:
 ![Il sentiero di Giulia sul computer](../img/ragazzo/sentiero-computer.png){.computer width="65%"}
 :::
 
-Tappe, Promessa, specialità e brevetti li segnano i capi del reparto. Tu puoi proporre mete
-e impegni e dire quando sei pronto per la verifica.
+Tappe e Promessa li segnano i capi del reparto. Tu puoi proporre mete e impegni, aggiungere
+specialità e brevetti e dire quando sei pronto per la verifica.
 
 ## Proporre una meta o un impegno
 
@@ -33,6 +33,24 @@ e impegni e dire quando sei pronto per la verifica.
 
 La meta resta una **Bozza** finché non ne parli con i capi: quando siete d'accordo diventa
 **Concordato**, poi **In corso**. Finché è una bozza puoi cambiarla con **Riformula**.
+
+## Aggiungere una specialità o un brevetto
+
+1. In **Specialità e brevetti** tocca **Aggiungi**.
+2. Scegli **Specialità** o **Brevetto di competenza**, scrivi parte del nome e scegli
+   dall'elenco.
+3. Scrivi la carta, cioè gli impegni per conquistarla, e il maestro (anche un adulto esterno).
+   Se l'hai già conquistata negli anni passati, spunta **Già conquistata in passato** e scrivi
+   quando.
+4. Tocca **Salva**.
+
+:::{container} schermate
+![Una nuova specialità sul telefono](../img/ragazzo/nuova-specialita-telefono.png){.telefono width="30%"}
+![Una nuova specialità sul computer](../img/ragazzo/nuova-specialita-computer.png){.computer width="65%"}
+:::
+
+Resta **Da confermare** finché non la conferma lo staff del reparto: fino ad allora puoi
+cambiare la carta con **Carta e maestro** o toglierla con **Togli**.
 
 ## Pronto per la verifica
 

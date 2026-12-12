@@ -227,6 +227,9 @@ class CompetenzaOut(Schema):
     interrotto_il: date | None
     motivo_interruzione: str
     allegati: list[AllegatoOut] = []
+    # Inserted by the E/G or their CSQ, waiting for the reparto staff (DEC-524).
+    da_confermare: bool = False
+    proposta_da: str = ""
 
 
 class PostoOut(Schema):
@@ -263,6 +266,8 @@ class SchedaOut(Schema):
     puo_gestire: bool
     puo_proporre: bool
     puo_proporre_verifica: bool
+    # Specialità and brevetti E/G inserted to be confirmed by the staff (DEC-524).
+    puo_proporre_competenza: bool = False
     sedi: list[dict]
     tipi_conclusione: list[dict]
 
@@ -333,7 +338,14 @@ def _competenza_out(c: PercorsoCompetenza) -> dict:
         "interrotto_il": c.interrotto_il,
         "motivo_interruzione": c.motivo_interruzione,
         "allegati": _allegati(c) if c.periodo_id else [],
+        "da_confermare": c.da_confermare,
+        "proposta_da": _proposta_da(c) if c.da_confermare else "",
     }
+
+
+def _proposta_da(c: PercorsoCompetenza) -> str:
+    persona = policy.persona_di(c.creato_da) if c.creato_da_id else None
+    return f"{persona.nome} {persona.cognome}" if persona else ""
 
 
 def _posto_out(p: PostoAzione) -> dict:
@@ -489,6 +501,7 @@ def _scheda(user, persona: Persona) -> dict:
         "puo_gestire": policy.puo_gestire_progressione(user, persona),
         "puo_proporre": policy.puo_proporre_percorsi(user, persona),
         "puo_proporre_verifica": policy.puo_proporre_verifica(user, persona),
+        "puo_proporre_competenza": _propone_competenza(user, persona),
         "sedi": [{"valore": v, "etichetta": e} for v, e in SedeVerifica.choices],
         "tipi_conclusione": [{"valore": v, "etichetta": e} for v, e in TipoConclusione.choices],
         "ambiente": ambiente(persona),
@@ -513,6 +526,16 @@ def _scheda(user, persona: Persona) -> dict:
             ).select_related("partecipazione__evento")
         ],
     }
+
+
+def _propone_competenza(user, persona: Persona) -> bool:
+    """Not the staff, who records directly; only with a sentiero E/G open (DEC-524)."""
+    if policy.puo_gestire_progressione(user, persona):
+        return False
+    if not policy.puo_proporre_competenza(user, persona):
+        return False
+    periodo = servizi.periodo_attivo(persona)
+    return periodo is not None and periodo.branca == Branca.EG
 
 
 def _persona(request, persona_id: int) -> Persona:
@@ -907,6 +930,8 @@ class RagazzoSentiero(Schema):
     specialita: int
     # V10: at least one brevetto in the sentiero, a reminder for the capi, never a block.
     brevetto: str | None
+    # Specialità and brevetti inserted by the E/G or their CSQ, to confirm (DEC-524).
+    da_confermare: int = 0
 
 
 class SentieroUnita(Schema):
@@ -919,7 +944,9 @@ class SentieroUnita(Schema):
 def _brevetto(periodo) -> str | None:
     if periodo is None:
         return None
-    brevetti = PercorsoCompetenza.objects.filter(periodo=periodo, tipo=TipoCompetenza.BREVETTO)
+    brevetti = PercorsoCompetenza.objects.filter(
+        periodo=periodo, tipo=TipoCompetenza.BREVETTO, da_confermare=False
+    )
     if brevetti.filter(stato=StatoCompetenza.RICONOSCIUTO).exists():
         return "conquistato"
     if brevetti.exclude(stato=StatoCompetenza.INTERROTTO).exists():
@@ -973,11 +1000,17 @@ def sentiero_unita(request, unita_id: int):
                             else TipoCompetenza.SPECIALITA
                         ),
                         stato=StatoCompetenza.RICONOSCIUTO,
+                        da_confermare=False,
                     ).count()
                     if periodo
                     else 0
                 ),
                 "brevetto": _brevetto(periodo),
+                "da_confermare": (
+                    PercorsoCompetenza.objects.filter(periodo=periodo, da_confermare=True).count()
+                    if periodo
+                    else 0
+                ),
                 "mete_aperte": (
                     Obiettivo.objects.filter(
                         periodo=periodo,
@@ -1042,7 +1075,11 @@ class CompetenzaIn(Schema):
 @router.post("/persone/{persona_id}/progressione/competenze", response={201: SchedaOut})
 def nuova_competenza(request, persona_id: int, dati: CompetenzaIn):
     persona = _persona(request, persona_id)
-    _gestore(request, persona)
+    gestisce = policy.puo_gestire_progressione(request.auth, persona)
+    if not gestisce and not policy.puo_proporre_competenza(request.auth, persona):
+        raise HttpError(
+            403, "Le specialità le inseriscono il ragazzo/a, il capo squadriglia e lo staff."
+        )
     if dati.tipo == TipoCompetenza.SPECIALITA_SQ:
         raise HttpError(400, "Le specialità di squadriglia si registrano dalla pagina del reparto.")
     periodo = servizi.periodo_attivo(persona)
@@ -1057,6 +1094,7 @@ def nuova_competenza(request, persona_id: int, dati: CompetenzaIn):
         carta=dati.carta,
         maestro=dati.maestro,
         storico=_quando(dati.conquistata) if dati.conquistata else None,
+        da_confermare=not gestisce,
     )
     return Status(201, _scheda(request.auth, persona))
 
@@ -1081,6 +1119,16 @@ def _gestore_competenza(request, percorso: PercorsoCompetenza) -> None:
         raise HttpError(403, "Lo registra lo staff del reparto.")
 
 
+def _proponente_competenza(request, percorso: PercorsoCompetenza) -> None:
+    """Before the confirmation the E/G and their CSQ may still change or withdraw what
+    they inserted; the staff always (DEC-524)."""
+    if percorso.da_confermare and policy.puo_proporre_competenza(
+        request.auth, percorso.periodo.persona
+    ):
+        return
+    _gestore_competenza(request, percorso)
+
+
 def _dopo_competenza(request, percorso: PercorsoCompetenza):
     if percorso.periodo_id:
         return _scheda(request.auth, percorso.periodo.persona)
@@ -1098,13 +1146,13 @@ class CompetenzaModificaIn(Schema):
 def modifica_competenza(request, competenza_id: int, dati: CompetenzaModificaIn):
     """The carta, the maestro, the occasion of comparison (brevetto), the links."""
     percorso = _competenza(request, competenza_id)
-    _gestore_competenza(request, percorso)
+    _proponente_competenza(request, percorso)
     with transaction.atomic():
         percorso.carta = dati.carta.strip()
         percorso.maestro = dati.maestro.strip()[:120]
         percorso.confronto = dati.confronto.strip()
         percorso.save()
-        if percorso.tipo != TipoCompetenza.SPECIALITA:
+        if percorso.tipo != TipoCompetenza.SPECIALITA and not percorso.da_confermare:
             altri = list(PercorsoCompetenza.objects.filter(pk__in=dati.collegati))
             _esegui(servizi.collega_competenze, percorso, altri)
     return _dopo_competenza(request, percorso)
@@ -1113,6 +1161,25 @@ def modifica_competenza(request, competenza_id: int, dati: CompetenzaModificaIn)
 class PassoCompetenzaIn(Schema):
     il: date | None = None
     motivo: str = ""
+
+
+@router.post("/competenze/{competenza_id}/conferma", response=SchedaOut | dict)
+def conferma_competenza(request, competenza_id: int):
+    """The reparto staff confirms a specialità or a brevetto inserted by the E/G or their
+    CSQ (DEC-524)."""
+    percorso = _competenza(request, competenza_id)
+    _gestore_competenza(request, percorso)
+    _esegui(servizi.conferma_competenza, percorso)
+    return _dopo_competenza(request, percorso)
+
+
+@router.post("/competenze/{competenza_id}/scarta", response=SchedaOut | dict)
+def scarta_competenza(request, competenza_id: int):
+    """Discarded by the staff, or withdrawn by who may propose it, while unconfirmed."""
+    percorso = _competenza(request, competenza_id)
+    _proponente_competenza(request, percorso)
+    _esegui(servizi.scarta_competenza, percorso)
+    return _dopo_competenza(request, percorso)
 
 
 @router.post("/competenze/{competenza_id}/distintivo", response=SchedaOut | dict)
@@ -1226,7 +1293,7 @@ def _imprese(user, reparto: Unita) -> dict:
             AppartenenzaSquadriglia.objects.attive().filter(squadriglia=sq).values("persona_id")
         )
         individuali = PercorsoCompetenza.objects.filter(
-            periodo__persona_id__in=membri
+            periodo__persona_id__in=membri, da_confermare=False
         ).select_related("periodo__persona")
         squadriglie.append(
             {

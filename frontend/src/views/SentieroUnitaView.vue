@@ -8,7 +8,7 @@ import StagioniLC from '@/components/StagioniLC.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiConCache } from '@/offline/cache'
 
-// The unit at a glance (DEC-72); for a branco or cerchio also its stagioni (DEC-183): who has impegni to verify or drafts to agree, in
+// The unit at a glance (DEC-72), with the specialità and brevetti to confirm (DEC-524); for a branco or cerchio also its stagioni (DEC-183): who has impegni to verify or drafts to agree, in
 // alphabetical order, never ranked by "level" (DEC-71, spec §12.2). Cached for meetings
 // without network (DEC-95).
 const props = defineProps<{ id: number }>()
@@ -76,6 +76,14 @@ watch(
                 {{ r.impegni_da_verificare }} da verificare
               </span>
               <span v-if="r.bozze" class="badge theme-secondary">{{ r.bozze }} da concordare</span>
+              <!-- Inserted by the E/G or their CSQ (DEC-524). -->
+              <span v-if="r.da_confermare" class="badge theme-warning">
+                {{
+                  r.da_confermare === 1
+                    ? '1 specialità o brevetto da confermare'
+                    : `${r.da_confermare} specialità o brevetti da confermare`
+                }}
+              </span>
               <span v-if="dati.branca === 'EG'">
                 {{ r.impegni_in_corso }} impegni in corso · {{ r.mete_aperte }} mete ·
                 {{ r.specialita }} specialità ·

@@ -1984,6 +1984,16 @@ def puo_proporre_percorsi(user, persona: Persona) -> bool:
     return _livello_personale(user, persona) == LivelloAccesso.PROPRIO
 
 
+def puo_proporre_competenza(user, persona: Persona) -> bool:
+    """Specialità and brevetti E/G, to conquer or already conquered: the E/G their own,
+    their CSQ (or who the staff treats as one, DEC-419) those of the patrol, never the
+    VCSQ; it counts once the reparto staff confirms it (DEC-524). The staff records
+    directly (`puo_gestire_progressione`)."""
+    if _livello_personale(user, persona) == LivelloAccesso.PROPRIO:
+        return True
+    return _csq_di(user, persona)
+
+
 def puo_proporre_verifica(user, persona: Persona) -> bool:
     """Ask for a validation: the ragazzo, their CSQ (DEC-13, DEC-61), the staff."""
     if puo_proporre_percorsi(user, persona):

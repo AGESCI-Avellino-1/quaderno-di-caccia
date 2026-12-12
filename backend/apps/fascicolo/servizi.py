@@ -110,6 +110,8 @@ def _progressione(user, persona: Persona, dal: date, al: date) -> list[dict]:
         periodo__persona=persona,
         stato=StatoCompetenza.RICONOSCIUTO,
         riconosciuto_il__range=(dal, al),
+        # Not yet confirmed by the reparto staff: it does not count (DEC-524).
+        da_confermare=False,
     ):
         voci.append((c.get_tipo_display(), f"{c.nome}, conquistata il {_g(c.riconosciuto_il)}"))
     for p in PostoAzione.objects.filter(

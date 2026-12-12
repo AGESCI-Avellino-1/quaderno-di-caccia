@@ -276,7 +276,7 @@ const opzioniCatalogo = computed(() =>
 )
 const specialitaCollegabili = computed(() =>
   (scheda.value?.competenze ?? [])
-    .filter((c) => c.tipo === 'SPECIALITA')
+    .filter((c) => c.tipo === 'SPECIALITA' && !c.da_confermare)
     .map((c) => ({ id: c.id, testo: `${c.nome} (${c.stato_nome.toLowerCase()})` })),
 )
 
@@ -301,7 +301,7 @@ async function salvaCompetenza() {
         maestro: nuovaCompetenza.maestro,
         conquistata: nuovaCompetenza.passata ? nuovaCompetenza.quando : null,
       }),
-    'Salvato.',
+    scheda.value?.puo_gestire ? 'Salvato.' : 'Salvato: lo staff del reparto la confermerà.',
   )
   if (fatto)
     Object.assign(nuovaCompetenza, {
@@ -1068,7 +1068,9 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
             <div class="d-flex flex-wrap align-items-center gap-3 mb-3">
               <h2 class="h5 mb-0">{{ lc ? 'Specialità' : 'Specialità e brevetti' }}</h2>
               <button
-                v-if="scheda.puo_gestire && !nuovaCompetenza.aperta"
+                v-if="
+                  (scheda.puo_gestire || scheda.puo_proporre_competenza) && !nuovaCompetenza.aperta
+                "
                 type="button"
                 class="btn btn-sm btn-outline theme-primary"
                 @click="apriCompetenza"
@@ -1081,6 +1083,9 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
               class="card card-body mb-3"
               @submit.prevent="salvaCompetenza"
             >
+              <p v-if="!scheda.puo_gestire" class="small fg-2">
+                La specialità o il brevetto conta quando lo conferma lo staff del reparto.
+              </p>
               <div class="d-flex flex-wrap gap-3 mb-3">
                 <div v-if="!lc">
                   <label class="form-label small" for="nc-tipo">Cosa</label>
@@ -1174,6 +1179,7 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 :propone-verifica="scheda.puo_proporre_verifica"
                 :collegabili="specialitaCollegabili"
                 :allega="scheda.puo_proporre"
+                :propone="scheda.puo_proporre_competenza"
                 @cambiata="dopoScrittura"
               />
             </ul>

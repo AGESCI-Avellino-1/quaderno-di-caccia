@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | WIP    |
+| [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 

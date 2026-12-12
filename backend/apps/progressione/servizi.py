@@ -432,10 +432,12 @@ def nuova_competenza(
     carta: str = "",
     maestro: str = "",
     storico: DataParziale | None = None,
+    da_confermare: bool = False,
 ) -> PercorsoCompetenza:
     """A path is started from a current catalog item. `storico`: a specialità or a
     brevetto already conquered in the past, recorded directly with the precision known
-    (spec §18.4: importing does not walk through every state)."""
+    (spec §18.4: importing does not walk through every state). `da_confermare`: inserted
+    by the E/G or their CSQ, a specialità or a brevetto E/G only (DEC-524)."""
     from .catalogo import voce
 
     trovata = voce(tipo, codice)
@@ -468,7 +470,10 @@ def nuova_competenza(
         carta=carta.strip(),
         maestro=maestro.strip(),
         creato_da=utente,
+        da_confermare=da_confermare,
     )
+    if da_confermare and tipo not in (TipoCompetenza.SPECIALITA, TipoCompetenza.BREVETTO):
+        raise ValidationError("Si possono proporre solo specialità e brevetti E/G.")
     if storico is not None:
         if storico.valore is None:
             raise ValidationError("Indica almeno l'anno della conquista.")
@@ -515,6 +520,7 @@ def passo_competenza(
     with the capi (L/C art. 41); never by itself. A step already applied is done."""
     if azione not in DA_COMPETENZA:
         raise ValidationError("Operazione sconosciuta.")
+    _confermata(percorso)
     if percorso.stato == A_COMPETENZA[azione] and azione != "prosegui":
         return percorso
     if percorso.stato not in DA_COMPETENZA[azione]:
@@ -543,8 +549,35 @@ def passo_competenza(
     return percorso
 
 
+def _confermata(percorso: PercorsoCompetenza) -> None:
+    if percorso.da_confermare:
+        raise ValidationError("Prima la deve confermare lo staff del reparto.")
+
+
+def conferma_competenza(percorso: PercorsoCompetenza) -> PercorsoCompetenza:
+    """The reparto staff confirms what the E/G or their CSQ inserted (DEC-524): from now
+    on it counts like the ones the staff records. Already confirmed: done."""
+    if percorso.da_confermare:
+        percorso.da_confermare = False
+        percorso.save()
+    return percorso
+
+
+def scarta_competenza(percorso: PercorsoCompetenza) -> None:
+    """Discarded by the staff, or withdrawn by who proposed it, before the confirmation
+    (DEC-524); the audit log keeps it."""
+    _non_confermata(percorso)
+    percorso.delete()
+
+
+def _non_confermata(percorso: PercorsoCompetenza) -> None:
+    if not percorso.da_confermare:
+        raise ValidationError("È già confermata: lo staff la può interrompere.")
+
+
 def consegna_distintivo_competenza(percorso: PercorsoCompetenza, quando: DataParziale) -> None:
     """The badge of a conquered specialità or brevetto, with its own date."""
+    _confermata(percorso)
     if percorso.stato != StatoCompetenza.RICONOSCIUTO:
         raise ValidationError("Il distintivo si consegna dopo la conquista.")
     if quando.valore is None:
@@ -557,6 +590,9 @@ def consegna_distintivo_competenza(percorso: PercorsoCompetenza, quando: DataPar
 def collega_competenze(percorso: PercorsoCompetenza, altri: list[PercorsoCompetenza]) -> None:
     """Brevetto: the person's own specialità; patrol: the members' specialità and
     brevetti born from its path (DEC-64)."""
+    _confermata(percorso)
+    if any(a.da_confermare for a in altri):
+        raise ValidationError("Si collegano solo specialità e brevetti confermati dallo staff.")
     if percorso.tipo == TipoCompetenza.BREVETTO:
         if any(
             a.periodo_id != percorso.periodo_id or a.tipo != TipoCompetenza.SPECIALITA

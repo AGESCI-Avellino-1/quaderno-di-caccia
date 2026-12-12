@@ -83,6 +83,11 @@ impegno, una meta, una specialità.
   si restringe, poi scrivi la carta (anche dopo) e il maestro (anche un adulto esterno). Quando è
   pronto, **Conquistata (Consiglio della Legge)** con il giorno della conquista; poi
   **Distintivo consegnato**. Per ricostruire la storia spunta **Già conquistata in passato**.
+- **Da confermare**: specialità e brevetti li aggiungono anche il ragazzo/a e il suo capo
+  squadriglia. Non contano finché non tocchi **Conferma**; con **Scarta** li togli. Nella pagina
+  **Sentiero del reparto** vedi chi ne ha da confermare.
+- **Anni chiusi**: la Progressione si corregge sempre, anche con le date di un anno chiuso,
+  senza farlo riaprire.
 - **Imprese**: dalla pagina dell'unità, **Imprese e specialità di squadriglia**. Crei imprese
   di reparto, di squadriglia o di Alta Squadriglia, nomini il **Consiglio d'impresa**, assegni
   e verifichi i **posti d'azione**. L'impresa di squadriglia la guida il capo squadriglia. Lì

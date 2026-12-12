@@ -489,6 +489,7 @@ def _progressione(persona: Persona) -> dict:
                 "Maestro": c.maestro,
                 "Conquistata": _quando(c.riconosciuto_il, c.precisione_riconosciuto),
                 "Distintivo": _quando(c.distintivo_il, c.precisione_distintivo),
+                "Confermata dallo staff": "no" if c.da_confermare else "sì",
             }
             for periodo in periodi
             for c in periodo.competenze.all()

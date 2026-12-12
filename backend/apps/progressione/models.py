@@ -363,6 +363,9 @@ class PercorsoCompetenza(ModelloTracciato):
     interrotto_il = _data(null=True, blank=True)
     motivo_interruzione = models.CharField(max_length=300, blank=True)
     creato_da = _utente()
+    # Inserted by the E/G or their CSQ: it counts only once the reparto staff confirms it
+    # (DEC-524).
+    da_confermare = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "percorso di specialità o brevetto"

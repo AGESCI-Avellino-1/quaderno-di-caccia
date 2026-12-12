@@ -4351,6 +4351,9 @@ export interface Competenza {
   interrotto_il: string | null
   motivo_interruzione: string
   allegati?: AllegatoPP[]
+  /** Inserted by the E/G or their CSQ, waiting for the reparto staff (DEC-524). */
+  da_confermare: boolean
+  proposta_da: string
 }
 
 export interface PostoAzione {
@@ -4428,6 +4431,8 @@ export interface SchedaProgressione {
   puo_gestire: boolean
   puo_proporre: boolean
   puo_proporre_verifica: boolean
+  /** The E/G or their CSQ: specialità and brevetti for the staff to confirm (DEC-524). */
+  puo_proporre_competenza: boolean
   sedi: Scelta[]
   tipi_conclusione: Scelta[]
   // L/C (DEC-66, DEC-184, DEC-185).
@@ -4453,6 +4458,7 @@ export interface RagazzoSentiero {
   mete_aperte: number
   specialita: number
   brevetto: string | null
+  da_confermare: number
 }
 
 export interface SentieroUnita {
@@ -6354,6 +6360,10 @@ export const api = {
     id: number,
     dati: { carta: string; maestro: string; confronto: string; collegati: number[] },
   ) => richiesta<unknown>(`/api/v1/competenze/${id}`, { metodo: 'PUT', corpo: dati }),
+  confermaCompetenza: (id: number) =>
+    richiesta<SchedaProgressione>(`/api/v1/competenze/${id}/conferma`, { metodo: 'POST' }),
+  scartaCompetenza: (id: number) =>
+    richiesta<SchedaProgressione>(`/api/v1/competenze/${id}/scarta`, { metodo: 'POST' }),
   distintivoCompetenza: (id: number, quando: DataParziale) =>
     richiesta<unknown>(`/api/v1/competenze/${id}/distintivo`, { metodo: 'POST', corpo: quando }),
   impreseReparto: (unita: number) => richiesta<ImpreseReparto>(`/api/v1/unita/${unita}/imprese`),

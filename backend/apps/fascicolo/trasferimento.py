@@ -146,6 +146,7 @@ def esporta(persona: Persona) -> dict:
                         "precisione_riconosciuto": c.precisione_riconosciuto,
                         "distintivo_il": _d(c.distintivo_il),
                         "precisione_distintivo": c.precisione_distintivo,
+                        "da_confermare": c.da_confermare,
                     }
                     for c in p.competenze.all()
                 ],
@@ -439,6 +440,7 @@ def importa(dati: dict, utente) -> dict:
                     precisione_distintivo=c.get("precisione_distintivo", "GIORNO"),
                     storico=True,
                     creato_da=utente,
+                    da_confermare=c.get("da_confermare", False),
                 )
             for ps in p.get("punti_strada", []):
                 PuntoStrada.objects.create(

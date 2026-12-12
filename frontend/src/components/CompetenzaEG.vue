@@ -27,6 +27,8 @@ const props = defineProps<{
   collegabili: { id: number; testo: string }[]
   /** Attachments (DEC-202): the staff and the ragazzo; never on a patrol's path. */
   allega?: boolean
+  /** The E/G or their CSQ: may change or withdraw it until the staff confirms (DEC-524). */
+  propone?: boolean
 }>()
 const emit = defineEmits<{ cambiata: [inCoda: boolean] }>()
 const { errore, inCorso, esegui } = useErrore()
@@ -87,6 +89,16 @@ async function salva() {
   }
 }
 
+// Inserted by the E/G or their CSQ (DEC-524): the staff confirms or discards it, who
+// proposed it may still withdraw it. Online only, like the carta.
+async function conferma() {
+  if (await esegui(() => api.confermaCompetenza(props.voce.id))) emit('cambiata', false)
+}
+
+async function scarta() {
+  if (await esegui(() => api.scartaCompetenza(props.voce.id))) emit('cambiata', false)
+}
+
 async function distintivo() {
   if (await esegui(() => api.distintivoCompetenza(props.voce.id, consegna.value))) {
     aperta.value = ''
@@ -125,11 +137,44 @@ async function distintivo() {
           <strong>Occasione di confronto</strong>: {{ voce.confronto }}
         </p>
       </div>
-      <span class="badge" :class="COLORI[voce.stato]">{{ voce.stato_nome }}</span>
+      <span v-if="voce.da_confermare" class="badge theme-warning">Da confermare</span>
+      <span v-else class="badge" :class="COLORI[voce.stato]">{{ voce.stato_nome }}</span>
     </div>
+    <p v-if="voce.da_confermare" class="small fg-2 mb-0 mt-1">
+      Inserita<template v-if="voce.proposta_da"> da {{ voce.proposta_da }}</template
+      >: conta quando la conferma lo staff del reparto.
+    </p>
     <div v-if="errore" class="alert theme-danger small mt-1" role="alert">{{ errore }}</div>
 
-    <div class="d-flex flex-wrap gap-1 mt-1">
+    <div v-if="voce.da_confermare" class="d-flex flex-wrap gap-1 mt-1">
+      <button
+        v-if="gestisce"
+        type="button"
+        class="btn btn-sm btn-solid theme-success"
+        :disabled="inCorso"
+        @click="conferma"
+      >
+        Conferma
+      </button>
+      <button
+        v-if="gestisce || propone"
+        type="button"
+        class="btn btn-sm btn-link"
+        @click="aperta = aperta === 'modifica' ? '' : 'modifica'"
+      >
+        Carta e maestro
+      </button>
+      <button
+        v-if="gestisce || propone"
+        type="button"
+        class="btn btn-sm btn-link"
+        :disabled="inCorso"
+        @click="scarta"
+      >
+        {{ gestisce ? 'Scarta' : 'Togli' }}
+      </button>
+    </div>
+    <div v-else class="d-flex flex-wrap gap-1 mt-1">
       <template v-if="gestisce">
         <button
           v-if="voce.stato === 'PROPOSTO'"
@@ -240,7 +285,7 @@ async function distintivo() {
           />
         </div>
       </template>
-      <fieldset v-if="collegabile && collegabili.length">
+      <fieldset v-if="collegabile && collegabili.length && !voce.da_confermare">
         <legend class="form-label small">
           {{
             voce.tipo === 'BREVETTO'

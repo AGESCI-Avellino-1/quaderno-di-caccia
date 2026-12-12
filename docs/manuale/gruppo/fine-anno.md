@@ -6,8 +6,8 @@ dell'anno.
 ## Chiudere l'anno
 
 In **Anni associativi**, quando rendiconto e verifiche di cassa sono fatti, tocca **Chiudi**
-accanto all'anno appena finito: da allora presenze, Progressione, quote e prima nota di quell'anno
-non si modificano più. Dal 1° novembre, finché l'anno è aperto, i capigruppo ricevono un
+accanto all'anno appena finito: da allora presenze, quote e prima nota di quell'anno non si
+modificano più. La Progressione no: tappe, specialità e brevetti si correggono sempre. Dal 1° novembre, finché l'anno è aperto, i capigruppo ricevono un
 promemoria ogni lunedì.
 
 Per una correzione, **Riapri…**: scegli fino a quando (al massimo 30 giorni) e perché.

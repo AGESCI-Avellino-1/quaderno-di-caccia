@@ -84,13 +84,69 @@ def test_specialita_con_carta_maestro_e_conquista(capo, csq, sentiero):
     assert _post(capo, f"{url}/riconosci").status_code == 200
 
 
-def test_la_ragazza_non_apre_specialita(sentiero):
-    risposta = _post(
-        sentiero,
-        f"/api/v1/persone/{sentiero.pk}/progressione/competenze",
-        {"tipo": "SPECIALITA", "codice": "EGSP001"},
+def test_ragazza_e_csq_propongono_lo_staff_conferma(capo, csq, estraneo, sentiero, reparto):
+    """DEC-524: the E/G and their CSQ insert specialità and brevetti, to conquer or
+    already conquered; they count only once the reparto staff confirms them."""
+    ragazza = sentiero
+    url = f"/api/v1/persone/{ragazza.pk}/progressione/competenze"
+    assert (
+        _client(ragazza)
+        .get(f"/api/v1/persone/{ragazza.pk}/progressione")
+        .json()["puo_proporre_competenza"]
     )
-    assert risposta.status_code == 403
+    propria = _nuova(ragazza, ragazza, "SPECIALITA", "EGSP001", carta="Allevare i conigli")
+    assert propria["da_confermare"] and propria["proposta_da"] == "Giulia Esploratrice"
+    anno = OGGI.year - 1
+    storica = _nuova(
+        csq,
+        ragazza,
+        "BREVETTO",
+        "EGBR001",
+        conquistata={"data": f"{anno}-01-01", "precisione": "ANNO"},
+    )
+    assert storica["da_confermare"] and storica["stato"] == "RICONOSCIUTO"
+    # Only specialità and brevetti E/G; not who is outside the patrol.
+    assert _post(ragazza, url, {"tipo": "SPECIALITA_SQ", "codice": "EGSQ001"}).status_code in (
+        400,
+        403,
+    )
+    assert _post(estraneo, url, {"tipo": "SPECIALITA", "codice": "EGSP002"}).status_code in (
+        403,
+        404,
+    )
+    # Not counted until confirmed.
+    riga = _client(capo).get(f"/api/v1/unita/{reparto.pk}/progressione").json()["ragazzi"]
+    riga = next(r for r in riga if r["persona_id"] == ragazza.pk)
+    assert (riga["da_confermare"], riga["brevetto"]) == (2, None)
+    # No step before the confirmation; the proposer still writes the carta.
+    assert _post(capo, f"/api/v1/competenze/{propria['id']}/avvia").status_code == 400
+    assert (
+        _put(
+            ragazza, f"/api/v1/competenze/{propria['id']}", {"carta": "Conigli e galline"}
+        ).status_code
+        == 200
+    )
+    # Only the staff confirms.
+    assert _post(ragazza, f"/api/v1/competenze/{storica['id']}/conferma").status_code == 403
+    assert _post(csq, f"/api/v1/competenze/{storica['id']}/conferma").status_code == 403
+    scheda = _post(capo, f"/api/v1/competenze/{storica['id']}/conferma").json()
+    assert not next(c for c in scheda["competenze"] if c["id"] == storica["id"])["da_confermare"]
+    riga = _client(capo).get(f"/api/v1/unita/{reparto.pk}/progressione").json()["ragazzi"]
+    riga = next(r for r in riga if r["persona_id"] == ragazza.pk)
+    assert (riga["da_confermare"], riga["brevetto"]) == (1, "conquistato")
+    # Confirmed: the proposer no longer changes or withdraws it.
+    assert _post(csq, f"/api/v1/competenze/{storica['id']}/scarta").status_code == 403
+    assert _put(csq, f"/api/v1/competenze/{storica['id']}", {"carta": "x"}).status_code == 403
+    # Withdrawn by who proposed it, or discarded by the staff.
+    _post(ragazza, f"/api/v1/competenze/{propria['id']}/scarta")
+    assert not PercorsoCompetenza.objects.filter(pk=propria["id"]).exists()
+    assert PercorsoCompetenza.objects.filter(da_confermare=True).count() == 0
+
+
+def test_lo_staff_registra_senza_conferma(capo, sentiero):
+    voce = _nuova(capo, sentiero, "SPECIALITA", "EGSP001")
+    assert not voce["da_confermare"]
+    assert _post(capo, f"/api/v1/competenze/{voce['id']}/scarta").status_code == 400
 
 
 def test_specialita_importata_con_il_solo_anno(capo, sentiero):

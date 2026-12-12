@@ -82,6 +82,11 @@ Tocca il nome di uno squadrigliere: vedi il suo Sentiero (mete, impegni, special
 brevetti, tranne quello che ha segnato come riservato). Puoi toccare **Pronto per la
 verifica** anche al suo posto, quando ne avete parlato.
 
+Puoi anche aggiungere le sue specialità e i suoi brevetti, sia quelli da conquistare sia quelli
+già conquistati negli anni passati: in **Specialità e brevetti** tocca **Aggiungi**, come per
+i tuoi. Restano **Da confermare** finché non li conferma lo staff del reparto. Il vice capo
+squadriglia non li aggiunge.
+
 ## Le note
 
 Nella pagina di uno squadrigliere puoi scrivere una nota, per esempio su come è andata

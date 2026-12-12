@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.15.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.16.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | WIP    |
+| [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | VER    |
 | [#179](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/179) | Attivare l'app senza email: L/C ed E/G (DEC-530)                                         | Funzione | Alto    | Alta       | VER    |
 | [#178](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/178) | Babbo Natale segreto avviato dal capo squadriglia (DEC-529)                              | Funzione | Basso   | Media      | VER    |
 | [#177](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/177) | Vedere l'app come un'altra persona o un ruolo, solo visione (DEC-528)                    | Funzione | Medio   | Media      | VER    |
@@ -21,7 +21,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#180. Eventi con persone scelte** (maintainer, 12/12). Decisione in DEC-531: uscite, campi,
+**#180. Eventi con persone scelte** (maintainer, 12/12; sviluppata il 12/12, in [v2.16.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.16.0), in produzione il 12/12). Decisione in DEC-531: uscite, campi,
 autofinanziamenti e altri eventi con invitati scelti uno per uno, con le regole delle riunioni con
 partecipanti selezionati (DEC-430: chi crea, chi vede, chi gestisce); quota, budget, iscrizioni,
 presenze e schede sanitarie come gli altri eventi; la cassa si sceglie alla creazione (lo staff tra

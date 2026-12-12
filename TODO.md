@@ -24,8 +24,8 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 **#180. Eventi con persone scelte** (maintainer, 12/12). Decisione in DEC-531: uscite, campi,
 autofinanziamenti e altri eventi con invitati scelti uno per uno, con le regole delle riunioni con
 partecipanti selezionati (DEC-430: chi crea, chi vede, chi gestisce); quota, budget, iscrizioni,
-presenze e schede sanitarie come gli altri eventi; soldi nella cassa dell'unità di chi lo crea o del
-gruppo se lo crea un capogruppo.
+presenze e schede sanitarie come gli altri eventi; la cassa si sceglie alla creazione (lo staff tra
+quelle delle sue unità e del gruppo, un capogruppo tra tutte) e si cambia finché non ci sono soldi.
 
 **#179. Account senza email per L/C ed E/G** (maintainer, 12/12; sviluppata il 12/12, in [v2.15.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.15.0), in produzione il 12/12). Decisione in DEC-530: dal link
 personale o dal QR si sceglie «Non ho un'email»; indirizzo interno, accesso con passkey o con codice

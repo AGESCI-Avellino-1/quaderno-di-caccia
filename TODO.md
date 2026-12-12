@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.9.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.10.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -15,7 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#173. Progressione e anno chiuso** (valutata il 12/12). Il blocco sono le 17 chiamate a
+**#173. Progressione e anno chiuso** (valutata e sviluppata il 12/12, in [v2.10.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.10.0), in produzione il 12/12). Il blocco sono le 17 chiamate a
 `controlla_anno_aperto` in `progressione/servizi.py` (sentiero, Promessa, tappe, distintivi,
 correzione delle date, mete e impegni, specialità e brevetti, posti d'azione, Carta di clan, Punto
 della Strada, stagioni L/C): si tolgono tutte, solo lì; le altre app non cambiano. Il test
@@ -24,7 +24,7 @@ Progressione passa. Nella pagina del sentiero l'unico avviso d'errore è in cima
 va mostrato accanto al modulo che lo ha causato, o la pagina ci deve scorrere. Il manuale non parla
 di Progressione e anno chiuso: niente da cambiare. Mezza giornata.
 
-**#174. Specialità e brevetti dal capo squadriglia e dal ragazzo/a** (valutata il 12/12). Oggi solo
+**#174. Specialità e brevetti dal capo squadriglia e dal ragazzo/a** (valutata e sviluppata il 12/12, in [v2.10.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.10.0), in produzione il 12/12; solo E/G, solo il capo squadriglia). Oggi solo
 lo staff apre una specialità o un brevetto (`nuova_competenza`); il ragazzo/a scrive già mete e
 impegni (DEC-15, DEC-61). Da fare: sulla competenza «da confermare» e chi l'ha inserita
 (migrazione), anche per quelle già conquistate; `policy.puo_proporre_competenza` (il ragazzo/a per

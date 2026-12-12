@@ -11,9 +11,16 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#175](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/175) | Fiamma del reparto e simboli accanto al nome (DEC-525, DEC-526)                          | Funzione | Medio   | Media      |        |
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
+
+**#175. Fiamma del reparto e simboli** (maintainer, 12/12). Decisioni in DEC-525 e DEC-526: la
+nominano staff del reparto e capigruppo, una per reparto (nei collegati una sola o una per reparto,
+liberamente), senza storico; guidoncino per la fiamma, stella per il capo squadriglia, mezza stella
+per il vice, accanto al nome in ogni elenco. Il punto più lungo sono i simboli: vanno in tutti gli
+elenchi di persone, quindi conviene un componente unico per il nome.
 
 **#173. Progressione e anno chiuso** (valutata e sviluppata il 12/12, in [v2.10.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.10.0), in produzione il 12/12). Il blocco sono le 17 chiamate a
 `controlla_anno_aperto` in `progressione/servizi.py` (sentiero, Promessa, tappe, distintivi,

@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.13.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 12/12/2026 (ultima versione: v2.14.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -19,7 +19,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#178. Babbo Natale segreto della squadriglia** (maintainer, 12/12). Decisione in DEC-529: lo
+**#178. Babbo Natale segreto della squadriglia** (maintainer, 12/12; sviluppata il 12/12, in [v2.14.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.14.0), in produzione il 12/12). Decisione in DEC-529: lo
 avvia il capo squadriglia (o chi lo staff tratta come tale, non il vice) per i membri della sua
 squadriglia, lui compreso, senza aggiungere persone di fuori; lo estrae da solo; lo staff del reparto
 e i capigruppo lo vedono e lo gestiscono.

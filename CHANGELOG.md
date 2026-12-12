@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.12.0 — 12 dicembre 2026
+
+### Novità
+
+**Ordine dei membri della squadriglia** ([#176](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/176)): in ogni elenco dei membri di una squadriglia (pagina dell'unità, «La mia squadriglia», riorganizzazione delle squadriglie e il suo PDF) viene prima il capo squadriglia, poi chi porta la fiamma del reparto, poi gli altri in ordine alfabetico e per ultimo il vice. Se la fiamma la porta il capo o il vice, resta al suo posto.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.12.0
+```
+
+Nessuna migrazione del database.
+
+### Documentazione
+
+Il manuale del capo (pagina dell'unità) e del capo squadriglia spiega l'ordine.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.11.0 — 12 dicembre 2026
 
 ### Novità

@@ -11,9 +11,28 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      |        |
-| [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Medio   | Bassa      |        |
+| [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VAL    |
+| [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VAL    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
+
+**#173. Progressione e anno chiuso** (valutata il 12/12). Il blocco sono le 17 chiamate a
+`controlla_anno_aperto` in `progressione/servizi.py` (sentiero, Promessa, tappe, distintivi,
+correzione delle date, mete e impegni, specialità e brevetti, posti d'azione, Carta di clan, Punto
+della Strada, stagioni L/C): si tolgono tutte, solo lì; le altre app non cambiano. Il test
+`test_l_anno_chiuso_blocca_presenze_e_progressione` va diviso: le presenze restano bloccate, la
+Progressione passa. Nella pagina del sentiero l'unico avviso d'errore è in cima (`SentieroView.vue`):
+va mostrato accanto al modulo che lo ha causato, o la pagina ci deve scorrere. Il manuale non parla
+di Progressione e anno chiuso: niente da cambiare. Mezza giornata.
+
+**#174. Specialità e brevetti dal capo squadriglia e dal ragazzo/a** (valutata il 12/12). Oggi solo
+lo staff apre una specialità o un brevetto (`nuova_competenza`); il ragazzo/a scrive già mete e
+impegni (DEC-15, DEC-61). Da fare: sulla competenza «da confermare» e chi l'ha inserita
+(migrazione), anche per quelle già conquistate; `policy.puo_proporre_competenza` (il ragazzo/a per
+sé, il capo squadriglia per i suoi, `squadriglie_guidate`) con i test per ogni ruolo; conferma e
+scarto per lo staff del reparto; il ragazzo/a e il capo squadriglia scrivono la carta (gli impegni)
+finché è da confermare; quelle da confermare escluse da distintivi, conteggi, fascicolo dell'anno e
+relazione di passaggio; pagina del sentiero, «Mia squadriglia» e un elenco per lo staff, anche
+offline (coda); manuale (E/G, capo squadriglia, capo) e una scena delle schermate. Due o tre giorni.
 
 Nessuna segnalazione di sicurezza aperta.
 

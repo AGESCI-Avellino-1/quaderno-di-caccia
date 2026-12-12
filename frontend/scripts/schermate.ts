@@ -399,7 +399,7 @@ const SCENE: Scena[] = [
         .getByLabel('Carta (si può scrivere anche dopo)')
         .fill('Costruire una cassetta nido')
     },
-    mostra: 'conta quando lo conferma',
+    mostra: 'La specialità o il brevetto conta quando lo conferma lo staff del reparto.',
   },
   {
     nome: 'ragazzo/verifica',

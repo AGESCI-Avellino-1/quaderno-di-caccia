@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.10.0 — 12 dicembre 2026
+
+### Novità
+
+**Specialità e brevetti aggiunti dal ragazzo/a e dal capo squadriglia** ([#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174)): nel Sentiero, in **Specialità e brevetti**, un esploratore o una guida tocca **Aggiungi** per una specialità o un brevetto da conquistare, con la carta e il maestro, o già conquistato negli anni passati. Il capo squadriglia fa lo stesso per i suoi squadriglieri (il vice no). Restano **Da confermare** e non contano finché lo staff del reparto non tocca **Conferma** (o **Scarta**); fino ad allora chi li ha aggiunti può cambiarne la carta o toglierli. Nel **Sentiero del reparto** lo staff vede chi ne ha da confermare.
+
+### Correzioni
+
+**La Progressione si corregge anche negli anni chiusi** ([#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173)): correggere la data di una tappa o della Promessa, o aggiungere una specialità conquistata anni fa, non chiede più di far riaprire l'anno a un capogruppo. Presenze, quote, prima nota e verbali di un anno chiuso restano bloccati come prima. Nella pagina del Sentiero un errore resta visibile in alto mentre scorri, anche sul telefono, finché non tocchi **Chiudi**.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.10.0
+```
+
+Una migrazione del database, veloce (le specialità da confermare).
+
+### Documentazione
+
+Il manuale del ragazzo/a E/G e del capo squadriglia spiega come aggiungere specialità e brevetti; quello del capo, come confermarli; quello dei capigruppo, che la chiusura dell'anno non blocca più la Progressione.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.9.0 — 11 dicembre 2026
 
 ### Novità

@@ -32,6 +32,14 @@ class ScambioRegali(ModelloTracciato):
         on_delete=models.PROTECT,
         related_name="scambi_regali",
     )
+    # A patrol's own exchange, started by its CSQ (DEC-529): `unita` is its reparto.
+    squadriglia = models.ForeignKey(
+        "organizzazione.Squadriglia",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="scambi_regali",
+    )
     consegna_il = models.DateField()
     luogo = models.CharField(max_length=200, blank=True)
     creato_da = models.ForeignKey(

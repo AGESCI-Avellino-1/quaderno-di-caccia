@@ -13,7 +13,7 @@ from ninja.errors import HttpError
 
 from apps.anagrafica.models import AppartenenzaSquadriglia, Persona
 from apps.impostazioni import funzioni
-from apps.organizzazione.models import Unita
+from apps.organizzazione.models import Squadriglia, Unita
 from apps.permessi import policy
 
 from . import servizi
@@ -79,9 +79,13 @@ class BabboNataleOut(Schema):
     scambi: list[ScambioBreve]
     unita: list[UnitaScelta]
     puo_tutto_il_gruppo: bool
+    # The patrols the user leads as CSQ: their own exchange (DEC-529).
+    squadriglie: list[UnitaScelta] = []
 
 
 def _unita(scambio: ScambioRegali) -> str:
+    if scambio.squadriglia_id:
+        return f"Sq. {scambio.squadriglia.nome} — {scambio.unita}"
     return str(scambio.unita) if scambio.unita_id else "Tutto il gruppo"
 
 
@@ -101,7 +105,7 @@ def _breve(scambio: ScambioRegali) -> dict:
 def _scambi_gestibili(user) -> list[ScambioRegali]:
     if not policy.puo_organizzare_scambi(user):
         return []
-    scambi = ScambioRegali.objects.select_related("unita")
+    scambi = ScambioRegali.objects.select_related("unita", "squadriglia")
     return [s for s in scambi if policy.puo_gestire_scambio(user, s)]
 
 
@@ -133,6 +137,10 @@ def babbo_natale(request):
         "scambi": [_breve(s) for s in _scambi_gestibili(user)],
         "unita": [{"id": u.pk, "nome": str(u)} for u in policy.unita_per_scambi(user)],
         "puo_tutto_il_gruppo": policy.e_capogruppo(user),
+        "squadriglie": [
+            {"id": sq.pk, "nome": f"Sq. {sq.nome}"}
+            for sq in policy.squadriglie_guidate(user).filter(attiva=True).order_by("nome")
+        ],
     }
 
 
@@ -140,6 +148,8 @@ class ScambioIn(Schema):
     nome: str
     # None: the whole group (capigruppo only).
     unita_id: int | None = None
+    # A patrol's own exchange (DEC-529): its unit is the patrol's reparto.
+    squadriglia_id: int | None = None
     consegna_il: date
     luogo: str = ""
 
@@ -148,7 +158,9 @@ def _dati(request, scambio: ScambioRegali, dati: ScambioIn) -> None:
     nome = " ".join(dati.nome.split())
     if not nome:
         raise HttpError(400, "Scrivi il nome dello scambio.")
-    if dati.unita_id is None:
+    if dati.squadriglia_id is not None or scambio.squadriglia_id is not None:
+        _squadriglia(request, scambio, dati.squadriglia_id)
+    elif dati.unita_id is None:
         if not policy.e_capogruppo(request.auth):
             raise HttpError(400, "Scegli l'unità dello scambio.")
         scambio.unita = None
@@ -166,6 +178,26 @@ def _dati(request, scambio: ScambioRegali, dati: ScambioIn) -> None:
     scambio.nome = nome[:120]
     scambio.consegna_il = dati.consegna_il
     scambio.luogo = " ".join(dati.luogo.split())[:200]
+
+
+def _squadriglia(request, scambio: ScambioRegali, squadriglia_id: int | None) -> None:
+    """A patrol's exchange: its CSQ, the staff of its reparto and the capigruppo (DEC-529)."""
+    if squadriglia_id == scambio.squadriglia_id:
+        return
+    if scambio.estratto:
+        raise HttpError(400, "Dopo l'estrazione la squadriglia non si cambia.")
+    squadriglia = (
+        Squadriglia.objects.filter(pk=squadriglia_id, attiva=True).select_related("unita").first()
+        if squadriglia_id is not None
+        else None
+    )
+    if squadriglia is None or not (
+        policy.squadriglie_guidate(request.auth).filter(pk=squadriglia.pk).exists()
+        or policy.unita_per_scambi(request.auth).filter(pk=squadriglia.unita_id).exists()
+    ):
+        raise HttpError(400, "Puoi creare lo scambio solo per la tua squadriglia.")
+    scambio.squadriglia = squadriglia
+    scambio.unita = squadriglia.unita
 
 
 class PartecipanteOut(Schema):
@@ -188,6 +220,7 @@ class CandidatoOut(Schema):
 
 class ScambioOut(ScambioBreve):
     unita_id: int | None
+    squadriglia_id: int | None = None
     elenco: list[PartecipanteOut]
     minimo: int
 
@@ -197,8 +230,11 @@ def _scambio_out(request, scambio: ScambioRegali) -> dict:
         scambio.partecipanti.select_related("persona__utente", "a_chi"),
         key=lambda p: (p.persona.cognome.casefold(), p.persona.nome.casefold()),
     )
-    # Never while using the app as another user (DEC-167).
-    nascosti = getattr(request, "impersonatore", None) is not None
+    # Never while using the app as another user (DEC-167), never to a CSQ running their
+    # patrol's exchange: a participant like the others (DEC-529).
+    nascosti = getattr(request, "impersonatore", None) is not None or policy.scambio_del_csq(
+        request.auth, scambio
+    )
     elenco = []
     for p in partecipanti:
         avviso = servizi.come_avvisato(p.persona)
@@ -221,6 +257,7 @@ def _scambio_out(request, scambio: ScambioRegali) -> dict:
     return {
         **_breve(scambio),
         "unita_id": scambio.unita_id,
+        "squadriglia_id": scambio.squadriglia_id,
         "elenco": elenco,
         "minimo": MINIMO_PARTECIPANTI,
     }
@@ -236,6 +273,11 @@ def crea(request, dati: ScambioIn):
         raise HttpError(400, "Il giorno della consegna non può essere passato.")
     _dati(request, scambio, dati)
     scambio.save()
+    if scambio.squadriglia_id:
+        # The whole patrol to start with; the CSQ may take someone off (DEC-529).
+        servizi.imposta_partecipanti(
+            scambio, list(policy.membri_della_squadriglia(scambio.squadriglia))
+        )
     return Status(201, _scambio_out(request, scambio))
 
 

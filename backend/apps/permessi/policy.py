@@ -3060,8 +3060,9 @@ def vede_abbinamenti_in_admin(user) -> bool:
 
 
 def puo_organizzare_scambi(user) -> bool:
-    """Creating exchanges: the staff of a unit for their unit, the capigruppo for anyone."""
-    return e_capogruppo(user) or bool(_unita_servite(user))
+    """Creating exchanges: the staff of a unit for their unit, the capigruppo for anyone, the
+    CSQ (or who the staff treats as one, DEC-419) for their patrol (DEC-529)."""
+    return e_capogruppo(user) or bool(_unita_servite(user)) or squadriglie_guidate(user).exists()
 
 
 def unita_per_scambi(user) -> QuerySet[Unita]:
@@ -3079,7 +3080,26 @@ def puo_gestire_scambio(user, scambio) -> bool:
     gives a gift to whom (DEC-422)."""
     if e_capogruppo(user):
         return True
-    return scambio.unita_id is not None and scambio.unita_id in _unita_servite(user)
+    if scambio.unita_id is not None and scambio.unita_id in _unita_servite(user):
+        return True
+    # A patrol's exchange: its CSQ, never the VCSQ (DEC-529).
+    return (
+        scambio.squadriglia_id is not None
+        and squadriglie_guidate(user).filter(pk=scambio.squadriglia_id).exists()
+    )
+
+
+def membri_della_squadriglia(squadriglia: Squadriglia) -> QuerySet[Persona]:
+    """Today's members of one patrol."""
+    return _membri_squadriglie(Squadriglia.objects.filter(pk=squadriglia.pk))
+
+
+def scambio_del_csq(user, scambio) -> bool:
+    """Managed only as the patrol's CSQ, not as staff or capogruppo: a participant like the
+    others, who never learns any gift (DEC-529)."""
+    if e_capogruppo(user):
+        return False
+    return not (scambio.unita_id is not None and scambio.unita_id in _unita_servite(user))
 
 
 def candidati_scambio(user, scambio) -> QuerySet[Persona]:
@@ -3091,6 +3111,9 @@ def candidati_scambio(user, scambio) -> QuerySet[Persona]:
         return Persona.objects.filter(pk__in=attive.values("persona_id"))
     if scambio.unita_id is None or not puo_gestire_scambio(user, scambio):
         return Persona.objects.none()
+    if scambio_del_csq(user, scambio):
+        # The CSQ: only the members of the patrol (DEC-529).
+        return membri_della_squadriglia(scambio.squadriglia)
     unita = _con_collegate({scambio.unita_id})
     staff = Incarico.objects.attivi().filter(ruolo__in=STAFF_DI_UNITA, unita_id__in=unita)
     return Persona.objects.filter(

@@ -100,4 +100,29 @@ describe('Babbo Natale segreto', () => {
       'Diglielo a voce: fa il regalo a Giulia Rossi',
     ])
   })
+
+  // DEC-529
+  it("the CSQ creates their patrol's exchange", async () => {
+    vi.spyOn(api, 'babboNatale').mockResolvedValue({
+      ...VUOTO,
+      puo_organizzare: true,
+      squadriglie: [{ id: 9, nome: 'Sq. Pantere' }],
+    })
+    const crea = vi.spyOn(api, 'creaScambio').mockResolvedValue(SCAMBIO)
+    const pagina = mount(BabboNataleView, { global: { stubs } })
+    await flushPromises()
+    await pagina
+      .findAll('button')
+      .find((b) => b.text() === 'Nuovo scambio')!
+      .trigger('click')
+    expect((pagina.find('#scambio-unita').element as HTMLSelectElement).value).toBe('s9')
+    expect(pagina.text()).toContain('Partecipa tutta la squadriglia')
+    await pagina.find('#scambio-nome').setValue('Natale in squadriglia')
+    await pagina.find('#scambio-consegna').setValue('2026-12-20')
+    await pagina.find('form').trigger('submit')
+    await flushPromises()
+    expect(crea).toHaveBeenCalledWith(
+      expect.objectContaining({ unita_id: null, squadriglia_id: 9 }),
+    )
+  })
 })

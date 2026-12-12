@@ -442,6 +442,8 @@ export interface BabboNatale {
   scambi: ScambioBreve[]
   unita: { id: number; nome: string }[]
   puo_tutto_il_gruppo: boolean
+  /** The patrols the user leads as CSQ: their own exchange (DEC-529). */
+  squadriglie?: { id: number; nome: string }[]
 }
 
 /** How a participant is told: never to whom they give their gift. */
@@ -449,6 +451,8 @@ export type AvvisoScambio = 'app' | 'email' | 'genitori' | 'nessuno'
 
 export interface ScambioRegali extends ScambioBreve {
   unita_id: number | null
+  /** A patrol's own exchange (DEC-529). */
+  squadriglia_id?: number | null
   elenco: {
     id: number
     nome: string
@@ -473,6 +477,7 @@ export interface CandidatoScambio {
 export interface ScambioIn {
   nome: string
   unita_id: number | null
+  squadriglia_id?: number | null
   consegna_il: string
   luogo: string
 }

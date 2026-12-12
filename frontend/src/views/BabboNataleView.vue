@@ -13,7 +13,9 @@ const { errore, inCorso, esegui } = useErrore()
 const dati = ref<BabboNatale | null>(null)
 const data = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('it-IT')
 
-const nuovo = ref({ nome: '', unita_id: null as number | null, consegna_il: '', luogo: '' })
+const nuovo = ref({ nome: '', consegna_il: '', luogo: '' })
+// For whom: '' the whole group, `u<id>` a unit, `s<id>` the CSQ's patrol (DEC-529).
+const perChi = ref('')
 const apertoNuovo = ref(false)
 
 const attivi = computed(() => dati.value?.scambi.filter((s) => !s.chiuso) ?? [])
@@ -21,13 +23,22 @@ const chiusi = computed(() => dati.value?.scambi.filter((s) => s.chiuso) ?? [])
 
 onMounted(async () => {
   dati.value = (await esegui(() => api.babboNatale())) ?? null
-  if (dati.value && !dati.value.puo_tutto_il_gruppo && dati.value.unita.length) {
-    nuovo.value.unita_id = dati.value.unita[0]!.id
+  if (dati.value && !dati.value.puo_tutto_il_gruppo) {
+    const prima = dati.value.unita[0]
+    const squadriglia = dati.value.squadriglie?.[0]
+    perChi.value = prima ? `u${prima.id}` : squadriglia ? `s${squadriglia.id}` : ''
   }
 })
 
 async function crea() {
-  const scambio = await esegui(() => api.creaScambio(nuovo.value))
+  const id = Number(perChi.value.slice(1)) || null
+  const scambio = await esegui(() =>
+    api.creaScambio({
+      ...nuovo.value,
+      unita_id: perChi.value.startsWith('u') ? id : null,
+      squadriglia_id: perChi.value.startsWith('s') ? id : null,
+    }),
+  )
   if (scambio) await router.push({ name: 'scambio-regali', params: { id: scambio.id } })
 }
 </script>
@@ -87,11 +98,18 @@ async function crea() {
             />
           </div>
           <div class="form-field mb-3">
-            <label class="form-label small" for="scambio-unita">Unità</label>
-            <select id="scambio-unita" v-model="nuovo.unita_id" class="form-control">
-              <option v-if="dati.puo_tutto_il_gruppo" :value="null">Tutto il gruppo</option>
-              <option v-for="u in dati.unita" :key="u.id" :value="u.id">{{ u.nome }}</option>
+            <label class="form-label small" for="scambio-unita">Per chi</label>
+            <select id="scambio-unita" v-model="perChi" class="form-control">
+              <option v-if="dati.puo_tutto_il_gruppo" value="">Tutto il gruppo</option>
+              <option v-for="u in dati.unita" :key="u.id" :value="`u${u.id}`">{{ u.nome }}</option>
+              <option v-for="s in dati.squadriglie ?? []" :key="s.id" :value="`s${s.id}`">
+                {{ s.nome }}
+              </option>
             </select>
+            <p v-if="perChi.startsWith('s')" class="small fg-2 mb-0 mt-1">
+              Partecipa tutta la squadriglia, tu compreso: poi puoi togliere qualcuno. Lo staff del
+              reparto vede lo scambio.
+            </p>
           </div>
           <div class="form-field mb-3">
             <label class="form-label small" for="scambio-consegna">Giorno della consegna</label>

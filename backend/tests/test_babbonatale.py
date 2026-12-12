@@ -468,9 +468,12 @@ def test_policy_per_ruolo(capo, capogruppo, csq, ragazza, genitore, estraneo, re
     scambio = _scambio(reparto, [])
     assert policy.puo_organizzare_scambi(capo.utente)
     assert policy.puo_organizzare_scambi(capogruppo.utente)
+    # The CSQ organises only their patrol's exchange (DEC-529), never a unit's.
+    assert policy.puo_organizzare_scambi(csq.utente)
     for chi in (csq, ragazza, genitore, estraneo):
-        assert not policy.puo_organizzare_scambi(chi.utente)
         assert not policy.puo_gestire_scambio(chi.utente, scambio)
+    for chi in (ragazza, genitore, estraneo):
+        assert not policy.puo_organizzare_scambi(chi.utente)
     assert policy.puo_gestire_scambio(capo.utente, scambio)
     assert policy.puo_gestire_scambio(capogruppo.utente, scambio)
 
@@ -542,3 +545,99 @@ def test_solo_l_amministratore_tecnico(capo, capogruppo, ragazza, genitore, estr
         assert not policy.vede_abbinamenti_in_admin(chi.utente)
         # They do not even enter the admin.
         assert _client(chi).get("/admin/babbonatale/partecipante/").status_code == 302
+
+
+# --- A patrol's own exchange, started by its CSQ (DEC-529) ------------------------------------
+
+
+def _squadriglieri(reparto, squadriglia, quanti=2):
+    from apps.anagrafica.models import AppartenenzaSquadriglia
+
+    persone = []
+    for n in ("Marta", "Irene", "Sofia")[:quanti]:
+        p = _nel_reparto(reparto, n, login=f"{n.lower()}@example.invalid", sesso="F")
+        AppartenenzaSquadriglia.objects.create(
+            persona=p, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+        )
+        persone.append(p)
+    return persone
+
+
+def test_il_csq_avvia_lo_scambio_della_squadriglia(
+    capo, csq, ragazza, reparto, squadriglia, estraneo
+):
+    _accendi()
+    altre = _squadriglieri(reparto, squadriglia)
+    fuori = _nel_reparto(reparto, "Fuori")
+    dati = _client(csq).get("/api/v1/babbo-natale").json()
+    assert dati["puo_organizzare"] and dati["squadriglie"] == [
+        {"id": squadriglia.pk, "nome": f"Sq. {squadriglia.nome}"}
+    ]
+    assert dati["unita"] == []
+    risposta = _client(csq).post(
+        "/api/v1/babbo-natale/scambi",
+        {
+            "nome": "Natale in squadriglia",
+            "squadriglia_id": squadriglia.pk,
+            "consegna_il": str(DOMANI),
+        },
+        content_type="application/json",
+    )
+    assert risposta.status_code == 201
+    scambio = risposta.json()
+    # The whole patrol, the CSQ included.
+    assert {p["id"] for p in scambio["elenco"]} == {csq.pk, ragazza.pk, *(p.pk for p in altre)}
+    assert scambio["unita"] == f"Sq. {squadriglia.nome} — {reparto}"
+    url = f"/api/v1/babbo-natale/scambi/{scambio['id']}"
+    # Only the patrol's members as candidates: nobody from outside.
+    candidati = {c["id"] for c in _client(csq).get(f"{url}/candidati").json()}
+    assert fuori.pk not in candidati and ragazza.pk in candidati
+    assert (
+        _client(csq)
+        .put(
+            f"{url}/partecipanti", {"persone": [csq.pk, fuori.pk]}, content_type="application/json"
+        )
+        .status_code
+        == 400
+    )
+    # Taking someone off is fine.
+    tenuti = [csq.pk, *(p.pk for p in altre)]
+    assert (
+        _client(csq)
+        .put(f"{url}/partecipanti", {"persone": tenuti}, content_type="application/json")
+        .status_code
+        == 200
+    )
+    # The reparto staff sees and manages it too; others do not.
+    assert _client(capo).get(url).status_code == 200
+    assert _client(estraneo).get(url).status_code == 404
+    # Drawn by the CSQ, who never learns any gift but their own.
+    estratto = _client(csq).post(f"{url}/estrai").json()
+    assert all(p["a_chi"] is None for p in estratto["elenco"])
+    mio = _client(csq).get("/api/v1/babbo-natale").json()["regali"]
+    assert len(mio) == 1 and mio[0]["proprio"]
+
+
+def test_solo_la_propria_squadriglia_e_mai_il_vice(csq, ragazza, reparto, squadriglia):
+    from apps.organizzazione.models import Incarico, RuoloIncarico, Squadriglia
+    from apps.permessi import policy
+
+    _accendi()
+    altra = Squadriglia.objects.create(unita=reparto, nome="Lupi", sesso="F")
+    risposta = _client(csq).post(
+        "/api/v1/babbo-natale/scambi",
+        {"nome": "Natale", "squadriglia_id": altra.pk, "consegna_il": str(DOMANI)},
+        content_type="application/json",
+    )
+    assert risposta.status_code == 400
+    # Without a patrol: a CSQ makes no unit exchange.
+    risposta = _client(csq).post(
+        "/api/v1/babbo-natale/scambi",
+        {"nome": "Natale", "unita_id": reparto.pk, "consegna_il": str(DOMANI)},
+        content_type="application/json",
+    )
+    assert risposta.status_code == 400
+    Incarico.objects.create(
+        persona=ragazza, ruolo=RuoloIncarico.VCSQ, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+    )
+    assert not policy.puo_organizzare_scambi(ragazza.utente)

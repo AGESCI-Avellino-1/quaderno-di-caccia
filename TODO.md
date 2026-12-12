@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#178](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/178) | Babbo Natale segreto avviato dal capo squadriglia (DEC-529)                              | Funzione | Basso   | Media      |        |
+| [#178](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/178) | Babbo Natale segreto avviato dal capo squadriglia (DEC-529)                              | Funzione | Basso   | Media      | VER    |
 | [#177](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/177) | Vedere l'app come un'altra persona o un ruolo, solo visione (DEC-528)                    | Funzione | Medio   | Media      | VER    |
 | [#176](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/176) | Ordine dei membri della squadriglia: capo, fiamma, gli altri, vice (DEC-527)             | Funzione | Basso   | Bassa      | VER    |
 | [#175](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/175) | Fiamma del reparto e simboli accanto al nome (DEC-525, DEC-526)                          | Funzione | Medio   | Media      |        |

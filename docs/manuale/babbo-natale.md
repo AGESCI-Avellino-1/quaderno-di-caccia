@@ -25,11 +25,12 @@ Non dirlo a nessuno. La voce resta nel menu fino a un mese dopo la consegna.
 
 ## Se organizzi
 
-Gli scambi li creano lo staff di un'unità, per la propria unità, e i capigruppo, per
-qualsiasi unità o per tutto il gruppo.
+Gli scambi li creano lo staff di un'unità, per la propria unità, i capigruppo, per
+qualsiasi unità o per tutto il gruppo, e il capo squadriglia, per la sua squadriglia.
 
-1. In **Babbo Natale segreto** tocca **Nuovo scambio**: scrivi il nome, scegli l'unità, il
-   giorno della consegna e, se vuoi, il luogo. Tocca **Crea**.
+1. In **Babbo Natale segreto** tocca **Nuovo scambio**: scrivi il nome, scegli **Per chi**
+   (l'unità, o la tua squadriglia se sei capo squadriglia), il giorno della consegna e, se
+   vuoi, il luogo. Tocca **Crea**.
 2. Scegli i **partecipanti**: aggiungi un'unità o una squadriglia intera con i pulsanti
    **+**, poi togli o aggiungi le singole persone. Tocca **Salva partecipanti**. Ne servono
    almeno tre; i genitori non partecipano.
@@ -42,6 +43,11 @@ qualsiasi unità o per tutto il gruppo.
    Tutti vengono avvisati subito.
 
 Prima dell'estrazione puoi ancora eliminare lo scambio.
+
+**Se sei capo squadriglia**: lo scambio della tua squadriglia parte con tutti gli squadriglieri,
+te compreso; puoi togliere qualcuno, ma non aggiungere persone di fuori. Partecipi come gli
+altri: anche tu vedi solo a chi fai il regalo, mai gli abbinamenti degli altri. Lo staff del
+reparto vede lo scambio e lo può gestire.
 
 ### Dopo l'estrazione
 

@@ -28,7 +28,13 @@ const cerca = ref('')
 const messaggio = ref('')
 const conferma = ref<'estrai' | 'elimina' | `ritira-${number}` | null>(null)
 const daAggiungere = ref<number | null>(null)
-const modifica = ref({ nome: '', unita_id: null as number | null, consegna_il: '', luogo: '' })
+const modifica = ref({
+  nome: '',
+  unita_id: null as number | null,
+  squadriglia_id: null as number | null,
+  consegna_il: '',
+  luogo: '',
+})
 
 useNomePagina(() => scambio.value?.nome)
 
@@ -46,6 +52,7 @@ function mostra(s: ScambioRegali) {
   modifica.value = {
     nome: s.nome,
     unita_id: s.unita_id,
+    squadriglia_id: s.squadriglia_id ?? null,
     consegna_il: s.consegna_il,
     luogo: s.luogo,
   }
@@ -184,7 +191,11 @@ async function elimina() {
             maxlength="120"
           />
         </div>
-        <div v-if="!scambio.estratto && contesto" class="form-field mb-3">
+        <!-- A patrol's exchange stays the patrol's (DEC-529). -->
+        <div
+          v-if="!scambio.estratto && contesto && !modifica.squadriglia_id"
+          class="form-field mb-3"
+        >
           <label class="form-label small" for="scambio-unita">Unità</label>
           <select id="scambio-unita" v-model="modifica.unita_id" class="form-control">
             <option v-if="contesto.puo_tutto_il_gruppo" :value="null">Tutto il gruppo</option>

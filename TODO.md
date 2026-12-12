@@ -11,10 +11,15 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#176](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/176) | Ordine dei membri della squadriglia: capo, fiamma, gli altri, vice (DEC-527)             | Funzione | Basso   | Bassa      |        |
 | [#175](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/175) | Fiamma del reparto e simboli accanto al nome (DEC-525, DEC-526)                          | Funzione | Medio   | Media      |        |
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
+
+**#176. Ordine dei membri della squadriglia** (maintainer, 12/12). Decisione in DEC-527: capo
+squadriglia, fiamma, gli altri in ordine alfabetico, vice per ultimo; conta l'incarico (il vice con
+la fiamma resta ultimo); in ogni elenco dei membri di una squadriglia, stampe comprese.
 
 **#175. Fiamma del reparto e simboli** (maintainer, 12/12; valutata e sviluppata il 12/12, in [v2.11.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.11.0), in produzione il 12/12). Decisioni in DEC-525
 e DEC-526. Simboli dal set già incluso (`bootstrap-icons` 1.13.2): `fire` per la fiamma, `star-fill`

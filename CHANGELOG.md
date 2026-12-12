@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.11.0 — 12 dicembre 2026
+
+### Novità
+
+**Fiamma del reparto e simboli accanto ai nomi** ([#175](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/175)): nella pagina del reparto, sotto le squadriglie, lo staff del reparto o un capogruppo sceglie chi porta la **Fiamma del reparto** (o **Nessuna**). Con due reparti collegati se ne nomina una per reparto, oppure una sola per tutti e due. Nelle pagine del reparto (unità, squadriglia, sentiero del reparto, imprese) accanto ai nomi compaiono una fiamma per chi porta la fiamma, una stella per il capo squadriglia e una mezza stella per il vice. La fiamma non dà permessi e finisce da sola quando il ragazzo/a esce dal reparto.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.11.0
+```
+
+Una migrazione del database, veloce (la fiamma del reparto).
+
+### Documentazione
+
+Il manuale del capo (pagina dell'unità) e del capo squadriglia spiega la fiamma e i simboli.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.10.1 — 12 dicembre 2026
 
 ### Correzioni

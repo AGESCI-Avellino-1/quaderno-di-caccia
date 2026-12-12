@@ -43,8 +43,13 @@ sull'app solo finché non sono verificati.
    salvato tu, **L'ho salvato sul mio computer**.
 
 Da quel momento il file è cancellato dall'app: resta solo «verificato il … da …» e dove è
-stato salvato. Se un documento non va bene, tocca **Togli** e chiedi alla famiglia di
-caricarlo di nuovo.
+stato salvato. Se un documento non va bene, tocca **Non va bene**, scrivi il motivo e tocca
+**Rifiuta**: il documento è tolto e chi l'ha caricato riceve il motivo per email, per caricarne
+un altro.
+
+Per verificare tutti i documenti in attesa uno dopo l'altro, senza aprire la scheda di ogni
+socio, usa la pagina **Documenti da verificare** (vedi [la privacy dei
+soci](iscrizioni.md#documenti-da-verificare)).
 
 :::{container} schermate
 ![La scheda sanitaria e il modulo firmato, sul telefono](../img/capo/sanitaria-telefono.png){.telefono width="30%"}

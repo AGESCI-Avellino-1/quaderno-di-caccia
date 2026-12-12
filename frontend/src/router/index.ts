@@ -259,7 +259,8 @@ const router = createRouter({
       component: () => import('@/views/MiaIscrizioneView.vue'),
     },
     {
-      // The census table (DEC-458): capigruppo and the census delegate; the API decides.
+      // The census table (DEC-458): capigruppo and the census delegate; a staff reads its units'
+      // rows (DEC-516). The API decides.
       path: '/censimento',
       name: 'censimento',
       component: () => import('@/views/CensimentoView.vue'),
@@ -393,6 +394,12 @@ const router = createRouter({
       path: '/quote',
       name: 'quote',
       component: () => import('@/views/QuoteView.vue'),
+    },
+    {
+      // Signed privacy forms and medical scans, one after the other (DEC-516; the API decides).
+      path: '/documenti-da-verificare',
+      name: 'documenti-da-verificare',
+      component: () => import('@/views/DocumentiDaVerificareView.vue'),
     },
     {
       // Payments the families reported: who records payments checks them (DEC-255).

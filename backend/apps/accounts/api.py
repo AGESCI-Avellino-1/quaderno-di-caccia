@@ -64,6 +64,8 @@ class Profilo(Schema):
     amministratore_tecnico: bool
     # The census table and BuonaStrada (DEC-458): capigruppo and the census delegate.
     censimento: bool = False
+    # A staff reads its units' rows of the census table (DEC-516).
+    vede_censimento: bool = False
     delegato_censimenti: bool = False
     squadriglie_guidate: list[int]
     # Patrols the user is a member of (shows "La mia squadriglia").
@@ -108,6 +110,8 @@ class Profilo(Schema):
     vede_animali: bool = False
     # Payments families reported that this user may check (DEC-255).
     pagamenti_da_verificare: int = 0
+    # Signed privacy forms and scans of the medical form this user may check (DEC-516).
+    documenti_da_verificare: int = 0
     # Expenses of capi: who may refund them, and how many wait for this user (DEC-379).
     rimborsa_spese: bool = False
     spese_da_rimborsare: int = 0
@@ -152,6 +156,7 @@ def profilo(request):
         "tesoriere": policy.e_tesoriere(user),
         "amministratore_tecnico": policy.e_amministratore(user),
         "censimento": policy.puo_gestire_censimento(user),
+        "vede_censimento": policy.unita_censimento(user) != set(),
         "delegato_censimenti": policy.e_delegato_censimenti(user),
         "squadriglie_guidate": list(policy.squadriglie_guidate(user).values_list("id", flat=True)),
         "squadriglie": list(policy.squadriglie_di(user).values_list("id", flat=True)),
@@ -201,6 +206,7 @@ def profilo(request):
         ],
         "ambiente": ambiente(persona) if persona is not None else None,
         "pagamenti_da_verificare": _pagamenti_da_verificare(user),
+        "documenti_da_verificare": _documenti_da_verificare(user),
         "rimborsa_spese": policy.puo_rimborsare_spese(user),
         "spese_da_rimborsare": _spese_da_rimborsare(user),
         "vede_lista_attesa": policy.vede_lista_attesa(user),
@@ -302,6 +308,12 @@ def _spese_da_rimborsare(user) -> int:
         return 0
     aperte = SpesaAnticipata.objects.filter(rimborso__isnull=True, respinta_il__isnull=True)
     return (aperte if unita is None else aperte.filter(unita_id__in=unita)).count()
+
+
+def _documenti_da_verificare(user) -> int:
+    from apps.privacy import documenti
+
+    return documenti.conta(user) if policy.e_capo(user) else 0
 
 
 def _pagamenti_da_verificare(user) -> int:

@@ -19,9 +19,10 @@ vedono. Usali solo per la squadriglia. La pagina funziona anche senza rete.
 
 Gli altri squadriglieri vedono solo i numeri gli uni degli altri.
 
-A uno squadrigliere dai 14 anni che non ha ancora l'account puoi dare il suo link personale:
-tocca **Link per creare il suo account** sotto il suo nome, poi **Genera il link**, e mandaglielo
-(per esempio su WhatsApp). Il link si vede solo in quel momento e vale 30 giorni; se lo generi di
+A uno squadrigliere dai 14 anni che non ha ancora l'account puoi dare il suo link personale
+(se ha meno di 14 anni, solo quando i capi lo hanno permesso): tocca **Link per creare il suo
+account** sotto il suo nome, poi **Genera il link**, e mandaglielo (per esempio su WhatsApp)
+oppure fagli inquadrare il QR code con il suo telefono. Il link si vede solo in quel momento e vale 30 giorni; se lo generi di
 nuovo, quello di prima non vale più.
 
 Per salvare i numeri nella rubrica del telefono, con la rete, tocca **Aggiungi alla rubrica

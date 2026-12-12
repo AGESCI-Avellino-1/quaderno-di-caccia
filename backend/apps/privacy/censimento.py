@@ -33,27 +33,38 @@ def _scheda(persona: Persona) -> dict:
     from apps.sanitaria.models import InformazioniSanitarie
 
     info = InformazioniSanitarie.objects.filter(persona=persona).first()
-    return {"compilata": info is not None, "firmata_il": info.firmata_il if info else None}
+    return {
+        "compilata": info is not None,
+        "firmata_il": info.firmata_il if info else None,
+        # Scans uploaded and still to check (DEC-516): how many, never what they say.
+        "documenti_da_verificare": persona.allegati_sanitari.filter(verificato_il__isnull=True)
+        .exclude(file="")
+        .count(),
+    }
 
 
-def membri() -> list[tuple[Persona, str, bool]]:
+def membri(solo_unita: set[int] | None = None) -> list[tuple[Persona, str, bool]]:
     """Everyone in the group today, with the unit shown and whether a capo: also who is still
     «S» in the last export and who joined from the app with a provisional code. A ragazzo's
-    unit is shown rather than the Co.Ca."""
+    unit is shown rather than the Co.Ca. With `solo_unita`, only the members of those units
+    (a staff's rows, DEC-516)."""
     persone: dict[int, Persona] = {}
     unita: dict[int, str] = {}
     capi: set[int] = set()
+    dentro: set[int] = set()
     for a in (
         Appartenenza.objects.attive()
         .select_related("persona", "unita")
         .order_by("persona__cognome", "persona__nome")
     ):
         persone.setdefault(a.persona_id, a.persona)
+        if solo_unita is None or a.unita_id in solo_unita:
+            dentro.add(a.persona_id)
         if a.ruolo == RuoloAppartenenza.CAPO:
             capi.add(a.persona_id)
         if a.persona_id not in unita or a.unita.tipo != TipoUnita.COMUNITA_CAPI:
             unita[a.persona_id] = str(a.unita)
-    return [(p, unita[pk], pk in capi) for pk, p in persone.items()]
+    return [(p, unita[pk], pk in capi) for pk, p in persone.items() if pk in dentro]
 
 
 def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
@@ -97,11 +108,13 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
     }
 
 
-def tabella() -> dict:
+def tabella(solo_unita: set[int] | None = None) -> dict:
+    """Every member, or a staff's units only, read only (DEC-516)."""
     anno = AnnoAssociativo.corrente()
     return {
         "anno": anno.etichetta,
-        "righe": [riga(p, u, c, anno.anno_fine) for p, u, c in membri()],
+        "puo_modificare": solo_unita is None,
+        "righe": [riga(p, u, c, anno.anno_fine) for p, u, c in membri(solo_unita)],
     }
 
 

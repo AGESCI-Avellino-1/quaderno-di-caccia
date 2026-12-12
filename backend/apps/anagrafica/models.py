@@ -107,6 +107,14 @@ class Persona(ModelloTracciato):
     codice_socio_a_mano_da = models.ForeignKey(
         "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # A ragazzo under 14 whose parents allowed in writing that they create their own account
+    # from the personal link (DEC-519): marked by the unit staff or a capogruppo while the
+    # feature is on. The app keeps only the mark; the written authorisation stays with the
+    # group. Who and when are for the invitation's consent (DEC-24) and the audit log.
+    autoiscrizione_il = models.DateTimeField(null=True, blank=True)
+    autoiscrizione_da = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         verbose_name = "persona"

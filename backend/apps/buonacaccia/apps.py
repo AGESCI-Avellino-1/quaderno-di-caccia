@@ -10,7 +10,9 @@ class BuonaCacciaConfig(AppConfig):
 
         from . import models
 
-        auditlog.register(models.EventoBuonaCaccia)
+        auditlog.register(
+            models.EventoBuonaCaccia, m2m_fields={"soci"}, exclude_fields=["promemoria"]
+        )
         auditlog.register(models.TipologiaBuonaCaccia)
         auditlog.register(models.ModelloScheda)
         auditlog.register(models.VersioneScheda)

@@ -127,12 +127,40 @@ async function partecipo(persona: number, partecipa: boolean) {
 
 const io = () => sessione.profilo?.persona?.id
 
+// BuonaCaccia's window, always at 09:00 there (DEC-521): outside it only a warning.
+const giornoIt = (iso: string) => new Date(`${iso}T12:00`).toLocaleDateString('it-IT')
+const finestra = computed(() => {
+  const d = dettaglio.value
+  if (!d || (!d.apertura_iscrizioni && !d.chiusura_iscrizioni)) return ''
+  const parti: string[] = []
+  if (d.apertura_iscrizioni) parti.push(`si aprono il ${giornoIt(d.apertura_iscrizioni)}`)
+  if (d.chiusura_iscrizioni) parti.push(`si chiudono il ${giornoIt(d.chiusura_iscrizioni)}`)
+  return `Su BuonaCaccia le iscrizioni ${parti.join(' e ')}, alle 09:00.`
+})
+const fuoriDalleDate = computed(() => {
+  const d = dettaglio.value
+  const giorno = nuova.value?.iscritto_il
+  if (!d || !giorno) return null
+  if (d.apertura_iscrizioni && giorno < d.apertura_iscrizioni)
+    return `Su BuonaCaccia le iscrizioni si aprono il ${giornoIt(d.apertura_iscrizioni)}: controlla la data.`
+  if (d.chiusura_iscrizioni && giorno > d.chiusura_iscrizioni)
+    return `Su BuonaCaccia le iscrizioni si sono chiuse il ${giornoIt(d.chiusura_iscrizioni)}: controlla la data.`
+  return null
+})
+
 // The event's constraints in words (DEC-398); the maximums only warn.
 const vincoliTesto = computed(() => {
   const d = dettaglio.value
   if (!d) return ''
   const parti: string[] = []
   if (d.branche_nomi.length) parti.push(d.branche_nomi.join(', '))
+  // Only some members (DEC-520): their names only to the capi who may choose them.
+  if (d.solo_soci_scelti)
+    parti.push(
+      d.soci.length
+        ? `solo ${d.soci.map((s) => `${s.cognome} ${s.nome}`).join(', ')}`
+        : 'solo alcuni soci scelti',
+    )
   if (d.eta_minima != null && d.eta_massima != null)
     parti.push(`da ${d.eta_minima} a ${d.eta_massima} anni alla partenza`)
   else if (d.eta_minima != null) parti.push(`almeno ${d.eta_minima} anni alla partenza`)
@@ -154,6 +182,7 @@ const vincoliTesto = computed(() => {
       >
     </p>
     <p v-if="vincoliTesto" class="small">Chi può iscriversi: {{ vincoliTesto }}.</p>
+    <p v-if="finestra" class="small">{{ finestra }}</p>
     <div v-if="dettaglio.avvisi.length" class="alert theme-warning small" role="status">
       <ul class="mb-0">
         <li v-for="a in dettaglio.avvisi" :key="a">{{ a }}</li>
@@ -250,6 +279,9 @@ const vincoliTesto = computed(() => {
           stessi dati: il link di gestione di ciascuno lo aggiungi poi nella sua scheda. I
           maggiorenni si iscrivono da soli: segna solo la loro partecipazione qui sotto.
         </p>
+        <div v-if="fuoriDalleDate" class="alert theme-warning small" role="status">
+          {{ fuoriDalleDate }}
+        </div>
         <div class="row g-3">
           <div class="col-12">
             <label class="form-label small" for="bc-persone">
@@ -349,6 +381,12 @@ const vincoliTesto = computed(() => {
       </p>
       <p v-if="dettaglio.non_puoi_partecipare" class="small fg-2">
         Non puoi segnarti: {{ dettaglio.non_puoi_partecipare }}
+      </p>
+      <p
+        v-else-if="dettaglio.puo_partecipare && dettaglio.fuori_dalle_iscrizioni"
+        class="small fg-2"
+      >
+        {{ dettaglio.fuori_dalle_iscrizioni }}
       </p>
       <ul v-if="dettaglio.adulti.length" class="list-group mb-3">
         <li v-for="a in dettaglio.adulti" :key="a.persona_id" class="list-group-item">

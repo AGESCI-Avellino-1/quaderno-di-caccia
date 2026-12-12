@@ -46,6 +46,36 @@ def togli(allegato: AllegatoSanitario) -> None:
     allegato.delete()
 
 
+def rifiuta(allegato: AllegatoSanitario, utente, motivo: str) -> None:
+    """Not good (DEC-516): the file and the row go, as when it is taken away, and who uploaded
+    it gets the reason by email to upload it again. Nothing about the health data in it."""
+    from django.conf import settings
+
+    from apps.impostazioni.email import invia
+
+    if allegato.verificato_il is not None:
+        raise ValidationError("Questo documento è già stato verificato.")
+    motivo = motivo.strip()[:300]
+    if not motivo:
+        raise ValidationError("Scrivi perché il documento non va bene: arriva a chi l'ha caricato.")
+    caricato_da = allegato.caricato_da
+    persona = allegato.persona
+    documento = allegato.get_tipo_display()
+    togli(allegato)
+    if caricato_da is None or not caricato_da.email or caricato_da == utente:
+        return
+    invia(
+        "documento_sanitario_rifiutato",
+        {
+            "Persona": f"{persona.nome} {persona.cognome}",
+            "Documento": documento,
+            "Motivo": motivo,
+            "Link": f"{settings.FRONTEND_URL}/persone/{persona.pk}",
+        },
+        [caricato_da.email],
+    )
+
+
 def nome_sul_drive(allegato: AllegatoSanitario) -> str:
     p = allegato.persona
     estensione = ESTENSIONI.get(allegato.tipo_contenuto, "")
@@ -53,6 +83,27 @@ def nome_sul_drive(allegato: AllegatoSanitario) -> str:
         f"{p.cognome} {p.nome} - {allegato.get_tipo_display()} - "
         f"{timezone.localdate():%Y-%m-%d}{estensione}"
     )
+
+
+SCHEDA_NON_IN_APP = (
+    "La scheda medica non è ancora nell'app: trascrivi i dati dal modulo firmato, "
+    "poi conferma la firma."
+)
+
+
+def _controlla_firma(allegato: AllegatoSanitario, firmata_il: date | None):
+    """The signed form needs the day of the signature and a medical form in the app to carry
+    it: when the family filled in only the paper, a capo transcribes it first (DEC-517)."""
+    if allegato.tipo != TipoAllegatoSanitario.SCHEDA_FIRMATA:
+        return None
+    if firmata_il is None:
+        raise ValidationError("Indica la data in cui la scheda è stata firmata.")
+    if firmata_il > timezone.localdate():
+        raise ValidationError("La data della firma non può essere nel futuro.")
+    info = InformazioniSanitarie.objects.filter(persona=allegato.persona).first()
+    if info is None:
+        raise ValidationError(SCHEDA_NON_IN_APP)
+    return info
 
 
 @transaction.atomic
@@ -63,14 +114,8 @@ def conferma(
     date of the signature goes on the medical form (DEC-52)."""
     if allegato.verificato_il is not None:
         raise ValidationError("Questo documento è già stato verificato.")
-    if allegato.tipo == TipoAllegatoSanitario.SCHEDA_FIRMATA:
-        if firmata_il is None:
-            raise ValidationError("Indica la data in cui la scheda è stata firmata.")
-        if firmata_il > timezone.localdate():
-            raise ValidationError("La data della firma non può essere nel futuro.")
-        info = InformazioniSanitarie.objects.filter(persona=allegato.persona).first()
-        if info is None:
-            raise ValidationError("La scheda non è ancora compilata nell'app.")
+    info = _controlla_firma(allegato, firmata_il)
+    if info is not None:
         info.firmata_il = firmata_il
         info.firma_registrata_da = utente
         info.save(update_fields=["firmata_il", "firma_registrata_da", "aggiornato_il"])
@@ -89,8 +134,8 @@ def salva_sul_drive(allegato: AllegatoSanitario, utente, firmata_il: date | None
 
     if allegato.verificato_il is not None:
         raise ValidationError("Questo documento è già stato verificato.")
-    if allegato.tipo == TipoAllegatoSanitario.SCHEDA_FIRMATA and firmata_il is None:
-        raise ValidationError("Indica la data in cui la scheda è stata firmata.")
+    # Checked before the upload: a refused confirmation would leave a copy on the Drive.
+    _controlla_firma(allegato, firmata_il)
     with allegato.file.open("rb") as f:
         contenuto = f.read()
     try:

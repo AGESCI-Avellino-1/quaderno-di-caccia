@@ -39,10 +39,15 @@ Ci arrivi anche dalla pagina **Eventi**, con **Nuovo evento su BuonaCaccia**.
 3. In **Tipo di evento** scrivi parte del tipo, come su BuonaCaccia (per esempio «capi sq»), e
    sceglilo: è obbligatorio. Compaiono solo i tipi delle branche che il gruppo ha. Se non c'è,
    scegli **Altro**.
-4. Sotto trovi **Chi può iscriversi**, con i vincoli che vengono dal tipo: branche, età minima
+4. In **Apertura iscrizioni** e **Chiusura iscrizioni** scrivi i giorni di BuonaCaccia, se li
+   sai: lì le iscrizioni si aprono e si chiudono sempre alle 09:00, quindi basta il giorno.
+5. Sotto trovi **Chi può iscriversi**, con i vincoli che vengono dal tipo: branche, età minima
    e massima, livello minimo di formazione capi, massimo di iscritti per unità e per il gruppo.
    Se per questo evento BuonaCaccia dice altro, cambiali; vuoto vuol dire nessun limite.
-5. Tocca **Aggiungi l'evento**.
+6. Se l'evento è solo per alcune persone, scegli **Solo alcuni soci** al posto di **Per
+   branca** e spunta chi può iscriversi, tra tutti i soci del gruppo: cerca per nome o filtra
+   per unità. Età e livello valgono comunque.
+7. Tocca **Aggiungi l'evento**.
 
 :::{container} schermate
 ![Il tipo di evento e i vincoli sul telefono](../img/capo/evento-bc-tipo-telefono.png){.telefono width="30%"}
@@ -55,8 +60,16 @@ I vincoli valgono così:
   per i capi, ha un **livello di formazione** più basso, non compare tra chi puoi registrare, e
   l'app non lo iscrive. Un capo che in BuonaStrada non ha il livello può iscriversi, con un
   avviso; chi ha ancora il codice socio provvisorio conta come livello 1;
+- con **Solo alcuni soci**, chi non è tra quelli scelti non compare e l'app non lo iscrive. Se
+  togli qualcuno già iscritto, resta iscritto. I nomi scelti li vedono solo i capi;
 - i **massimi** per unità e per il gruppo danno solo un avviso nella pagina dell'evento. Le unità
   collegate contano ciascuna per sé.
+
+Con le date delle iscrizioni, il giorno in cui si aprono, due giorni prima della chiusura e la
+mattina in cui si chiudono l'app manda un promemoria a chi può ancora iscriversi: allo staff per
+i ragazzi e le ragazze della sua unità, con i nomi; ai capi e ai soci maggiorenni direttamente,
+e per rover e scolte maggiorenni anche al loro staff. Se registri un'iscrizione con una data
+fuori da questi giorni l'app ti avvisa, ma la registra.
 
 Le Piccole Orme sono un tipo: l'app avvisa se un bambino le ha già fatte. I campi di formazione
 capi (CFT, CFM, CFA, CCG, i moduli formativi) vanno nell'elenco per la Zona.

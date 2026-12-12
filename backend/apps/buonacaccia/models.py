@@ -179,6 +179,15 @@ class EventoBuonaCaccia(ModelloTracciato, Vincoli):
         on_delete=models.PROTECT,
         related_name="eventi",
     )
+    # Only these members, instead of the branches (DEC-520); age and level still apply.
+    soci = models.ManyToManyField(
+        "anagrafica.Persona", blank=True, related_name="eventi_buonacaccia_scelti"
+    )
+    # BuonaCaccia's registration window, always at 09:00 there: only the day (DEC-521).
+    apertura_iscrizioni = models.DateField(null=True, blank=True)
+    chiusura_iscrizioni = models.DateField(null=True, blank=True)
+    # Reminders of the window already sent, keyed with their date (DEC-521).
+    promemoria = models.JSONField(default=dict, blank=True)
 
     class Meta:
         verbose_name = "evento su BuonaCaccia"
@@ -189,6 +198,12 @@ class EventoBuonaCaccia(ModelloTracciato, Vincoli):
 
     def clean(self) -> None:
         errori = self.errori_vincoli()
+        if (
+            self.apertura_iscrizioni
+            and self.chiusura_iscrizioni
+            and self.apertura_iscrizioni > self.chiusura_iscrizioni
+        ):
+            errori.append("L'apertura delle iscrizioni è dopo la chiusura.")
         if self.formazione_capi and not self.tipo_campo:
             errori.append("Scegli il tipo di campo di formazione.")
         if not self.formazione_capi and self.tipo_campo:

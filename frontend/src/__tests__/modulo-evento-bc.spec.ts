@@ -1,8 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { EventoBCIn, TipologiaBC } from '@/api/qdc'
 import ModuloEventoBC from '@/components/ModuloEventoBC.vue'
+import { useSessioneStore } from '@/stores/sessione'
 
 import { scegliPersona } from './aiuti-scelta'
 
@@ -40,6 +42,24 @@ TIPOLOGIE.unshift({
   massimo_per_unita: null,
 })
 
+const SOCI = [
+  { id: 7, nome: 'Giulia', cognome: 'Rossi', unita: 'Reparto (G1)' },
+  { id: 8, nome: 'Marco', cognome: 'Bianchi', unita: 'Reparto (G1)' },
+]
+
+function risposte() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async (url: string) =>
+        new Response(JSON.stringify(url.includes('/soci') ? SOCI : TIPOLOGIE), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    ),
+  )
+}
+
+beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => vi.unstubAllGlobals())
 
 describe('modulo di un evento su BuonaCaccia', () => {
@@ -72,6 +92,53 @@ describe('modulo di un evento su BuonaCaccia', () => {
       eta_massima: 15,
       massimo_per_unita: 4,
     })
+    w.unmount()
+  })
+
+  it('a capo opens it only to some members, with the registration window', async () => {
+    risposte()
+    useSessioneStore().profilo = { capo: true, capo_in_attesa: false } as ReturnType<
+      typeof useSessioneStore
+    >['profilo']
+    const w = mount(ModuloEventoBC, { props: { etichetta: 'Aggiungi' }, attachTo: document.body })
+    await flushPromises()
+    await scegliPersona(w, '#bc-tipologia', 'capi squ')
+    // By branch the branches show; only some members hides them and lists the group.
+    expect(w.findAll('input.check')).toHaveLength(4)
+    await w.get('#bc-per-soci').setValue(true)
+    await flushPromises()
+    expect(w.findAll('input.check').some((c) => c.attributes('id')?.endsWith('-EG'))).toBe(false)
+    expect(w.text()).toContain('Nessun socio scelto')
+    await w.get('#bc-soci-cerca').setValue('rossi')
+    await w.get('#bc-soci-7').setValue(true)
+    await w.get('#bc-titolo').setValue('Capi Squadriglia di Zona')
+    await w.get('#bc-inizio').setValue('2027-01-10')
+    await w.get('#bc-apertura').setValue('2026-12-12')
+    await w.get('#bc-chiusura').setValue('2026-12-20')
+    await w.get('form').trigger('submit')
+    const [dati] = w.emitted('salva')![0] as [EventoBCIn]
+    expect(dati).toMatchObject({
+      branche: [],
+      soci: [7],
+      eta_minima: 13,
+      apertura_iscrizioni: '2026-12-12',
+      chiusura_iscrizioni: '2026-12-20',
+    })
+    w.unmount()
+  })
+
+  it('who is not a capo leaves the members as they are', async () => {
+    risposte()
+    const w = mount(ModuloEventoBC, { props: { etichetta: 'Aggiungi' }, attachTo: document.body })
+    await flushPromises()
+    expect(w.find('#bc-per-soci').exists()).toBe(false)
+    await scegliPersona(w, '#bc-tipologia', 'capi squ')
+    await w.get('#bc-titolo').setValue('Capi Squadriglia di Zona')
+    await w.get('#bc-inizio').setValue('2027-01-10')
+    await w.get('form').trigger('submit')
+    const [dati] = w.emitted('salva')![0] as [EventoBCIn]
+    expect(dati).not.toHaveProperty('soci')
+    expect(dati.apertura_iscrizioni).toBeNull()
     w.unmount()
   })
 })

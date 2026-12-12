@@ -8,6 +8,10 @@ registration from the app (not an optional kind of DEC-157, DEC-168).
   before the 9-day deadline and the last day to cancel without losing the fee (DEC-158).
 
 Reminders go 2 days before and on the day (DEC-168), each once.
+
+BuonaCaccia's registration window (DEC-521): on the day it opens, 2 days before it closes and
+on that morning, to who may still register. For a minor the staff of their unit; a capo or an
+adult member directly, and for an adult R/S also the staff of their unit.
 """
 
 from collections import defaultdict
@@ -17,14 +21,15 @@ from django.conf import settings
 from django.db.models import Q
 from django.utils import timezone
 
-from apps.anagrafica.models import Appartenenza, Persona
+from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
+from apps.eventi.models import Evento, Livello
 from apps.impostazioni.email import invia
 from apps.notifiche.servizi import notifica
 from apps.organizzazione.models import Incarico, RuoloIncarico
 from apps.permessi import policy
 
 from . import servizi
-from .models import ATTIVE, IscrizioneBuonaCaccia, ModoLiberatoria
+from .models import ATTIVE, EventoBuonaCaccia, IscrizioneBuonaCaccia, ModoLiberatoria
 
 PREAVVISO = 2
 
@@ -265,4 +270,96 @@ def promemoria(oggi: date) -> int:
     for iscrizione, chiavi in inviati:
         iscrizione.promemoria = {**iscrizione.promemoria, **{c: oggi.isoformat() for c in chiavi}}
         iscrizione.save(update_fields=["promemoria", "aggiornato_il"])
+    return quanti
+
+
+# --- BuonaCaccia's registration window (DEC-521) ------------------------------------------
+
+
+def _frase_iscrizioni(d: EventoBuonaCaccia, oggi: date) -> tuple[str, list[str]]:
+    """What is due today about the window, and the keys of the reminders it sends."""
+    parti, chiavi = [], []
+    if d.apertura_iscrizioni == oggi and f"apertura-{oggi}" not in d.promemoria:
+        parti.append("si aprono oggi alle 09:00")
+        chiavi.append(f"apertura-{oggi}")
+    if d.chiusura_iscrizioni:
+        passo = _passo(d.chiusura_iscrizioni, oggi)
+        chiave = f"chiusura-{passo}-{d.chiusura_iscrizioni}"
+        if passo and chiave not in d.promemoria:
+            parti.append(
+                "si chiudono oggi alle 09:00"
+                if passo == "0"
+                else f"si chiudono il {d.chiusura_iscrizioni:%d/%m/%Y} alle 09:00"
+            )
+            chiavi.append(chiave)
+    return " e ".join(parti), chiavi
+
+
+def _e_ragazzo(persona: Persona) -> bool:
+    return (
+        Appartenenza.objects.attive()
+        .filter(persona=persona, ruolo=RuoloAppartenenza.RAGAZZO)
+        .exists()
+    )
+
+
+def promemoria_iscrizioni(oggi: date) -> int:
+    """One email per address, listing every event whose window opens or closes."""
+    righe: dict[str, list[str]] = defaultdict(list)
+    da_notificare: dict[int, Persona] = {}
+    inviati: list[tuple[EventoBuonaCaccia, list[str]]] = []
+    eventi = Evento.objects.filter(
+        livello=Livello.ESTERNO,
+        annullato_il__isnull=True,
+        inizio__date__gte=oggi,
+        buonacaccia__isnull=False,
+    ).filter(
+        Q(buonacaccia__apertura_iscrizioni=oggi)
+        | Q(
+            buonacaccia__chiusura_iscrizioni__gte=oggi,
+            buonacaccia__chiusura_iscrizioni__lte=oggi + timedelta(days=PREAVVISO),
+        )
+    )
+    for evento in eventi.select_related("buonacaccia"):
+        d = evento.buonacaccia
+        frase, chiavi = _frase_iscrizioni(d, oggi)
+        if not chiavi:
+            continue
+        inviati.append((d, chiavi))
+        testa = (
+            f"- {evento.titolo} (dal {timezone.localtime(evento.inizio):%d/%m/%Y}): "
+            f"le iscrizioni su BuonaCaccia {frase}"
+        )
+        link = f"{settings.FRONTEND_URL}/eventi/{evento.pk}"
+        per_staff: dict[int, list[str]] = defaultdict(list)
+        staff: dict[int, Persona] = {}
+        for persona in servizi.possono_iscriversi(evento):
+            if persona.e_minorenne(oggi) or _e_ragazzo(persona):
+                for capo in persone_staff(persona):
+                    staff[capo.pk] = capo
+                    per_staff[capo.pk].append(f"{persona.cognome} {persona.nome}")
+            if not persona.e_minorenne(oggi):
+                da_notificare[persona.pk] = persona
+                email = _email(persona)
+                if email:
+                    righe[email].append(f"{testa}. Puoi iscriverti anche tu: {link}")
+        for pk, capo in staff.items():
+            da_notificare[pk] = capo
+            email = _email(capo)
+            if email:
+                righe[email].append(
+                    f"{testa}. Possono iscriversi: {', '.join(per_staff[pk])}. {link}"
+                )
+    # No names: they show on a locked phone (DEC-345).
+    notifica("eventi", da_notificare.values(), "Iscrizioni su BuonaCaccia", "/buonacaccia")
+    quanti = 0
+    for indirizzo, elenco in righe.items():
+        quanti += _invia(
+            [indirizzo],
+            "buonacaccia_iscrizioni",
+            {"Elenco": "\n".join(elenco), "Link": f"{settings.FRONTEND_URL}/buonacaccia"},
+        )
+    for d, chiavi in inviati:
+        d.promemoria = {**d.promemoria, **{c: oggi.isoformat() for c in chiavi}}
+        d.save(update_fields=["promemoria", "aggiornato_il"])
     return quanti

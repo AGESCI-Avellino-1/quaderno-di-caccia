@@ -348,6 +348,7 @@ def promemoria(request, dati: PromemoriaIn):
 class SchedaCensimento(Schema):
     compilata: bool
     firmata_il: date | None = None
+    documenti_da_verificare: int = 0
 
 
 class RigaCensimento(Schema):
@@ -376,6 +377,8 @@ class RigaCensimento(Schema):
 
 class CensimentoOut(Schema):
     anno: str
+    # False for a staff, who reads its units' rows only (DEC-516).
+    puo_modificare: bool = True
     righe: list[RigaCensimento]
 
 
@@ -392,12 +395,14 @@ class CensimentoIn(Schema):
 
 @router.get("/censimento", response=CensimentoOut)
 def tabella_censimento(request):
-    """The census of the year, member by member (DEC-458): the capigruppo and the delegate."""
+    """The census of the year, member by member (DEC-458): the capigruppo and the delegate;
+    a staff reads its units' rows (DEC-516)."""
     from . import censimento
 
-    if not policy.puo_gestire_censimento(request.auth):
+    unita = policy.unita_censimento(request.auth)
+    if unita is not None and not unita:
         raise HttpError(403, "Il censimento lo seguono i capigruppo e il delegato censimenti.")
-    return censimento.tabella()
+    return censimento.tabella(unita)
 
 
 @router.put("/censimento", response=CensimentoOut)
@@ -413,3 +418,43 @@ def salva_censimento(request, dati: CensimentoIn):
     except ValidationError as errore:
         raise HttpError(400, " ".join(errore.messages)) from errore
     return censimento.tabella()
+
+
+# --- The documents waiting for a check, one after the other (DEC-516) -----------------------
+
+
+class DocumentoDaVerificare(Schema):
+    # PRIVACY = a signed privacy form; SANITARIO = a scan of the medical form.
+    genere: str
+    id: int
+    persona_id: int
+    nome: str
+    cognome: str
+    unita: str
+    # The kind of form or scan, as the families see it.
+    documento: str
+    # Only for a scan: TESSERA, DOCUMENTO, DOC_GENITORE, SCHEDA (asks the signature's day).
+    tipo: str
+    nome_file: str
+    tipo_contenuto: str
+    caricato_il: datetime
+    # A scan: the medical form exists in the app (the signed form is confirmed on it,
+    # DEC-517), and this user may transcribe it.
+    scheda_compilata: bool = True
+    puo_trascrivere: bool = False
+
+
+class DocumentiDaVerificare(Schema):
+    documenti: list[DocumentoDaVerificare]
+    # The group's Drive is linked: a scan may be saved there.
+    drive: bool
+
+
+@router.get("/documenti-da-verificare", response=DocumentiDaVerificare)
+def documenti_da_verificare(request):
+    """What this user may check, the oldest first: no file is read here, so no access log."""
+    from apps.archivio import drive
+
+    from . import documenti
+
+    return {"documenti": documenti.da_verificare(request.auth), "drive": drive.configurato()}

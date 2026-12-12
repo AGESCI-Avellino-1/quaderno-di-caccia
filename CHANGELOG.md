@@ -5,6 +5,108 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.9.0 — 11 dicembre 2026
+
+### Novità
+
+**Eventi su BuonaCaccia solo per alcuni soci** ([#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171)): nel modulo dell'evento, in **Chi può iscriversi**, un capo sceglie **Per branca** oppure **Solo alcuni soci** e spunta chi può iscriversi, tra tutti i soci del gruppo. Età e livello di formazione valgono comunque; chi non è tra i soci scelti non compare tra chi si può registrare e l'app non lo iscrive. Chi è già iscritto e viene tolto dall'elenco resta iscritto. I nomi scelti li vedono solo i capi.
+
+**Apertura e chiusura delle iscrizioni su BuonaCaccia** ([#171](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/171)): l'evento ha, facoltativi, il giorno in cui le iscrizioni si aprono e quello in cui si chiudono (su BuonaCaccia sempre alle 09:00). Si vedono nella pagina dell'evento; registrare un'iscrizione fuori da questi giorni dà solo un avviso. Il giorno dell'apertura, due giorni prima della chiusura e la mattina della chiusura parte un promemoria a chi può ancora iscriversi: allo staff per i ragazzi/e della sua unità, con i nomi; ai capi e ai soci maggiorenni direttamente, e per rover e scolte maggiorenni anche al loro staff. È la nuova email «Iscrizioni su BuonaCaccia», che trovi tra i modelli.
+
+**Riunioni di gruppo** ([#172](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/172)): in **Nuove riunioni**, **Di chi** ha anche **Di gruppo**: sono invitati tutti i soci, ragazzi/e di ogni unità e capi, e i genitori dei minorenni la vedono come le altre riunioni dei figli. La crea qualunque capo; la gestiscono chi l'ha creata e i capigruppo.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.9.0
+```
+
+Due migrazioni del database, veloci (i soci scelti e le date delle iscrizioni degli eventi su BuonaCaccia, il nuovo tipo di riunione). I promemoria delle iscrizioni partono con il comando giornaliero che c'è già, `promemoria_buonacaccia`: non serve cambiare il cron.
+
+### Documentazione
+
+Il manuale del capo (eventi su BuonaCaccia, riunioni) spiega i soci scelti, le date delle iscrizioni e le riunioni di gruppo.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
+## 2.8.0 — 11 dicembre 2026
+
+### Novità
+
+**QR code del link personale** ([#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170)): quando lo staff, un capogruppo o il capo squadriglia genera il link personale di un ragazzo/a per creare il suo account, sotto il link compare anche il suo QR code, da far inquadrare con la fotocamera del suo telefono.
+
+**Account dei ragazzi/e sotto i 14 anni dal link personale** ([#170](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/170)): una nuova funzione facoltativa, spenta finché il gruppo non la accende in **Impostazioni → Funzioni facoltative**. Accesa, nella scheda di un ragazzo/a sotto i 14 anni senza account lo staff della sua unità o un capogruppo trova **Account sotto i 14 anni** con l'interruttore **Autoiscrizione**: si accende quando i genitori hanno autorizzato per iscritto il ragazzo/a a creare il suo account (l'autorizzazione firmata la conserva il gruppo). Da quel momento il link personale si genera come per i più grandi, anche dal capo squadriglia. Spegnendo l'interruttore, o la funzione, un link già mandato non vale più.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.8.0
+```
+
+Una migrazione del database, veloce (due campi nuovi nella scheda delle persone). La nuova funzione resta spenta finché non la accendi.
+
+### Documentazione
+
+Il manuale (persone, capo squadriglia, accesso dei ragazzi/e, impostazioni) spiega il QR code e l'autoiscrizione sotto i 14 anni.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
+## 2.7.1 — 10 dicembre 2026
+
+### Correzioni
+
+**Scheda firmata di chi non ha ancora la scheda nell'app** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): confermando la scheda sanitaria firmata di chi aveva compilato solo il modulo di carta, l'app si fermava con «La scheda non è ancora compilata nell'app.», e con il Drive del gruppo collegato il file restava comunque caricato lì. Ora la pagina lo dice prima, con **Trascrivi la scheda**: copi nell'app i dati scritti sul modulo firmato, salvi e torni al documento per confermare la firma. Niente viene caricato sul Drive finché la conferma non può andare a buon fine.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.7.1
+```
+
+Nessuna migrazione del database. Se prima di questa versione hai provato a salvare sul Drive una scheda firmata senza scheda nell'app, sul Drive può esserne rimasta una copia: controlla e togli i doppioni dopo la conferma.
+
+### Documentazione
+
+Il manuale (privacy dei soci, Documenti da verificare) spiega come trascrivere la scheda prima di confermare la firma.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
+## 2.7.0 — 10 dicembre 2026
+
+### Novità
+
+**Documenti da verificare, uno dopo l'altro** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): una pagina nuova in **Il mio gruppo** raccoglie i moduli privacy firmati e i documenti della scheda medica (tessera sanitaria, documenti d'identità, scheda firmata) caricati dalle famiglie che puoi verificare tu: lo staff quelli della sua unità, i capigruppo tutti. Si parte dal più vecchio; il documento si vede nella pagina, lo confermi o lo rifiuti e arriva il successivo, senza aprire la scheda di ogni socio. **Salta** lo rimanda in fondo. Il numero dei documenti che aspettano te è nel menu e nella Home.
+
+**Censimento più chiaro** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): in cima alla tabella un riquadro dice cosa hai da verificare, con **Inizia a verificare**; nelle righe, i documenti da verificare portano a quelli del socio. Lo staff di un'unità ora vede la tabella per i suoi ragazzi/e, senza poterla cambiare.
+
+**Documenti della scheda medica rifiutati con il motivo** ([#169](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/169)): come per il modulo privacy, un documento che non va bene si rifiuta scrivendo il motivo; il documento è tolto e chi l'ha caricato riceve il motivo per email, per caricarne un altro.
+
+### Correzioni
+
+**Icona nel Dock del Mac** ([#163](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/163)): Safari sul Mac metteva nel Dock l'icona pensata per Android, con il logo piccolo. Per vederla, reinstalla l'app sul computer con Safari.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.7.0
+```
+
+Nessuna migrazione del database. C'è un'email nuova, «Documento della scheda medica da rifare», che parte sempre come quella del modulo privacy da rifare; il testo si può cambiare nelle impostazioni delle email.
+
+### Documentazione
+
+Il manuale spiega la pagina Documenti da verificare (privacy dei soci), il rifiuto dei documenti della scheda medica e il riquadro del censimento.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.6.0 — 5 dicembre 2026
 
 ### Novità

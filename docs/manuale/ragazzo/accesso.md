@@ -6,7 +6,7 @@ Ti arriva un'email con l'invito dei capi. L'invito vale 14 giorni ed è legato a
 email: usa la tua, non quella dei tuoi genitori.
 
 Se invece i capi o il tuo capo squadriglia ti mandano un **link personale** (per esempio su
-WhatsApp), aprilo, scrivi la tua data di nascita e la tua email e tocca **Continua**: ti arriva
+WhatsApp) o te ne fanno inquadrare il QR code, aprilo, scrivi la tua data di nascita e la tua email e tocca **Continua**: ti arriva
 l'email con l'invito, e da lì vai avanti come sotto. Il link vale 30 giorni; se hai sbagliato a
 scrivere l'email, riapri il link e scrivi quella giusta. I tuoi genitori ricevono un'email
 quando hai creato l'account.

@@ -92,6 +92,8 @@ export interface Profilo {
   tesoriere: boolean
   /** The census table and BuonaStrada (DEC-458): capigruppo and the census delegate. */
   censimento?: boolean
+  /** A staff reads its units' rows of the census table, without changing them (DEC-516). */
+  vede_censimento?: boolean
   delegato_censimenti?: boolean
   amministratore_tecnico: boolean
   squadriglie_guidate: number[]
@@ -140,6 +142,8 @@ export interface Profilo {
   ambiente?: 'GIUNGLA' | 'BOSCO' | null
   /** Payments families reported that this user may check (DEC-255). */
   pagamenti_da_verificare?: number
+  /** Signed privacy forms and scans of the medical form this user may check (DEC-516). */
+  documenti_da_verificare?: number
   /** Expenses of capi: who may refund them, and how many wait for this user (DEC-379). */
   rimborsa_spese?: boolean
   spese_da_rimborsare?: number
@@ -787,6 +791,9 @@ export interface PersonaDettaglio extends PersonaBreve {
   puo_annullare_coca?: boolean
   /** A ragazzo's personal link to create their account (DEC-309). */
   puo_link_attivazione?: boolean
+  /** Under 14, allowed in writing by the parents to use it (DEC-519). */
+  autoiscrizione?: boolean
+  puo_segnare_autoiscrizione?: boolean
   vede_storico_foto?: boolean
   vede_registro_accessi?: boolean
   /** The capi's file (DEC-47, DEC-206), when the person has been a capo. */
@@ -1240,13 +1247,40 @@ export interface RigaCensimento {
   modulo: 'VALIDA' | 'DA_VERIFICARE' | 'RIFIUTATA' | null
   caricato_su_buonastrada: boolean
   quota: 'PAGATA' | 'DA_PAGARE' | 'NESSUNA'
-  scheda: { compilata: boolean; firmata_il: string | null }
+  scheda: { compilata: boolean; firmata_il: string | null; documenti_da_verificare: number }
   da_completare: boolean
 }
 
 export interface Censimento {
   anno: string
+  /** False for a staff, who reads its units' rows only (DEC-516). */
+  puo_modificare: boolean
   righe: RigaCensimento[]
+}
+
+/** A document waiting for a check, in the list to go through one by one (DEC-516). */
+export interface DocumentoDaVerificare {
+  genere: 'PRIVACY' | 'SANITARIO'
+  id: number
+  persona_id: number
+  nome: string
+  cognome: string
+  unita: string
+  documento: string
+  /** For a scan: SCHEDA asks the day of the signature. */
+  tipo: string
+  nome_file: string
+  tipo_contenuto: string
+  caricato_il: string
+  /** A scan: the medical form is in the app, and this user may transcribe it (DEC-517). */
+  scheda_compilata?: boolean
+  puo_trascrivere?: boolean
+}
+
+export interface DocumentiDaVerificare {
+  documenti: DocumentoDaVerificare[]
+  /** The group's Drive is linked: a scan may be saved there. */
+  drive: boolean
 }
 
 export type ModificaCensimento = Pick<
@@ -1814,6 +1848,8 @@ export interface AllegatiSanitari {
   puo_caricare: boolean
   puo_verificare: boolean
   drive: boolean
+  /** The signed form is confirmed on the medical form in the app (DEC-517). */
+  scheda_compilata?: boolean
 }
 
 export const fileAllegatoSanitario = (id: number) => `/api/v1/allegati-sanitari/${id}/file`
@@ -3016,6 +3052,8 @@ export type Cerchia =
   | 'STAFF'
   /** People chosen one by one (DEC-430). */
   | 'SCELTI'
+  /** Every member of the group, ragazzi/e and capi (DEC-522). */
+  | 'GRUPPO'
 /** Where a meeting is held (DEC-402): online it has only the link, mixed place and link. */
 export type ModalitaRiunione = 'PRESENZA' | 'ONLINE' | 'MISTA'
 export type LivelloEvento = 'GRUPPO' | 'BRANCA' | 'UNITA' | 'SQUADRIGLIA' | 'ESTERNO'
@@ -3694,7 +3732,20 @@ export type EventoBCIn = {
   link: string
   /** The type, always, and its constraints for this event (DEC-398). */
   tipologia_id: number
+  /** Only these members, instead of the branches (DEC-520); left out = as they are. */
+  soci?: number[]
+  /** BuonaCaccia's window, only the day: there it is always 09:00 (DEC-521). */
+  apertura_iscrizioni: string | null
+  chiusura_iscrizioni: string | null
 } & VincoliBC
+
+/** A member who may be chosen for an event open only to some (DEC-520). */
+export interface SocioBC {
+  id: number
+  nome: string
+  cognome: string
+  unita: string
+}
 
 /** Who may register (DEC-398): empty = no limit. The two maximums only warn. */
 export interface VincoliBC {
@@ -3862,6 +3913,13 @@ export interface DettaglioBC extends VincoliBC {
   tipologia_id: number
   tipologia: string
   branche_nomi: string[]
+  /** Open only to some members (DEC-520); their names only to who may choose them. */
+  solo_soci_scelti: boolean
+  soci: SocioBC[]
+  apertura_iscrizioni: string | null
+  chiusura_iscrizioni: string | null
+  /** Registering today is outside BuonaCaccia's window: a warning only (DEC-521). */
+  fuori_dalle_iscrizioni: string | null
   /** Past a maximum of participants: a warning only. */
   avvisi: string[]
   /** Why the user may not add themself. */
@@ -4937,6 +4995,7 @@ export const api = {
   download: () => richiesta<Download>('/api/v1/download'),
   aChiRivolgersi: () => richiesta<ARivolgersi>('/api/v1/a-chi-rivolgersi'),
   censimento: () => richiesta<Censimento>('/api/v1/censimento'),
+  documentiDaVerificare: () => richiesta<DocumentiDaVerificare>('/api/v1/documenti-da-verificare'),
   stimaPaypal: (importo: number) =>
     richiesta<StimaPaypal>(`/api/v1/quote/stima-paypal?importo=${importo.toFixed(2)}`),
   salvaCensimento: (righe: ModificaCensimento[]) =>
@@ -5215,6 +5274,10 @@ export const api = {
     richiesta<null>(`/api/v1/persone/${persona}/censito`, { metodo: 'POST' }),
   togliAbilitazione: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/censito`, { metodo: 'DELETE' }),
+  segnaAutoiscrizione: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/autoiscrizione`, { metodo: 'POST' }),
+  togliAutoiscrizione: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/autoiscrizione`, { metodo: 'DELETE' }),
   invita: (dati: NuovoInvito) =>
     richiesta<{ id: number }>('/api/v1/inviti', { metodo: 'POST', corpo: dati }),
   annullaInvito: (id: number) =>
@@ -5261,6 +5324,11 @@ export const api = {
     }),
   togliAllegatoSanitario: (id: number) =>
     richiesta<AllegatiSanitari>(`/api/v1/allegati-sanitari/${id}`, { metodo: 'DELETE' }),
+  rifiutaAllegatoSanitario: (id: number, motivo: string) =>
+    richiesta<AllegatiSanitari>(`/api/v1/allegati-sanitari/${id}/rifiuta`, {
+      metodo: 'POST',
+      corpo: { motivo },
+    }),
   allegatoSulDrive: (id: number, firmataIl: string | null) =>
     richiesta<AllegatiSanitari>(`/api/v1/allegati-sanitari/${id}/drive`, {
       metodo: 'POST',
@@ -5992,6 +6060,7 @@ export const api = {
   modificaEventoBC: (id: number, dati: EventoBCIn) =>
     richiesta<EventoBCTrovato>(`/api/v1/buonacaccia/eventi/${id}`, { metodo: 'PUT', corpo: dati }),
   eventoBC: (id: number) => richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${id}`),
+  sociBC: () => richiesta<SocioBC[]>('/api/v1/buonacaccia/soci'),
   tipologieBC: (tutte = false) =>
     richiesta<TipologiaBC[]>(`/api/v1/buonacaccia/tipologie${tutte ? '?tutte=true' : ''}`),
   creaTipologiaBC: (dati: TipologiaBCIn) =>

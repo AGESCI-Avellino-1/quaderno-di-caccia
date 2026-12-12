@@ -76,7 +76,8 @@ l'uscita.
 
 In **BuonaStrada**, tocca **Censimento**: una riga per ogni socio nel gruppo, ragazzi/e e capi,
 compresi chi non è ancora rinnovato nell'ultimo export e chi ha un codice socio provvisorio. La
-usano i capigruppo e il delegato censimenti. Per ogni socio:
+cambiano i capigruppo e il delegato censimenti; lo staff di un'unità la vede per i suoi
+ragazzi/e, senza poterla cambiare. Per ogni socio:
 
 - **Privacy:** scegli **Gestione digitale** (su BuonaStrada) e accendi **Completata** quando il
   socio l'ha finita, anche prima che l'export lo dica; con l'export che dice gestione digitale
@@ -95,6 +96,11 @@ usano i capigruppo e il delegato censimenti. Per ogni socio:
 
 Cambia gli interruttori di più soci e tocca **Salva** una volta sola. Con **Unità** e **Solo
 chi è da completare** restringi l'elenco.
+
+Se ci sono moduli privacy o documenti della scheda medica che puoi verificare tu, in cima alla
+pagina lo dice un riquadro: tocca **Inizia a verificare** per andare a [Documenti da
+verificare](../capo/iscrizioni.md#documenti-da-verificare). Nella tabella, **modulo da
+verificare: verifica** e **documenti da verificare** portano ai documenti di quel socio.
 
 ## Iscrizioni da inserire
 

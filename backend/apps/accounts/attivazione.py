@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from apps.impostazioni.email import invia
 
-from .models import Invito, LinkAttivazione, User
+from .models import Invito, LinkAttivazione, MetodoVerificaGenitore, User
 
 VALIDITA = timedelta(days=30)
 # Wrong birth dates before the link is void.
@@ -71,12 +71,26 @@ def _trova(codice_socio: str, segreto: str) -> LinkAttivazione:
         .filter(impronta=_impronta(segreto), persona__codice_socio=codice_socio)
         .first()
     )
-    if voce is None or not voce.valido or voce.persona.utente_id is not None:
+    if (
+        voce is None
+        or not voce.valido
+        or voce.persona.utente_id is not None
+        or not _eta_ammessa(voce.persona)
+    ):
         raise LinkNonValido(
             "Questo link non vale più: chiedi ai tuoi capi o al capo squadriglia di mandartene "
             "uno nuovo."
         )
     return voce
+
+
+def _eta_ammessa(persona) -> bool:
+    """Under 14 the mark (and the feature) must still be there when the link is used
+    (DEC-519): taken away, the link stops."""
+    from apps.permessi.policy import autoiscrizione_consentita
+
+    eta = persona.eta()
+    return eta is None or eta >= 14 or autoiscrizione_consentita(persona)
 
 
 def controlla(codice_socio: str, segreto: str) -> LinkAttivazione:
@@ -117,9 +131,12 @@ def _crea_invito(voce: LinkAttivazione, email: str) -> Invito:
     # A mistyped address: the new one replaces it. The link is spent when the account is
     # created (adapters.collega_invito).
     Invito.objects.filter(da_link=voce, usato_il__isnull=True).update(scadenza=timezone.now())
-    invito = Invito.objects.create(
-        email=email, persona=persona, creato_da=voce.creato_da, da_link=voce
-    )
+    invito = Invito(email=email, persona=persona, creato_da=voce.creato_da, da_link=voce)
+    if invito.richiede_consenso_genitore():
+        # Under 14: the parents' written authorisation, marked by a capo (DEC-24, DEC-519).
+        invito.consenso_genitore_il = persona.autoiscrizione_il
+        invito.consenso_genitore_metodo = MetodoVerificaGenitore.MODULO_FIRMATO
+    invito.save()
     from .servizi import link_invito
 
     invia(

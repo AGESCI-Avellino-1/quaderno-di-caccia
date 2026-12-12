@@ -536,6 +536,16 @@ const SCENE: Scena[] = [
     },
     mostra: 'Scheda sanitaria',
   },
+  // The documents checked one after the other (DEC-516): the PDF drawn in the page.
+  {
+    nome: 'capo/documenti-da-verificare',
+    chi: 'capoReparto',
+    percorso: '/documenti-da-verificare',
+    prepara: async (pagina) => {
+      await pagina.locator('[data-documento] canvas').first().waitFor()
+    },
+    intera: true,
+  },
   {
     nome: 'capo/invito',
     chi: 'capoReparto',
@@ -881,6 +891,11 @@ const SCENE: Scena[] = [
       await tipo.press('Enter')
       await pagina.getByLabel(/Età minima/).fill('14')
       await pagina.getByLabel(/Età massima/).fill('16')
+      // BuonaCaccia's registration window (DEC-521), from today.
+      const tra = (giorni: number) =>
+        new Date(Date.now() + giorni * 86_400_000).toLocaleDateString('sv')
+      await pagina.getByLabel('Apertura iscrizioni').fill(tra(3))
+      await pagina.getByLabel('Chiusura iscrizioni').fill(tra(17))
     },
     mostra: 'Tipo di evento',
   },

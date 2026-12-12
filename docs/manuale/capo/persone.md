@@ -145,12 +145,19 @@ L'invito vale 14 giorni; finché non viene usato lo puoi **annullare**.
 
 Un ragazzo/a dai 14 ai 18 anni senza account può entrare anche senza che tu conosca la sua
 email: nella sua scheda, in **Link personale per l'app**, tocca **Genera il link** e mandaglielo
-come vuoi (**Condividi** sul telefono, o **Copia il link**). Lo può fare lo staff della sua
+come vuoi (**Condividi** sul telefono, o **Copia il link**), oppure fagli inquadrare il **QR
+code** che compare sotto il link. Lo può fare lo staff della sua
 unità, un capogruppo e il suo capo squadriglia. Il ragazzo/a conferma la data di nascita, scrive
 la sua email e riceve lì l'invito; i genitori ricevono un'email quando l'account è creato.
 
 Il link vale 30 giorni e una volta sola, e lo vedi solo appena generato: se lo perdi, generane
 uno nuovo (quello di prima smette di valere). Dopo 5 date di nascita sbagliate non vale più.
+
+Sotto i 14 anni il link c'è solo se il gruppo ha acceso la funzione nelle
+[impostazioni](../gruppo/impostazioni) e i genitori hanno autorizzato per iscritto il ragazzo/a a
+creare il suo account. Allora lo staff della sua unità o un capogruppo, nella sua scheda, accende
+**Autoiscrizione** in **Account sotto i 14 anni**: da quel momento il link si genera come per i
+più grandi, anche dal capo squadriglia. Spegnendo l'interruttore, un link già mandato non vale più.
 
 :::{container} schermate
 ![Il link personale sul telefono](../img/capo/link-personale-telefono.png){.telefono width="30%"}

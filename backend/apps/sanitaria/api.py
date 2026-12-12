@@ -688,6 +688,8 @@ class AllegatiSanitari(Schema):
     puo_verificare: bool
     # The group's Drive is linked: the capo may save there.
     drive: bool
+    # The signed form is confirmed on the medical form in the app (DEC-517).
+    scheda_compilata: bool = True
 
 
 class ConfermaAllegato(Schema):
@@ -731,6 +733,7 @@ def _allegati(request, persona: Persona) -> dict:
         "puo_caricare": policy.puo_modificare_sanitarie(request.auth, persona),
         "puo_verificare": policy.puo_registrare_firma_sanitaria(request.auth, persona),
         "drive": drive.configurato(),
+        "scheda_compilata": InformazioniSanitarie.objects.filter(persona=persona).exists(),
     }
 
 
@@ -809,6 +812,22 @@ def togli_allegato_sanitario(request, allegato_id: int):
     ):
         raise HttpError(403, "Lo toglie chi l'ha caricato o chi verifica i documenti.")
     _errore_validazione(allegati.togli, allegato)
+    registra_accessi(request, [persona], Categoria.SANITARIE, Azione.MODIFICA)
+    return _allegati(request, persona)
+
+
+class RifiutoAllegato(Schema):
+    motivo: str
+
+
+@router.post("/allegati-sanitari/{allegato_id}/rifiuta", response=AllegatiSanitari)
+def rifiuta_allegato_sanitario(request, allegato_id: int, dati: RifiutoAllegato):
+    """Not good: removed, and who uploaded it gets the reason by email (DEC-516)."""
+    from . import allegati
+
+    allegato = _verificabile(request, allegato_id)
+    persona = allegato.persona
+    _errore_validazione(allegati.rifiuta, allegato, request.auth, dati.motivo)
     registra_accessi(request, [persona], Categoria.SANITARIE, Azione.MODIFICA)
     return _allegati(request, persona)
 

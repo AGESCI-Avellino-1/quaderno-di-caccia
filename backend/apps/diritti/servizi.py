@@ -137,6 +137,11 @@ def fascicolo(persona: Persona) -> dict:
             "Nascosto agli altri ragazzi/e": persona.telefono_squadriglia_nascosto,
             "Il suo numero vale per i figli senza cellulare": persona.telefono_per_i_figli,
         },
+        "account_dal_link_personale": {
+            "Autorizzato/a dai genitori a crearlo sotto i 14 anni": (
+                persona.autoiscrizione_il is not None
+            ),
+        },
         "informazioni_sanitarie": (
             {
                 "Nessuna allergia": sanitarie.nessuna_allergia,
@@ -732,6 +737,8 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
         persona.telefono_squadriglia_da = None
         persona.telefono_squadriglia_nascosto = False
         persona.telefono_per_i_figli = False
+        persona.autoiscrizione_il = None
+        persona.autoiscrizione_da = None
         if conserva_nome:
             _cancella_contabilita_e_presenze(persona)
         if esito["anonimizza"]:

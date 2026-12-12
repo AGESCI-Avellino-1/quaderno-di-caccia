@@ -359,6 +359,17 @@ def puo_gestire_censimento(user) -> bool:
     return (e_capogruppo(user) and not e_capo_in_attesa(user)) or e_delegato_censimenti(user)
 
 
+def unita_censimento(user) -> set[int] | None:
+    """Whose rows of the census table the user reads (DEC-516): None = every member, for who
+    changes it (`puo_gestire_censimento`); the units a staff serves, read only; empty = none.
+    Never a capo still waiting for BuonaStrada (DEC-123)."""
+    if puo_gestire_censimento(user):
+        return None
+    if e_capo_in_attesa(user):
+        return set()
+    return _unita_servite(user)
+
+
 def puo_importare(user) -> bool:
     """BuonaStrada import: a capogruppo, the technical administrator (DEC-27), the census
     delegate (DEC-458)."""
@@ -376,13 +387,23 @@ def puo_invitare(user, persona: Persona) -> bool:
     return bool(unita & _unita_servite(user, {RuoloIncarico.CAPO_UNITA}))
 
 
+def autoiscrizione_consentita(persona: Persona) -> bool:
+    """Under 14, the personal link works only with the feature on and the ragazzo marked
+    (DEC-519); from 14 always (DEC-117)."""
+    from apps.impostazioni import funzioni
+
+    return persona.autoiscrizione_il is not None and funzioni.attiva(funzioni.AUTOISCRIZIONE)
+
+
 def puo_generare_link_attivazione(user, persona: Persona) -> bool:
-    """A ragazzo from 14 to 18 without an account (DEC-309, DEC-117): the staff of their
-    unit, the capigruppo, their capo squadriglia."""
+    """A ragazzo under 18 without an account (DEC-309, DEC-117), under 14 only when marked
+    for it (DEC-519): the staff of their unit, the capigruppo, their capo squadriglia."""
     if persona.utente_id is not None or e_capo_in_attesa(user):
         return False
     eta = persona.eta()
-    if eta is None or not 14 <= eta < 18:
+    if eta is None or eta >= 18:
+        return False
+    if eta < 14 and not autoiscrizione_consentita(persona):
         return False
     if e_capogruppo(user):
         return True
@@ -392,6 +413,30 @@ def puo_generare_link_attivazione(user, persona: Persona) -> bool:
     if unita & _unita_servite(user):
         return True
     return _membri_squadriglie(squadriglie_guidate(user)).filter(pk=persona.pk).exists()
+
+
+def puo_segnare_autoiscrizione(user, persona: Persona) -> bool:
+    """Marks a ragazzo under 14 as allowed in writing by the parents to create their own
+    account (DEC-519): the staff of their unit and the capigruppo, never a capo squadriglia
+    nor a capo still waiting for BuonaStrada; only with the feature on and while the ragazzo
+    has no account."""
+    from apps.impostazioni import funzioni
+
+    if not funzioni.attiva(funzioni.AUTOISCRIZIONE) or e_capo_in_attesa(user):
+        return False
+    if persona.utente_id is not None:
+        return False
+    eta = persona.eta()
+    if eta is None or eta >= 14:
+        return False
+    unita = set(
+        Appartenenza.objects.attive()
+        .filter(persona=persona, ruolo=RuoloAppartenenza.RAGAZZO)
+        .values_list("unita_id", flat=True)
+    )
+    if not unita:
+        return False
+    return e_capogruppo(user) or bool(unita & _unita_servite(user))
 
 
 def tema_branca(user) -> str:
@@ -465,6 +510,9 @@ def puo_stampare_schede_evento(user, evento) -> bool:
     one by one: inviting someone must not open their medical form (DEC-430)."""
     if evento.cerchia == "SCELTI":
         return False
+    if evento.cerchia == "GRUPPO":
+        # Created by any capo: it must not open everyone's medical form (DEC-522).
+        return e_capogruppo(user)
     return e_capo_censito(user) and not e_capo_in_attesa(user) and puo_gestire_evento(user, evento)
 
 
@@ -1433,6 +1481,9 @@ def puo_creare_evento(
         return False  # through apps.buonacaccia (puo_creare_evento_buonacaccia)
     if e_capogruppo(user):
         return True
+    if cerchia == "GRUPPO":
+        # A group meeting: any capo already in BuonaStrada (DEC-522).
+        return tipo == "RIUNIONE" and e_capo_censito(user)
     if livello == "GRUPPO":
         return False
     if livello == "BRANCA":
@@ -1475,7 +1526,8 @@ def puo_gestire_evento(user, evento) -> bool:
     CSQ is managed by the CSQ and the reparto staff."""
     if evento.livello == "ESTERNO":
         return puo_gestire_evento_buonacaccia(user, evento)
-    if evento.cerchia == "SCELTI":
+    if evento.cerchia in ("SCELTI", "GRUPPO"):
+        # Who created it and the capigruppo (DEC-430, DEC-522).
         return e_capogruppo(user) or puo_gestire_selezionati(user, evento.creato_da_id)
     return puo_creare_evento(
         user,
@@ -1731,6 +1783,13 @@ def puo_registrare_iscrizioni_buonacaccia(user) -> bool:
     """Who may record at least one registration: the capigruppo, the staff of a unit
     (DEC-158, DEC-389); the single one is `puo_gestire_iscrizione_buonacaccia`."""
     return not e_capo_in_attesa(user) and unita_da_approvare(user).exists()
+
+
+def puo_scegliere_soci_buonacaccia(user) -> bool:
+    """Who chooses the members alone allowed on a BuonaCaccia event and sees their names
+    (DEC-520): the capi, who choose among every member of the group; not a capo still
+    waiting for BuonaStrada (DEC-123)."""
+    return e_capo(user) and not e_capo_in_attesa(user)
 
 
 def puo_creare_evento_buonacaccia(user) -> bool:

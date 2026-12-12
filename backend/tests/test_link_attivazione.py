@@ -1,16 +1,19 @@
 """A ragazzo's personal link to create their account (DEC-309)."""
 
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.core import mail
 from django.test import Client, RequestFactory
+from django.utils import timezone
 
 from apps.accounts.adapters import CHIAVE_SESSIONE_INVITO, collega_invito
 from apps.accounts.models import Invito, LinkAttivazione, User
 from apps.anagrafica.models import Appartenenza, RelazioneTutela, RuoloAppartenenza
 from apps.permessi import policy
 from tests.conftest import INIZIO_ANNO, crea_persona, nato_anni_fa
+
+INIZIO_ANNO_DT = timezone.make_aware(datetime.combine(INIZIO_ANNO, time()))
 
 pytestmark = pytest.mark.django_db
 
@@ -139,3 +142,87 @@ def test_dal_link_all_account_e_genitori_avvisati(capo, senza_account):
     assert LinkAttivazione.objects.get().usato_il is not None
     assert sorted(m.to[0] for m in mail.outbox) == ["pia@example.invalid", "ugo@example.invalid"]
     assert "Leo Lupo" in mail.outbox[0].subject
+
+
+# --- Under 14, allowed in writing by the parents (DEC-519) ----------------------------
+
+
+@pytest.fixture
+def piccolo(senza_account):
+    """The same ragazzo, 12 years old."""
+    senza_account.data_nascita = nato_anni_fa(12)
+    senza_account.save(update_fields=["data_nascita"])
+    return senza_account
+
+
+@pytest.fixture
+def funzione_accesa(db):
+    from apps.impostazioni import funzioni
+
+    funzioni.imposta(funzioni.AUTOISCRIZIONE, True)
+
+
+def _segna(chi, persona, togli=False):
+    client = _client(chi)
+    url = f"/api/v1/persone/{persona.pk}/autoiscrizione"
+    return client.delete(url) if togli else client.post(url)
+
+
+def test_spenta_la_funzione_niente_spunta_ne_link(capo, capogruppo, piccolo):
+    assert _segna(capogruppo, piccolo).status_code == 404
+    piccolo.autoiscrizione_il = INIZIO_ANNO_DT
+    piccolo.save(update_fields=["autoiscrizione_il"])
+    assert _genera(capo, piccolo).status_code == 404
+    dati = _client(capo).get(f"/api/v1/persone/{piccolo.pk}").json()
+    assert dati["puo_segnare_autoiscrizione"] is False
+
+
+def test_chi_segna_l_autoiscrizione(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, piccolo, funzione_accesa
+):
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert _segna(chi, piccolo).status_code == 403
+    piccolo.refresh_from_db()
+    assert piccolo.autoiscrizione_il is None
+    for chi in (capo, capogruppo):
+        assert _segna(chi, piccolo).status_code == 204
+        piccolo.refresh_from_db()
+        assert piccolo.autoiscrizione_il is not None
+        assert _segna(chi, piccolo, togli=True).status_code == 204
+        piccolo.refresh_from_db()
+        assert piccolo.autoiscrizione_il is None
+    dati = _client(capo).get(f"/api/v1/persone/{piccolo.pk}").json()
+    assert dati["puo_segnare_autoiscrizione"] is True
+    assert dati["autoiscrizione"] is False
+    # Not from 14, not to who has an account.
+    assert not policy.puo_segnare_autoiscrizione(capogruppo.utente, ragazza)
+    assert not policy.puo_segnare_autoiscrizione(capogruppo.utente, csq)
+
+
+def test_segnato_il_link_si_genera_e_il_consenso_e_scritto(capo, csq, piccolo, funzione_accesa):
+    # Not marked: no link, not even from the capo squadriglia.
+    assert _genera(capo, piccolo).status_code == 404
+    assert _segna(capo, piccolo).status_code == 204
+    assert _genera(csq, piccolo).status_code == 200
+    link = _genera(capo, piccolo).json()["link"]
+    assert _usa(link, piccolo.data_nascita).status_code == 200
+    invito = Invito.objects.get(email="leo@example.invalid")
+    piccolo.refresh_from_db()
+    assert invito.consenso_genitore_metodo == "MODULO_FIRMATO"
+    assert invito.consenso_genitore_il == piccolo.autoiscrizione_il
+    invito.full_clean()  # the written authorisation stands for the parent's consent
+
+
+def test_tolta_la_spunta_il_link_non_vale_piu(capo, piccolo, funzione_accesa):
+    from apps.impostazioni import funzioni
+
+    _segna(capo, piccolo)
+    link = _genera(capo, piccolo).json()["link"]
+    codice, segreto = _parti(link)
+    assert Client().get(f"/api/v1/attivazione/{codice}/{segreto}").status_code == 200
+    funzioni.imposta(funzioni.AUTOISCRIZIONE, False)
+    assert Client().get(f"/api/v1/attivazione/{codice}/{segreto}").status_code == 400
+    funzioni.imposta(funzioni.AUTOISCRIZIONE, True)
+    _segna(capo, piccolo, togli=True)
+    assert _usa(link, piccolo.data_nascita).status_code == 400
+    assert not Invito.objects.exists()

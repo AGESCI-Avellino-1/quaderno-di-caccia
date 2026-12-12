@@ -840,3 +840,14 @@ def crea_attivita(email) -> None:
         },
     )
     capo_reparto("post", f"{alta}/anticamera", {"persone": [persona["Alice Marino"].pk]})
+
+    # Documents for the staff to check one after the other (DEC-516): Luca's privacy form and
+    # health card, uploaded by his father.
+    padre = Api(email("Mario", "Rossi"))
+    luca = persona["Luca Rossi"].pk
+    padre.carica(
+        f"/persone/{luca}/privacy/firmata", _pdf_di_prova("Modulo privacy firmato", "privacy.pdf")
+    )
+    padre.carica(
+        f"/persone/{luca}/sanitarie/allegati", _foto_di_prova("#4a6fa5", "TS"), tipo="TESSERA"
+    )

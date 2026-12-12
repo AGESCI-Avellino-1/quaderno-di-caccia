@@ -428,6 +428,23 @@ _TIPI = [
         "<p><em>[Motivo]</em></p><p>Correggilo e caricalo di nuovo:<br>[Link]</p>",
         (PERSONA, MOTIVO, _link("la pagina del modulo")),
     ),
+    TipoEmail(
+        "documento_sanitario_rifiutato",
+        "Documento della scheda medica da rifare",
+        "A chi ha caricato un documento della scheda medica (tessera sanitaria, documento "
+        "d'identità, scheda firmata) che lo staff o un capogruppo non ha accettato, con il "
+        "motivo.",
+        "[Nome sito]: [Documento] di [Persona] da rifare",
+        "<p>Ciao,</p><p>il documento «[Documento]» di [Persona] che hai caricato non va bene:"
+        "</p><p><em>[Motivo]</em></p><p>Caricalo di nuovo, in «Documenti da allegare»:<br>"
+        "[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto("Documento", "il documento caricato", "Tessera sanitaria", True),
+            MOTIVO,
+            _link("la pagina della persona"),
+        ),
+    ),
     # --- Technical administration ----------------------------------------------------------
     TipoEmail(
         "aggiornamento_server",
@@ -821,6 +838,25 @@ _TIPI = [
             _link("la pagina degli eventi su BuonaCaccia"),
         ),
     ),
+    TipoEmail(
+        "buonacaccia_iscrizioni",
+        "Iscrizioni su BuonaCaccia",
+        "Il giorno in cui si aprono le iscrizioni a un evento su BuonaCaccia, due giorni "
+        "prima e il giorno in cui si chiudono: allo staff per i ragazzi/e che possono "
+        "iscriversi, direttamente ai capi e ai soci maggiorenni.",
+        "Iscrizioni su BuonaCaccia",
+        "<p>Ciao,</p><p>iscrizioni su BuonaCaccia da non perdere:<br>[Elenco]</p>"
+        "<p>Nell'app: [Link]</p>",
+        (
+            _elenco(
+                "gli eventi, uno per riga, con chi può iscriversi e il link",
+                "- Campo di specialità (dal 10/01/2027): le iscrizioni su BuonaCaccia si "
+                "aprono oggi alle 09:00. Possono iscriversi: Rossi Giulia. "
+                "https://qdc.esempio.it/eventi/5",
+            ),
+            _link("la pagina degli eventi su BuonaCaccia"),
+        ),
+    ),
     # --- At 18 (DEC-26) --------------------------------------------------------------------
     TipoEmail(
         "maggiore_eta_mese_prima",
@@ -1109,12 +1145,14 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "liberatoria_rigettata",
             "promemoria_liberatoria",
             "buonacaccia_scadenze",
+            "buonacaccia_iscrizioni",
         ),
     ),
     ("Maggiore età", ("maggiore_eta_mese_prima", "maggiore_eta", "maggiore_eta_genitori")),
     ("Squadriglie", ("animale_squadriglia",)),
     ("Riepiloghi per i capigruppo", ("correzioni_da_inoltrare", "promemoria_fine_anno")),
     ("Privacy dei soci", ("privacy_da_compilare", "privacy_in_scadenza", "privacy_rifiutata")),
+    ("Scheda medica", ("documento_sanitario_rifiutato",)),
     ("Amministrazione tecnica", ("aggiornamento_server",)),
     (
         "Babbo Natale segreto",

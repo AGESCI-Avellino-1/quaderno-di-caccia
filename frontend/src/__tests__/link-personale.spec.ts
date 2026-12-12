@@ -1,6 +1,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import AutoiscrizionePersona from '@/components/AutoiscrizionePersona.vue'
 import LinkPersonale from '@/components/LinkPersonale.vue'
 import AttivaView from '@/views/AttivaView.vue'
 
@@ -41,6 +42,50 @@ describe('LinkPersonale', () => {
     await flushPromises()
     expect(pannello.text()).toContain('https://qdc.esempio.it/attiva/123/abc')
     expect(pannello.text()).toContain('Genera un link nuovo')
+    // DEC-518: the QR code of the same link, drawn on the device.
+    expect(pannello.get('[data-qr-link] svg').attributes('aria-label')).toBe(
+      'QR code del link personale di Leo',
+    )
+  })
+})
+
+describe('AutoiscrizionePersona', () => {
+  it('marks and unmarks the ragazzo, telling the page', async () => {
+    const chiamate: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        chiamate.push(`${opzioni?.method} ${url}`)
+        return new Response(null, { status: 204 })
+      }),
+    )
+    const pannello = mount(AutoiscrizionePersona, {
+      props: { persona: 3, nome: 'Leo', segnato: false },
+    })
+    await pannello.get('input').setValue(true)
+    await flushPromises()
+    await pannello.get('input').setValue(false)
+    await flushPromises()
+    expect(chiamate).toEqual([
+      'POST /api/v1/persone/3/autoiscrizione',
+      'DELETE /api/v1/persone/3/autoiscrizione',
+    ])
+    expect(pannello.emitted('cambiato')).toHaveLength(2)
+  })
+
+  it('goes back when the server refuses', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => json({ detail: 'Solo lo staff della sua unità.' }, 403)),
+    )
+    const pannello = mount(AutoiscrizionePersona, {
+      props: { persona: 3, nome: 'Leo', segnato: false },
+    })
+    await pannello.get('input').setValue(true)
+    await flushPromises()
+    expect((pannello.get('input').element as HTMLInputElement).checked).toBe(false)
+    expect(pannello.text()).toContain('Solo lo staff della sua unità.')
+    expect(pannello.emitted('cambiato')).toBeUndefined()
   })
 })
 

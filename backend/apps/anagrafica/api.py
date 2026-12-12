@@ -97,6 +97,9 @@ class PersonaDettaglio(Schema):
     puo_annullare_coca: bool = False
     # A ragazzo's personal link to create their account (DEC-309).
     puo_link_attivazione: bool = False
+    # Under 14, allowed in writing by the parents to use it (DEC-519).
+    autoiscrizione: bool = False
+    puo_segnare_autoiscrizione: bool = False
     # The capi see the earlier photos (DEC-42) and who read the sensitive data (DEC-101).
     vede_storico_foto: bool = False
     vede_registro_accessi: bool = False
@@ -197,6 +200,9 @@ def dettaglio_persona(request, persona_id: int):
     dati["puo_portare_in_coca"] = policy.puo_portare_in_coca(request.auth, persona)
     dati["puo_annullare_coca"] = policy.puo_annullare_passaggio_in_coca(request.auth, persona)
     dati["puo_link_attivazione"] = policy.puo_generare_link_attivazione(request.auth, persona)
+    dati["puo_segnare_autoiscrizione"] = policy.puo_segnare_autoiscrizione(request.auth, persona)
+    if dati["puo_segnare_autoiscrizione"]:
+        dati["autoiscrizione"] = persona.autoiscrizione_il is not None
     dati["vede_storico_foto"] = policy.vede_storico_foto(request.auth, persona)
     dati["vede_registro_accessi"] = policy.puo_vedere_registro_accessi(request.auth)
     dati["fascicolo_capo"] = policy.puo_vedere_fascicolo_capo(request.auth, persona)
@@ -287,6 +293,42 @@ def togli_abilitazione(request, persona_id: int):
     persona.save(
         update_fields=["abilitato_come_censito_il", "abilitato_come_censito_da", "aggiornato_il"]
     )
+    return Status(204, None)
+
+
+def _da_segnare(request, persona_id: int) -> Persona:
+    from apps.impostazioni import funzioni
+
+    funzioni.richiedi(funzioni.AUTOISCRIZIONE)
+    persona = get_object_or_404(Persona, pk=persona_id)
+    if not policy.puo_segnare_autoiscrizione(request.auth, persona):
+        raise HttpError(
+            403,
+            "Solo lo staff della sua unità o un capogruppo segna l'autoiscrizione, per un "
+            "ragazzo/a sotto i 14 anni che non ha ancora l'account.",
+        )
+    return persona
+
+
+@router.post("/persone/{persona_id}/autoiscrizione", response={204: None})
+def segna_autoiscrizione(request, persona_id: int):
+    """The parents allowed in writing that the ragazzo creates their own account from the
+    personal link (DEC-519)."""
+    persona = _da_segnare(request, persona_id)
+    if persona.autoiscrizione_il is None:
+        persona.autoiscrizione_il = timezone.now()
+        persona.autoiscrizione_da = policy.persona_di(request.auth)
+        persona.save(update_fields=["autoiscrizione_il", "autoiscrizione_da", "aggiornato_il"])
+    return Status(204, None)
+
+
+@router.delete("/persone/{persona_id}/autoiscrizione", response={204: None})
+def togli_autoiscrizione(request, persona_id: int):
+    """Taken away, a link already sent stops working (`accounts.attivazione`)."""
+    persona = _da_segnare(request, persona_id)
+    persona.autoiscrizione_il = None
+    persona.autoiscrizione_da = None
+    persona.save(update_fields=["autoiscrizione_il", "autoiscrizione_da", "aggiornato_il"])
     return Status(204, None)
 
 

@@ -237,6 +237,15 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
             to: '/privacy-soci',
             descrizione: 'Chi non ha ancora il modulo privacy a posto',
           },
+        // DEC-516: privacy forms and medical scans to check, one after the other.
+        ((p.documenti_da_verificare ?? 0) > 0 ||
+          ((p.capogruppo || (p.unita_servizio?.length ?? 0) > 0) && !p.capo_in_attesa)) && {
+          nome: 'Documenti da verificare',
+          icona: 'check2-square',
+          to: '/documenti-da-verificare',
+          descrizione: 'Moduli privacy firmati e documenti della scheda medica',
+          contatore: p.documenti_da_verificare || undefined,
+        },
         (decide > 0 || p.capogruppo || (p.unita_servizio?.length ?? 0) > 0) && {
           nome: 'Richieste di iscrizione',
           icona: 'person-plus',
@@ -439,7 +448,7 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
       titolo: 'BuonaStrada',
       icona: 'arrow-left-right',
       voci: solo([
-        p.censimento && {
+        (p.censimento || p.vede_censimento) && {
           nome: 'Censimento',
           icona: 'clipboard-check',
           to: '/censimento',

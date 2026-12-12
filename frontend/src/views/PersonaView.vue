@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 
 import { api, trasferimentoJson, type PersonaDettaglio, type Sanitarie } from '@/api/qdc'
 import AccountPersona from '@/components/AccountPersona.vue'
+import AutoiscrizionePersona from '@/components/AutoiscrizionePersona.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
 import LinkPersonale from '@/components/LinkPersonale.vue'
 import AvviaImpersonazione from '@/components/AvviaImpersonazione.vue'
@@ -339,6 +340,13 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
             v-if="online"
             :persona="persona.id"
             :nome="persona.nome"
+            @cambiato="carica(persona.id)"
+          />
+          <AutoiscrizionePersona
+            v-if="online && persona.puo_segnare_autoiscrizione"
+            :persona="persona.id"
+            :nome="persona.nome"
+            :segnato="!!persona.autoiscrizione"
             @cambiato="carica(persona.id)"
           />
           <LinkPersonale

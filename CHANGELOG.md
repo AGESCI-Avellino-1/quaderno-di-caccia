@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.17.0 — 13 dicembre 2026
+
+### Novità
+
+**Età dei ragazzi/e nei prossimi anni** ([#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181)): nella pagina **Soci** il pulsante **Età nei prossimi anni** apre una tabella dei ragazzi/e attivi, dal più giovane al più grande, con l'unità, l'anno di nascita e l'età nei cinque anni associativi a partire da quello in corso. L'età è l'anno meno l'anno di nascita: nel 2026/27 chi è nato nel 2015 ha 11 anni. Ogni casella ha il colore della branca in cui si sta a quell'età e, oltre il Clan, quello dei capi; il filtro per unità vale anche qui. La vedono tutti i capi. Fino a che età si sta in ogni branca lo decidono i capigruppo nelle **Impostazioni**, gruppo **Gruppo**, **Età delle branche**: all'inizio L/C fino a 11 anni, E/G fino a 15, R/S fino a 21.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.17.0
+```
+
+Una migrazione del database, veloce (le età delle branche).
+
+### Documentazione
+
+Il manuale del capo (Soci e genitori) e quello del capogruppo (Impostazioni) spiegano la tabella e le età delle branche, con le schermate nuove.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.16.0 — 12 dicembre 2026
 
 ### Novità

@@ -497,7 +497,9 @@ implements them:
   `Evento.di_scelti`): no units, the cash chosen when created (`Evento.unita_cassa`, None = the
   group's; `policy.unita_cassa_sceglibili`, changed while `servizi.con_soldi` is false, read by
   `cassa.servizi`), the capi chosen are the only staff, medical forms of the ragazzi by who manages
-  it and of the capi by the capigruppo only (`policy.schede_stampabili`). `mio` tells one's own events from the others (`eventi.servizi.miei`, DEC-432); the end
+  it and of the capi by the capigruppo only (`policy.schede_stampabili`). The ragazzi's ages in the next five years on the Soci page (DEC-532,
+  `anagrafica/eta_future.py`, `GET /soci/eta-future`) are the year minus the year of birth, coloured
+  by the branch ages in `Impostazioni.eta_massima_*`, not the units' waiting-list ages. `mio` tells one's own events from the others (`eventi.servizi.miei`, DEC-432); the end
   follows the start in the forms (`composables/useFineCheSegue.ts`, DEC-429).
 - Minutes (DEC-322…DEC-331, `apps/verbali`): online only, never cached. Attachments go to the
   Drive in 8 MB pieces through the app (the proxies stop at 20 MB, the session address stays on

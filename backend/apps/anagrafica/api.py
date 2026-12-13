@@ -122,6 +122,38 @@ def elenco_persone(
     return righe
 
 
+class EtaAnno(Schema):
+    eta: int
+    # LC, EG, RS or CAPI: the colour of the cell.
+    branca: str
+
+
+class RigaEtaFutura(Schema):
+    id: int
+    nome: str
+    cognome: str
+    unita: str
+    anno_nascita: int
+    eta: list[EtaAnno]
+
+
+class EtaFutureOut(Schema):
+    anni: list[str]
+    eta_massime: dict[str, int]
+    righe: list[RigaEtaFutura]
+
+
+@router.get("/soci/eta-future", response=EtaFutureOut)
+def eta_future(request, unita: int | None = None):
+    """The active ragazzi's ages in the next five associative years, with the branch of each
+    (DEC-532): every capo but one «in attesa»."""
+    from . import eta_future as modulo
+
+    if not policy.vede_eta_future(request.auth):
+        raise HttpError(403, "Le età nei prossimi anni le vedono i capi.")
+    return modulo.tabella(unita)
+
+
 def persone_visibili_in(
     request, unita: int | None = None, tipo: str | None = None, inattivi: bool = True
 ):

@@ -96,6 +96,16 @@ Come le famiglie possono pagare: accendi i modi che il gruppo accetta.
 Le famiglie vedono, nelle loro quote, solo i modi accesi. La prima volta che accendi PayPal,
 l'app crea in prima nota il conto PayPal, con saldo zero da oggi.
 
+## Età delle branche
+
+Nel gruppo **Gruppo**, **Età delle branche** dice fino a che età, compresa, si sta in ogni branca:
+colora la tabella «Età nei prossimi anni» ([Soci e genitori](../capo/persone.md)) della pagina
+Soci. All'inizio sono: Lupetti e Coccinelle fino a 11 anni,
+Esploratori e Guide fino a 15, Rover e Scolte fino a 21. Un capogruppo o l'amministratore tecnico
+le cambia e tocca **Salva**; devono crescere da una branca all'altra. L'età è l'anno meno l'anno
+di nascita. Sono diverse dalle età di ogni unità per la lista d'attesa, che si cambiano nella
+pagina dell'unità.
+
 ## Modelli delle email
 
 Ogni email che l'app manda ha un modello. Nelle Impostazioni tocca **Modelli delle email**: si

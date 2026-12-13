@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import { api, type Impostazioni, type Sito } from '@/api/qdc'
 import BlocchiAccesso from '@/components/BlocchiAccesso.vue'
+import EtaBranche from '@/components/EtaBranche.vue'
 import DestinatariEmail from '@/components/DestinatariEmail.vue'
 import FunzioniFacoltative from '@/components/FunzioniFacoltative.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
@@ -72,7 +73,8 @@ const GRUPPI = {
   sito: (d: Impostazioni) => d.puo_modificare || !!d.funzioni?.length,
   email: (d: Impostazioni) =>
     d.puo_modificare || d.puo_destinatari_email || d.puo_smtp || d.puo_email_di_prova,
-  gruppo: (d: Impostazioni) => d.puo_modificare_intestazione || d.puo_modificare_pagamenti,
+  gruppo: (d: Impostazioni) =>
+    d.puo_modificare_intestazione || d.puo_modificare_pagamenti || !!d.puo_modificare_eta_branche,
   testi: (d: Impostazioni) =>
     !!(
       d.puo_modificare_scheda ||
@@ -306,6 +308,11 @@ useGruppiPagina('impostazioni', () =>
           <IntestazioneGruppo v-if="dati.puo_modificare_intestazione" />
           <LocalitaGruppo v-if="dati.puo_modificare_intestazione" />
           <PagamentiGruppo v-if="dati.puo_modificare_pagamenti" />
+          <EtaBranche
+            v-if="dati.puo_modificare_eta_branche"
+            :impostazioni="dati"
+            @aggiornate="dati = $event"
+          />
         </GruppoPagina>
         <GruppoPagina v-if="mostra('testi')" chiave="testi" titolo="Testi">
           <TestiSchedaSanitaria

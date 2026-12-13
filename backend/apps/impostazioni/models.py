@@ -94,6 +94,12 @@ class Impostazioni(ModelloTracciato):
     # The birthday wishes to whoever has the birthday (DEC-435), plain text with [Nome];
     # empty = the base text in anagrafica.compleanni.
     testo_auguri = models.CharField(max_length=200, blank=True)
+    # The ages up to which (included) a ragazzo/a is in each branch, for the table of the ages in
+    # the next years (DEC-532): the base is Avellino 1's. Not the units' ages for the waiting
+    # list (DEC-260).
+    eta_massima_lc = models.PositiveSmallIntegerField(default=11)
+    eta_massima_eg = models.PositiveSmallIntegerField(default=15)
+    eta_massima_rs = models.PositiveSmallIntegerField(default=21)
     # The features switched on (DEC-421), by key (`funzioni.FUNZIONI`): those missing are off.
     funzioni_attive = models.JSONField(default=list, blank=True)
     # Maintenance (DEC-268): only the technical administrators get in

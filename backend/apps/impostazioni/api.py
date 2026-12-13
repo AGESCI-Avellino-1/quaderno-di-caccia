@@ -174,6 +174,9 @@ class ImpostazioniOut(ImpostazioniSitoIO):
     testo_auguri: str = ""
     testo_auguri_base: str = ""
     puo_modificare_auguri: bool = False
+    # The ages of the branches for the table of the next years (DEC-532).
+    eta_massime: dict[str, int] = {}
+    puo_modificare_eta_branche: bool = False
     # The features the group may switch off (DEC-421): for who may switch them.
     funzioni: list[FunzioneOut] = []
 
@@ -209,6 +212,7 @@ def _impostazioni(request) -> dict:
         **_tribu(request, imp),
         **_tutela(request, imp),
         **_auguri(request, imp),
+        **_eta_branche(request, imp),
         "funzioni": _funzioni(request),
     }
 
@@ -444,6 +448,36 @@ def salva_auguri(request, dati: AuguriIn):
     # The base text saved as it is stays "the base": it follows future versions.
     imp.testo_auguri = "" if testo == compleanni.AUGURI_BASE else testo
     imp.save(update_fields=["testo_auguri"])
+    return _impostazioni(request)
+
+
+def _eta_branche(request, imp: Impostazioni) -> dict:
+    from apps.anagrafica.eta_future import eta_massime
+
+    if not policy.puo_modificare_eta_branche(request.auth):
+        return {}
+    return {"eta_massime": eta_massime(imp), "puo_modificare_eta_branche": True}
+
+
+class EtaBrancheIn(Schema):
+    lc: int
+    eg: int
+    rs: int
+
+
+@router.put("/impostazioni/eta-branche", response=ImpostazioniOut)
+def salva_eta_branche(request, dati: EtaBrancheIn):
+    """The ages up to which one is in each branch, for the table of the next years (DEC-532):
+    the capigruppo and the technical administrator."""
+    if not policy.puo_modificare_eta_branche(request.auth):
+        raise HttpError(403, "Le età delle branche le cambiano i capigruppo.")
+    if not (5 <= dati.lc < dati.eg < dati.rs <= 30):
+        raise HttpError(
+            400, "Le età devono crescere da una branca all'altra (L/C, E/G, R/S, tra 5 e 30 anni)."
+        )
+    imp = Impostazioni.carica()
+    imp.eta_massima_lc, imp.eta_massima_eg, imp.eta_massima_rs = dati.lc, dati.eg, dati.rs
+    imp.save(update_fields=["eta_massima_lc", "eta_massima_eg", "eta_massima_rs"])
     return _impostazioni(request)
 
 

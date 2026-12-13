@@ -33,6 +33,22 @@ dal gruppo). Vedi solo i gruppi che riguardano quello che puoi vedere.
 ![La scheda di Luca vista dal capo reparto, sul computer](../img/capo/persona-computer.png){.computer width="65%"}
 :::
 
+## Età nei prossimi anni
+
+Per preparare i passaggi, in **Soci** tocca **Età nei prossimi anni**: vedi i ragazzi/e attivi,
+dal più giovane al più grande, con l'unità di oggi, l'anno di nascita e l'età in cinque anni
+associativi, a partire da quello in corso. L'età è l'anno meno l'anno di nascita: nel 2026/27 chi
+è nato nel 2015 ha 11 anni, qualunque sia il giorno del compleanno. Ogni casella ha il colore della
+branca in cui si sta a quell'età (giallo L/C, verde E/G, rosso R/S) e, oltre il Clan, il viola
+dei capi; sopra la tabella leggi fino a che età vale ogni colore. Se scegli un'unità vedi solo i
+suoi ragazzi/e; **Torna all'elenco** riporta all'elenco dei soci. Le età delle branche le
+decidono i capigruppo nelle [impostazioni](../gruppo/impostazioni.md).
+
+:::{container} schermate
+![Le età nei prossimi anni, sul telefono](../img/capo/eta-future-telefono.png){.telefono width="30%"}
+![Le età nei prossimi anni, sul computer](../img/capo/eta-future-computer.png){.computer width="65%"}
+:::
+
 ## Numeri nella rubrica del telefono
 
 Per avere i numeri dei soci o dei genitori nella rubrica del telefono, con la rete:

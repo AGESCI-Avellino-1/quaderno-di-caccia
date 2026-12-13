@@ -6,6 +6,7 @@ import { api, nomeUnita, type PersonaElenco, type Unita } from '@/api/qdc'
 import Avatar from '@/components/Avatar.vue'
 import BarraRubrica from '@/components/BarraRubrica.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import EtaFuture from '@/components/EtaFuture.vue'
 import InvitiMultipli from '@/components/InvitiMultipli.vue'
 import { conFigli } from '@/components/sceltaDaElenco'
 import SceltaChip from '@/components/SceltaChip.vue'
@@ -42,6 +43,15 @@ rubrica.attiva.value = route.query.rubrica === '1'
 const copiaDel = ref<string | null>(null)
 // Several invitations at once (DEC-308): the list gives way to the candidates.
 const invitando = ref(false)
+// The ragazzi's ages in the next years (DEC-532): for the capi, not one «in attesa».
+const vedeEta = computed(
+  () => props.tipo === 'soci' && sessione.capo && !sessione.profilo?.capo_in_attesa,
+)
+const etaFuture = ref(route.query.eta === '1')
+watch(etaFuture, (si) => {
+  if (si !== (route.query.eta === '1'))
+    router.replace({ query: { ...route.query, eta: si ? '1' : undefined } })
+})
 
 // The parents' way into the app (DEC-450): shown to the capi, and a filter.
 type Accesso = 'tutti' | 'account' | 'invitati' | 'senza'
@@ -170,7 +180,7 @@ watch(
           etichetta="Unità"
         />
       </div>
-      <div class="col-12">
+      <div v-if="!(vedeEta && etaFuture)" class="col-12">
         <input v-model="filtro" class="form-control" type="search" placeholder="Cerca per nome" />
       </div>
       <div v-if="tipo === 'genitori' && !unitaScelta" class="col-12 form-field mb-0">
@@ -194,7 +204,11 @@ watch(
           etichetta="Accesso all'app"
         />
       </div>
-      <div class="col-12 d-flex align-items-center flex-wrap gap-3" data-ordine>
+      <div
+        v-if="!(vedeEta && etaFuture)"
+        class="col-12 d-flex align-items-center flex-wrap gap-3"
+        data-ordine
+      >
         <span class="small fg-2">Ordina per</span>
         <SceltaChip
           v-model="ordine"
@@ -207,63 +221,76 @@ watch(
         />
       </div>
     </div>
-    <BarraRubrica v-if="!invitando" :rubrica="rubrica" :tutti="visibili.map((p) => p.id)" />
-    <InvitiMultipli
-      v-if="sessione.capo && !rubrica.attiva.value"
-      v-model:attivo="invitando"
-      :unita="unitaScelta"
-      :tipo="tipo"
-    />
-    <p v-if="inCorso" class="fg-2">Caricamento…</p>
-    <div v-else-if="!invitando" class="list-group">
-      <template v-for="p in visibili" :key="p.id">
-        <!-- Choosing whom to put in the phone's contacts (DEC-302). -->
-        <label
-          v-if="rubrica.attiva.value"
-          class="list-group-item list-group-item-action d-flex align-items-center gap-3"
-        >
-          <input
-            type="checkbox"
-            class="check"
-            :checked="rubrica.scelti.value.has(p.id)"
-            @change="rubrica.alterna(p.id)"
-          />
-          <!-- The row ticks the person; the avatar still opens the file (DEC-314). -->
-          <Avatar
-            :nome="`${p.nome} ${p.cognome}`"
-            :scheda="p.id"
-            dimensione="sm"
-            tenue
-            aria-hidden="true"
-          />
-          <span class="me-auto">{{ nomeIn(p) }}</span>
-        </label>
-        <RouterLink
-          v-else
-          :to="{ name: 'persona', params: { id: p.id } }"
-          class="list-group-item list-group-item-action d-flex align-items-center gap-3"
-        >
-          <Avatar :nome="`${p.nome} ${p.cognome}`" dimensione="sm" tenue aria-hidden="true" />
-          <!-- The codice socio after the name (and the children), the badge last: the badges
-               stay aligned whether a row has a codice or not (#151). -->
-          <span class="me-auto"
-            >{{ nomeIn(p)
-            }}<template v-if="p.codice_socio">
-              - <span class="fg-2 small">{{ p.codice_socio }}</span></template
-            ></span
-          >
-          <span
-            v-if="etichettaAccesso(p)"
-            class="badge"
-            :class="etichettaAccesso(p)!.tema"
-            data-accesso
-            >{{ etichettaAccesso(p)!.testo }}</span
-          >
-        </RouterLink>
-      </template>
-      <p v-if="!visibili.length" class="fg-2">
-        {{ tipo === 'soci' ? 'Nessun socio.' : 'Nessun genitore.' }}
-      </p>
+    <div v-if="vedeEta && !rubrica.attiva.value && !invitando" class="mb-5">
+      <button
+        type="button"
+        class="btn btn-outline theme-primary btn-sm"
+        :aria-pressed="etaFuture"
+        @click="etaFuture = !etaFuture"
+      >
+        {{ etaFuture ? "Torna all'elenco" : 'Età nei prossimi anni' }}
+      </button>
     </div>
+    <EtaFuture v-if="vedeEta && etaFuture" :unita="unitaScelta" />
+    <template v-else>
+      <BarraRubrica v-if="!invitando" :rubrica="rubrica" :tutti="visibili.map((p) => p.id)" />
+      <InvitiMultipli
+        v-if="sessione.capo && !rubrica.attiva.value"
+        v-model:attivo="invitando"
+        :unita="unitaScelta"
+        :tipo="tipo"
+      />
+      <p v-if="inCorso" class="fg-2">Caricamento…</p>
+      <div v-else-if="!invitando" class="list-group">
+        <template v-for="p in visibili" :key="p.id">
+          <!-- Choosing whom to put in the phone's contacts (DEC-302). -->
+          <label
+            v-if="rubrica.attiva.value"
+            class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+          >
+            <input
+              type="checkbox"
+              class="check"
+              :checked="rubrica.scelti.value.has(p.id)"
+              @change="rubrica.alterna(p.id)"
+            />
+            <!-- The row ticks the person; the avatar still opens the file (DEC-314). -->
+            <Avatar
+              :nome="`${p.nome} ${p.cognome}`"
+              :scheda="p.id"
+              dimensione="sm"
+              tenue
+              aria-hidden="true"
+            />
+            <span class="me-auto">{{ nomeIn(p) }}</span>
+          </label>
+          <RouterLink
+            v-else
+            :to="{ name: 'persona', params: { id: p.id } }"
+            class="list-group-item list-group-item-action d-flex align-items-center gap-3"
+          >
+            <Avatar :nome="`${p.nome} ${p.cognome}`" dimensione="sm" tenue aria-hidden="true" />
+            <!-- The codice socio after the name (and the children), the badge last: the badges
+               stay aligned whether a row has a codice or not (#151). -->
+            <span class="me-auto"
+              >{{ nomeIn(p)
+              }}<template v-if="p.codice_socio">
+                - <span class="fg-2 small">{{ p.codice_socio }}</span></template
+              ></span
+            >
+            <span
+              v-if="etichettaAccesso(p)"
+              class="badge"
+              :class="etichettaAccesso(p)!.tema"
+              data-accesso
+              >{{ etichettaAccesso(p)!.testo }}</span
+            >
+          </RouterLink>
+        </template>
+        <p v-if="!visibili.length" class="fg-2">
+          {{ tipo === 'soci' ? 'Nessun socio.' : 'Nessun genitore.' }}
+        </p>
+      </div>
+    </template>
   </section>
 </template>

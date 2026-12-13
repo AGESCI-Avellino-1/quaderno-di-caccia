@@ -395,3 +395,20 @@ def test_schede_di_un_evento_con_persone_scelte(capo, capogruppo, csq, ragazza, 
     assert policy.schede_stampabili(capogruppo.utente, evento, persone) == persone
     for chi in (csq, ragazza, genitore, estraneo):
         assert policy.schede_stampabili(chi.utente, evento, persone) == []
+
+
+def test_eta_future_e_eta_delle_branche(capo, capogruppo, csq, ragazza, genitore, estraneo):
+    """DEC-532: every capo sees the table, not one «in attesa»; the capigruppo and the technical
+    administrator change the ages of the branches."""
+    from apps.accounts.models import User
+
+    for chi in (capo, capogruppo):
+        assert policy.vede_eta_future(chi.utente)
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert not policy.vede_eta_future(chi.utente)
+        assert not policy.puo_modificare_eta_branche(chi.utente)
+    assert not policy.puo_modificare_eta_branche(capo.utente)
+    assert policy.puo_modificare_eta_branche(capogruppo.utente)
+    admin = User.objects.create_user(email="admin@example.invalid", amministratore_tecnico=True)
+    assert policy.puo_modificare_eta_branche(admin)
+    assert not policy.vede_eta_future(admin)

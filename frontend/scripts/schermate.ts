@@ -510,6 +510,16 @@ const SCENE: Scena[] = [
     intera: true,
   },
   {
+    // The ragazzi's ages in the next years (DEC-532).
+    nome: 'capo/eta-future',
+    chi: 'capoReparto',
+    percorso: '/soci?eta=1',
+    prepara: async (pagina) => {
+      await pagina.locator('[data-eta-future] table').waitFor()
+    },
+    intera: true,
+  },
+  {
     nome: 'capo/percorso',
     chi: 'capoReparto',
     percorso: '/soci',

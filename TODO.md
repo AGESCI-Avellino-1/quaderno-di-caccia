@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VAL    |
+| [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | WIP    |
 | [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | VER    |
 | [#179](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/179) | Attivare l'app senza email: L/C ed E/G (DEC-530)                                         | Funzione | Alto    | Alta       | VER    |
 | [#178](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/178) | Babbo Natale segreto avviato dal capo squadriglia (DEC-529)                              | Funzione | Basso   | Media      | VER    |
@@ -22,7 +22,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#181. Età dei ragazzi/e nei prossimi anni** (maintainer, 13/12; da sviluppare). Decisione in DEC-532:
+**#181. Età dei ragazzi/e nei prossimi anni** (maintainer, 13/12; sviluppata il 13/12, non ancora rilasciata). Decisione in DEC-532:
 nella pagina «Soci» il pulsante «Età nei prossimi anni» apre la tabella dei ragazzi/e attivi con
 l'età in 5 anni associativi dall'anno in corso (anno meno anno di nascita, 2026/27 conta come 2026);
 ogni casella ha il colore della branca per quell'età, oltre il R/S quello dei capi. Le età massime

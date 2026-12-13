@@ -406,6 +406,9 @@ export interface Impostazioni extends ImpostazioniSito {
   testo_auguri?: string
   testo_auguri_base?: string
   puo_modificare_auguri?: boolean
+  /** The ages up to which one is in each branch (DEC-532): LC, EG, RS. */
+  eta_massime?: Record<string, number>
+  puo_modificare_eta_branche?: boolean
   /** The features the group may switch off (DEC-421): for who may switch them. */
   funzioni?: FunzioneFacoltativa[]
 }
@@ -754,6 +757,21 @@ export interface CandidatoImpersonazione {
   persona_id: number | null
   nome: string
   email: string
+}
+
+/** The ragazzi's ages in the next five associative years (DEC-532). */
+export interface EtaFuture {
+  anni: string[]
+  eta_massime: Record<string, number>
+  righe: {
+    id: number
+    nome: string
+    cognome: string
+    unita: string
+    anno_nascita: number
+    /** `branca`: LC, EG, RS or CAPI, the colour of the cell. */
+    eta: { eta: number; branca: string }[]
+  }[]
 }
 
 export interface PersonaElenco extends PersonaBreve {
@@ -4655,6 +4673,10 @@ export const api = {
       metodo: 'PUT',
       corpo: { descrizione, nome_in_tribu: nomeInTribu },
     }),
+  salvaEtaBranche: (eta: { lc: number; eg: number; rs: number }) =>
+    richiesta<Impostazioni>('/api/v1/impostazioni/eta-branche', { metodo: 'PUT', corpo: eta }),
+  etaFuture: (unita?: number) =>
+    richiesta<EtaFuture>(`/api/v1/soci/eta-future${unita ? `?unita=${unita}` : ''}`),
   salvaTestoAuguri: (testo: string) =>
     richiesta<Impostazioni>('/api/v1/impostazioni/auguri', { metodo: 'PUT', corpo: { testo } }),
   tribu: () => richiesta<Tribu>('/api/v1/tribu'),

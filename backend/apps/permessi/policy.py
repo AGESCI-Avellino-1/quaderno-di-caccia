@@ -2517,6 +2517,18 @@ def puo_modificare_impostazioni(user) -> bool:
     return e_capogruppo(user) or e_amministratore(user)
 
 
+def puo_modificare_eta_branche(user) -> bool:
+    """The ages of the branches for the table of the next years (DEC-532): the capigruppo
+    and the technical administrator."""
+    return e_capogruppo(user) or e_amministratore(user)
+
+
+def vede_eta_future(user) -> bool:
+    """The table of the ragazzi's ages in the next years (DEC-532): every capo, not a capo
+    «in attesa»."""
+    return e_capo(user) and not e_capo_in_attesa(user)
+
+
 def puo_attivare_funzioni(user) -> bool:
     """Switching the optional features on and off: the capigruppo and the technical
     administrator (DEC-421)."""

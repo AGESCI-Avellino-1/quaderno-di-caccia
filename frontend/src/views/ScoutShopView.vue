@@ -139,8 +139,10 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               ·
               <RouterLink v-if="!r.pagata" to="/mie-quote"
                 >da pagare {{ euro(r.da_pagare)
-                }}<template v-if="r.scadenza_quota">
-                  entro il {{ data(r.scadenza_quota) }}</template
+                }}<template v-if="r.scadenza_quota"> entro il {{ data(r.scadenza_quota) }}</template
+                ><template v-if="(r.articoli_nella_quota ?? 0) > 1">
+                  (in una quota con altri
+                  {{ (r.articoli_nella_quota ?? 0) - 1 }} articoli)</template
                 ></RouterLink
               >
               <template v-else>pagata</template>

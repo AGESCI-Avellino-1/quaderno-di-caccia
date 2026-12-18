@@ -46,8 +46,10 @@ ancora esaurito, ricevi un promemoria per decidere. Se intanto il prezzo cambia,
 chiederti di integrare.
 
 Quando lo staff conferma ricevi un'email: ti dice quanto pagare e se prima dell'ordine (entro una
-data) o alla consegna. La quota la trovi in [Le mie quote](genitore/quote) e si paga come le
-altre. Ricevi un avviso anche quando l'articolo è pronto per il ritiro, e se lo staff annulla la
+data) o alla consegna. Se lo staff conferma più richieste insieme, anche di più figli, ricevi una
+sola email con tutti gli articoli. La quota si chiama «Rimborso acquisti ScoutShop», una per ogni
+ragazzo/a con il totale dei suoi articoli: la trovi in [Le mie quote](genitore/quote) e si paga
+come le altre. Ricevi un avviso anche quando l'articolo è pronto per il ritiro, e se lo staff annulla la
 richiesta o ne cambia il prezzo (per esempio perché è esaurito o costa di più).
 
 ## Se fai parte dello staff
@@ -58,10 +60,17 @@ e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per
 - **Conferma…**: controlla il prezzo (puoi correggerlo), scegli se la famiglia paga **Prima
   dell'ordine** (con la scadenza) o **Alla consegna**, e tocca **Conferma**. Pagando prima la
   quota nasce subito; alla consegna nasce quando segni la richiesta consegnata.
-- **Annulla…**, con il motivo, finché l'ordine non è partito: la quota non pagata si annulla. Se
-  la famiglia ha già pagato, prima restituisci la quota dalla sua ricevuta.
-- **Cambia prezzo…**, con il motivo: la quota non pagata si corregge; se la famiglia ha pagato di
-  più, restituisci la differenza dalla ricevuta.
+- Per **confermarne più insieme**, spunta le richieste sotto **Da confermare** (**Tutte** le spunta
+  in una volta, **Nessuna** toglie le spunte) e tocca **Conferma le spuntate…**: per ogni articolo
+  controlli il prezzo, sotto vedi il totale di ogni persona; scegli una volta quando paga la
+  famiglia e tocca **Conferma**. Ogni persona ha una sola quota «Rimborso acquisti ScoutShop» con
+  tutti i suoi articoli e ogni famiglia riceve una sola email, anche per più figli. Se paga alla
+  consegna, quello che consegni alla stessa persona nello stesso giorno finisce in una quota.
+- **Annulla…**, con il motivo, finché l'ordine non è partito: la quota non pagata si annulla; se
+  la quota ha anche altri articoli, scende della parte di quello annullato. Se la famiglia ha già
+  pagato più di quanto resta, prima restituisci la differenza dalla sua ricevuta.
+- **Cambia prezzo…**, con il motivo: la quota si corregge; se la famiglia ha pagato più del nuovo
+  totale, restituisci la differenza dalla ricevuta.
 - Accanto a **Confermate, da ordinare** vedi quanto fa tutto quello che c'è da ordinare e, mentre
   spunti, quanto fanno le richieste spuntate. **Tutte** le spunta in una volta, tranne quelle
   mancanti allo ScoutShop per cui la famiglia aspetta (quelle le spunti a mano quando l'articolo

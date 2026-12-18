@@ -591,17 +591,23 @@ _TIPI = [
     TipoEmail(
         "scoutshop_confermata",
         "Richiesta allo ScoutShop confermata",
-        "Alla famiglia, quando lo staff conferma la richiesta.",
+        "Alla famiglia, quando lo staff conferma le richieste: una sola email con tutti gli "
+        "articoli confermati insieme, anche di più figli.",
         "[Nome sito]: richiesta confermata",
-        "<p>Ciao,</p><p>lo staff ha confermato la richiesta per [Persona]: [Articolo], "
-        "[Importo]. Da pagare: [Scadenza].</p><p>Se allo ScoutShop l'articolo è esaurito, "
+        "<p>Ciao,</p><p>lo staff ha confermato per [Persona]: [Articolo]. Totale [Importo], "
+        "da pagare: [Scadenza].</p><p>Se allo ScoutShop un articolo è esaurito, "
         "potrai annullare la richiesta (con il rimborso, se l'hai già pagata) o aspettare che "
         "torni disponibile; se nel frattempo il prezzo cambia, lo staff può chiederti di "
         "integrare.</p><p>La trovi qui:<br>[Link]</p>",
         (
             PERSONA,
-            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
-            Segnaposto("Importo", "il totale", "25,90 €", True),
+            Segnaposto(
+                "Articolo",
+                "gli articoli confermati, con taglia e quantità, separati da punto e virgola",
+                "Camicia XS; Fazzolettone",
+                True,
+            ),
+            Segnaposto("Importo", "il totale", "33,40 €", True),
             Segnaposto("Scadenza", "entro quando pagare, o alla consegna", "30/12/2026"),
             _link("la pagina degli ordini"),
         ),

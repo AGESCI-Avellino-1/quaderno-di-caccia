@@ -235,17 +235,17 @@ def annulla_dalla_famiglia(richiesta: RichiestaShop) -> None:
     richiesta.save()
 
 
-def _tipo_quota(richiesta: RichiestaShop, scadenza: date):
+NOME_QUOTA = "Rimborso acquisti ScoutShop"  # every ScoutShop fee (DEC-534)
+
+
+def _tipo_quota(importo: Decimal, scadenza: date):
     from apps.quote.models import CategoriaQuota, Destinatari, TipoQuota
 
-    nome = f"ScoutShop: {richiesta.nome_articolo} {richiesta.taglia}".strip()
-    if richiesta.quantita > 1:
-        nome += f" ×{richiesta.quantita}"
     tipo = TipoQuota(
-        nome=nome[:120],
+        nome=NOME_QUOTA,
         categoria=CategoriaQuota.SCOUTSHOP,
         anno=AnnoAssociativo.corrente().anno_fine,
-        importo=richiesta.totale,
+        importo=importo,
         destinatari=Destinatari.TUTTI,
         scadenza=scadenza,
     )
@@ -254,22 +254,66 @@ def _tipo_quota(richiesta: RichiestaShop, scadenza: date):
     return tipo
 
 
-def _crea_quota(richiesta: RichiestaShop, scadenza: date) -> None:
-    """The family pays back the cost (DEC-486): a fee of its own, no family discount."""
+def _nuova_quota(richieste: list[RichiestaShop], scadenza: date) -> None:
+    """The family pays back the cost (DEC-486): one fee for the requests of one person,
+    no family discount (DEC-534). The caller saves the requests."""
     from apps.quote.models import Quota
 
-    if richiesta.quota_id is not None:
-        return
-    richiesta.quota = Quota.objects.create(
-        tipo=_tipo_quota(richiesta, scadenza),
-        persona=richiesta.persona,
+    totale = sum((r.totale for r in richieste), Decimal("0"))
+    quota = Quota.objects.create(
+        tipo=_tipo_quota(totale, scadenza),
+        persona=richieste[0].persona,
         periodo=timezone.localdate(),
         scadenza=scadenza,
-        importo=richiesta.totale,
+        importo=totale,
     )
+    for r in richieste:
+        r.quota = quota
 
 
-@transaction.atomic
+def _dovuto(quota, importo: Decimal) -> Decimal:
+    return max(importo - min(quota.sconto, importo) - quota.agevolata, Decimal("0"))
+
+
+def _totale_nella_quota(quota, senza: RichiestaShop | None = None) -> Decimal:
+    richieste = quota.richieste_shop.exclude(stato=StatoRichiesta.ANNULLATA)
+    if senza is not None:
+        richieste = richieste.exclude(pk=senza.pk)
+    return sum((r.totale for r in richieste), Decimal("0"))
+
+
+def _ricalcola_quota(quota, motivo: str) -> None:
+    """The shared fee follows its requests (DEC-534): their total, cancelled when none is
+    left. A family that paid more gives the staff a refund to make first, from the receipt
+    (DEC-472). Call it with the requests already saved, inside their transaction."""
+    from apps.quote.servizi import annulla_quota, imposta_importo
+
+    if quota is None or quota.annullata_il:
+        return
+    rimaste = quota.richieste_shop.exclude(stato=StatoRichiesta.ANNULLATA).exists()
+    totale = _totale_nella_quota(quota)
+    if _dovuto(quota, totale) < quota.pagato:
+        raise ValidationError(
+            "La famiglia ha già pagato più di quanto resta nella quota: restituisci prima "
+            "la differenza dalla sua ricevuta."
+            if rimaste
+            else "La famiglia ha già pagato: restituisci prima la quota dalla sua ricevuta."
+        )
+    if rimaste:
+        imposta_importo(quota, totale)
+    else:
+        annulla_quota(quota, None, motivo[:300])
+
+
+def senza_restituire(richiesta: RichiestaShop) -> bool:
+    """Whether the request can be cancelled with no refund first: the rest of its fee still
+    covers what the family paid (DEC-502, DEC-534)."""
+    quota = richiesta.quota
+    if quota is None or quota.annullata_il:
+        return True
+    return _dovuto(quota, _totale_nella_quota(quota, senza=richiesta)) >= quota.pagato
+
+
 def conferma(
     richiesta: RichiestaShop,
     *,
@@ -278,53 +322,111 @@ def conferma(
     scadenza: date | None = None,
     prezzo: Decimal | None = None,
 ) -> None:
-    """The staff confirms, also correcting the price; the fee now or at delivery (DEC-486)."""
-    if richiesta.persona_id is None:
-        raise ValidationError("Le richieste dell'unità sono già confermate.")
-    if richiesta.stato != StatoRichiesta.INVIATA:
-        raise ValidationError("Si confermano solo le richieste inviate.")
-    if quando_pagare not in QuandoPagare.values:
-        raise ValidationError("Scegli quando la famiglia paga.")
-    if prezzo is not None:
-        if prezzo < 0:
-            raise ValidationError("Il prezzo non può essere negativo.")
-        richiesta.prezzo = prezzo
-    richiesta.quando_pagare = quando_pagare
-    if quando_pagare == QuandoPagare.SUBITO:
-        if scadenza is None:
-            raise ValidationError("Indica entro quando la famiglia paga.")
-        richiesta.scadenza_quota = scadenza
-        if richiesta.totale > 0:
-            _crea_quota(richiesta, scadenza)
-    richiesta.stato = StatoRichiesta.CONFERMATA
-    richiesta.confermata_il = timezone.now()
-    richiesta.save()
-    altri = {"Scadenza": scadenza.strftime("%d/%m/%Y") if scadenza else "alla consegna"}
-    transaction.on_commit(
-        lambda: _alla_famiglia(richiesta, "scoutshop_confermata", "Richiesta confermata", **altri)
+    """One request: the same as confirming several (DEC-534)."""
+    conferma_molte(
+        [richiesta],
+        utente=utente,
+        quando_pagare=quando_pagare,
+        scadenza=scadenza,
+        prezzi={richiesta.pk: prezzo},
     )
 
 
 @transaction.atomic
-def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
-    """The staff, until ordered; an unpaid fee goes with it (DEC-485). `avvisa` False: the
-    family cancelled it themselves (DEC-502)."""
-    from apps.quote.servizi import annulla_quota
+def conferma_molte(
+    richieste: list[RichiestaShop],
+    *,
+    utente,
+    quando_pagare: str,
+    scadenza: date | None = None,
+    prezzi: dict[int, Decimal | None] | None = None,
+) -> None:
+    """The staff confirms, also correcting each price; when the family pays is chosen once
+    (DEC-486). All or none: one fee per person, paid now, or at delivery; one message per
+    family with every item, of every child (DEC-534)."""
+    if not richieste:
+        raise ValidationError("Scegli almeno una richiesta da confermare.")
+    if quando_pagare not in QuandoPagare.values:
+        raise ValidationError("Scegli quando la famiglia paga.")
+    if quando_pagare == QuandoPagare.SUBITO and scadenza is None:
+        raise ValidationError("Indica entro quando la famiglia paga.")
+    prezzi = prezzi or {}
+    adesso = timezone.now()
+    for richiesta in richieste:
+        if richiesta.persona_id is None:
+            raise ValidationError("Le richieste dell'unità sono già confermate.")
+        if richiesta.stato != StatoRichiesta.INVIATA:
+            raise ValidationError("Si confermano solo le richieste inviate.")
+        prezzo = prezzi.get(richiesta.pk)
+        if prezzo is not None:
+            if prezzo < 0:
+                raise ValidationError("Il prezzo non può essere negativo.")
+            richiesta.prezzo = prezzo
+        richiesta.quando_pagare = quando_pagare
+        richiesta.stato = StatoRichiesta.CONFERMATA
+        richiesta.confermata_il = adesso
+        if quando_pagare == QuandoPagare.SUBITO:
+            richiesta.scadenza_quota = scadenza
+    if quando_pagare == QuandoPagare.SUBITO:
+        for della_persona in _per_persona(richieste).values():
+            if sum((r.totale for r in della_persona), Decimal("0")) > 0:
+                _nuova_quota(della_persona, scadenza)
+    for richiesta in richieste:
+        richiesta.save()
+    quando = scadenza.strftime("%d/%m/%Y") if scadenza else "alla consegna"
+    transaction.on_commit(lambda: _conferme_alle_famiglie(richieste, quando))
 
+
+def _per_persona(richieste: list[RichiestaShop]) -> dict[int, list[RichiestaShop]]:
+    gruppi: dict[int, list[RichiestaShop]] = {}
+    for r in richieste:
+        gruppi.setdefault(r.persona_id, []).append(r)
+    return gruppi
+
+
+def _elenco_nomi(nomi: list[str]) -> str:
+    return nomi[0] if len(nomi) == 1 else f"{', '.join(nomi[:-1])} e {nomi[-1]}"
+
+
+def _conferme_alle_famiglie(richieste: list[RichiestaShop], quando: str) -> None:
+    """One message per family: the children who share their parents together."""
+    famiglie: dict[tuple, tuple[list[Persona], list[RichiestaShop]]] = {}
+    for della_persona in _per_persona(richieste).values():
+        persone = famiglia_da_avvisare(della_persona[0].persona)
+        chiave = tuple(sorted(p.pk for p in persone)) or ("persona", della_persona[0].persona_id)
+        famiglie.setdefault(chiave, (persone, []))[1].extend(della_persona)
+    for persone, della_famiglia in famiglie.values():
+        nomi = list(dict.fromkeys(r.per_chi for r in della_famiglia))
+        articoli = [
+            _valori(r)["Articolo"] + (f" ({r.per_chi})" if len(nomi) > 1 else "")
+            for r in della_famiglia
+        ]
+        titolo = "Richiesta confermata" if len(della_famiglia) == 1 else "Richieste confermate"
+        notifica("avvisi", persone, titolo, LINK)
+        valori = {
+            **_valori(della_famiglia[0]),
+            "Persona": _elenco_nomi(nomi),
+            "Articolo": "; ".join(articoli),
+            "Importo": euro(sum((r.totale for r in della_famiglia), Decimal("0"))),
+            "Scadenza": quando,
+        }
+        invia("scoutshop_confermata", valori, _indirizzi(persone))
+
+
+@transaction.atomic
+def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
+    """The staff, until ordered; an unpaid fee goes with it, a shared one goes down (DEC-485,
+    DEC-534). `avvisa` False: the
+    family cancelled it themselves (DEC-502)."""
     if richiesta.stato not in APERTE:
         raise ValidationError("Si annulla solo prima che l'ordine parta.")
     if not motivo.strip():
         raise ValidationError("Indica il motivo dell'annullamento.")
-    quota = richiesta.quota
-    if quota is not None and not quota.annullata_il:
-        if quota.pagato:
-            raise ValidationError(
-                "La famiglia ha già pagato: restituisci prima la quota dalla sua ricevuta."
-            )
-        annulla_quota(quota, None, f"Richiesta annullata: {motivo.strip()}"[:300])
     richiesta.stato = StatoRichiesta.ANNULLATA
     richiesta.motivo_annullamento = motivo.strip()[:300]
     richiesta.save()
+    # A shared fee goes down by its part; alone, it goes with it (DEC-534).
+    _ricalcola_quota(richiesta.quota, f"Richiesta annullata: {motivo.strip()}")
     if not avvisa:
         return
     transaction.on_commit(
@@ -341,8 +443,6 @@ def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
 def cambia_prezzo(richiesta: RichiestaShop, prezzo: Decimal, motivo: str) -> None:
     """A different price (or an item partly missing): an unpaid fee follows; one paid more
     than the new total is given back from its receipt (DEC-486)."""
-    from apps.quote.servizi import imposta_importo
-
     if richiesta.stato in (StatoRichiesta.ANNULLATA, StatoRichiesta.CONSEGNATA):
         raise ValidationError("Questa richiesta non si cambia più.")
     if prezzo is None or prezzo < 0:
@@ -350,14 +450,8 @@ def cambia_prezzo(richiesta: RichiestaShop, prezzo: Decimal, motivo: str) -> Non
     if not motivo.strip():
         raise ValidationError("Indica il motivo del cambio di prezzo.")
     richiesta.prezzo = prezzo
-    quota = richiesta.quota
-    if quota is not None and not quota.annullata_il:
-        if richiesta.totale < quota.pagato:
-            raise ValidationError(
-                "La famiglia ha già pagato di più: restituisci la differenza dalla sua ricevuta."
-            )
-        imposta_importo(quota, richiesta.totale)
     richiesta.save()
+    _ricalcola_quota(richiesta.quota, "Prezzo cambiato")  # its part of a shared fee (DEC-534)
     transaction.on_commit(
         lambda: _alla_famiglia(
             richiesta,
@@ -499,11 +593,39 @@ def consegna(richiesta: RichiestaShop, utente=None) -> None:
             registrato_da=utente,
         )
     oggi = timezone.localdate()
-    if richiesta.quando_pagare == QuandoPagare.CONSEGNA and richiesta.totale > 0:
-        _crea_quota(richiesta, oggi)
     richiesta.stato = StatoRichiesta.CONSEGNATA
     richiesta.consegnata_il = oggi
+    if (
+        richiesta.quando_pagare == QuandoPagare.CONSEGNA
+        and richiesta.quota_id is None
+        and richiesta.totale > 0
+    ):
+        _quota_alla_consegna(richiesta, oggi)
     richiesta.save()
+    if richiesta.quando_pagare == QuandoPagare.CONSEGNA:
+        _ricalcola_quota(richiesta.quota, "Consegnata")
+
+
+def _quota_alla_consegna(richiesta: RichiestaShop, oggi: date) -> None:
+    """What one person gets on the same day goes in one fee, until something is paid on it;
+    a later delivery opens another (DEC-534)."""
+    compagna = (
+        RichiestaShop.objects.filter(
+            persona_id=richiesta.persona_id,
+            quando_pagare=QuandoPagare.CONSEGNA,
+            stato=StatoRichiesta.CONSEGNATA,
+            consegnata_il=oggi,
+            quota__isnull=False,
+            quota__annullata_il__isnull=True,
+        )
+        .exclude(pk=richiesta.pk)
+        .select_related("quota")
+        .first()
+    )
+    if compagna is not None and not compagna.quota.pagato:
+        richiesta.quota = compagna.quota
+    else:
+        _nuova_quota([richiesta], oggi)
 
 
 # --- Missing at the shop (DEC-502) ------------------------------------------------------------
@@ -543,8 +665,7 @@ def scegli_mancante(richiesta: RichiestaShop, scelta: str, *, dalla_famiglia: bo
         raise ValidationError("La richiesta non è segnata mancante allo ScoutShop.")
     if scelta not in SceltaMancante.values:
         raise ValidationError("Scegli se aspettare o annullare.")
-    quota = richiesta.quota
-    pagata = quota is not None and not quota.annullata_il and quota.pagato > 0
+    pagata = not senza_restituire(richiesta)
     if scelta == SceltaMancante.ANNULLA and not pagata:
         motivo = "Esaurito allo ScoutShop: " + (
             "annullata dalla famiglia" if dalla_famiglia else "annullata dallo staff"

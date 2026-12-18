@@ -301,6 +301,156 @@ def test_prezzo_cambiato_corregge_la_quota(camicia, genitore, ragazza, capo):
     assert RichiestaShop.objects.get(pk=rid).quota.importo == Decimal("28.00")
 
 
+# --- Several confirmed at once, one fee per person (DEC-534) ----------------------------------
+
+
+@pytest.fixture
+def fratello(reparto, genitore):
+    from apps.anagrafica.models import Appartenenza, RelazioneTutela, RuoloAppartenenza
+    from tests.conftest import crea_persona, nato_anni_fa
+
+    persona = crea_persona("Marco", "Esploratore", data_nascita=nato_anni_fa(13))
+    Appartenenza.objects.create(
+        persona=persona, unita=reparto, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=INIZIO_ANNO
+    )
+    RelazioneTutela.objects.create(tutore=genitore, minore=persona, tipo="GENITORE")
+    return persona
+
+
+def _conferma_molte(chi, richieste, quando="SUBITO", prezzi=None):
+    prezzi = prezzi or {}
+    corpo = {
+        "richieste": [{"id": r, "prezzo": prezzi.get(r)} for r in richieste],
+        "quando_pagare": quando,
+    }
+    if quando == "SUBITO":
+        corpo["scadenza"] = str(OGGI + timedelta(days=10))
+    return _json(chi, "post", "/api/v1/scoutshop/conferme", corpo)
+
+
+def test_conferma_molte_una_quota_per_persona_una_email(
+    camicia, genitore, ragazza, fratello, capo, estraneo, django_capture_on_commit_callbacks
+):
+    xs = _chiedi(genitore, ragazza, camicia).json()["id"]
+    s = _chiedi(genitore, ragazza, camicia, "S").json()["id"]
+    suo = _chiedi(genitore, fratello, camicia).json()["id"]
+    assert _conferma_molte(estraneo, [xs, s, suo]).status_code == 404
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _conferma_molte(capo, [xs, s, suo], prezzi={s: "20.00"})
+    assert risposta.status_code == 200, risposta.content
+    assert [r["articoli_nella_quota"] for r in risposta.json()] == [2, 2, 1]
+    assert [r["da_pagare"] for r in risposta.json()] == ["45.90", "45.90", "25.90"]
+    di_lei = RichiestaShop.objects.get(pk=xs).quota
+    assert RichiestaShop.objects.get(pk=s).quota == di_lei
+    assert (di_lei.persona, di_lei.importo) == (ragazza, Decimal("45.90"))
+    assert di_lei.tipo.nome == servizi.NOME_QUOTA
+    del_fratello = RichiestaShop.objects.get(pk=suo).quota
+    assert del_fratello.persona == fratello and del_fratello.importo == Decimal("25.90")
+    confermate = [m for m in mail.outbox if m.subject.endswith("richiesta confermata")]
+    assert [m.to for m in confermate] == [[genitore.utente.email]]
+    testo = confermate[0].body
+    assert "Giulia Esploratrice e Marco Esploratore" in testo and "71,80" in testo
+
+
+def test_conferma_molte_tutto_o_niente(camicia, genitore, ragazza, capo):
+    prima = _chiedi(genitore, ragazza, camicia).json()["id"]
+    dopo = _chiedi(genitore, ragazza, camicia, "S").json()["id"]
+    assert _conferma_molte(capo, [prima], quando="CONSEGNA").status_code == 200
+    risposta = _conferma_molte(capo, [prima, dopo])
+    assert risposta.status_code == 400
+    assert RichiestaShop.objects.get(pk=dopo).stato == StatoRichiesta.INVIATA
+    assert _conferma_molte(capo, []).status_code == 400
+
+
+def _paga(quota, importo, capo):
+    quote.registra_pagamento(
+        data=OGGI,
+        metodo=MetodoPagamento.BONIFICO,
+        versato_da="Mario Genitore",
+        righe=[quote.Riga(quota, Decimal(importo))],
+        utente=capo.utente,
+    )
+
+
+def test_la_quota_comune_si_ricalcola(camicia, genitore, ragazza, capo):
+    xs = _chiedi(genitore, ragazza, camicia).json()["id"]
+    s = _chiedi(genitore, ragazza, camicia, "S").json()["id"]
+    _conferma_molte(capo, [xs, s])
+    quota = RichiestaShop.objects.get(pk=xs).quota
+    _paga(quota, "20", capo)
+    # A new price: the fee follows.
+    risposta = _json(
+        capo, "post", f"/api/v1/scoutshop/richieste/{s}/prezzo", {"prezzo": "24", "motivo": "x"}
+    )
+    assert risposta.status_code == 200, risposta.content
+    quota.refresh_from_db()
+    assert quota.importo == Decimal("49.90")
+    # One cancelled: down by its part, still more than what was paid.
+    url = f"/api/v1/scoutshop/richieste/{xs}/annulla"
+    assert _json(capo, "post", url, {"motivo": "Esaurita"}).status_code == 200
+    quota.refresh_from_db()
+    assert quota.importo == Decimal("24.00") and quota.annullata_il is None
+    # Below what was paid: the refund from the receipt comes first.
+    risposta = _json(
+        capo, "post", f"/api/v1/scoutshop/richieste/{s}/prezzo", {"prezzo": "15", "motivo": "x"}
+    )
+    assert risposta.status_code == 400
+    risposta = _json(capo, "post", f"/api/v1/scoutshop/richieste/{s}/annulla", {"motivo": "x"})
+    assert risposta.status_code == 400
+    assert RichiestaShop.objects.get(pk=s).stato == StatoRichiesta.CONFERMATA
+    annullata = _json(genitore, "get", "/api/v1/scoutshop/mie").json()["richieste"]
+    assert {r["id"]: r["da_pagare"] for r in annullata}[xs] is None
+
+
+def test_annullate_tutte_la_quota_comune_si_annulla(camicia, genitore, ragazza, capo):
+    xs = _chiedi(genitore, ragazza, camicia).json()["id"]
+    s = _chiedi(genitore, ragazza, camicia, "S").json()["id"]
+    _conferma_molte(capo, [xs, s])
+    for rid in (xs, s):
+        url = f"/api/v1/scoutshop/richieste/{rid}/annulla"
+        assert _json(capo, "post", url, {"motivo": "Esaurita"}).status_code == 200
+    assert RichiestaShop.objects.get(pk=xs).quota.annullata_il is not None
+
+
+def test_mancante_annullata_senza_restituire_se_il_resto_copre(camicia, genitore, ragazza, capo):
+    xs = _chiedi(genitore, ragazza, camicia).json()["id"]
+    s = _chiedi(genitore, ragazza, camicia, "S").json()["id"]
+    _conferma_molte(capo, [xs, s])
+    richiesta = RichiestaShop.objects.get(pk=xs)
+    _paga(richiesta.quota, "10", capo)
+    servizi.segna_mancante(richiesta)
+    servizi.scegli_mancante(richiesta, "ANNULLA", dalla_famiglia=True)
+    richiesta.refresh_from_db()
+    assert richiesta.stato == StatoRichiesta.ANNULLATA
+    assert richiesta.quota.importo == Decimal("26.90")
+
+
+def test_alla_consegna_una_quota_per_giorno(camicia, genitore, ragazza, capo, banca):
+    ids = [_chiedi(genitore, ragazza, camicia, t).json()["id"] for t in ("XS", "S", "XS")]
+    assert _conferma_molte(capo, ids, quando="CONSEGNA").status_code == 200
+    richieste = list(RichiestaShop.objects.filter(pk__in=ids).order_by("pk"))
+    assert all(r.quota is None for r in richieste)
+    servizi.ordina(
+        richieste,
+        unita=richieste[0].unita,
+        data=OGGI,
+        importo=Decimal("78.70"),
+        cassa=banca,
+        utente=None,
+    )
+    prima, seconda, terza = richieste
+    servizi.consegna(prima)
+    servizi.consegna(seconda)
+    assert seconda.quota == prima.quota
+    prima.quota.refresh_from_db()
+    assert prima.quota.importo == Decimal("52.80")
+    # Something paid on it: a later delivery opens another fee.
+    _paga(prima.quota, "52.80", capo)
+    servizi.consegna(terza)
+    assert terza.quota != prima.quota and terza.quota.importo == Decimal("25.90")
+
+
 def test_promemoria_allo_staff(camicia, genitore, ragazza, capo):
     rid = _chiedi(genitore, ragazza, camicia).json()["id"]
     RichiestaShop.objects.filter(pk=rid).update(

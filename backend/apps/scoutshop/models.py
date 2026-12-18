@@ -185,12 +185,14 @@ class RichiestaShop(ModelloTracciato):
     )
     quando_pagare = models.CharField(max_length=8, choices=QuandoPagare.choices, blank=True)
     scadenza_quota = models.DateField(null=True, blank=True)
-    quota = models.OneToOneField(
+    # The fee that pays it back (DEC-486), shared by the requests of one person confirmed
+    # together, or delivered the same day (DEC-534).
+    quota = models.ForeignKey(
         "quote.Quota",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name="richiesta_shop",
+        related_name="richieste_shop",
     )
     ordine = models.ForeignKey(
         OrdineShop, null=True, blank=True, on_delete=models.PROTECT, related_name="richieste"

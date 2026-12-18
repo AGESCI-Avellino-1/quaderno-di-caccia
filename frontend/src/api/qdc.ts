@@ -2912,6 +2912,8 @@ export interface RichiestaShop {
   /** Still to pay on its fee; null when there is no fee yet. */
   da_pagare: string | null
   pagata: boolean
+  /** How many requests share its fee, confirmed together (DEC-534); 0 without a fee. */
+  articoli_nella_quota?: number
   note: string
   motivo_annullamento: string
   dallo_staff: boolean
@@ -6105,6 +6107,12 @@ export const api = {
       metodo: 'POST',
       corpo: dati,
     }),
+  /** Several at once: one fee per person, one email per family (DEC-534). */
+  confermaMolteShop: (dati: {
+    richieste: { id: number; prezzo: string }[]
+    quando_pagare: string
+    scadenza: string | null
+  }) => richiesta<RichiestaShop[]>('/api/v1/scoutshop/conferme', { metodo: 'POST', corpo: dati }),
   annullaShop: (id: number, motivo: string) =>
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/annulla`, {
       metodo: 'POST',

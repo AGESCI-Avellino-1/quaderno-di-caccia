@@ -12,7 +12,7 @@ import { leggiGiustificativo } from '@/offline/giustificativo'
 // pays), cancel until ordered, order several at once with the amount really paid, mark ready
 // and delivered. The capigruppo see every unit and may order for the group. The unit's own
 // requests (DEC-497), the list for the order (DEC-500) and the items missing at the shop, with
-// what the shop gave back (DEC-502). Online only.
+// what the shop gave back (DEC-502). Several requests confirmed at once (DEC-534). Online only.
 const props = defineProps<{ catalogo: ArticoloShop[] }>()
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<GestioneShop | null>(null)
@@ -99,6 +99,67 @@ const SCELTE: Record<string, string> = {
   '': 'da decidere se aspettare o annullare',
   ASPETTA: 'si aspetta che torni disponibile',
   ANNULLA: 'la famiglia vuole annullarla: restituisci la quota dalla ricevuta, poi annulla',
+}
+
+// --- Several confirmed at once (DEC-534): one fee per person, one email per family -------------
+const daConfermare = reactive<Record<number, boolean>>({})
+const confermabili = computed(() =>
+  (dati.value?.richieste ?? []).filter((r) => r.stato === 'INVIATA'),
+)
+const scelteConferma = computed(() => confermabili.value.filter((r) => daConfermare[r.id]))
+const multipla = reactive({
+  aperta: false,
+  quando_pagare: 'SUBITO',
+  scadenza: traDueSettimane(),
+  prezzi: {} as Record<number, string>,
+})
+function scegliDaConfermare(si: boolean) {
+  for (const r of confermabili.value) daConfermare[r.id] = si
+}
+// A request ticked while the form is open gets its price too.
+watch(
+  scelteConferma,
+  (scelte) => {
+    for (const r of scelte) multipla.prezzi[r.id] ??= r.prezzo
+    if (!scelte.length) multipla.aperta = false
+  },
+  { immediate: true },
+)
+function apriMultipla() {
+  Object.assign(multipla, {
+    aperta: true,
+    quando_pagare: 'SUBITO',
+    scadenza: traDueSettimane(),
+    prezzi: Object.fromEntries(scelteConferma.value.map((r) => [r.id, r.prezzo])),
+  })
+}
+const totaleScelta = (r: RichiestaShop) => Number(multipla.prezzi[r.id] || 0) * r.quantita
+const perPersona = computed(() => {
+  const totali = new Map<string, number>()
+  for (const r of scelteConferma.value)
+    totali.set(r.persona, (totali.get(r.persona) ?? 0) + totaleScelta(r))
+  return [...totali]
+})
+async function confermaMultipla() {
+  const n = scelteConferma.value.length
+  await fatto(
+    () =>
+      api.confermaMolteShop({
+        richieste: scelteConferma.value.map((r) => ({
+          id: r.id,
+          prezzo: Number(multipla.prezzi[r.id]).toFixed(2),
+        })),
+        quando_pagare: multipla.quando_pagare,
+        scadenza: multipla.quando_pagare === 'SUBITO' ? multipla.scadenza : null,
+      }),
+    n === 1
+      ? 'Richiesta confermata: la famiglia riceve un avviso.'
+      : `${n} richieste confermate: ogni famiglia riceve un solo avviso, con una quota per persona.`,
+  )
+  if (esito.value) {
+    multipla.aperta = false
+    for (const chiave of Object.keys(daConfermare)) delete daConfermare[Number(chiave)]
+  }
 }
 
 // --- What the shop gave back for the missing items (DEC-502) -----------------------------------
@@ -207,6 +268,35 @@ const perChi = computed(() =>
 
     <section v-for="[stato, richieste] in perStato" :key="stato" class="mb-5">
       <h2 class="h6">{{ TITOLI[stato] }} ({{ richieste.length }})</h2>
+      <!-- Several confirmed at once (DEC-534). -->
+      <div v-if="stato === 'INVIATA'" class="d-flex flex-wrap align-items-center gap-3 mb-3 small">
+        <span v-if="scelteConferma.length">
+          Spuntate: <strong>{{ scelteConferma.length }}</strong>
+        </span>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-primary"
+          @click="scegliDaConfermare(true)"
+        >
+          Tutte
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-secondary"
+          :disabled="!scelteConferma.length"
+          @click="scegliDaConfermare(false)"
+        >
+          Nessuna
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="!scelteConferma.length || multipla.aperta"
+          @click="apriMultipla"
+        >
+          Conferma le spuntate…
+        </button>
+      </div>
       <!-- The order's total and the choice of all at once (DEC-511, DEC-512). -->
       <div
         v-if="stato === 'CONFERMATA' && ordinabili.length"
@@ -245,6 +335,14 @@ const perChi = computed(() =>
               class="check"
               :aria-label="`Ordina ${r.nome_articolo} per ${r.persona}`"
             />
+            <input
+              v-else-if="stato === 'INVIATA'"
+              :id="`conferma-${r.id}`"
+              v-model="daConfermare[r.id]"
+              type="checkbox"
+              class="check"
+              :aria-label="`Conferma ${r.nome_articolo} per ${r.persona}`"
+            />
             <strong>{{ r.persona }}</strong>
             <span v-if="r.della_unita" class="badge theme-secondary">per l'unità</span>
             <span v-if="r.dalla_scorta" class="badge theme-primary">dalla scorta del gruppo</span>
@@ -260,7 +358,10 @@ const perChi = computed(() =>
             <template v-if="r.dallo_staff && !r.della_unita"> dallo staff</template>
             <template v-if="r.note"> · «{{ r.note }}»</template>
             <template v-if="r.da_pagare !== null">
-              · quota {{ r.pagata ? 'pagata' : `da pagare ${euro(r.da_pagare)}` }}</template
+              · quota {{ r.pagata ? 'pagata' : `da pagare ${euro(r.da_pagare)}`
+              }}<template v-if="(r.articoli_nella_quota ?? 0) > 1">
+                (in comune con altri {{ (r.articoli_nella_quota ?? 0) - 1 }} articoli)</template
+              ></template
             >
             <template v-else-if="r.quando_pagare === 'CONSEGNA'"> · si paga alla consegna</template>
             <template v-if="r.motivo_annullamento"> · {{ r.motivo_annullamento }}</template>
@@ -443,6 +544,80 @@ const perChi = computed(() =>
           </form>
         </li>
       </ul>
+
+      <form
+        v-if="stato === 'INVIATA' && multipla.aperta && scelteConferma.length"
+        class="card card-body mt-3"
+        @submit.prevent="confermaMultipla"
+      >
+        <h3 class="h6">Conferma {{ scelteConferma.length }} richieste</h3>
+        <p class="form-text">
+          Ogni persona ha una sola quota «Rimborso acquisti ScoutShop» con il totale dei suoi
+          articoli; ogni famiglia riceve un solo avviso con tutto quello che hai confermato.
+        </p>
+        <ul class="list-group mb-3">
+          <li
+            v-for="r in scelteConferma"
+            :key="r.id"
+            class="list-group-item d-flex flex-wrap align-items-center gap-3 small"
+          >
+            <span class="flex-grow-1">
+              <strong>{{ r.persona }}</strong> · {{ r.nome_articolo }} {{ r.taglia }}
+              <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
+            </span>
+            <label class="visually-hidden" :for="`prezzo-multipla-${r.id}`"
+              >Prezzo al pezzo di {{ r.nome_articolo }} per {{ r.persona }} (€)</label
+            >
+            <input
+              :id="`prezzo-multipla-${r.id}`"
+              v-model="multipla.prezzi[r.id]"
+              type="number"
+              step="0.01"
+              min="0"
+              class="form-control form-control-sm w-auto"
+              required
+            />
+            <span>{{ euro(totaleScelta(r)) }}</span>
+          </li>
+        </ul>
+        <p class="small mb-3">
+          <template v-for="([persona, totale], i) in perPersona" :key="persona"
+            ><template v-if="i"> · </template>{{ persona }}: <strong>{{ euro(totale) }}</strong>
+          </template>
+        </p>
+        <div class="row g-3 align-items-end">
+          <div class="col-6 md:col-4">
+            <label class="form-label small" for="quando-multipla">La famiglia paga</label>
+            <select
+              id="quando-multipla"
+              v-model="multipla.quando_pagare"
+              class="form-control form-control-sm"
+            >
+              <option value="SUBITO">Prima dell'ordine</option>
+              <option value="CONSEGNA">Alla consegna</option>
+            </select>
+          </div>
+          <div v-if="multipla.quando_pagare === 'SUBITO'" class="col-6 md:col-3">
+            <label class="form-label small" for="scadenza-multipla">Entro il</label>
+            <input
+              id="scadenza-multipla"
+              v-model="multipla.scadenza"
+              type="date"
+              :min="oggi()"
+              class="form-control form-control-sm"
+              required
+            />
+          </div>
+          <div class="col-12 d-flex gap-3">
+            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+              Conferma
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @click="multipla.aperta = false">
+              Lascia stare
+            </button>
+          </div>
+        </div>
+      </form>
     </section>
 
     <section v-if="dati.ordini_da_rimborsare.length" class="card card-body mb-5">

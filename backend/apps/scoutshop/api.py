@@ -277,9 +277,11 @@ class RichiestaOut(Schema):
     stato_nome: str
     quando_pagare: str
     scadenza_quota: date | None
-    # The fee: amount still to pay; None when there is none yet.
+    # The fee: amount still to pay; None when there is none yet. A fee may be shared by the
+    # requests of one person confirmed together (DEC-534): how many are in it.
     da_pagare: Decimal | None
     pagata: bool
+    articoli_nella_quota: int = 0
     note: str
     motivo_annullamento: str
     dallo_staff: bool
@@ -295,6 +297,8 @@ class RichiestaOut(Schema):
 
 def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
     quota = r.quota if r.quota_id and not r.quota.annullata_il else None
+    if r.stato == StatoRichiesta.ANNULLATA:
+        quota = None  # no longer part of the fee (DEC-534)
     return {
         "id": r.pk,
         "persona_id": r.persona_id,
@@ -314,6 +318,9 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
         "scadenza_quota": r.scadenza_quota,
         "da_pagare": quota.residuo if quota else None,
         "pagata": bool(quota and quota.residuo <= 0),
+        "articoli_nella_quota": (
+            quota.richieste_shop.exclude(stato=StatoRichiesta.ANNULLATA).count() if quota else 0
+        ),
         "note": r.note,
         "motivo_annullamento": r.motivo_annullamento,
         "dallo_staff": r.dallo_staff,
@@ -704,6 +711,33 @@ def conferma(request, richiesta_id: int, dati: ConfermaIn):
         prezzo=dati.prezzo,
     )
     return _richiesta_out(richiesta)
+
+
+class DaConfermare(Schema):
+    id: int
+    prezzo: Decimal | None = None
+
+
+class ConfermaMolteIn(Schema):
+    richieste: list[DaConfermare]
+    quando_pagare: str  # SUBITO, CONSEGNA
+    scadenza: date | None = None
+
+
+@router.post("/scoutshop/conferme", response=list[RichiestaOut])
+def conferma_molte(request, dati: ConfermaMolteIn):
+    """Several at once: one fee per person, one message per family (DEC-534)."""
+    ids = list(dict.fromkeys(r.id for r in dati.richieste))
+    richieste = [_da_gestire(request, i) for i in ids]
+    _esegui(
+        servizi.conferma_molte,
+        richieste,
+        utente=request.auth,
+        quando_pagare=dati.quando_pagare,
+        scadenza=dati.scadenza,
+        prezzi={r.id: r.prezzo for r in dati.richieste},
+    )
+    return [_richiesta_out(r) for r in richieste]
 
 
 class MotivoIn(Schema):

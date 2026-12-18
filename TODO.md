@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola                  | Funzione | Medio   | Media      |        |
+| [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola (DEC-534)        | Funzione | Medio   | Media      | VAL    |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       | VAL    |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VER    |
 | [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | VER    |
@@ -24,13 +24,28 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#185. ScoutShop: confermare più richieste insieme** (maintainer, 18/12; prima stima). In Richieste da
-gestire si spuntano più richieste e si confermano insieme: una sola email alla famiglia con tutti gli
-articoli e una sola quota «Rimborso acquisti ScoutShop». Oggi `servizi.conferma` crea una quota per
-richiesta (`RichiestaShop.quota` è uno-a-uno) e manda un'email per articolo: la quota diventa comune a
-più richieste, e annullamento, cambio di prezzo e articolo mancante (`annulla`, `cambia_prezzo`,
-`scegli_mancante`) devono toccare solo la parte di quella richiesta. Domande aperte prima della
-valutazione.
+**#185. ScoutShop: confermare più richieste insieme** (maintainer, 18/12; valutata il 18/12). Decisione
+in DEC-534 (si aggiunge a DEC-486).
+
+- **Modello:** `RichiestaShop.quota` da uno-a-uno a chiave esterna (più richieste, una quota);
+  migrazione che conserva le quote di oggi. `api.py` (`_richiesta_out`) e `richiesta_shop` lato quote
+  da rivedere per il nuovo `related_name` al plurale.
+- **Conferma:** `servizi.conferma_molte(richieste, quando_pagare, scadenza, prezzi)` tutto o niente;
+  `conferma` di una diventa il caso di una sola. Una quota per persona «Rimborso acquisti ScoutShop»
+  (`_tipo_quota` col nuovo nome, importo = somma dei totali), una sola email alla famiglia con tutti
+  gli articoli di tutti i figli (come `_carrello_allo_staff`, raggruppando per famiglia da
+  `famiglia_da_avvisare`). Endpoint `POST /scoutshop/richieste/conferma` con `[{id, prezzo}]`.
+- **Alla consegna:** `consegna` aggiunge l'articolo alla quota di quella persona nata lo stesso giorno
+  da una consegna, se ancora non pagata; altrimenti ne apre una nuova.
+- **Dopo la conferma:** `annulla`, `cambia_prezzo`, `scegli_mancante` ricalcolano la quota comune
+  (`imposta_importo` con la somma delle richieste rimaste); se il pagato supera il nuovo totale si
+  restituisce prima dalla ricevuta; la quota si annulla solo quando non resta nessuna richiesta.
+- **PWA:** in Richieste da gestire spunte (e «Tutte»/«Nessuna», come DEC-512) sulle richieste
+  inviate, pulsante «Conferma le scelte», finestra con prezzo per riga, totale per persona, quando
+  pagare e scadenza.
+- **Test:** due fratelli (due quote, una email), prezzo corretto, annullamento e cambio di prezzo su
+  quota comune pagata e non pagata, consegne in giorni diversi; permessi come la conferma di oggi.
+- **Manuale:** pagina dello staff sulle richieste ScoutShop e la sua schermata.
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza

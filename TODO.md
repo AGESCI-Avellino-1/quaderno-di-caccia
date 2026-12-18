@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       |        |
+| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       | VAL    |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VER    |
 | [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | VER    |
 | [#179](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/179) | Attivare l'app senza email: L/C ed E/G (DEC-530)                                         | Funzione | Alto    | Alta       | VER    |
@@ -23,16 +23,57 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; domande chiarite il 18/12, da valutare). Decisione
-in DEC-533 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business
-(capigruppo, tesoriere di gruppo, amministratore tecnico); senza collegamento restano link paypal.me e
-segnalazione. Paga chi vede le quote, tutte le quote aperte per il resto intero, con la commissione
-esatta in più; pagamento, ricevuta e prima nota da soli con la commissione vera; sospesi «in
-verifica»; restituzione su PayPal o da altra cassa, solo la quota; contestazione persa = restituzione
-automatica. Idea tecnica: app REST, credenziali cifrate con `QDC_CHIAVE_SEGRETI`, Orders API v2
-(quote in `custom_id`) con redirect (niente SDK JavaScript: CSP e PWA), cattura e
-`seller_receivable_breakdown`, webhook con firma verificata (catture, rimborsi, contestazioni),
-idempotente; prove nel sandbox di PayPal.
+**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12). Decisione in DEC-533
+(eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
+collegamento restano link paypal.me e segnalazione. Si appoggia quasi tutto su quello che c'è:
+`registra_pagamento` (ricevuta e prima nota), `segnalazioni.movimenti_paypal` (Quota e Trattenuta
+PayPal, qui con la commissione vera), `restituisci` (DEC-472), `_persone_della_famiglia` per chi paga,
+`impostazioni.segreti` per le credenziali, `requests` come per Gmail.
+
+- **Impostazioni (migrazione su `Gruppo`):** ambiente (prova o reale), client ID, secret cifrato,
+  id del webhook; «Collega» prova le credenziali chiedendo un token e crea il webhook; «Scollega».
+  `policy.puo_collegare_paypal`: capigruppo, tesoriere di gruppo, amministratore tecnico; test per
+  ogni ruolo. Collegato, le scelte della quota aggiuntiva (fissa, percentuale, fasce) e il link non
+  servono più per PayPal.
+- **Client PayPal (`quote/paypal.py`):** token OAuth tenuto in cache fino alla scadenza; crea ordine
+  (Orders v2, `PayPal-Request-Id`, quote nell'ordine tramite il nostro id in `custom_id`/`invoice_id`),
+  cattura, rimborso (`/v2/payments/captures/{id}/refund`, anche parziale), verifica della firma del
+  webhook. Nei test PayPal è sempre simulato (`unittest.mock`), nessuna chiamata vera.
+- **Modello `OrdinePayPal`:** chi, quote, importo, quota aggiuntiva, id dell'ordine e della cattura,
+  stato (creato, sospeso, completato, rifiutato, annullato), il `Pagamento` nato. Un ordine sospeso
+  mette le quote «in verifica» (`segnalazioni.in_verifica` lo conta).
+- **Quota aggiuntiva esatta:** (somma + fissa) / (1 − percentuale), arrotondata per eccesso al
+  centesimo, con la commissione delle Impostazioni (DEC-459).
+- **Flusso:** `POST /pagamenti-paypal` crea l'ordine e dà il link di PayPal; la famiglia torna su una
+  pagina della PWA che chiede la cattura; alla cattura completata nasce il pagamento («Versato da» la
+  persona dell'account, `registrato_da` l'utente stesso) con la commissione da
+  `seller_receivable_breakdown`. Webhook `auth=None` e senza CSRF, firma verificata: cattura
+  completata, sospesa, rifiutata, rimborsata, stornata (`REVERSED`), contestazioni
+  (`CUSTOMER.DISPUTE.*`); ogni evento una sola volta (id dell'evento salvato). Un comando nel cron
+  ricontrolla gli ordini approvati e mai catturati o rimasti sospesi, se un avviso va perso.
+  Bloccato durante impersonazione e visione (`BLOCCATE`); solo online, mai nella coda offline.
+- **Restituzione:** dalla ricevuta, su PayPal (chiamata e poi `restituisci` sulla cassa PayPal) o da
+  un'altra cassa; la commissione che PayPal rende o tiene sul rimborso dalla risposta. Contestazione
+  persa (`REVERSED`): restituzione automatica con motivo, avviso a tesoriere di gruppo e capigruppo
+  (email e notifica), quote di nuovo da pagare.
+- **Estratto conto PayPal (DEC-494):** la riga con lo stesso codice transazione si collega da sola al
+  pagamento e ai suoi movimenti.
+- **PWA:** pulsante «Paga con PayPal» nelle quote della famiglia (scelta delle quote, totale con la
+  commissione), pagina di ritorno (completato, sospeso, annullato), sezione delle Impostazioni →
+  Pagamenti, scelta PayPal o altra cassa nella restituzione.
+- **Manuale e schermate:** genitore (pagare), capogruppo e tesoriere (collegare, restituire,
+  contestazioni), guida di installazione (creare l'app su developer.paypal.com e l'indirizzo del
+  webhook). Scene: Impostazioni → Pagamenti e quote della famiglia.
+
+**Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
+cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una
+contestazione; quanto della commissione PayPal rende su un rimborso; per quanto vale il
+`PayPal-Request-Id`. Il webhook vuole un indirizzo HTTPS pubblico: le prove complete si fanno sul
+server (in sviluppo si chiama la cattura dalla pagina di ritorno). Al maintainer: creare l'app REST
+sul conto Business (prima sandbox, poi reale) e una prova reale con pochi euro, poi restituiti.
+
+Circa cinque o sei giorni: due per backend e test, uno e mezzo per webhook, rimborsi e contestazioni,
+uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandbox.
 
 **#181. Età dei ragazzi/e nei prossimi anni** (maintainer, 13/12; sviluppata il 13/12, in [v2.17.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.17.0), in produzione il 13/12). Decisione in DEC-532:
 nella pagina «Soci» il pulsante «Età nei prossimi anni» apre la tabella dei ragazzi/e attivi con

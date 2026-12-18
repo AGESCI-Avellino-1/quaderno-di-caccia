@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 13/12/2026 (ultima versione: v2.17.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 18/12/2026 (ultima versione: v2.17.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -11,6 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       |        |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VER    |
 | [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | VER    |
 | [#179](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/179) | Attivare l'app senza email: L/C ed E/G (DEC-530)                                         | Funzione | Alto    | Alta       | VER    |
@@ -21,6 +22,19 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
+
+**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; prima stima, da valutare). Supera
+DEC-83 e DEC-253 (niente pagamenti dentro l'app): serve una decisione nuova. Strada scelta dal
+maintainer: il pagamento avviene dentro l'app (checkout), non solo la lettura automatica dei movimenti
+PayPal. Idea: app REST sul conto Business, client ID e secret nelle Impostazioni cifrati con
+`QDC_CHIAVE_SEGRETI`; il server crea l'ordine (Orders API v2, quote in `custom_id`), la famiglia passa
+da PayPal (redirect, niente SDK JavaScript nella pagina: CSP e PWA), al ritorno il server cattura e
+nasce il `Pagamento` con ricevuta e prima nota; commissione e netto dalla cattura
+(`seller_receivable_breakdown`) per Quota e Trattenuta PayPal esatte (DEC-459); webhook
+`PAYMENT.CAPTURE.COMPLETED` con firma verificata come rete di sicurezza, idempotente; bloccato durante
+impersonazione e visione; nome ed email del pagatore mai nei log. Da chiarire una alla volta: chi
+può pagare, rimborsi, catture in sospeso, cosa resta di link paypal.me e segnalazioni, abbinamento con
+il CSV dell'estratto conto (DEC-494). Prove nel sandbox di PayPal.
 
 **#181. Età dei ragazzi/e nei prossimi anni** (maintainer, 13/12; sviluppata il 13/12, in [v2.17.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.17.0), in produzione il 13/12). Decisione in DEC-532:
 nella pagina «Soci» il pulsante «Età nei prossimi anni» apre la tabella dei ragazzi/e attivi con

@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.18.0 — 18 dicembre 2026
+
+### Novità
+
+**ScoutShop: confermare più richieste insieme** ([#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185)): in **ScoutShop**, **Richieste da gestire**, lo staff spunta le richieste da confermare (con **Tutte** e **Nessuna**) e tocca **Conferma le spuntate…**: per ogni articolo controlla il prezzo, vede il totale di ogni persona e sceglie una volta sola quando paga la famiglia. Ogni ragazzo/a ha una sola quota **«Rimborso acquisti ScoutShop»** con il totale dei suoi articoli, e ogni famiglia riceve una sola email con tutto quello che è stato confermato, anche per più figli. Lo stesso nome della quota vale quando si conferma una richiesta sola. Se si paga alla consegna, gli articoli consegnati alla stessa persona nello stesso giorno finiscono in una quota. Un articolo annullato, con il prezzo cambiato o esaurito allo ScoutShop ricalcola la quota comune; se la famiglia ha già pagato più di quanto resta, prima si restituisce la differenza dalla ricevuta. Le quote già aperte restano come sono.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.18.0
+```
+
+Una migrazione del database, veloce (la quota comune a più richieste dello ScoutShop).
+
+### Documentazione
+
+Il manuale (ScoutShop, per le famiglie e per lo staff) spiega la conferma di più richieste e la quota comune.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.17.0 — 13 dicembre 2026
 
 ### Novità

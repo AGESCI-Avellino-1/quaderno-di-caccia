@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 18/12/2026 (ultima versione: v2.17.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 18/12/2026 (ultima versione: v2.18.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola (DEC-534)        | Funzione | Medio   | Media      | VAL    |
+| [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola (DEC-534)        | Funzione | Medio   | Media      | VER    |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       | VAL    |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VER    |
 | [#180](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/180) | Eventi con persone scelte una per una (DEC-531)                                          | Funzione | Medio   | Media      | VER    |
@@ -24,7 +24,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#185. ScoutShop: confermare più richieste insieme** (maintainer, 18/12; sviluppata il 18/12, non ancora rilasciata). Decisione
+**#185. ScoutShop: confermare più richieste insieme** (maintainer, 18/12; sviluppata il 18/12, in [v2.18.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.18.0), in produzione il 18/12). Decisione
 in DEC-534 (si aggiunge a DEC-486).
 
 - **Modello:** `RichiestaShop.quota` da uno-a-uno a chiave esterna (più richieste, una quota);

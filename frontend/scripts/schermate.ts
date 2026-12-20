@@ -598,6 +598,14 @@ const SCENE: Scena[] = [
     },
   },
   {
+    // The email for a new password, to a ragazzo or a parent (DEC-535): nothing is sent.
+    nome: 'capo/nuova-password',
+    chi: 'capoReparto',
+    percorso: '/soci',
+    prepara: apri('Rossi Giulia'),
+    mostra: "Accesso all'app",
+  },
+  {
     // A novice of 16 without an account: the capogruppo generates his personal link.
     nome: 'capo/link-personale',
     chi: 'capogruppo',

@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.19.0 — 20 dicembre 2026
+
+### Novità
+
+**Mandare a una persona il link per la nuova password** ([#187](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/187)): per chi ha dimenticato la password e non riesce a chiederne una da sé, nella scheda della persona, in **Accesso all'app**, c'è **Manda l'email per la nuova password**, accanto al ragazzo/a e ai genitori che hanno un account. L'email va all'indirizzo dell'account, con un link che vale una volta sola e 3 giorni; chi la manda il link non lo vede. Possono farlo lo staff per i ragazzi/e della sua unità e i loro genitori, i capigruppo per tutti; per rimandarla alla stessa persona si aspettano 10 minuti. L'amministratore tecnico la manda a chiunque da **Amministrazione**, **Account**, e solo lui può anche **creare un link** da copiare, per esempio per WhatsApp: scrive il motivo, che resta tra le ultime azioni, e la persona è avvisata via email. Chi ha il secondo fattore continua a usarlo. Per gli account senza email resta il nuovo link personale.
+
+**Corretto**: nella scheda, accanto a chi ha un account non compare più anche «Nessun account».
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.19.0
+```
+
+Una migrazione del database, veloce (i nuovi tipi di azione sugli account).
+
+### Documentazione
+
+Il manuale (Persone per i capi, Amministratore tecnico, Accesso per le famiglie) spiega come mandare il link per la nuova password.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.18.0 — 18 dicembre 2026
 
 ### Novità

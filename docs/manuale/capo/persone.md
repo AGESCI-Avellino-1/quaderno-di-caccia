@@ -169,6 +169,11 @@ Lo può fare lo staff per i ragazzi/e della sua unità e i loro genitori, e un c
 la persona non legge più quell'email, rivolgiti all'amministratore tecnico. Per un account **senza
 email** serve invece un nuovo link personale, come spiegato qui sotto.
 
+:::{container} schermate
+![L'email per la nuova password sul telefono](../img/capo/nuova-password-telefono.png){.telefono width="30%"}
+![L'email per la nuova password sul computer](../img/capo/nuova-password-computer.png){.computer width="65%"}
+:::
+
 ### Il link personale di un ragazzo/a
 
 Un ragazzo/a dai 14 ai 18 anni senza account può entrare anche senza che tu conosca la sua

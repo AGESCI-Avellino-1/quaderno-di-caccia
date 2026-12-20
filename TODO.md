@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 18/12/2026 (ultima versione: v2.18.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 20/12/2026 (ultima versione: v2.18.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -11,6 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#187](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/187) | Mandare a una persona il link per la nuova password (DEC-535)                            | Funzione | Medio   | Bassa      | VAL    |
 | [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola (DEC-534)        | Funzione | Medio   | Media      | VER    |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       | VAL    |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VER    |
@@ -23,6 +24,25 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#174](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/174) | Specialità e brevetti inseriti dal CSQ e dal ragazzo/a, confermati dallo staff (DEC-524) | Funzione | Medio   | Media      | VER    |
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
+
+**#187. Mandare il link per la nuova password** (maintainer, 20/12; da sviluppare). Decisione in DEC-535
+(estende DEC-313).
+
+- **Permessi:** nuova `policy.puo_mandare_nuova_password(user, persona)`: staff dell'unità per i suoi
+  ragazzi e i loro genitori, capigruppo e amministratore tecnico per tutti; mai un capo «in attesa»,
+  mai un account disattivato o senza email (DEC-530). Test per ogni ruolo.
+- **Email:** `POST /persone/{id}/nuova-password`, con il flusso di allauth e il modello
+  `reimposta_password` che c'è già; la risposta non contiene mai il link. Un limite agli invii
+  ripetuti alla stessa persona.
+- **Link da copiare:** nuova azione in `accounts/gestione.py` (`AzioneAccount`, motivo obbligatorio,
+  migrazione per il nuovo tipo), avviso alla persona in `AVVISI`; il link si mostra una volta e non
+  finisce nel registro né nei log. Stessa chiave di allauth: vale una volta, 3 giorni come quella
+  dell'email. Azione bloccata mentre si impersona (DEC-167), come le altre sugli account.
+- **PWA:** pulsante nel riquadro dell'account della scheda persona; nella pagina degli account le due
+  azioni «Manda l'email» e «Copia il link».
+- **Da verificare:** un account nato con Google, Apple o passkey e senza password deve poterne
+  scegliere una; chi ha il secondo fattore deve continuare a vederselo chiedere.
+- **Manuale:** pagine del capo, del capogruppo e dell'amministratore tecnico.
 
 **#185. ScoutShop: confermare più richieste insieme** (maintainer, 18/12; sviluppata il 18/12, in [v2.18.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.18.0), in produzione il 18/12). Decisione
 in DEC-534 (si aggiunge a DEC-486).

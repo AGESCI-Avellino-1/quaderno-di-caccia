@@ -52,7 +52,7 @@ Non serve ricordare la password.
 2. Scrivi email e password e tocca **Accedi**.
 
 Se hai dimenticato la password, tocca **Password dimenticata?**: ti arriva un'email per
-sceglierne una nuova.
+sceglierne una nuova. Se non ci riesci, chiedi a un capo dell'unità di fartela mandare.
 
 :::{container} schermate
 ![L'accesso con la password sul telefono](../img/comune/accesso-password-telefono.png){.telefono width="30%"}

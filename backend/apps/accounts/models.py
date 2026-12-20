@@ -181,6 +181,9 @@ class AzioneAccount(ModelloTracciato):
         TOGLI_PASSKEY = "TOGLI_PASSKEY", "Passkey tolte"
         TOGLI_SECONDO_FATTORE = "TOGLI_SECONDO_FATTORE", "Secondo fattore tolto"
         CANCELLA = "CANCELLA", "Account cancellato"
+        # A capo too, from the person's page (DEC-535).
+        EMAIL_PASSWORD = "EMAIL_PASSWORD", "Email per la nuova password mandata"
+        LINK_PASSWORD = "LINK_PASSWORD", "Link per la nuova password creato"
 
     account_id = models.PositiveIntegerField()
     email = models.EmailField()

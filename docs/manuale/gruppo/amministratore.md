@@ -211,6 +211,12 @@ tocca **Conferma**:
 - **Sblocca i tentativi di accesso**, se è bloccato;
 - **Disattiva l'account**: non entra più finché non lo **riattivi**, e i suoi dispositivi sono
   revocati;
+- **Manda l'email per la nuova password**: la persona riceve il link al suo indirizzo, tu non lo
+  vedi. Per rimandarla aspetta 10 minuti;
+- **Crea un link per la nuova password**, se l'email non le arriva: il link compare in alto, da
+  mandare con **Condividi** o **Copia il link**, per esempio su WhatsApp. Chi lo apre può entrare
+  nell'account, quindi mandalo solo alla persona. Si vede solo in quel momento, vale una volta sola
+  e 3 giorni;
 - **Cambia l'email**: il nuovo indirizzo è quello con cui entra;
 - **Revoca i dispositivi**: telefoni e computer cancellano i dati al prossimo avvio;
 - **Togli le passkey** o **Togli il secondo fattore**, per chi li ha persi: entrerà con la
@@ -220,8 +226,8 @@ tocca **Conferma**:
   dell'interessato.
 
 Il motivo resta nel registro delle modifiche e in **Ultime azioni**, in fondo alla pagina.
-Quando cambi l'email o i modi per entrare, o cancelli l'account, la persona riceve un'email
-che glielo dice. Il tuo account non lo puoi disattivare né cancellare da qui. Mentre usi l'app
+Quando cambi l'email o i modi per entrare, crei un link per la nuova password o cancelli
+l'account, la persona riceve un'email che glielo dice. Il tuo account non lo puoi disattivare né cancellare da qui. Mentre usi l'app
 al posto di un altro, la pagina non si apre.
 
 :::{container} schermate

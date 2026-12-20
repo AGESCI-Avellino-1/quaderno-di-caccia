@@ -23,6 +23,8 @@ AVVISI = {
     T.CAMBIA_EMAIL: "ora l'indirizzo per entrare è {email}.",
     T.TOGLI_PASSKEY: "ha tolto le passkey: entra con la password o con il codice via email.",
     T.TOGLI_SECONDO_FATTORE: "ha tolto il secondo fattore (l'app di autenticazione).",
+    T.LINK_PASSWORD: "ha creato un link per scegliere una nuova password, da mandarti per un "
+    "altro canale. Finché non lo usi, la password di prima resta valida.",
     T.CANCELLA: "lo ha cancellato. Per entrare di nuovo serve un nuovo invito.",
 }
 
@@ -91,18 +93,23 @@ def elenco(cerca: str = "") -> list[dict]:
     return risultato
 
 
-def _avvisa(tipo: str, indirizzi: list[str], **valori) -> None:
+def avvisa(tipo: str, indirizzi: list[str], **valori) -> None:
     invia("account_modificato", {"Cosa": AVVISI[tipo].format(**valori)}, indirizzi)
 
 
 def esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") -> User | None:
     """Do `tipo` to `utente`; None when the account was deleted. The person is told
     once it is done."""
+    if tipo == T.EMAIL_PASSWORD:
+        from .nuova_password import manda_email
+
+        manda_email(utente, da=da, motivo=motivo)
+        return utente
     vecchia = utente.email
     risultato = _esegui(utente, tipo, motivo, da=da, email=email)
     if tipo in AVVISI:
         indirizzi = [vecchia, utente.email] if tipo == T.CAMBIA_EMAIL else [vecchia]
-        _avvisa(tipo, indirizzi, email=utente.email)
+        avvisa(tipo, indirizzi, email=utente.email)
     return risultato
 
 

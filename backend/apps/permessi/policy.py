@@ -392,6 +392,46 @@ def puo_invitare(user, persona: Persona) -> bool:
     return bool(unita & _unita_servite(user, {RuoloIncarico.CAPO_UNITA}))
 
 
+def _ragazzi_e_genitori_serviti(user) -> QuerySet[Persona]:
+    """The ragazzi of the units the user serves, and their parents."""
+    from apps.anagrafica.models import RelazioneTutela
+
+    ragazzi = (
+        Appartenenza.objects.attive()
+        .filter(unita_id__in=_unita_servite(user), ruolo=RuoloAppartenenza.RAGAZZO)
+        .values("persona_id")
+    )
+    genitori = RelazioneTutela.objects.filter(minore_id__in=ragazzi).values("tutore_id")
+    return Persona.objects.filter(Q(pk__in=ragazzi) | Q(pk__in=genitori))
+
+
+def puo_mandare_nuova_password(user, persona: Persona) -> bool:
+    """The email with the link for a new password (DEC-535), never shown to who sends it: the
+    staff to the ragazzi of their unit and their parents, the capigruppo and the technical
+    administrator to everyone. Only to an active account with an email (DEC-530)."""
+    from apps.accounts.senza_email import account_senza_email
+
+    if persona.utente_id is None or not persona.utente.is_active or account_senza_email(persona):
+        return False
+    if e_amministratore(user):
+        return True
+    if e_capo_in_attesa(user):
+        return False
+    return e_capogruppo(user) or _ragazzi_e_genitori_serviti(user).filter(pk=persona.pk).exists()
+
+
+def puo_vedere_accesso_app(user, persona: Persona) -> bool:
+    """The panel with the accounts of the person and their parents: who invites (DEC-21) and
+    the staff that may send the link for a new password (DEC-535). Not the technical
+    administrator as such, who has the list of the accounts (DEC-12, DEC-313)."""
+    if puo_invitare(user, persona):
+        return True
+    return (
+        not e_capo_in_attesa(user)
+        and _ragazzi_e_genitori_serviti(user).filter(pk=persona.pk).exists()
+    )
+
+
 def autoiscrizione_consentita(persona: Persona) -> bool:
     """Under 14, the personal link works only with the feature on and the ragazzo marked
     (DEC-519); from 14 always (DEC-117)."""
@@ -1928,17 +1968,8 @@ def puo_vedere_formazione_capi(user) -> bool:
 
 def _impersonabili_dallo_staff(user) -> QuerySet[Persona]:
     """The ragazzi of the units the user serves and their parents, not capi."""
-    from apps.anagrafica.models import RelazioneTutela
-
-    servite = _unita_servite(user)
-    ragazzi = (
-        Appartenenza.objects.attive()
-        .filter(unita_id__in=servite, ruolo=RuoloAppartenenza.RAGAZZO)
-        .values("persona_id")
-    )
-    genitori = RelazioneTutela.objects.filter(minore_id__in=ragazzi).values("tutore_id")
     capi = Appartenenza.objects.attive().filter(ruolo=RuoloAppartenenza.CAPO).values("persona_id")
-    return Persona.objects.filter(Q(pk__in=ragazzi) | Q(pk__in=genitori)).exclude(pk__in=capi)
+    return _ragazzi_e_genitori_serviti(user).exclude(pk__in=capi)
 
 
 def puo_impersonare_qualcuno(user) -> bool:

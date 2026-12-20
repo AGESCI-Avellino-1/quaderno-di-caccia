@@ -453,6 +453,8 @@ class SchedaAccount(Schema):
     # An account without an email (DEC-530), and in R/S without one yet.
     senza_email: bool = False
     email_da_aggiungere: bool = False
+    # The email with the link for a new password (DEC-535).
+    puo_mandare_password: bool = False
 
 
 class Scelta(Schema):
@@ -480,26 +482,32 @@ def _invito_out(invito: Invito) -> dict:
 
 
 def _scheda_account(user, persona: Persona) -> dict:
+    puo_invitare = policy.puo_invitare(user, persona)
     return {
         "id": persona.pk,
         "nome": persona.nome,
         "cognome": persona.cognome,
         "ha_account": persona.utente_id is not None,
-        "puo_invitare": policy.puo_invitare(user, persona),
+        "puo_invitare": puo_invitare,
         "richiede_consenso_genitore": Invito(persona=persona).richiede_consenso_genitore(),
-        "email": persona.email or None,
-        "inviti": [_invito_out(i) for i in persona.inviti.order_by("-creato_il")],
+        # Only for who invites: the rest of the staff opens the panel for the passwords.
+        "email": (persona.email or None) if puo_invitare else None,
+        "inviti": (
+            [_invito_out(i) for i in persona.inviti.order_by("-creato_il")] if puo_invitare else []
+        ),
         "senza_email": senza_email.account_senza_email(persona),
         "email_da_aggiungere": senza_email.da_aggiungere(persona),
+        "puo_mandare_password": policy.puo_mandare_nuova_password(user, persona),
     }
 
 
 @router.get("/persone/{persona_id}/account", response=StatoAccount)
 def stato_account(request, persona_id: int):
     """Who has an account and which invitations are open, for the person and their
-    parents: the panel from which a capogruppo or capo unità invites (DEC-21)."""
+    parents: the panel from which a capogruppo or capo unità invites (DEC-21) and the
+    staff sends the link for a new password (DEC-535)."""
     persona = get_object_or_404(Persona, pk=persona_id)
-    if not policy.puo_invitare(request.auth, persona):
+    if not policy.puo_vedere_accesso_app(request.auth, persona):
         raise HttpError(404, "Persona non trovata.")
     genitori = list(
         Persona.objects.filter(
@@ -514,6 +522,27 @@ def stato_account(request, persona_id: int):
             for valore, etichetta in MetodoVerificaGenitore.choices
         ],
     }
+
+
+class EmailPasswordMandata(Schema):
+    email: str
+
+
+@router.post("/persone/{persona_id}/nuova-password", response=EmailPasswordMandata)
+def manda_nuova_password(request, persona_id: int):
+    """The email to choose a new password, to the account's address (DEC-535). The answer
+    never carries the link."""
+    from .gestione import AzioneNonPermessa
+    from .nuova_password import manda_email
+
+    persona = get_object_or_404(Persona.objects.select_related("utente"), pk=persona_id)
+    if not policy.puo_mandare_nuova_password(request.auth, persona):
+        raise HttpError(404, "Persona non trovata.")
+    try:
+        manda_email(persona.utente, da=request.auth)
+    except AzioneNonPermessa as errore:
+        raise HttpError(409, str(errore)) from errore
+    return {"email": persona.utente.email}
 
 
 @router.post("/inviti/{invito_id}/annulla", response=InvitoOut)
@@ -630,6 +659,30 @@ def azione_account(request, account_id: int, dati: AzioneAccountIn):
     except AzioneNonPermessa as errore:
         raise HttpError(400, str(errore)) from errore
     return elenco()
+
+
+class MotivoIn(Schema):
+    motivo: str
+
+
+class LinkPassword(Schema):
+    link: str
+    scadenza: datetime
+
+
+@router.post("/amministrazione/account/{account_id}/link-password", response=LinkPassword)
+def link_password(request, account_id: int, dati: MotivoIn):
+    """The link for a new password, to send by another channel (DEC-535): shown once."""
+    from .gestione import AzioneNonPermessa
+    from .nuova_password import crea_link
+
+    _gestione(request)
+    utente = get_object_or_404(User, pk=account_id)
+    try:
+        link, scadenza = crea_link(utente, da=request.auth, motivo=dati.motivo)
+    except AzioneNonPermessa as errore:
+        raise HttpError(400, str(errore)) from errore
+    return {"link": link, "scadenza": scadenza}
 
 
 @router.get("/amministrazione/account-azioni", response=list[AzioneAccountOut])

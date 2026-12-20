@@ -60,7 +60,7 @@ _TIPI = [
         "account_modificato",
         "Account cambiato dall'amministratore",
         "A chi ha l'account, quando l'amministratore tecnico ne cambia l'email o i modi di "
-        "entrare, o lo cancella.",
+        "entrare, crea un link per la nuova password, o lo cancella.",
         "[Nome sito]: il tuo account è cambiato",
         "<p>Ciao,</p><p>l'amministratore tecnico del [Nome sito] ha cambiato il tuo account: "
         "[Cosa]</p><p>Se non te lo aspettavi, scrivi ai capi del gruppo.</p><p>[Nome sito]</p>",
@@ -93,7 +93,7 @@ _TIPI = [
     TipoEmail(
         "reimposta_password",
         "Nuova password",
-        "A chi chiede di reimpostare la password.",
+        "A chi chiede di reimpostare la password, anche tramite un capo che gliela fa arrivare.",
         "[Nome sito]: nuova password",
         "<p>Ciao,</p><p>hai chiesto di reimpostare la password del tuo account. Se non "
         "l'hai chiesto tu, ignora questa email; altrimenti apri il link qui sotto per "

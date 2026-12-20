@@ -31,6 +31,7 @@ BLOCCATE = [
     ("scrittura", re.compile(r"^/api/v1/io/email$")),  # DEC-157
     ("scrittura", re.compile(r"^/api/v1/io/telefono$")),  # one's own choice (DEC-301)
     ("scrittura", re.compile(r"^/api/v1/io/email-propria$")),  # one's own address (DEC-530)
+    ("scrittura", re.compile(r"^/api/v1/persone/\d+/nuova-password$")),  # DEC-535
     (None, re.compile(r"^/api/v1/io/passkey$")),  # someone else's passkeys (DEC-295)
     ("scrittura", re.compile(r"^/api/v1/persone/\d+/progetto-capo$")),  # DEC-335
     ("scrittura", re.compile(r"^/api/v1/progetti-capo/")),

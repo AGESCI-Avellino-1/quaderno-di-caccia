@@ -479,7 +479,9 @@ implements them:
   device, DEC-518; under 14 only with the feature `autoiscrizione` on and `Persona.autoiscrizione_il`
   set by the unit staff or a capogruppo, checked again when the link is used, DEC-519), every account for the
   technical administrator (`accounts/gestione.py`, actions with a reason in `AzioneAccount`,
-  blocked while impersonating). L/C and E/G may choose «Non ho un'email» on their link (DEC-530,
+  blocked while impersonating). The link for a new password (DEC-535, `accounts/nuova_password.py`):
+  by email from the unit staff, the capigruppo and the technical administrator, who alone may also
+  get it to copy (reason, notice to the person); never in a log or in another answer. L/C and E/G may choose «Non ho un'email» on their link (DEC-530,
   `accounts/senza_email.py`): an internal address nobody receives (dropped by `impostazioni.posta`),
   login with the passkey or codice socio + password (`/accesso/codice` gives the address, allauth
   decides), a new link gives a new password, in R/S the app asks for an email

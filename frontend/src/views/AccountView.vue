@@ -7,6 +7,7 @@ import {
   type AzioneAccountFatta,
   type TipoAzioneAccount,
 } from '@/api/qdc'
+import CondividiLink from '@/components/CondividiLink.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useRicercaMentreScrivi } from '@/composables/useRicercaMentreScrivi'
 
@@ -28,11 +29,16 @@ const tipo = ref<TipoAzioneAccount | ''>('')
 const motivo = ref('')
 const nuovaEmail = ref('')
 const esito = ref('')
+// Shown once, to send by another channel (DEC-535).
+const linkPassword = ref<{ email: string; link: string; scadenza: string } | null>(null)
 
 onMounted(async () => {
   await carica()
   azioni.value = (await esegui(() => api.azioniAccount())) ?? azioni.value
 })
+
+const conEmail = (a: AccountPiattaforma) =>
+  a.attivo && !a.email.endsWith('@senza-email.qdc.invalid')
 
 const AZIONI: {
   tipo: TipoAzioneAccount
@@ -42,6 +48,8 @@ const AZIONI: {
   { tipo: 'SBLOCCA', nome: 'Sblocca i tentativi di accesso', quando: (a) => a.bloccato },
   { tipo: 'DISATTIVA', nome: 'Disattiva l’account', quando: (a) => a.attivo },
   { tipo: 'RIATTIVA', nome: 'Riattiva l’account', quando: (a) => !a.attivo },
+  { tipo: 'EMAIL_PASSWORD', nome: 'Manda l’email per la nuova password', quando: conEmail },
+  { tipo: 'LINK_PASSWORD', nome: 'Crea un link per la nuova password', quando: conEmail },
   { tipo: 'CAMBIA_EMAIL', nome: 'Cambia l’email', quando: () => true },
   { tipo: 'REVOCA_DISPOSITIVI', nome: 'Revoca i dispositivi', quando: (a) => a.dispositivi > 0 },
   { tipo: 'TOGLI_PASSKEY', nome: 'Togli le passkey', quando: (a) => a.passkey > 0 },
@@ -67,6 +75,7 @@ function apri(a: AccountPiattaforma) {
   motivo.value = ''
   nuovaEmail.value = ''
   esito.value = ''
+  linkPassword.value = null
 }
 
 const pronta = computed(
@@ -79,6 +88,14 @@ const pronta = computed(
 async function conferma(a: AccountPiattaforma) {
   if (!tipo.value) return
   const scelta = AZIONI.find((x) => x.tipo === tipo.value)!
+  if (tipo.value === 'LINK_PASSWORD') {
+    const creato = await esegui(() => api.linkPassword(a.id, motivo.value))
+    if (!creato) return
+    linkPassword.value = { email: a.email, ...creato }
+    aperto.value = null
+    azioni.value = (await esegui(() => api.azioniAccount())) ?? azioni.value
+    return
+  }
   const elenco = await esegui(() =>
     api.azioneAccount(a.id, tipo.value as TipoAzioneAccount, motivo.value, nuovaEmail.value),
   )
@@ -114,6 +131,21 @@ const data = (iso: string | null) =>
   <div v-if="esito" class="alert theme-success small" role="status">
     <div>{{ esito }}</div>
   </div>
+  <section v-if="linkPassword" class="card card-body mb-5" data-link-password>
+    <h2 class="h5">Link per la nuova password di {{ linkPassword.email }}</h2>
+    <p class="small text-break">
+      <strong>{{ linkPassword.link }}</strong>
+    </p>
+    <CondividiLink
+      :url="linkPassword.link"
+      titolo="Nuova password del Quaderno di Caccia"
+      testo="Con questo link scegli la tua nuova password:"
+    />
+    <p class="small fg-2 mt-3 mb-0">
+      Vale una volta sola, fino al {{ data(linkPassword.scadenza) }}. Chi lo apre può entrare
+      nell'account: mandalo solo alla persona. Si vede solo adesso.
+    </p>
+  </section>
   <form class="mb-5" role="search" @submit.prevent="carica">
     <label for="account-cerca" class="visually-hidden">Cerca per email</label>
     <input
@@ -186,6 +218,13 @@ const data = (iso: string | null) =>
         <p v-if="tipo === 'CANCELLA'" class="small mt-3 mb-0">
           L'account sparisce con le sue passkey, i dispositivi e le sessioni. Per entrare di nuovo
           servirà un nuovo invito.
+        </p>
+        <p v-if="tipo === 'EMAIL_PASSWORD'" class="small fg-2 mt-3 mb-0">
+          Il link arriva solo alla persona, al suo indirizzo.
+        </p>
+        <p v-if="tipo === 'LINK_PASSWORD'" class="small fg-2 mt-3 mb-0">
+          Il link lo vedi tu, da mandare per esempio su WhatsApp. La persona riceverà un'email che
+          le dice che l'hai creato.
         </p>
         <p v-if="tipo && AVVISA.has(tipo)" class="small fg-2 mt-3 mb-0">
           La persona riceverà un'email che le dice cosa è cambiato.

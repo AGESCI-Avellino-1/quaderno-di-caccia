@@ -57,6 +57,13 @@ async function invia(scheda: SchedaAccount) {
   await carica(props.id)
 }
 
+// The email goes to the account's address; the link is never shown here (DEC-535).
+async function mandaPassword(scheda: SchedaAccount) {
+  inviato.value = null
+  const fatto = await esegui(() => api.mandaNuovaPassword(scheda.id))
+  if (fatto) inviato.value = `Email per la nuova password inviata a ${fatto.email}.`
+}
+
 async function annulla(invito: number) {
   if (await esegui(() => api.annullaInvito(invito))) await carica(props.id)
 }
@@ -78,7 +85,17 @@ const schede = () => (stato.value ? [stato.value.persona, ...stato.value.genitor
         <!-- DEC-530 -->
         <span v-if="s.senza_email" class="badge theme-secondary">senza email</span>
         <span v-if="s.email_da_aggiungere" class="badge theme-warning">manca l'email</span>
-        <span v-else class="badge theme-secondary">Nessun account</span>
+        <span v-if="!s.ha_account" class="badge theme-secondary">Nessun account</span>
+        <button
+          v-if="s.puo_mandare_password"
+          type="button"
+          class="btn btn-sm btn-outline theme-primary ms-auto"
+          :disabled="inCorso"
+          :aria-label="`Manda l'email per la nuova password a ${s.nome} ${s.cognome}`"
+          @click="mandaPassword(s)"
+        >
+          Manda l'email per la nuova password
+        </button>
         <button
           v-if="!s.ha_account && s.puo_invitare && aperto !== s.id"
           type="button"

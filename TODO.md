@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                                   | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#187](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/187) | Mandare a una persona il link per la nuova password (DEC-535)                            | Funzione | Medio   | Bassa      | VAL    |
+| [#187](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/187) | Mandare a una persona il link per la nuova password (DEC-535)                            | Funzione | Medio   | Bassa      | VER    |
 | [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola (DEC-534)        | Funzione | Medio   | Media      | VER    |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                              | Funzione | Alto    | Alta       | VAL    |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                     | Funzione | Medio   | Media      | VER    |
@@ -25,7 +25,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#173](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/173) | Progressione bloccata dall'anno chiuso, errore non visibile su iPhone (DEC-523)          | Bug      | Basso   | Bassa      | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                                   | Funzione | Medio   | Media      | VAL    |
 
-**#187. Mandare il link per la nuova password** (maintainer, 20/12; da sviluppare). Decisione in DEC-535
+**#187. Mandare il link per la nuova password** (maintainer, 20/12; sviluppata il 20/12, non ancora rilasciata). Decisione in DEC-535
 (estende DEC-313).
 
 - **Permessi:** nuova `policy.puo_mandare_nuova_password(user, persona)`: staff dell'unità per i suoi

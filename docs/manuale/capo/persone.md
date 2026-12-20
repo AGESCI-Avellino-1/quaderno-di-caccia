@@ -157,6 +157,18 @@ Gli inviti li mandano il capo unità e i capigruppo.
 
 L'invito vale 14 giorni; finché non viene usato lo puoi **annullare**.
 
+### Chi ha dimenticato la password
+
+Chi ha già un account può chiedere da sé una nuova password, con **Password dimenticata?** nella
+pagina di accesso. Se non ci riesce, gliela fai arrivare tu: nella scheda, in **Accesso all'app**,
+tocca **Manda l'email per la nuova password** accanto alla persona o a un genitore. L'email va
+all'indirizzo del suo account, con un link da usare una volta sola entro 3 giorni; tu il link non lo
+vedi. Se non arriva, fai controllare la posta indesiderata: per rimandarla aspetta 10 minuti.
+
+Lo può fare lo staff per i ragazzi/e della sua unità e i loro genitori, e un capogruppo per tutti. Se
+la persona non legge più quell'email, rivolgiti all'amministratore tecnico. Per un account **senza
+email** serve invece un nuovo link personale, come spiegato qui sotto.
+
 ### Il link personale di un ragazzo/a
 
 Un ragazzo/a dai 14 ai 18 anni senza account può entrare anche senza che tu conosca la sua

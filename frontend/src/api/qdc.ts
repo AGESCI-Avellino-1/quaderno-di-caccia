@@ -38,6 +38,9 @@ export type TipoAzioneAccount =
   | 'TOGLI_PASSKEY'
   | 'TOGLI_SECONDO_FATTORE'
   | 'CANCELLA'
+  // The link for a new password (DEC-535): by email, or to copy.
+  | 'EMAIL_PASSWORD'
+  | 'LINK_PASSWORD'
 
 export interface AzioneAccountFatta {
   creato_il: string
@@ -879,6 +882,8 @@ export interface SchedaAccount extends PersonaBreve {
   /** An account without an email (DEC-530), and in R/S without one yet. */
   senza_email?: boolean
   email_da_aggiungere?: boolean
+  /** The email with the link for a new password (DEC-535). */
+  puo_mandare_password?: boolean
 }
 
 export interface StatoAccount {
@@ -4847,6 +4852,11 @@ export const api = {
       metodo: 'POST',
       corpo: { tipo, motivo, email },
     }),
+  linkPassword: (id: number, motivo: string) =>
+    richiesta<{ link: string; scadenza: string }>(
+      `/api/v1/amministrazione/account/${id}/link-password`,
+      { metodo: 'POST', corpo: { motivo } },
+    ),
   azioniAccount: () => richiesta<AzioneAccountFatta[]>('/api/v1/amministrazione/account-azioni'),
   provaSmtp: () =>
     richiesta<{ inviata_a: string }>('/api/v1/impostazioni/smtp/prova', { metodo: 'POST' }),
@@ -5353,6 +5363,8 @@ export const api = {
   },
   persona: (id: number) => richiesta<PersonaDettaglio>(`/api/v1/persone/${id}`),
   statoAccount: (persona: number) => richiesta<StatoAccount>(`/api/v1/persone/${persona}/account`),
+  mandaNuovaPassword: (persona: number) =>
+    richiesta<{ email: string }>(`/api/v1/persone/${persona}/nuova-password`, { metodo: 'POST' }),
   portaInCoca: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/coca`, { metodo: 'POST' }),
   annullaPassaggioInCoca: (persona: number) =>

@@ -1,0 +1,106 @@
+"""The state of the census as an Excel file for the Comunità Capi (DEC-536), who chases the
+families: made on request from the census table, never stored. It reaches capi who do not see
+those members in the app, so only what is written here goes in: no amounts, contacts, codes nor
+anything about the medical form."""
+
+import io
+from datetime import date
+
+from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Alignment, Font
+from openpyxl.worksheet.worksheet import Worksheet
+
+RIEPILOGO = (
+    "Unità",
+    "Soci",
+    "A posto",
+    "Da completare",
+    "di cui: manca qualcosa dalla famiglia",
+    "di cui: manca solo dal gruppo",
+)
+SOCI = (
+    "Unità",
+    "Cognome",
+    "Nome",
+    "Ragazzo/a o capo",
+    "Privacy",
+    "Quota di censimento",
+    "Manca dalla famiglia",
+    "Manca dal gruppo",
+)
+QUOTA = {"PAGATA": "pagata", "DA_PAGARE": "da pagare", "NESSUNA": "non emessa"}
+LARGHEZZA_MASSIMA = 60
+
+
+def _scrivi(foglio: Worksheet, valori, grassetto: bool = False) -> None:
+    """One row; a text stays text, also when it looks like a formula."""
+    numero = foglio.max_row + 1 if foglio["A1"].value is not None else 1
+    for colonna, valore in enumerate(valori, start=1):
+        cella = foglio.cell(numero, colonna)
+        if isinstance(valore, str):
+            cella.value = ILLEGAL_CHARACTERS_RE.sub("", valore)
+            cella.data_type = "s"
+        else:
+            cella.value = valore
+        cella.font = Font(bold=grassetto)
+        cella.alignment = Alignment(vertical="top", wrap_text=isinstance(valore, str))
+
+
+def _larghezze(foglio: Worksheet, dalla_riga: int) -> None:
+    for colonna in foglio.iter_cols(min_row=dalla_riga):
+        larghezza = max(len(str(c.value or "")) for c in colonna) + 4
+        foglio.column_dimensions[colonna[0].column_letter].width = min(larghezza, LARGHEZZA_MASSIMA)
+
+
+def _conta(righe: list[dict]) -> list[int]:
+    da_completare = [r for r in righe if r["da_completare"]]
+    famiglia = sum(1 for r in da_completare if r["manca_famiglia"])
+    return [
+        len(righe),
+        len(righe) - len(da_completare),
+        len(da_completare),
+        famiglia,
+        len(da_completare) - famiglia,
+    ]
+
+
+def xlsx(dati: dict, giorno: date) -> bytes:
+    """`dati` is `censimento.tabella()`."""
+    righe = dati["righe"]
+    libro = Workbook()
+    riepilogo = libro.active
+    riepilogo.title = "Riepilogo"
+    _scrivi(riepilogo, [f"Censimento {dati['anno']}: situazione al {giorno:%d/%m/%Y}"], True)
+    riepilogo["A1"].alignment = Alignment(wrap_text=False)
+    _scrivi(riepilogo, RIEPILOGO, True)
+    for unita in sorted({r["unita"] for r in righe}):
+        _scrivi(riepilogo, [unita, *_conta([r for r in righe if r["unita"] == unita])])
+    _scrivi(riepilogo, ["Totale", *_conta(righe)], True)
+    _larghezze(riepilogo, 2)
+    riepilogo.freeze_panes = "A3"
+
+    soci = libro.create_sheet("Soci")
+    _scrivi(soci, SOCI, True)
+    for r in sorted(
+        righe, key=lambda r: (not r["da_completare"], r["unita"], r["cognome"], r["nome"])
+    ):
+        _scrivi(
+            soci,
+            [
+                r["unita"],
+                r["cognome"],
+                r["nome"],
+                "capo" if r["capo"] else "ragazzo/a",
+                "a posto" if r["privacy_a_posto"] else "da completare",
+                QUOTA[r["quota"]],
+                "; ".join(r["manca_famiglia"]),
+                "; ".join(r["manca_gruppo"]),
+            ],
+        )
+    _larghezze(soci, 1)
+    soci.freeze_panes = "A2"
+    soci.auto_filter.ref = soci.dimensions
+    uscita = io.BytesIO()
+    libro.save(uscita)
+    return uscita.getvalue()

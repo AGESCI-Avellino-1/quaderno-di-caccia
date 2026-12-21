@@ -11,11 +11,13 @@ from apps.core.anno import AnnoAssociativo
 from apps.organizzazione.models import TipoUnita
 
 from . import servizi
-from .models import CensimentoSocio, ModoPrivacy
+from .models import CensimentoSocio, ModoPrivacy, StatoFirmata
 
 
-def _quota(persona: Persona, anno: int) -> str:
-    """PAGATA, DA_PAGARE, or NESSUNA when no census fee was issued to them this year."""
+def _quota(persona: Persona, anno: int) -> tuple[str, bool]:
+    """PAGATA, DA_PAGARE, or NESSUNA when no census fee was issued to them this year; and
+    whether what is left to pay was reported as paid and waits for the group's check."""
+    from apps.quote import segnalazioni
     from apps.quote.models import CategoriaQuota, Quota
 
     quote = list(
@@ -24,8 +26,11 @@ def _quota(persona: Persona, anno: int) -> str:
         )
     )
     if not quote:
-        return "NESSUNA"
-    return "PAGATA" if all(q.residuo <= 0 for q in quote) else "DA_PAGARE"
+        return "NESSUNA", False
+    dovute = [q for q in quote if q.residuo > 0]
+    if not dovute:
+        return "PAGATA", False
+    return "DA_PAGARE", len(segnalazioni.in_verifica(dovute)) == len(dovute)
 
 
 def _scheda(persona: Persona) -> dict:
@@ -67,6 +72,40 @@ def membri(solo_unita: set[int] | None = None) -> list[tuple[Persona, str, bool]
     return [(p, unita[pk], pk in capi) for pk, p in persone.items() if pk in dentro]
 
 
+def _mancanze(
+    situazione: servizi.StatoPrivacy,
+    modo: str,
+    rifiutata: bool,
+    caricato: bool,
+    quota: str,
+    quota_in_verifica: bool,
+) -> tuple[list[str], list[str]]:
+    """What is still missing: from the family (or the adult member), and from the group
+    (DEC-536). A row is to complete when either has something."""
+    famiglia: list[str] = []
+    gruppo: list[str] = []
+    if not situazione.a_posto:
+        if situazione.stato == "DA_VERIFICARE":
+            gruppo.append("verificare il modulo della privacy")
+        elif modo == ModoPrivacy.DIGITALE:
+            famiglia.append("completare la gestione digitale della privacy su BuonaStrada")
+        elif rifiutata:
+            famiglia.append("ricaricare il modulo della privacy (rifiutato)")
+        elif modo == ModoPrivacy.CARTACEA:
+            famiglia.append("caricare il modulo della privacy firmato")
+        else:
+            famiglia.append("fare la privacy (modulo firmato o gestione digitale)")
+    elif modo == ModoPrivacy.CARTACEA and not caricato:
+        gruppo.append("caricare la privacy su BuonaStrada")
+    if quota == "NESSUNA":
+        gruppo.append("emettere la quota di censimento")
+    elif quota == "DA_PAGARE" and quota_in_verifica:
+        gruppo.append("verificare il pagamento della quota già segnalato")
+    elif quota == "DA_PAGARE":
+        famiglia.append("pagare la quota di censimento")
+    return famiglia, gruppo
+
+
 def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
     record = persona.censimenti.filter(anno=anno).first()
     situazione = servizi.stato(persona)
@@ -80,12 +119,15 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
         modo = ModoPrivacy.CARTACEA
     else:
         modo = ""
-    quota = _quota(persona, anno)
+    quota, quota_in_verifica = _quota(persona, anno)
     caricato = bool(record and record.caricato_su_buonastrada)
-    da_completare = (
-        not situazione.a_posto
-        or quota != "PAGATA"
-        or (modo == ModoPrivacy.CARTACEA and not caricato)
+    manca_famiglia, manca_gruppo = _mancanze(
+        situazione,
+        modo,
+        firmata is not None and firmata.stato == StatoFirmata.RIFIUTATA,
+        caricato,
+        quota,
+        quota_in_verifica,
     )
     return {
         "persona_id": persona.pk,
@@ -104,7 +146,10 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
         "caricato_su_buonastrada": caricato,
         "quota": quota,
         "scheda": _scheda(persona),
-        "da_completare": da_completare,
+        "da_completare": bool(manca_famiglia or manca_gruppo),
+        # Only for the Excel file (DEC-536): the page does not get them.
+        "manca_famiglia": manca_famiglia,
+        "manca_gruppo": manca_gruppo,
     }
 
 

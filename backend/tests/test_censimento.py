@@ -177,3 +177,152 @@ def test_ai_capi_mai_il_modulo_cartaceo(capo, capogruppo):
     )
     assert risposta.status_code == 200
     assert servizi.stato(capo).a_posto
+
+
+# --- The Excel file for the Comunità Capi (DEC-536) ----------------------------------------
+
+
+def _file(chi) -> dict[str, list[tuple]]:
+    import io
+
+    from openpyxl import load_workbook
+
+    risposta = _client(chi).get("/api/v1/censimento.xlsx")
+    assert risposta.status_code == 200
+    assert "attachment" in risposta["Content-Disposition"]
+    libro = load_workbook(io.BytesIO(risposta.content))
+    return {f.title: list(f.iter_rows(values_only=True)) for f in libro}
+
+
+def _nel_file(chi, persona) -> dict:
+    intestazione, *righe = _file(chi)["Soci"]
+    riga = next(r for r in righe if (r[1], r[2]) == (persona.cognome, persona.nome))
+    return dict(zip(intestazione, riga, strict=True))
+
+
+def _quota_censimento(persona):
+    from decimal import Decimal
+
+    from apps.quote.models import CategoriaQuota, Quota, TipoQuota
+
+    anno = AnnoAssociativo.corrente()
+    tipo = TipoQuota.objects.create(
+        nome="Censimento",
+        categoria=CategoriaQuota.CENSIMENTO,
+        anno=anno.anno_fine,
+        importo=Decimal("43.21"),
+        scadenza=anno.inizio,
+    )
+    return Quota.objects.create(
+        tipo=tipo,
+        persona=persona,
+        periodo=anno.inizio,
+        scadenza=anno.inizio,
+        importo=Decimal("43.21"),
+    )
+
+
+def test_chi_scarica_il_file(capo, capogruppo, delegato, csq, ragazza, genitore, estraneo):
+    for chi in (capogruppo, delegato):
+        assert _client(chi).get("/api/v1/censimento.xlsx").status_code == 200
+    # The staff reads its rows in the app, but the file has the whole group.
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        assert _client(chi).get("/api/v1/censimento.xlsx").status_code == 403
+    assert Client().get("/api/v1/censimento.xlsx").status_code == 401
+
+
+def test_il_file_ha_tutti_e_il_riepilogo(capogruppo, capo, ragazza, csq):
+    righe = _client(capogruppo).get(URL).json()["righe"]
+    fogli = _file(capogruppo)
+    assert len(fogli["Soci"]) == len(righe) + 1
+    assert _nel_file(capogruppo, capo)["Ragazzo/a o capo"] == "capo"
+    assert _nel_file(capogruppo, ragazza)["Ragazzo/a o capo"] == "ragazzo/a"
+    totale = fogli["Riepilogo"][-1]
+    assert totale[:2] == ("Totale", len(righe))
+    assert totale[2] + totale[3] == totale[1] and totale[4] + totale[5] == totale[3]
+    unita = fogli["Riepilogo"][2:-1]
+    assert [sum(r[i] for r in unita) for i in range(1, 6)] == list(totale[1:])
+
+
+def test_il_file_non_dice_altro(capogruppo, ragazza, genitore):
+    """No code, contact, amount nor medical form: it reaches who does not see them in the app."""
+    from apps.sanitaria.models import InformazioniSanitarie
+
+    ragazza.codice_socio = "7654321"
+    ragazza.cellulare = "3330000001"
+    ragazza.email = "socia@example.invalid"
+    ragazza.save()
+    InformazioniSanitarie.objects.create(persona=ragazza)
+    _quota_censimento(ragazza)
+    testo = str(_file(capogruppo)).lower()
+    for vietato in ("7654321", "3330000001", "example.invalid", "43", "medic", "sanitar"):
+        assert vietato not in testo
+    if ragazza.codice_fiscale:
+        assert ragazza.codice_fiscale.lower() not in testo
+
+
+def test_cosa_manca_dalla_famiglia_e_dal_gruppo(capogruppo, capo, ragazza):
+    from datetime import date
+
+    from apps.privacy.models import PrivacyFirmata, StatoFirmata
+    from apps.quote import segnalazioni
+    from apps.quote.models import MetodoPagamento
+
+    famiglia, gruppo = "Manca dalla famiglia", "Manca dal gruppo"
+    riga = _nel_file(capogruppo, ragazza)
+    assert riga[famiglia] == "fare la privacy (modulo firmato o gestione digitale)"
+    assert riga[gruppo] == "emettere la quota di censimento"
+    assert riga["Quota di censimento"] == "non emessa"
+    assert "gestione digitale" in _nel_file(capogruppo, capo)[famiglia]
+    # The fee to pay is the family's, until they report the payment.
+    quota = _quota_censimento(ragazza)
+    assert "pagare la quota di censimento" in _nel_file(capogruppo, ragazza)[famiglia]
+    segnalazioni.segnala(ragazza.utente, MetodoPagamento.BONIFICO, [quota], date.today())
+    riga = _nel_file(capogruppo, ragazza)
+    assert "quota" not in riga[famiglia]
+    assert riga[gruppo] == "verificare il pagamento della quota già segnalato"
+    # The form: uploaded, refused, valid and then to enter on BuonaStrada.
+    firmata = PrivacyFirmata.objects.create(
+        persona=ragazza, tipo=servizi.tipo_richiesto(ragazza), file="x.pdf"
+    )
+    riga = _nel_file(capogruppo, ragazza)
+    assert riga[famiglia] is None and "verificare il modulo della privacy" in riga[gruppo]
+    firmata.stato = StatoFirmata.RIFIUTATA
+    firmata.save()
+    assert "rifiutato" in _nel_file(capogruppo, ragazza)[famiglia]
+    firmata.stato = StatoFirmata.VALIDA
+    firmata.save()
+    riga = _nel_file(capogruppo, ragazza)
+    assert riga["Privacy"] == "a posto" and riga[famiglia] is None
+    assert "caricare la privacy su BuonaStrada" in riga[gruppo]
+
+
+def test_prima_chi_e_da_completare_e_mai_formule():
+    import io
+    from datetime import date
+
+    from openpyxl import load_workbook
+
+    from apps.privacy import esportazione
+
+    def riga(cognome, manca):
+        return {
+            "unita": "Reparto Prova (N1)",
+            "cognome": cognome,
+            "nome": "Prova",
+            "capo": False,
+            "privacy_a_posto": True,
+            "quota": "DA_PAGARE" if manca else "PAGATA",
+            "da_completare": manca,
+            "manca_famiglia": ["pagare la quota di censimento"] if manca else [],
+            "manca_gruppo": [],
+        }
+
+    dati = {"anno": "2026/27", "righe": [riga("Abete", False), riga("=1+1", True)]}
+    libro = load_workbook(io.BytesIO(esportazione.xlsx(dati, date(2026, 12, 21))))
+    assert libro["Soci"]["B2"].value == "=1+1" and libro["Soci"]["B2"].data_type == "s"
+    assert libro["Soci"]["B3"].value == "Abete"
+    assert libro["Soci"].auto_filter.ref == "A1:H3"
+    assert libro["Riepilogo"]["A1"].value == "Censimento 2026/27: situazione al 21/12/2026"
+    # With nobody in the group it still opens.
+    assert esportazione.xlsx({"anno": "2026/27", "righe": []}, date(2026, 12, 21))

@@ -97,6 +97,18 @@ ragazzi/e, senza poterla cambiare. Per ogni socio:
 Cambia gli interruttori di più soci e tocca **Salva** una volta sola. Con **Unità** e **Solo
 chi è da completare** restringi l'elenco.
 
+Per sollecitare chi non ha finito, i capigruppo e il delegato censimenti toccano **Scarica in
+Excel** e mandano il file alla Comunità Capi. Ha sempre tutti i soci del gruppo, anche con un
+filtro scelto nella pagina:
+
+- **Riepilogo:** per ogni unità, quanti sono a posto e quanti da completare.
+- **Soci:** la privacy e la quota di ognuno, prima chi è da completare. **Manca dalla famiglia**
+  dice cosa sollecitare; **Manca dal gruppo** è quello che tocca a voi, per esempio un modulo da
+  verificare o una quota da emettere.
+
+Nel file non ci sono importi, contatti, codici né niente sulla scheda medica. Ci sono però i nomi
+di tutti, anche delle altre unità: mandalo solo ai capi.
+
 Se ci sono moduli privacy o documenti della scheda medica che puoi verificare tu, in cima alla
 pagina lo dice un riquadro: tocca **Inizia a verificare** per andare a [Documenti da
 verificare](../capo/iscrizioni.md#documenti-da-verificare). Nella tabella, **modulo da

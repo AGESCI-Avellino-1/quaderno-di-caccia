@@ -5,6 +5,7 @@ from datetime import date, datetime
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import File, Router, Schema
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
@@ -403,6 +404,25 @@ def tabella_censimento(request):
     if unita is not None and not unita:
         raise HttpError(403, "Il censimento lo seguono i capigruppo e il delegato censimenti.")
     return censimento.tabella(unita)
+
+
+@router.get("/censimento.xlsx")
+def scarica_censimento(request):
+    """The whole group's census for the Comunità Capi (DEC-536): who changes the table, never
+    a staff. Never stored."""
+    from . import censimento, esportazione
+
+    if not policy.puo_gestire_censimento(request.auth):
+        raise HttpError(
+            403, "Il file del censimento lo scaricano i capigruppo e il delegato censimenti."
+        )
+    oggi = timezone.localdate()
+    risposta = HttpResponse(
+        esportazione.xlsx(censimento.tabella(), oggi),
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    risposta["Content-Disposition"] = f'attachment; filename="censimento-{oggi.isoformat()}.xlsx"'
+    return risposta
 
 
 @router.put("/censimento", response=CensimentoOut)

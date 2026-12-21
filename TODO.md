@@ -13,7 +13,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VAL    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
-| [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VAL    |
+| [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, non ancora sviluppata). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -67,24 +67,11 @@ sul conto Business (prima sandbox, poi reale) e una prova reale con pochi euro, 
 Circa cinque o sei giorni: due per backend e test, uno e mezzo per webhook, rimborsi e contestazioni,
 uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandbox.
 
-**#190. File Excel dei censimenti** (maintainer, 21/12; valutata il 21/12, non ancora sviluppata).
-Decisione in DEC-536. I dati ci sono già tutti nella tabella del censimento (DEC-458): nessuna
-migrazione.
-
-- **Backend:** `privacy/esportazione.py` con openpyxl, dalle righe di `censimento.tabella()`: foglio
-  «Riepilogo» (per unità: soci, a posto, da completare; totale) e foglio «Soci» (unità, cognome,
-  nome, ragazzo/a o capo, privacy, quota, cosa manca in due colonne), prima chi è da completare, filtri attivi e
-  intestazione bloccata. `GET /censimento.xlsx` con `policy.puo_gestire_censimento`, mai salvato sul
-  server; test per ogni ruolo (lo staff riceve 403) e un test che nel file non ci siano codice socio,
-  scheda medica e contatti. Le celle sempre come testo, mai come formule.
-- **«Manca dalla famiglia» e «Manca dal gruppo»** (maintainer, 21/12) dalle stesse regole di
-  `da_completare`, che oggi dà solo sì o no: la funzione deve dire anche che cosa e a chi tocca, in un
-  posto solo per tabella e file. Alla famiglia: modulo da caricare o rifiutato, gestione digitale da
-  completare, quota da pagare. Al gruppo: modulo da verificare, modulo verificato da caricare su
-  BuonaStrada, quota non emessa.
-- **PWA:** pulsante «Scarica Excel» nella pagina Censimento, solo per chi può modificarla; se ci sono
-  modifiche non salvate, prima si salvano.
-- **Manuale:** `docs/manuale/gruppo/buonastrada.md` e la scena del Censimento.
+**#190. File Excel dei censimenti** (maintainer, 21/12; sviluppata il 21/12, da provare dopo la
+prossima release). Decisione in DEC-536. In **BuonaStrada** → **Censimento**, capigruppo e delegato
+censimenti hanno **Scarica in Excel** (`GET /censimento.xlsx`, `privacy/esportazione.py`); con
+modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già segnalato dalla
+famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.
 
 Nessuna segnalazione di sicurezza aperta.
 

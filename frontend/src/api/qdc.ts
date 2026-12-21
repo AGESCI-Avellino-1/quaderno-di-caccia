@@ -4601,6 +4601,8 @@ const bc = (iscrizione: number, resto = '') =>
 export const fileLiberatoria = (iscrizione: number) => bc(iscrizione, '/liberatoria')
 export const fileLiberatoriaFirmata = (iscrizione: number) => bc(iscrizione, '/liberatoria-firmata')
 export const fileFotoBC = (iscrizione: number) => bc(iscrizione, '/foto')
+/** The whole group's census in Excel, for the Comunità Capi (DEC-536). */
+export const FILE_CENSIMENTO = '/api/v1/censimento.xlsx'
 export const fileFormazione = (anno: number) => `/api/v1/buonacaccia/formazione.xlsx?anno=${anno}`
 
 export const PERCORSO_MOVIMENTI = '/api/v1/movimenti'

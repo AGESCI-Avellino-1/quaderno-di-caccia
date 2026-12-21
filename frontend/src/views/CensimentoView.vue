@@ -4,11 +4,13 @@ import { RouterLink } from 'vue-router'
 
 import {
   api,
+  FILE_CENSIMENTO,
   type Censimento,
   type DocumentoDaVerificare,
   type ModificaCensimento,
   type RigaCensimento,
 } from '@/api/qdc'
+import Icona from '@/components/Icona.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // The census of the year, member by member (DEC-458): how the privacy goes to BuonaStrada
@@ -16,7 +18,8 @@ import { useErrore } from '@/composables/useErrore'
 // census fee and the medical form (filled in or not, never its data). The capigruppo and the
 // census delegate; switches in the table and one save. A staff reads its units' rows only
 // (DEC-516). On top, what this capo has to check, with the way into the documents checked one
-// after the other. Online only.
+// after the other. The Excel file of the whole group goes to the Comunità Capi (DEC-536).
+// Online only.
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<Censimento | null>(null)
 const modifiche = reactive<Record<number, ModificaCensimento>>({})
@@ -165,7 +168,19 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
         >
           Salva ({{ daSalvare.length }})
         </button>
+        <template v-if="dati.puo_modificare">
+          <!-- The file has what is saved: with changes still to save it would be old. -->
+          <span v-if="daSalvare.length" class="small fg-2">Salva per scaricare l'Excel</span>
+          <a v-else :href="FILE_CENSIMENTO" class="btn btn-sm btn-outline theme-primary" download
+            ><Icona nome="download" /> Scarica in Excel</a
+          >
+        </template>
       </div>
+      <p v-if="dati.puo_modificare" class="small fg-2">
+        Il file Excel ha tutti i soci del gruppo, qualunque filtro scegli qui, con cosa manca dalla
+        famiglia e cosa dal gruppo: è da mandare alla Comunità Capi per sollecitare chi non ha
+        finito.
+      </p>
       <p v-if="!righe.length" class="fg-2">Nessun socio da mostrare.</p>
       <div v-else class="table-responsive">
         <table class="table table-sm align-middle" data-censimento>

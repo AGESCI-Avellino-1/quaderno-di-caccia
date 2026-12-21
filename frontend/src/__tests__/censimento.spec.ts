@@ -58,7 +58,10 @@ describe('Censimento', () => {
     // A capo: the digital way only.
     expect((pagina.get('#modo-2').element as HTMLSelectElement).disabled).toBe(true)
     expect(pagina.get('[data-persona="2"]').text()).toContain('firmata il 15/10/2026')
+    // DEC-536: the Excel file, hidden while there are changes to save.
+    expect(pagina.get('a[download]').attributes('href')).toBe('/api/v1/censimento.xlsx')
     await pagina.get('#modo-1').setValue('DIGITALE')
+    expect(pagina.find('a[download]').exists()).toBe(false)
     await pagina.get('#completata-1').setValue(true)
     const bottone = pagina.findAll('button').find((b) => b.text().startsWith('Salva'))!
     expect(bottone.text()).toBe('Salva (1)')
@@ -117,6 +120,7 @@ describe('Censimento', () => {
     expect((pagina.get('#modo-1').element as HTMLSelectElement).disabled).toBe(true)
     expect((pagina.get('#caricato-1').element as HTMLInputElement).disabled).toBe(true)
     expect(pagina.findAll('button').some((b) => b.text().startsWith('Salva'))).toBe(false)
+    expect(pagina.find('a[download]').exists()).toBe(false)
     expect(pagina.find('[data-verifica-modulo]').exists()).toBe(true)
     expect(pagina.find('[data-verifica-scheda]').exists()).toBe(true)
   })

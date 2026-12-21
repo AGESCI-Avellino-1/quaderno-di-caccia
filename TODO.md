@@ -73,19 +73,18 @@ migrazione.
 
 - **Backend:** `privacy/esportazione.py` con openpyxl, dalle righe di `censimento.tabella()`: foglio
   «Riepilogo» (per unità: soci, a posto, da completare; totale) e foglio «Soci» (unità, cognome,
-  nome, ragazzo/a o capo, privacy, quota, cosa manca), prima chi è da completare, filtri attivi e
+  nome, ragazzo/a o capo, privacy, quota, cosa manca in due colonne), prima chi è da completare, filtri attivi e
   intestazione bloccata. `GET /censimento.xlsx` con `policy.puo_gestire_censimento`, mai salvato sul
   server; test per ogni ruolo (lo staff riceve 403) e un test che nel file non ci siano codice socio,
   scheda medica e contatti. Le celle sempre come testo, mai come formule.
-- **«Cosa manca»** dalle stesse regole di `da_completare`, che oggi dà solo sì o no: la funzione deve
-  dire anche che cosa, in un posto solo per tabella e file.
+- **«Manca dalla famiglia» e «Manca dal gruppo»** (maintainer, 21/12) dalle stesse regole di
+  `da_completare`, che oggi dà solo sì o no: la funzione deve dire anche che cosa e a chi tocca, in un
+  posto solo per tabella e file. Alla famiglia: modulo da caricare o rifiutato, gestione digitale da
+  completare, quota da pagare. Al gruppo: modulo da verificare, modulo verificato da caricare su
+  BuonaStrada, quota non emessa.
 - **PWA:** pulsante «Scarica Excel» nella pagina Censimento, solo per chi può modificarla; se ci sono
   modifiche non salvate, prima si salvano.
 - **Manuale:** `docs/manuale/gruppo/buonastrada.md` e la scena del Censimento.
-
-**Da chiedere prima di partire:** `da_completare` conta anche chi non ha una quota emessa e chi ha il
-modulo verificato ma non ancora caricato su BuonaStrada, che non dipendono dalla famiglia: nel file si
-scrivono come cose da fare del gruppo, o si lasciano fuori da «cosa manca»?
 
 Nessuna segnalazione di sicurezza aperta.
 

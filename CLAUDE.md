@@ -520,3 +520,8 @@ implements them:
   ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order; DEC-534: several confirmed at once, one fee per person shared by its requests, `RichiestaShop.quota` a foreign key, recalculated by `servizi._ricalcola_quota`).
 - Device revocation and idempotency work with the browser session only; the store app
   (X-Session-Token, DEC-105) will need the same checks.
+
+## Private data
+
+Everything ignored by git in this repository is private: never `git add -f` it, never commit it,
+never upload or paste its content anywhere.

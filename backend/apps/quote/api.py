@@ -907,12 +907,17 @@ CAMPI_PAGAMENTO = list(ImpostazioniQuote.model_fields)
 class ImpostazioniQuoteOut(ImpostazioniQuote):
     # Set when enabling PayPal created the PayPal account of the cash book (DEC-254).
     conto_paypal_creato: bool = False
+    # The group's account is linked (DEC-533): link and rule for the costs are not used.
+    paypal_collegato: bool = False
 
 
 def _impostazioni_out(gruppo: Gruppo | None) -> dict:
     if gruppo is None:
         return {}
-    return {c: getattr(gruppo, c) for c in CAMPI_PAGAMENTO}
+    return {
+        **{c: getattr(gruppo, c) for c in CAMPI_PAGAMENTO},
+        "paypal_collegato": pagamenti_paypal.collegamento() is not None,
+    }
 
 
 @router.get("/quote/impostazioni", response=ImpostazioniQuoteOut)

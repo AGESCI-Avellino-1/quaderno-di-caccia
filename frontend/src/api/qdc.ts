@@ -344,6 +344,8 @@ export interface Impostazioni extends ImpostazioniSito {
   puo_modificare: boolean
   puo_modificare_intestazione: boolean
   puo_modificare_pagamenti: boolean
+  /** The group's PayPal account (DEC-533). */
+  puo_collegare_paypal?: boolean
   email_di_prova: boolean
   email_di_prova_consentita: boolean
   puo_email_di_prova: boolean
@@ -2398,6 +2400,8 @@ export interface Pagamento {
     importo: string
     /** Given back to the family so far (DEC-472). */
     restituito?: string
+    /** Asked to PayPal, not confirmed yet (DEC-533). */
+    in_restituzione?: string
   }[]
   registrato_da: string | null
   ricevuta_inviata_il: string | null
@@ -2407,6 +2411,8 @@ export interface Pagamento {
   puo_annullare: boolean
   /** Give money of a fee back to the family: capigruppo and group treasurer (DEC-472). */
   puo_restituire?: boolean
+  /** Paid with PayPal inside the app: it may be given back there (DEC-533). */
+  dall_app?: boolean
 }
 
 export interface RestituzioneIn {
@@ -2415,6 +2421,58 @@ export interface RestituzioneIn {
   data: string
   motivo: string
   cassa_id?: number | null
+  /** Back to who paid, on PayPal, today (DEC-533). */
+  su_paypal?: boolean
+}
+
+export type StatoOrdinePaypal =
+  | 'CREATO'
+  | 'IN_CORSO'
+  | 'SOSPESO'
+  | 'COMPLETATO'
+  | 'RIFIUTATO'
+  | 'ANNULLATO'
+  | 'DA_SISTEMARE'
+  | 'SISTEMATO'
+
+/** A payment of the family through PayPal, inside the app (DEC-533). */
+export interface OrdinePaypal {
+  riferimento: string
+  stato: StatoOrdinePaypal
+  stato_nome: string
+  importo: string
+  quota_paypal: string
+  totale: string
+  /** PayPal's page, while it can still be paid. */
+  pagina: string
+  problema: string
+  /** The receipt's number, once paid. */
+  ricevuta: string
+  /** PayPal's sandbox: invented money. */
+  prova: boolean
+}
+
+/** The group's PayPal account (DEC-533): never the secret. */
+export interface CollegamentoPaypal {
+  collegato: boolean
+  ambiente: 'REALE' | 'PROVA' | ''
+  client_id: string
+  collegato_il: string | null
+  avvisi_attivi: boolean
+  prova_consentita: boolean
+  conto_paypal_creato: boolean
+}
+
+export interface PaypalDaControllare {
+  riferimento: string
+  stato: StatoOrdinePaypal
+  stato_nome: string
+  del_giorno: string
+  persone: string[]
+  totale: string
+  problema: string
+  codice: string
+  si_rimborsa: boolean
 }
 
 /** The national fees of a year and what was sent to each level (DEC-475). */
@@ -2432,6 +2490,10 @@ export interface ModiPagamento {
   carte?: boolean
   bonifico: { iban: string; intestatario: string; banca?: string; bic?: string } | null
   paypal: {
+    /** Paid inside the app (DEC-533): no link, PayPal's fee on top of the fees chosen. */
+    dentro_l_app?: boolean
+    percentuale?: string | null
+    fissa?: string | null
     /** With the amount already in it, for everything due. */
     link: string
     regola: string
@@ -2503,6 +2565,8 @@ export interface ImpostazioniPagamenti {
   /** PayPal's own fee (DEC-459), to estimate it on a payment recorded by hand. */
   paypal_commissione_percentuale?: string
   paypal_commissione_fissa?: string
+  /** The group's account is linked: link and rule for the costs are not used (DEC-533). */
+  paypal_collegato?: boolean
   /** Set when enabling PayPal created the PayPal account of the cash book. */
   conto_paypal_creato?: boolean
 }
@@ -5656,6 +5720,24 @@ export const api = {
       metodo: 'POST',
       corpo: { motivo },
     }),
+  creaOrdinePaypal: (quote: number[]) =>
+    richiesta<OrdinePaypal>('/api/v1/pagamenti-paypal', { metodo: 'POST', corpo: { quote } }),
+  ordinePaypal: (riferimento: string) =>
+    richiesta<OrdinePaypal>(`/api/v1/pagamenti-paypal/${riferimento}`),
+  catturaOrdinePaypal: (riferimento: string) =>
+    richiesta<OrdinePaypal>(`/api/v1/pagamenti-paypal/${riferimento}/cattura`, { metodo: 'POST' }),
+  annullaOrdinePaypal: (riferimento: string) =>
+    richiesta<OrdinePaypal>(`/api/v1/pagamenti-paypal/${riferimento}/annulla`, { metodo: 'POST' }),
+  paypalDaControllare: () => richiesta<PaypalDaControllare[]>('/api/v1/pagamenti-paypal'),
+  sistemaPaypal: (riferimento: string, rimborsa: boolean) =>
+    richiesta<OrdinePaypal>(`/api/v1/pagamenti-paypal/${riferimento}/sistema`, {
+      metodo: 'POST',
+      corpo: { rimborsa },
+    }),
+  collegamentoPaypal: () => richiesta<CollegamentoPaypal>('/api/v1/quote/paypal'),
+  collegaPaypal: (dati: { ambiente: string; client_id: string; segreto: string }) =>
+    richiesta<CollegamentoPaypal>('/api/v1/quote/paypal', { metodo: 'PUT', corpo: dati }),
+  scollegaPaypal: () => richiesta<CollegamentoPaypal>('/api/v1/quote/paypal', { metodo: 'DELETE' }),
   impostazioniQuote: () => richiesta<ImpostazioniPagamenti>('/api/v1/quote/impostazioni'),
   salvaImpostazioniQuote: (dati: ImpostazioniPagamenti) =>
     richiesta<ImpostazioniPagamenti>('/api/v1/quote/impostazioni', {

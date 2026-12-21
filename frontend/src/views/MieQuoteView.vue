@@ -4,12 +4,13 @@ import { computed, onMounted, ref } from 'vue'
 import { api, euro, ricevutaPdf, ricevutaSegnalazione, type MieQuote, type Quota } from '@/api/qdc'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import Icona from '@/components/Icona.vue'
+import PagaConPaypal from '@/components/PagaConPaypal.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiConCache } from '@/offline/cache'
 
 // The family's fees (DEC-16): own and children's (an adult child's while still linked,
 // DEC-26), with discount and agevolazione, the payments and their receipts, and where to
-// pay (DEC-83: never inside the app). Cached for offline reading.
+// pay: inside the app only with PayPal, when the group linked its account (DEC-533). Cached for offline reading.
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<MieQuote | null>(null)
 const copiaDel = ref<string | null>(null)
@@ -154,7 +155,15 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
             </li>
             <li v-if="modi.paypal" class="d-flex align-items-start gap-3 mb-3">
               <Icona nome="paypal" />
-              <span>
+              <div v-if="modi.paypal.dentro_l_app">
+                Con PayPal o con una carta, subito
+                <PagaConPaypal
+                  :quote="aperte"
+                  :percentuale="modi.paypal.percentuale ?? '0'"
+                  :fissa="modi.paypal.fissa ?? '0'"
+                />
+              </div>
+              <span v-else>
                 Con PayPal<template v-if="Number(modi.paypal.maggiorazione)"
                   >: {{ euro(daPagare) }} più {{ euro(modi.paypal.maggiorazione) }} per i costi, in
                   tutto <strong>{{ euro(modi.paypal.totale) }}</strong></template
@@ -182,7 +191,8 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         </template>
         <p class="form-text mb-0">
           Chi riceve il pagamento lo registra nell'app, e ti arriva la ricevuta per email. Se paghi
-          con PayPal o con bonifico, segnalalo qui: un capo lo verifica.
+          {{ modi?.paypal?.dentro_l_app ? 'con bonifico' : 'con PayPal o con bonifico' }}, segnalalo
+          qui: un capo lo verifica.
         </p>
       </div>
 

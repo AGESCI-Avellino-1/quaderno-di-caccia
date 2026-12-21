@@ -57,11 +57,22 @@ serve, la cassa da cui escono (di solito quella dell'incasso). La quota torna da
 quella parte, in prima nota l'incasso si riduce dal giorno della restituzione e la famiglia
 riceve un'email. Lo fanno il tesoriere di gruppo e i capigruppo.
 
+Se la quota è stata pagata con PayPal dall'app, in **Come** lascia **Su PayPal, a chi ha
+pagato**: i soldi tornano da soli sul suo conto o sulla sua carta. Torna solo la quota, non quanto
+la famiglia ha aggiunto per i costi di PayPal. Oppure scegli **Da un'altra cassa**.
+
 :::{note}
 Annullare e restituire sono diversi: si annulla un pagamento registrato per errore (soldi mai
 arrivati); si restituisce quando i soldi arrivati tornano davvero alla famiglia. Un pagamento
-con una restituzione non si annulla più.
+con una restituzione non si annulla più, e nemmeno uno arrivato con PayPal dall'app.
 :::
+
+## Se una famiglia contesta un pagamento
+
+Chi paga con PayPal può contestare il pagamento a PayPal (o alla banca della carta). L'app
+avvisa il tesoriere di gruppo e i capigruppo con un'email: si risponde **sul sito di PayPal**,
+entro la scadenza che indica. Se PayPal toglie i soldi al gruppo, l'app registra da sola la
+restituzione e le quote tornano da pagare.
 
 ## Quote di chi non è in anagrafica
 
@@ -81,7 +92,8 @@ il tesoriere di gruppo e i capigruppo.
 
 ## I pagamenti da verificare
 
-Le famiglie possono pagare con PayPal o con un bonifico e segnalarlo dall'app: le quote
+Le famiglie possono pagare con un bonifico o con il link PayPal del gruppo e segnalarlo
+dall'app (con PayPal collegato all'app non serve: si registra da solo). Le quote
 restano **in verifica** finché qualcuno non controlla che i soldi siano arrivati. Li
 verificano il tesoriere di gruppo, i capigruppo e chi registra i pagamenti dell'unità.
 

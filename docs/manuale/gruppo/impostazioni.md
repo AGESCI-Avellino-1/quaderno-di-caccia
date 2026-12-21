@@ -96,6 +96,31 @@ Come le famiglie possono pagare: accendi i modi che il gruppo accetta.
 Le famiglie vedono, nelle loro quote, solo i modi accesi. La prima volta che accendi PayPal,
 l'app crea in prima nota il conto PayPal, con saldo zero da oggi.
 
+### PayPal nell'app
+
+Un gruppo con un conto **PayPal Business** può collegarlo: le famiglie pagano le quote
+dall'app, e pagamento, ricevuta e prima nota si registrano da soli, con la commissione vera
+di PayPal. Lo collegano i capigruppo, il tesoriere di gruppo e l'amministratore tecnico.
+
+1. In **PayPal nell'app** tocca **Collega PayPal**.
+2. Scrivi il **Client ID** e il **Secret** dell'app creata su developer.paypal.com (come si crea
+   è nella guida di installazione; di solito lo fa l'amministratore tecnico).
+3. Tocca **Prova e collega**: se PayPal accetta le credenziali, il conto è collegato.
+
+:::{container} schermate
+![PayPal nell'app, sul telefono](../img/gruppo/impostazioni-paypal-telefono.png){.telefono width="30%"}
+![PayPal nell'app, sul computer](../img/gruppo/impostazioni-paypal-computer.png){.computer width="65%"}
+:::
+
+Con il conto collegato il link e la quota aggiuntiva scelta qui sopra non si usano più: la
+famiglia paga in più la commissione esatta, perché al gruppo arrivi tutta la quota. Controlla
+che la **commissione di PayPal** nei Pagamenti sia quella del vostro conto. Con **Scollega** si
+torna a come era prima.
+
+**Pagamenti da controllare** compare solo quando serve (al tesoriere di gruppo arriva anche
+un'email): per esempio una quota pagata su PayPal mentre un capo la registrava in contanti. Tocca
+**Restituisci su PayPal** per ridare tutto a chi ha pagato, oppure **L'ho sistemato a mano**.
+
 ## Età delle branche
 
 Nel gruppo **Gruppo**, **Età delle branche** dice fino a che età, compresa, si sta in ogni branca:

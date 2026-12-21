@@ -342,6 +342,37 @@ const SCENE: Scena[] = [
     },
     mostra: 'Quali quote hai pagato con il bonifico?',
   },
+  {
+    // The group's PayPal account linked (DEC-533): only in the server's answers, as the
+    // manual also shows how it is without.
+    nome: 'genitore/quote-paypal',
+    chi: 'genitore',
+    percorso: '/mie-quote',
+    prepara: async (pagina) => {
+      await pagina.route('**/api/v1/mie-quote*', async (rotta) => {
+        const risposta = await rotta.fetch()
+        const dati = await risposta.json()
+        dati.modi_pagamento.paypal = {
+          dentro_l_app: true,
+          percentuale: '3.40',
+          fissa: '0.35',
+          maggiorazione: '0',
+          totale: '0',
+        }
+        await rotta.fulfill({ response: risposta, json: dati })
+      })
+      // Inside the app: a new load would ask for the PIN again.
+      for (const percorso of ['/dispositivi', '/mie-quote']) {
+        await pagina.evaluate((dove) => {
+          history.pushState({}, '', dove)
+          dispatchEvent(new PopStateEvent('popstate', { state: {} }))
+        }, percorso)
+        await pagina.waitForTimeout(500)
+      }
+      await pagina.getByText('Quali quote vuoi pagare').waitFor()
+    },
+    mostra: 'Quali quote vuoi pagare',
+  },
   { nome: 'genitore/bacheca', chi: 'genitore', percorso: '/bacheca', intera: true },
   { nome: 'genitore/email', chi: 'genitore', percorso: '/email', intera: true },
   { nome: 'genitore/iscrizione', percorso: '/iscrizione/CERCHIO2027', intera: true },
@@ -1265,6 +1296,16 @@ const SCENE: Scena[] = [
     chi: 'tesoriera',
     percorso: '/impostazioni',
     mostra: 'Pagamenti',
+  },
+  {
+    nome: 'gruppo/impostazioni-paypal',
+    chi: 'tesoriera',
+    percorso: '/impostazioni',
+    prepara: async (pagina) => {
+      await pagina.getByRole('button', { name: 'Collega PayPal' }).click()
+      await pagina.locator('#paypal-client').waitFor()
+    },
+    mostra: "PayPal nell'app",
   },
   { nome: 'gruppo/quote', chi: 'tesoriera', percorso: '/quote', intera: true },
   {

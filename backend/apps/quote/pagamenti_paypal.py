@@ -111,10 +111,11 @@ def _credenziali_di(ordine: OrdinePayPal) -> paypal.Credenziali:
 def indirizzo_avvisi() -> str:
     """Where PayPal sends its notifications; empty when it could not reach the app: it wants
     HTTPS on the usual port."""
-    parti = urlsplit(settings.FRONTEND_URL)
+    base = settings.QDC_PAYPAL_AVVISI_URL or settings.FRONTEND_URL
+    parti = urlsplit(base)
     if parti.scheme != "https" or parti.port not in (None, 443):
         return ""
-    return f"{settings.FRONTEND_URL.rstrip('/')}{AVVISI}"
+    return f"{base.rstrip('/')}{AVVISI}"
 
 
 def collega(ambiente: str, client_id: str, segreto: str, utente) -> bool:

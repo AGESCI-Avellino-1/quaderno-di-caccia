@@ -15,7 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 
-**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, non ancora sviluppata). Decisione in DEC-533
+**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`: manca la prova con il sandbox di PayPal). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
 collegamento restano link paypal.me e segnalazione. Si appoggia quasi tutto su quello che c'è:
 `registra_pagamento` (ricevuta e prima nota), `segnalazioni.movimenti_paypal` (Quota e Trattenuta

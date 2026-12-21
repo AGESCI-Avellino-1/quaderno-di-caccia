@@ -288,6 +288,9 @@ QDC_CHIAVE_SEGRETI = env("QDC_CHIAVE_SEGRETI", default="")
 # PayPal's sandbox, with invented money (DEC-533): only in development and on a test server.
 # On the group's real server its payments would end in the receipts and the cash book.
 QDC_PAYPAL_PROVA = env.bool("QDC_PAYPAL_PROVA", default=False)
+# Where PayPal reaches the app, when it is not the app's own address: a test server closed to
+# the internet but for this path. Empty: the app's address.
+QDC_PAYPAL_AVVISI_URL = env("QDC_PAYPAL_AVVISI_URL", default="")
 
 LOGGING = {
     "version": 1,

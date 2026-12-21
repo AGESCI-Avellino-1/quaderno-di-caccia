@@ -362,6 +362,11 @@ def test_senza_indirizzo_pubblico_niente_avvisi(finto, gruppo, tesoriere, settin
     settings.FRONTEND_URL = "http://localhost:5173"
     assert _collega(tesoriere).json()["avvisi_attivi"] is False
     assert not finto.quante("/webhooks")
+    # A test server closed to the internet but for this address.
+    settings.QDC_PAYPAL_AVVISI_URL = "https://avvisi.example.invalid/"
+    assert _collega(tesoriere).json()["avvisi_attivi"]
+    corpo = json.loads(finto.ultima("/webhooks")["data"])
+    assert corpo["url"] == "https://avvisi.example.invalid/api/v1/paypal/avvisi"
 
 
 # --- The amount -----------------------------------------------------------------------------

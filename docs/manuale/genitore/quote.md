@@ -15,13 +15,38 @@ In **Come pagare** vedi solo i modi che il gruppo accetta:
 
 - **ai capi**, in contanti o con la carta: chi riceve il pagamento lo registra nell'app;
 - **con bonifico**, all'IBAN che vedi (toccalo per selezionarlo e copiarlo);
-- **con PayPal**: il gruppo può aggiungere una piccola somma per i costi di PayPal, e
-  la vedi scritta prima di pagare.
+- **con PayPal**: di solito si aggiunge una piccola somma per i costi di PayPal, e la vedi
+  scritta prima di pagare.
 
 Quando il pagamento è registrato, la quota diventa **Pagata** e ti arriva la ricevuta per
 email.
 
-### Con PayPal
+### Con PayPal, dall'app
+
+Se il gruppo ha collegato PayPal paghi direttamente dall'app, anche con una carta:
+
+1. In **Con PayPal o con una carta, subito** lascia la spunta alle quote che vuoi pagare: si
+   possono pagare più quote insieme, ognuna per tutto quello che resta. Sotto vedi la
+   commissione di PayPal che si aggiunge.
+2. Tocca **Paga … con PayPal**: si apre il sito di PayPal, dove confermi il pagamento.
+3. PayPal ti riporta nel Quaderno di Caccia, che ti dice com'è andata. La quota diventa
+   **Pagata** e la ricevuta arriva per email: non devi segnalare niente.
+
+:::{container} schermate
+![Il pagamento con PayPal sul telefono](../img/genitore/quote-paypal-telefono.png){.telefono width="30%"}
+![Il pagamento con PayPal sul computer](../img/genitore/quote-paypal-computer.png){.computer width="65%"}
+:::
+
+A volte PayPal lascia il pagamento **in sospeso** per qualche giorno: le quote restano **in
+verifica** e la ricevuta arriva quando PayPal conferma. Intanto non pagare di nuovo. Se PayPal
+rifiuta il pagamento, le quote tornano da pagare e ti arriva un'email.
+
+Serve la connessione a internet.
+
+### Con PayPal, con il link del gruppo
+
+Se invece vedi **Paga tutto con PayPal**, il gruppo usa il suo link di PayPal e il pagamento va
+segnalato:
 
 1. Tocca **Paga tutto con PayPal** per pagare tutte le quote insieme, oppure il pulsante
    con l'importo accanto a una sola quota. Si apre PayPal con l'importo già scritto.

@@ -35,7 +35,7 @@ from apps.iscrizioni.models import RichiestaIscrizione
 from apps.note.models import Nota, RegoleRapporto
 from apps.organizzazione.models import Incarico
 from apps.permessi.models import AccessoDatoSensibile
-from apps.quote.models import Quota
+from apps.quote.models import OrdinePayPal, Quota
 from apps.sanitaria.models import AllegatoSanitario, InformazioniSanitarie, ReperibilitaEvento
 from apps.tribu.models import Totem
 from apps.verbali.models import Verbale
@@ -308,6 +308,16 @@ def fascicolo(persona: Persona) -> dict:
                 "Annullata": bool(q.annullata_il),
             }
             for q in Quota.objects.filter(persona=persona).select_related("tipo", "agevolazione")
+        ],
+        "pagamenti_con_paypal": [
+            {
+                "Giorno": come_testo(o.creato_il.date()),
+                "Importo": str(o.importo),
+                "Quota PayPal": str(o.quota_paypal),
+                "Stato": o.get_stato_display(),
+                "Codice PayPal": o.cattura_id,
+            }
+            for o in OrdinePayPal.objects.filter(righe__quota__persona=persona).distinct()
         ],
         "ordini_scoutshop": [
             {
@@ -799,5 +809,9 @@ def _cancella_contabilita_e_presenze(persona: Persona) -> None:
         pagamento.delete()
     for quota in quote:
         quota.delete()
+    # Payments with PayPal left without any fee (DEC-533).
+    vuoti = list(OrdinePayPal.objects.filter(righe__isnull=True, pagamento__isnull=True))
+    _cancella_storico(vuoti)
+    OrdinePayPal.objects.filter(pk__in=[o.pk for o in vuoti]).delete()
     for modello in (Presenza, PresenzeAnnue, Partecipazione):
         modello.objects.filter(persona=persona).delete()

@@ -14,6 +14,7 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.cassa.catalogo import QUOTA_PAYPAL, TRATTENUTA_PAYPAL
@@ -24,6 +25,8 @@ from apps.organizzazione.models import Gruppo
 from . import servizi
 from .models import (
     METODI_SEGNALABILI,
+    ORDINI_IN_ATTESA,
+    CollegamentoPayPal,
     MetodoPagamento,
     Pagamento,
     Quota,
@@ -36,11 +39,13 @@ ZERO = Decimal("0.00")
 
 
 def in_verifica(quote) -> set[int]:
-    """The fees of `quote` reported and waiting for the check."""
+    """The fees of `quote` reported and waiting for the check, or paid inside the app and
+    waiting for PayPal (DEC-533)."""
     return set(
         Quota.objects.filter(
+            Q(segnalazioni__stato=StatoSegnalazione.IN_VERIFICA)
+            | Q(ordini_paypal__ordine__stato__in=ORDINI_IN_ATTESA),
             pk__in=[q.pk for q in quote],
-            segnalazioni__stato=StatoSegnalazione.IN_VERIFICA,
         ).values_list("pk", flat=True)
     )
 
@@ -49,6 +54,8 @@ def in_verifica(quote) -> set[int]:
 def segnala(utente, metodo: str, quote: list[Quota], data: date) -> SegnalazionePagamento:
     if metodo not in METODI_SEGNALABILI:
         raise ValidationError("Si segnalano solo i pagamenti con PayPal o con bonifico.")
+    if metodo == MetodoPagamento.PAYPAL and CollegamentoPayPal.objects.exists():
+        raise ValidationError("Con PayPal si paga dall'app: il pagamento si registra da solo.")
     dovute = [q for q in quote if q.annullata_il is None and q.residuo > 0]
     if not dovute:
         raise ValidationError("Non c'è niente da pagare su queste quote.")

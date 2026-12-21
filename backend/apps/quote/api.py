@@ -18,8 +18,9 @@ from apps.core.chiusura import anno_chiuso
 from apps.organizzazione.models import Gruppo, Unita
 from apps.permessi import policy
 
-from . import modi_pagamento, segnalazioni, servizi
+from . import modi_pagamento, pagamenti_paypal, segnalazioni, servizi
 from .models import (
+    RIMBORSI_IN_ATTESA,
     Agevolazione,
     CategoriaQuota,
     Destinatari,
@@ -437,8 +438,9 @@ class RigaOut(Schema):
     persona: str
     descrizione: str
     importo: Decimal
-    # Given back to the family so far (DEC-472).
+    # Given back to the family so far (DEC-472), and waiting for PayPal (DEC-533).
     restituito: Decimal = Decimal("0")
+    in_restituzione: Decimal = Decimal("0")
 
 
 class PagamentoOut(Schema):
@@ -457,6 +459,8 @@ class PagamentoOut(Schema):
     motivo_annullamento: str = ""
     puo_annullare: bool = False
     puo_restituire: bool = False
+    # Paid with PayPal inside the app: it may be given back there (DEC-533).
+    dall_app: bool = False
 
 
 def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
@@ -478,8 +482,14 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
                 "descrizione": r.quota.descrizione,
                 "importo": r.importo,
                 "restituito": r.importo - r.restituibile,
+                "in_restituzione": sum(
+                    (x.importo for x in r.rimborsi_paypal.all() if x.stato in RIMBORSI_IN_ATTESA),
+                    Decimal("0"),
+                ),
             }
-            for r in pagamento.righe.select_related("quota__tipo", "quota__persona")
+            for r in pagamento.righe.select_related(
+                "quota__tipo", "quota__persona"
+            ).prefetch_related("rimborsi_paypal")
         ],
         "registrato_da": f"{persona.nome} {persona.cognome}" if persona else None,
         "ricevuta_inviata_il": pagamento.ricevuta_inviata_il,
@@ -497,6 +507,7 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
             and not pagamento.evento_id
             and policy.puo_restituire_quota(user, pagamento)
         ),
+        "dall_app": hasattr(pagamento, "ordine_paypal"),
     }
 
 
@@ -693,6 +704,8 @@ class RestituzioneIn(Schema):
     motivo: str
     # The box the money leaves; default the one the payment went into.
     cassa_id: int | None = None
+    # Back to who paid, on PayPal, today (DEC-533): `cassa_id` and `data` do not count.
+    su_paypal: bool = False
 
 
 @router.post("/pagamenti/{pagamento_id}/restituzioni", response={201: PagamentoOut})
@@ -702,6 +715,15 @@ def restituisci(request, pagamento_id: int, dati: RestituzioneIn):
     if not policy.puo_restituire_quota(request.auth, pagamento):
         raise HttpError(403, "Le quote le restituiscono i capigruppo e il tesoriere di gruppo.")
     riga = get_object_or_404(pagamento.righe, quota_id=dati.quota_id)
+    if dati.su_paypal:
+        _o_errore(
+            pagamenti_paypal.rimborsa,
+            riga,
+            importo=dati.importo,
+            motivo=dati.motivo,
+            utente=request.auth,
+        )
+        return Status(201, _pagamento_out(pagamento, request.auth))
     cassa = None
     if dati.cassa_id is not None:
         from apps.cassa.models import Cassa
@@ -739,10 +761,14 @@ class PaypalQuotaOut(Schema):
 
 
 class PaypalOut(Schema):
+    # Paid inside the app (DEC-533): no link, PayPal's fee on top of what is chosen.
+    dentro_l_app: bool = False
+    percentuale: Decimal | None = None
+    fissa: Decimal | None = None
     # With the amount in it (paypal.me): for everything due.
-    link: str
+    link: str = ""
     # The rule in words, what to add to the whole amount due, and the total.
-    regola: str
+    regola: str = ""
     maggiorazione: Decimal
     totale: Decimal
     per_quota: list[PaypalQuotaOut] = []
@@ -912,7 +938,7 @@ def salva_impostazioni(request, dati: ImpostazioniQuote):
         {"fino_a": None if f.fino_a is None else str(f.fino_a), "quota": str(f.quota)}
         for f in dati.paypal_fasce
     ]
-    errori = modi_pagamento.problemi(gruppo)
+    errori = modi_pagamento.problemi(gruppo, collegato=pagamenti_paypal.collegamento() is not None)
     if errori:
         raise HttpError(400, " ".join(errori))
     _valida(gruppo)

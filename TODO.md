@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 20/12/2026 (ultima versione: v2.19.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 21/12/2026 (ultima versione: v2.19.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -67,7 +67,7 @@ in DEC-534 (si aggiunge a DEC-486).
   quota comune pagata e non pagata, consegne in giorni diversi; permessi come la conferma di oggi.
 - **Manuale:** pagina dello staff sulle richieste ScoutShop e la sua schermata.
 
-**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; sviluppata il 18/12, non ancora rilasciata). Decisione in DEC-533
+**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, non ancora sviluppata). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
 collegamento restano link paypal.me e segnalazione. Si appoggia quasi tutto su quello che c'è:
 `registra_pagamento` (ricevuta e prima nota), `segnalazioni.movimenti_paypal` (Quota e Trattenuta

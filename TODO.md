@@ -67,8 +67,8 @@ sul conto Business (prima sandbox, poi reale) e una prova reale con pochi euro, 
 Circa cinque o sei giorni: due per backend e test, uno e mezzo per webhook, rimborsi e contestazioni,
 uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandbox.
 
-**#190. File Excel dei censimenti** (maintainer, 21/12; sviluppata il 21/12, da provare dopo la
-prossima release). Decisione in DEC-536. In **BuonaStrada** → **Censimento**, capigruppo e delegato
+**#190. File Excel dei censimenti** (maintainer, 21/12; nella v2.20.0, in produzione dal
+21/12, in attesa della verifica del maintainer). Decisione in DEC-536. In **BuonaStrada** → **Censimento**, capigruppo e delegato
 censimenti hanno **Scarica in Excel** (`GET /censimento.xlsx`, `privacy/esportazione.py`); con
 modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già segnalato dalla
 famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.

@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.20.0 — 21 dicembre 2026
+
+### Novità
+
+**Il censimento in Excel per la Comunità Capi** ([#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190)): in **BuonaStrada**, **Censimento**, i capigruppo e il delegato censimenti trovano **Scarica in Excel**, un file da mandare alla Comunità Capi per sollecitare chi non ha finito il censimento. Il foglio **Riepilogo** dice, per ogni unità, quanti sono a posto e quanti da completare; il foglio **Soci** ha tutti, ragazzi/e e capi, prima chi è da completare, con la privacy, la quota e che cosa manca: **dalla famiglia** (il modulo della privacy o la gestione digitale, la quota da pagare) e **dal gruppo** (un modulo o un pagamento segnalato da verificare, la privacy da caricare su BuonaStrada, la quota da emettere). Ci sono sempre tutti i soci, anche con un filtro scelto nella pagina; non ci sono importi, contatti, codici né niente sulla scheda medica.
+
+**Librerie aggiornate**, anche per una segnalazione di sicurezza su uno strumento usato per costruire l'app (terser).
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.20.0
+```
+
+Nessuna modifica alle impostazioni.
+
+### Documentazione
+
+Il manuale (BuonaStrada, per i capigruppo) spiega il file del censimento.
+
+Provata con i test, con dati inventati. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.19.0 — 20 dicembre 2026
 
 ### Novità

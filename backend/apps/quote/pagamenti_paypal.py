@@ -739,7 +739,11 @@ def _evento_rimborso(ordine: OrdinePayPal, risorsa: dict) -> None:
     cattura = paypal.leggi_cattura(_credenziali_di(ordine), ordine.cattura_id)
     in_attesa = ordine.rimborsi.filter(stato__in=RIMBORSI_IN_ATTESA).exists()
     if cattura.get("status") == "REFUNDED" and not in_attesa:
-        _restituito_tutto(ordine, "Restituito dal sito di PayPal", "dal sito di PayPal")
+        _restituito_tutto(
+            ordine,
+            "Restituito dal sito di PayPal",
+            "Il pagamento è stato restituito tutto dal sito di PayPal, non dall'app.",
+        )
         return
     restituito = paypal.importo(risorsa.get("amount"))
     avvisa_gestori(

@@ -810,6 +810,7 @@ def test_restituito_tutto_dal_sito_di_paypal(
     assert conto.saldo() == saldo - ordine.totale
     avviso = next(m for m in mail.outbox if tesoriere.utente.email in m.to)
     assert "Censimento" in avviso.body and "registrato la restituzione" in avviso.body
+    assert "restituito tutto dal sito di PayPal, non dall'app. L'app ha registrato" in avviso.body
     # Told twice, given back once.
     _restituito_dal_sito(finto, ordine, ordine.totale)
     assert _avviso("PAYMENT.CAPTURE.REVERSED", {"id": ordine.cattura_id}).status_code == 200

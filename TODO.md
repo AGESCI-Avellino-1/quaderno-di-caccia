@@ -15,7 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 
-**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`: manca la prova con il sandbox di PayPal). Decisione in DEC-533
+**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
 collegamento restano link paypal.me e segnalazione. Si appoggia quasi tutto su quello che c'è:
 `registra_pagamento` (ricevuta e prima nota), `segnalazioni.movimenti_paypal` (Quota e Trattenuta
@@ -64,8 +64,9 @@ nel sandbox: PayPal non rende la sua commissione sulle restituzioni, nemmeno tot
 restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono nate DEC-538
 (restituzione dal sito di PayPal) e DEC-539 (commissione esatta o regola del link, a scelta del
 gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
-**In pausa fino a gennaio 2027** (maintainer, 22/12: dopo la fine del periodo dei censimenti). Alla
-ripresa: prova della contestazione nel sandbox, poi la PR verso `main` con la CI su PostgreSQL.
+Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi la PR verso `main` aperta lo stesso
+giorno, su richiesta del maintainer: si unisce solo con il suo ok. La prova della contestazione nel
+sandbox resta da fare.
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

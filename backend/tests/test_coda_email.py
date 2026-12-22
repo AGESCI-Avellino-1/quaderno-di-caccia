@@ -157,6 +157,11 @@ def test_il_servizio_posta_si_ferma_quando_glielo_chiedono(con_coda, monkeypatch
         return vero(*args, **kwargs)
 
     monkeypatch.setattr(coda, "smaltisci", e_poi_fermati)
+    # The service closes old connections each turn; the test's own must stay open.
+    monkeypatch.setattr(
+        "apps.impostazioni.management.commands.invia_email_in_coda.close_old_connections",
+        lambda: None,
+    )
     prima = signal.getsignal(signal.SIGTERM)
     call_command("invia_email_in_coda", "--continua")
     assert signal.getsignal(signal.SIGTERM) is prima

@@ -64,6 +64,8 @@ nel sandbox: PayPal non rende la sua commissione sulle restituzioni, nemmeno tot
 restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono nate DEC-538
 (restituzione dal sito di PayPal) e DEC-539 (commissione esatta o regola del link, a scelta del
 gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
+**In pausa fino a gennaio 2027** (maintainer, 22/12: dopo la fine del periodo dei censimenti). Alla
+ripresa: prova della contestazione nel sandbox, poi la PR verso `main` con la CI su PostgreSQL.
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

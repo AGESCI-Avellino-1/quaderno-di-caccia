@@ -11,6 +11,7 @@ import GruppoPagina from '@/components/GruppoPagina.vue'
 import IntestazioneGruppo from '@/components/IntestazioneGruppo.vue'
 import LocalitaGruppo from '@/components/LocalitaGruppo.vue'
 import ManutenzioneSito from '@/components/ManutenzioneSito.vue'
+import CollegaPaypal from '@/components/CollegaPaypal.vue'
 import PagamentiGruppo from '@/components/PagamentiGruppo.vue'
 import CodaEmail from '@/components/CodaEmail.vue'
 import ServerPosta from '@/components/ServerPosta.vue'
@@ -30,6 +31,7 @@ import { useSitoStore } from '@/stores/sito'
 // change it (the API decides).
 const { errore, inCorso, esegui } = useErrore()
 const sito = useSitoStore()
+const paypalCambiato = ref(0) // the payment section follows the link with PayPal (DEC-533)
 const dati = ref<Impostazioni | null>(null)
 const esito = ref('')
 
@@ -74,7 +76,10 @@ const GRUPPI = {
   email: (d: Impostazioni) =>
     d.puo_modificare || d.puo_destinatari_email || d.puo_smtp || d.puo_email_di_prova,
   gruppo: (d: Impostazioni) =>
-    d.puo_modificare_intestazione || d.puo_modificare_pagamenti || !!d.puo_modificare_eta_branche,
+    d.puo_modificare_intestazione ||
+    d.puo_modificare_pagamenti ||
+    !!d.puo_collegare_paypal ||
+    !!d.puo_modificare_eta_branche,
   testi: (d: Impostazioni) =>
     !!(
       d.puo_modificare_scheda ||
@@ -307,7 +312,12 @@ useGruppiPagina('impostazioni', () =>
         <GruppoPagina v-if="mostra('gruppo')" chiave="gruppo" titolo="Gruppo">
           <IntestazioneGruppo v-if="dati.puo_modificare_intestazione" />
           <LocalitaGruppo v-if="dati.puo_modificare_intestazione" />
-          <PagamentiGruppo v-if="dati.puo_modificare_pagamenti" />
+          <PagamentiGruppo v-if="dati.puo_modificare_pagamenti" :key="paypalCambiato" />
+          <CollegaPaypal
+            v-if="dati.puo_collegare_paypal"
+            :gestisce-quote="dati.puo_modificare_pagamenti"
+            @cambiato="paypalCambiato++"
+          />
           <EtaBranche
             v-if="dati.puo_modificare_eta_branche"
             :impostazioni="dati"

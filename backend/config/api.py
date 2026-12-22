@@ -38,6 +38,7 @@ from apps.organizzazione.api_riorganizzazione import router as riorganizzazione_
 from apps.privacy.api import router as privacy_router
 from apps.progressione.api import router as progressione_router
 from apps.quote.api import router as quote_router
+from apps.quote.api_paypal import router as paypal_router
 from apps.sanitaria.api import router as sanitaria_router
 from apps.scoutshop.api import router as scoutshop_router
 from apps.tribu.api import router as tribu_router
@@ -67,6 +68,7 @@ api.add_router("/", sanitaria_router)
 api.add_router("/", diritti_router)
 api.add_router("/", iscrizioni_router)
 api.add_router("/", quote_router)
+api.add_router("/", paypal_router)
 api.add_router("/", cassa_router)
 api.add_router("/", eventi_router)
 api.add_router("/", riunioni_router)

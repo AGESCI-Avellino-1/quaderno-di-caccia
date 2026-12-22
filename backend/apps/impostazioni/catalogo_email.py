@@ -529,6 +529,41 @@ _TIPI = [
             _link("la pagina delle quote"),
         ),
     ),
+    TipoEmail(
+        "paypal_rifiutato",
+        "Pagamento con PayPal non riuscito",
+        "A chi ha pagato con PayPal dall'app, quando PayPal rifiuta un pagamento che era in "
+        "sospeso.",
+        "[Nome sito]: pagamento con PayPal non riuscito",
+        "<p>Ciao,</p><p>PayPal non ha accettato il pagamento di [Importo] del [Data].</p>"
+        "<p>Le quote restano da pagare; trovi tutto qui:<br>[Link]</p><p>Per chiarimenti "
+        "rivolgiti ai capi.</p>",
+        (
+            Segnaposto("Importo", "l'importo pagato", "37,00 €", True),
+            Segnaposto("Data", "il giorno del pagamento", "31/10/2026"),
+            _link("la pagina delle quote"),
+        ),
+    ),
+    TipoEmail(
+        "paypal_da_controllare",
+        "Pagamento con PayPal da controllare",
+        "Al tesoriere di gruppo e ai capigruppo, quando un pagamento con PayPal viene "
+        "contestato, o quando l'app non riesce a registrarlo o a restituirlo.",
+        "[Nome sito]: pagamento con PayPal da controllare",
+        "<p>Ciao,</p><p>[Cosa è successo]</p><p>Pagamento di [Importo], codice PayPal "
+        "[Codice].</p><p>I pagamenti con PayPal sono nelle Impostazioni:<br>[Link]</p>",
+        (
+            Segnaposto(
+                "Cosa è successo",
+                "il motivo dell'avviso",
+                "La famiglia ha aperto una contestazione su PayPal.",
+                True,
+            ),
+            Segnaposto("Importo", "l'importo pagato", "37,00 €", True),
+            Segnaposto("Codice", "il codice della transazione su PayPal", "3C679366HH908993F"),
+            _link("le impostazioni dei pagamenti"),
+        ),
+    ),
     # --- Cash book (always sent, DEC-379) --------------------------------------------------
     TipoEmail(
         "spesa_da_rimborsare",
@@ -1123,6 +1158,8 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "quota_restituita",
             "promemoria_quote",
             "pagamento_non_confermato",
+            "paypal_rifiutato",
+            "paypal_da_controllare",
             "spesa_da_rimborsare",
             "pagamento_fuori_prima_nota",
         ),

@@ -574,6 +574,10 @@ def annulla_pagamento(pagamento: Pagamento, utente, motivo: str) -> None:
         raise ValidationError("Indica il motivo.")
     if pagamento.annullato_il:
         raise ValidationError("Il pagamento è già annullato.")
+    if hasattr(pagamento, "ordine_paypal"):
+        raise ValidationError(
+            "Questi soldi sono arrivati davvero su PayPal: per ridarli usa «Restituisci»."
+        )
     pagamento.annullato_il = timezone.now()
     pagamento.annullato_da = utente
     pagamento.motivo_annullamento = motivo.strip()

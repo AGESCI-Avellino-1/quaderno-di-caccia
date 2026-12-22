@@ -14,6 +14,7 @@ promemoria e riepiloghi, riassumono le presenze vecchie. L'esempio pronto è in
 | `avvisa_maggiore_eta` | a chi compie 18 anni e ai genitori | 07:20 |
 | `promemoria_iscrizioni` | richieste di iscrizione nuove, promemoria, sospensioni | 07:25 |
 | `promemoria_quote` | le quote non pagate in scadenza entro una settimana | 07:30 |
+| `ricontrolla_paypal` | i pagamenti e le restituzioni su PayPal rimasti a metà (solo con [PayPal collegato](paypal)) | ogni 15 minuti |
 | `promemoria_buonacaccia` | le scadenze delle iscrizioni agli eventi su BuonaCaccia | 07:35 |
 | `promemoria_lista_attesa` | dopo due anni in lista d'attesa, chiede se restare | 07:40 |
 | `promemoria_verbali` | i verbali di Comunità capi da scrivere, ai capigruppo e a chi è indicato; toglie i nomi conservati quando i 5 anni sono finiti e i caricamenti interrotti | 07:45 |

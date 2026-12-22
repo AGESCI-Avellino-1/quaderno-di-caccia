@@ -446,6 +446,13 @@ const router = createRouter({
       component: () => import('@/views/MieQuoteView.vue'),
     },
     {
+      // Where PayPal sends the family back (DEC-533).
+      path: '/mie-quote/paypal/:riferimento([0-9a-f-]{36})',
+      name: 'paypal',
+      component: () => import('@/views/PaypalView.vue'),
+      props: true,
+    },
+    {
       // Events of the user and their children; every event for the capi (DEC-75).
       path: '/eventi',
       name: 'eventi',

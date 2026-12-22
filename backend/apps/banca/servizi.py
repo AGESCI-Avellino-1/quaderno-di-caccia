@@ -8,6 +8,7 @@ text holds personal data: never logged."""
 import hashlib
 import re
 import unicodedata
+from contextlib import suppress
 from dataclasses import dataclass, field
 from datetime import timedelta
 from decimal import Decimal
@@ -21,7 +22,7 @@ from apps.anagrafica.models import Persona
 from apps.cassa import servizi as cassa_servizi
 from apps.cassa.catalogo import ENTRATA, TRATTENUTA_PAYPAL, USCITA, catalogo_del_giorno
 from apps.cassa.models import Cassa, Movimento, TipoCassa, TipoMovimento
-from apps.quote.models import MetodoPagamento, Quota
+from apps.quote.models import MetodoPagamento, OrdinePayPal, Quota, RimborsoPayPal
 from apps.quote.segnalazioni import movimenti_paypal
 from apps.quote.servizi import Riga, famiglia, invia_ricevuta, registra_pagamento
 
@@ -191,7 +192,30 @@ def carica(
         estratto.righe_nuove = len(nuove)
         estratto.righe_gia_presenti = len(presenti)
         estratto.save(update_fields=["righe_nuove", "righe_gia_presenti"])
+        if tipo == "paypal":
+            codici = {m.impronta: m.codice for m in letto.movimenti}
+            _collega_pagati_nell_app({codici[r.impronta]: r for r in nuove}, utente)
     return estratto
+
+
+def _collega_pagati_nell_app(righe: dict[str, RigaBanca], utente) -> None:
+    """What was paid or given back on PayPal inside the app is already in the cash book: the
+    line with the same transaction code links by itself (DEC-533). When the amounts do not
+    match the line stays to be linked by hand."""
+    trovati: dict[str, list[int]] = {}
+    for ordine in OrdinePayPal.objects.filter(
+        cattura_id__in=[c for c in righe if c], pagamento__isnull=False
+    ).select_related("pagamento"):
+        trovati[ordine.cattura_id] = [m.pk for m in ordine.pagamento.movimenti.all()]
+    for rimborso in RimborsoPayPal.objects.filter(
+        rimborso_id__in=[c for c in righe if c], restituzione__isnull=False
+    ).select_related("restituzione__movimento"):
+        trovati[rimborso.rimborso_id] = [rimborso.restituzione.movimento.pk] + (
+            [rimborso.trattenuta_resa_id] if rimborso.trattenuta_resa_id else []
+        )
+    for codice, movimenti in trovati.items():
+        with suppress(ValidationError):
+            collega(righe[codice], movimenti, utente)
 
 
 def carica_pos(cassa: Cassa, contenuto: bytes) -> tuple[int, int]:

@@ -35,6 +35,8 @@ BLOCCATE = [
     (None, re.compile(r"^/api/v1/io/passkey$")),  # someone else's passkeys (DEC-295)
     ("scrittura", re.compile(r"^/api/v1/persone/\d+/progetto-capo$")),  # DEC-335
     ("scrittura", re.compile(r"^/api/v1/progetti-capo/")),
+    ("scrittura", re.compile(r"^/api/v1/pagamenti-paypal")),  # someone's money (DEC-533)
+    ("scrittura", re.compile(r"^/api/v1/quote/paypal$")),  # the group's PayPal account
     ("scrittura", re.compile(r"^/api/v1/push")),  # one's own phone (DEC-345)
     (None, re.compile(r"^/api/v1/richieste-diritti")),  # DEC-102
     (None, re.compile(r"^/api/v1/persone/\d+/fascicolo$")),

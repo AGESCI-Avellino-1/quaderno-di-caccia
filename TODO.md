@@ -11,11 +11,11 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                    | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VAL    |
+| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | WIP    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 
-**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, non ancora sviluppata). Decisione in DEC-533
+**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
 collegamento restano link paypal.me e segnalazione. Si appoggia quasi tutto su quello che c'è:
 `registra_pagamento` (ricevuta e prima nota), `segnalazioni.movimenti_paypal` (Quota e Trattenuta
@@ -56,6 +56,17 @@ PayPal, qui con la commissione vera), `restituisci` (DEC-472), `_persone_della_f
 - **Manuale e schermate:** genitore (pagare), capogruppo e tesoriere (collegare, restituire,
   contestazioni), guida di installazione (creare l'app su developer.paypal.com e l'indirizzo del
   webhook). Scene: Impostazioni → Pagamenti e quote della famiglia.
+
+**Prova nel sandbox sullo staging di `falco` (22/12, con il maintainer):** collegamento e avvisi,
+pagamento, pagina chiusa prima del ritorno (registrato dall'avviso), pagamento abbandonato, quota
+pagata in contanti nel frattempo (niente addebito), restituzione dall'app: tutto come atteso. Visto
+nel sandbox: PayPal non rende la sua commissione sulle restituzioni, nemmeno totali; l'avviso di
+restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono nate DEC-538
+(restituzione dal sito di PayPal) e DEC-539 (commissione esatta o regola del link, a scelta del
+gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
+Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi la PR verso `main` aperta lo stesso
+giorno, su richiesta del maintainer: si unisce solo con il suo ok. La prova della contestazione nel
+sandbox resta da fare.
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

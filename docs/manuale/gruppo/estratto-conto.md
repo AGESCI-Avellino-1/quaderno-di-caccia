@@ -63,6 +63,9 @@ famiglia e quanto ha tenuto PayPal. Confermando, la tariffa diventa un'uscita «
 PayPal». Se la famiglia ha pagato più delle quote (la quota aggiuntiva per i costi di
 PayPal), la differenza entra come «Quota PayPal».
 
+I pagamenti fatti dalle famiglie nell'app e le restituzioni su PayPal sono già in prima nota: le
+loro righe si collegano da sole.
+
 Quando il saldo di PayPal non basta per un pagamento, per esempio un'iscrizione su
 BuonaCaccia, PayPal prende il resto dalla banca: è un giroconto dalla banca a PayPal, che
 l'app ti propone. Quando poi carichi l'estratto della banca, la riga di PayPal ritrova quel

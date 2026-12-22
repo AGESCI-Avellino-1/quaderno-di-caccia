@@ -108,6 +108,7 @@ class ImpostazioniOut(ImpostazioniSitoIO):
     puo_modificare: bool
     puo_modificare_intestazione: bool
     puo_modificare_pagamenti: bool
+    puo_collegare_paypal: bool = False
     # Email test mode (DEC-249): on, possible on this server, who may switch it.
     email_di_prova: bool
     email_di_prova_consentita: bool
@@ -193,6 +194,7 @@ def _impostazioni(request) -> dict:
         "puo_modificare": policy.puo_modificare_impostazioni(request.auth),
         "puo_modificare_intestazione": policy.e_capogruppo(request.auth),
         "puo_modificare_pagamenti": policy.puo_gestire_quote(request.auth),
+        "puo_collegare_paypal": policy.puo_collegare_paypal(request.auth),
         "email_di_prova": imp.email_di_prova_attiva(),
         "email_di_prova_consentita": settings.QDC_MAILPIT_CONSENTITO,
         "puo_email_di_prova": policy.puo_gestire_email_di_prova(request.auth),

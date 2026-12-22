@@ -15,6 +15,7 @@
   (DEC-141).
 """
 
+import uuid
 from datetime import date
 from decimal import Decimal
 
@@ -508,3 +509,181 @@ class SegnalazionePagamento(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"{self.get_metodo_display()} {self.importo} € ({self.get_stato_display()})"
+
+
+# --- PayPal inside the app, for the group that links its Business account (DEC-533) --------
+
+
+class AmbientePayPal(models.TextChoices):
+    # PayPal's sandbox: invented money, only where QDC_PAYPAL_PROVA allows it (never on the
+    # group's real server: its receipts and cash book would fill with invented payments).
+    PROVA = "PROVA", "Di prova"
+    REALE = "REALE", "Reale"
+
+
+class CollegamentoPayPal(ModelloTracciato):
+    """The group's PayPal account, one row while it is linked. Apart from `Gruppo`, whose
+    changes go to the audit log with their values: the secret stays out of it."""
+
+    ambiente = models.CharField(max_length=5, choices=AmbientePayPal.choices)
+    client_id = models.CharField(max_length=200)
+    # Encrypted (`impostazioni.segreti`), written once and never read again by anyone.
+    segreto = models.TextField()
+    # PayPal's id of the automatic notifications; empty where PayPal cannot reach the app.
+    avviso_id = models.CharField(max_length=60, blank=True)
+    collegato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "collegamento con PayPal"
+        verbose_name_plural = "collegamento con PayPal"
+
+    def __str__(self) -> str:
+        return f"PayPal ({self.get_ambiente_display()})"
+
+
+class StatoOrdine(models.TextChoices):
+    CREATO = "CREATO", "Da pagare"
+    # The money was asked for and PayPal has not answered yet: it may have been taken.
+    IN_CORSO = "IN_CORSO", "In corso"
+    SOSPESO = "SOSPESO", "In sospeso"
+    COMPLETATO = "COMPLETATO", "Pagato"
+    RIFIUTATO = "RIFIUTATO", "Rifiutato"
+    ANNULLATO = "ANNULLATO", "Annullato"
+    # The money arrived but its fees could not take it (already paid, cancelled): the
+    # treasurer and the capigruppo decide.
+    DA_SISTEMARE = "DA_SISTEMARE", "Da sistemare"
+    SISTEMATO = "SISTEMATO", "Sistemato"
+
+
+# The fees wait for PayPal: "in verifica", not to be paid again.
+ORDINI_IN_ATTESA = (StatoOrdine.IN_CORSO, StatoOrdine.SOSPESO)
+
+
+def _riferimento() -> str:
+    return str(uuid.uuid4())
+
+
+class OrdinePayPal(ModelloTracciato):
+    """A payment of a family through PayPal, from the button to the receipt. PayPal knows it
+    by `riferimento`, which says nothing of who pays; no name nor email of theirs is kept."""
+
+    riferimento = models.CharField(max_length=36, unique=True, default=_riferimento)
+    ambiente = models.CharField(max_length=5, choices=AmbientePayPal.choices)
+    # The account it was paid to: only that one can answer about it or refund it.
+    client_id = models.CharField(max_length=200)
+    utente = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    importo = _euro()  # of the fees
+    quota_paypal = _euro()  # what the family adds for PayPal's fee
+    ordine_id = models.CharField(max_length=60, blank=True, db_index=True)
+    # Where the family pays: to go back there when PayPal refuses the card.
+    pagina = models.URLField(max_length=500, blank=True)
+    cattura_id = models.CharField(max_length=60, blank=True, db_index=True)
+    stato = models.CharField(
+        max_length=12, choices=StatoOrdine.choices, default=StatoOrdine.CREATO, db_index=True
+    )
+    # Cards PayPal refused so far: each new try is a new request to it.
+    tentativi = models.PositiveSmallIntegerField(default=0)
+    problema = models.CharField(max_length=300, blank=True)
+    pagamento = models.OneToOneField(
+        Pagamento, null=True, blank=True, on_delete=models.SET_NULL, related_name="ordine_paypal"
+    )
+
+    class Meta:
+        verbose_name = "pagamento con PayPal"
+        verbose_name_plural = "pagamenti con PayPal"
+        ordering = ["-creato_il"]
+
+    def __str__(self) -> str:
+        return f"PayPal {self.totale} € ({self.get_stato_display()})"
+
+    @property
+    def totale(self) -> Decimal:
+        return self.importo + self.quota_paypal
+
+
+class RigaOrdinePayPal(models.Model):
+    """What was left to pay on a fee when the family went to PayPal."""
+
+    ordine = models.ForeignKey(OrdinePayPal, on_delete=models.CASCADE, related_name="righe")
+    quota = models.ForeignKey(Quota, on_delete=models.CASCADE, related_name="ordini_paypal")
+    importo = _euro()
+
+    class Meta:
+        verbose_name = "quota pagata con PayPal"
+        verbose_name_plural = "quote pagate con PayPal"
+        constraints = [
+            models.UniqueConstraint(fields=["ordine", "quota"], name="ordine_paypal_quota_unica")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.importo} € su {self.quota}"
+
+
+class StatoRimborso(models.TextChoices):
+    IN_CORSO = "IN_CORSO", "In corso"  # asked for, no answer yet
+    SOSPESO = "SOSPESO", "In sospeso"
+    COMPLETATO = "COMPLETATO", "Restituito"
+    FALLITO = "FALLITO", "Non riuscito"
+
+
+RIMBORSI_IN_ATTESA = (StatoRimborso.IN_CORSO, StatoRimborso.SOSPESO)
+
+
+class RimborsoPayPal(ModelloTracciato):
+    """Money of a fee given back on PayPal (DEC-472, DEC-533), saved before PayPal is asked:
+    were its answer lost, the same request is sent again and not made twice. The
+    `Restituzione` is born when PayPal confirms."""
+
+    riferimento = models.CharField(max_length=36, unique=True, default=_riferimento)
+    ordine = models.ForeignKey(OrdinePayPal, on_delete=models.CASCADE, related_name="rimborsi")
+    # None: the whole payment, which was never recorded on a fee.
+    riga = models.ForeignKey(
+        RipartizionePagamento,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="rimborsi_paypal",
+    )
+    importo = _euro(validators=[MinValueValidator(CENTESIMO)])
+    motivo = models.CharField(max_length=300)
+    utente = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    rimborso_id = models.CharField(max_length=60, blank=True, db_index=True)
+    stato = models.CharField(
+        max_length=10, choices=StatoRimborso.choices, default=StatoRimborso.IN_CORSO
+    )
+    restituzione = models.OneToOneField(
+        Restituzione, null=True, blank=True, on_delete=models.SET_NULL, related_name="su_paypal"
+    )
+    # The part of its fee PayPal gave back, in the cash book.
+    trattenuta_resa = models.OneToOneField(
+        "cassa.Movimento", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "restituzione su PayPal"
+        verbose_name_plural = "restituzioni su PayPal"
+        ordering = ["-creato_il"]
+
+    def __str__(self) -> str:
+        return f"PayPal, {self.importo} € restituiti ({self.get_stato_display()})"
+
+
+class EventoPayPal(models.Model):
+    """A notification already dealt with: PayPal sends the same one again when in doubt."""
+
+    evento_id = models.CharField(max_length=100, unique=True)
+    tipo = models.CharField(max_length=80)
+    ricevuto_il = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "avviso di PayPal"
+        verbose_name_plural = "avvisi di PayPal"
+
+    def __str__(self) -> str:
+        return self.tipo

@@ -18,3 +18,7 @@ class QuoteConfig(AppConfig):
         auditlog.register(models.RipartizionePagamento)
         auditlog.register(models.Restituzione)
         auditlog.register(models.SegnalazionePagamento)
+        # Never the secret, not even encrypted (DEC-533).
+        auditlog.register(models.CollegamentoPayPal, exclude_fields=["segreto"])
+        auditlog.register(models.OrdinePayPal)
+        auditlog.register(models.RimborsoPayPal)

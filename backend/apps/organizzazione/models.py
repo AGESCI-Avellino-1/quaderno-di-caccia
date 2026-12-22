@@ -112,6 +112,10 @@ class Gruppo(ModelloTracciato):
     paypal_commissione_fissa = models.DecimalField(
         max_digits=6, decimal_places=2, default=Decimal("0.35")
     )
+    # Paying inside the app (DEC-539): the family adds PayPal's exact fee, or the extra of the
+    # rule above, as with the link (also none). At first the rule: the families should not
+    # have to pay PayPal's costs.
+    paypal_commissione_esatta = models.BooleanField(default=False)
     # Letterhead of every print (the AGESCI forms, receipts), set by the capigruppo
     # (DEC-192).
     sede_indirizzo = models.CharField(max_length=200, blank=True)

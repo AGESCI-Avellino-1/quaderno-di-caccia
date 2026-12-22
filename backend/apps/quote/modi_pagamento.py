@@ -1,5 +1,6 @@
 """How families pay (DEC-83, DEC-253): cash, bank transfer, PayPal, each enabled on its
-own by the group. Never a payment inside the app: these only tell the family how.
+own by the group. These only tell the family how; the payment inside the app is PayPal's, for
+the group that linked its account (DEC-533, `pagamenti_paypal`).
 """
 
 import re
@@ -48,8 +49,10 @@ def _decimale(valore) -> Decimal | None:
         return None
 
 
-def problemi(gruppo: Gruppo) -> list[str]:
-    """Why these payment settings cannot be saved; empty if they can."""
+def problemi(gruppo: Gruppo, *, collegato: bool = False) -> list[str]:
+    """Why these payment settings cannot be saved; empty if they can. `collegato`: PayPal is
+    paid inside the app, the link is not used (DEC-533), the rule for its costs only without
+    the exact fee (DEC-539)."""
     errori = []
     if gruppo.iban and not iban_valido(gruppo.iban):
         errori.append("L'IBAN non è valido: controlla di averlo copiato tutto.")
@@ -57,9 +60,9 @@ def problemi(gruppo: Gruppo) -> list[str]:
         errori.append("Il BIC/SWIFT non è valido: sono 8 o 11 lettere e cifre.")
     if gruppo.bonifico_attivo and not (gruppo.iban and gruppo.intestatario_conto.strip()):
         errori.append("Per il bonifico scrivi l'IBAN e a chi è intestato il conto.")
-    if gruppo.paypal_attivo and not gruppo.link_pagamento:
+    if gruppo.paypal_attivo and not gruppo.link_pagamento and not collegato:
         errori.append("Per PayPal scrivi il link (es. https://paypal.me/…).")
-    tipo = gruppo.paypal_maggiorazione
+    tipo = "" if collegato and gruppo.paypal_commissione_esatta else gruppo.paypal_maggiorazione
     if tipo in ("FISSA", "PERCENTUALE"):
         valore = gruppo.paypal_valore
         if valore is None or valore <= 0:
@@ -69,8 +72,8 @@ def problemi(gruppo: Gruppo) -> list[str]:
     if tipo == "FASCE":
         errori += _problemi_fasce(gruppo.paypal_fasce)
     percentuale = gruppo.paypal_commissione_percentuale
-    if percentuale is None or not 0 <= percentuale <= 100:
-        errori.append("La commissione di PayPal in percentuale va da 0 a 100.")
+    if percentuale is None or not 0 <= percentuale < 100:
+        errori.append("La commissione di PayPal in percentuale va da 0 a meno di 100.")
     if gruppo.paypal_commissione_fissa is None or gruppo.paypal_commissione_fissa < 0:
         errori.append("La parte fissa della commissione di PayPal non può essere negativa.")
     return errori
@@ -162,14 +165,39 @@ def regola_paypal(gruppo: Gruppo) -> str:
     return ""
 
 
+def _paypal_dentro_l_app(gruppo: Gruppo, dovute) -> dict | None:
+    """With the group's account linked: no link; on top PayPal's exact fee (DEC-533) or the
+    group's rule (DEC-539), which the page computes again as the family chooses the fees."""
+    from .models import CollegamentoPayPal
+    from .pagamenti_paypal import aggiunta_nell_app
+
+    if not CollegamentoPayPal.objects.exists():
+        return None
+    da_pagare = sum((r for _, r in dovute), Decimal(0))
+    aggiunta = aggiunta_nell_app(gruppo, da_pagare)
+    esatta = gruppo.paypal_commissione_esatta
+    return {
+        "dentro_l_app": True,
+        "esatta": esatta,
+        "percentuale": gruppo.paypal_commissione_percentuale,
+        "fissa": gruppo.paypal_commissione_fissa,
+        "tipo": gruppo.paypal_maggiorazione,
+        "valore": gruppo.paypal_valore,
+        "fasce": gruppo.paypal_fasce,
+        "regola": "" if esatta else regola_paypal(gruppo),
+        "maggiorazione": aggiunta,
+        "totale": da_pagare + aggiunta,
+    }
+
+
 def per_la_famiglia(gruppo: Gruppo | None, quote) -> dict:
     """The enabled ways, as the family's fee page shows them; for PayPal one link with
     the amount for each fee still due and one for everything."""
     if gruppo is None:
         return {"contanti": False, "carte": False, "bonifico": None, "paypal": None}
     dovute = [(q, q.residuo) for q in quote if q.residuo > 0]
-    paypal = None
-    if gruppo.paypal_attivo and gruppo.link_pagamento:
+    paypal = _paypal_dentro_l_app(gruppo, dovute)
+    if paypal is None and gruppo.paypal_attivo and gruppo.link_pagamento:
         da_pagare = sum((r for _, r in dovute), Decimal(0))
         aggiunta = maggiorazione_paypal(gruppo, da_pagare)
         per_quota = []

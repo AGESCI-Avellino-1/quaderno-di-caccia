@@ -214,22 +214,41 @@ const restituzione = reactive({
   data: oggi(),
   motivo: '',
   cassa_id: null as number | null,
+  su_paypal: false,
 })
+// For a payment made in the app: asked of PayPal, already given back on PayPal's site (out of
+// the PayPal account, PayPal not asked again, DEC-538) or from another cash.
+const comeRestituire = ref<'paypal' | 'sito' | 'cassa'>('cassa')
+watch(comeRestituire, (come) => {
+  restituzione.su_paypal = come === 'paypal'
+  restituzione.cassa_id = null
+})
+// What can still be given back: not what is already on its way on PayPal (DEC-533).
+const restituibile = (r: Pagamento['righe'][number]) =>
+  Number(r.importo) - Number(r.restituito ?? 0) - Number(r.in_restituzione ?? 0)
 function apriRestituzione(p: Pagamento, r: Pagamento['righe'][number]) {
   Object.assign(restituzione, {
     pagamento: p.id,
     quota_id: r.quota_id,
-    importo: String(Number(r.importo) - Number(r.restituito ?? 0)),
+    importo: String(restituibile(r)),
     data: oggi(),
     motivo: '',
     cassa_id: null,
+    su_paypal: !!p.dall_app,
   })
+  comeRestituire.value = p.dall_app ? 'paypal' : 'cassa'
 }
 async function restituisci() {
   const { pagamento, ...corpo } = restituzione
-  if (!(await esegui(() => api.restituisciQuota(pagamento, corpo)))) return
+  const fatto = await esegui(() => api.restituisciQuota(pagamento, corpo))
+  if (!fatto) return
   restituzione.pagamento = 0
-  esito.value = "Quota restituita: la famiglia riceve un'email."
+  const inAttesa = fatto.righe?.some(
+    (r) => r.quota_id === corpo.quota_id && Number(r.in_restituzione),
+  )
+  esito.value = inAttesa
+    ? "Restituzione chiesta a PayPal: quando la conferma, l'app la registra e avvisa la famiglia."
+    : "Quota restituita: la famiglia riceve un'email."
   await carica(props.id)
 }
 
@@ -592,11 +611,12 @@ async function reinvia(id: number) {
           </div>
           <div v-for="r in p.righe" :key="r.quota_id" class="small">
             {{ r.persona }} · {{ r.descrizione }}: {{ euro(r.importo)
-            }}<template v-if="Number(r.restituito)"
-              >, restituiti {{ euro(r.restituito!) }}</template
+            }}<template v-if="Number(r.restituito)">, restituiti {{ euro(r.restituito!) }}</template
+            ><template v-if="Number(r.in_restituzione)"
+              >, {{ euro(r.in_restituzione!) }} in restituzione su PayPal</template
             >
             <button
-              v-if="p.puo_restituire && Number(r.importo) > Number(r.restituito ?? 0)"
+              v-if="p.puo_restituire && restituibile(r) > 0"
               type="button"
               class="btn btn-sm btn-link py-0"
               @click="apriRestituzione(p, r)"
@@ -614,10 +634,22 @@ async function reinvia(id: number) {
                   :id="`rest-importo-${p.id}`"
                   v-model="restituzione.importo"
                   min="0.01"
-                  :max="String(Number(r.importo) - Number(r.restituito ?? 0))"
+                  :max="String(restituibile(r))"
                 />
               </div>
-              <div class="col-6 md:col-3">
+              <div v-if="p.dall_app" class="col-12 md:col-4">
+                <label class="form-label small" :for="`rest-come-${p.id}`">Come</label>
+                <select
+                  :id="`rest-come-${p.id}`"
+                  v-model="comeRestituire"
+                  class="form-control form-control-sm"
+                >
+                  <option value="paypal">Su PayPal, a chi ha pagato</option>
+                  <option value="sito">Già restituita dal sito di PayPal</option>
+                  <option value="cassa">Da un'altra cassa</option>
+                </select>
+              </div>
+              <div v-if="!restituzione.su_paypal" class="col-6 md:col-3">
                 <label class="form-label small" :for="`rest-data-${p.id}`">Restituita il</label>
                 <input
                   :id="`rest-data-${p.id}`"
@@ -638,7 +670,10 @@ async function reinvia(id: number) {
                   required
                 />
               </div>
-              <div v-if="casse.length" class="col-12 md:col-3">
+              <div
+                v-if="casse.length && !restituzione.su_paypal && comeRestituire !== 'sito'"
+                class="col-12 md:col-3"
+              >
                 <label class="form-label small" :for="`rest-cassa-${p.id}`">Da quale cassa</label>
                 <select
                   :id="`rest-cassa-${p.id}`"
@@ -669,6 +704,9 @@ async function reinvia(id: number) {
                 I soldi tornano davvero alla famiglia: la quota torna da pagare per questa parte, in
                 prima nota l'incasso si riduce dal giorno della restituzione. Per un errore di
                 registrazione, annulla invece il pagamento.
+                <template v-if="restituzione.su_paypal">
+                  Torna solo la quota, non quanto la famiglia ha aggiunto per i costi di PayPal.
+                </template>
               </div>
             </form>
           </div>

@@ -1242,6 +1242,12 @@ def puo_gestire_quote(user) -> bool:
     return e_capogruppo(user) or _ha_incarico(user, {RuoloIncarico.TESORIERE_GRUPPO})
 
 
+def puo_collegare_paypal(user) -> bool:
+    """Link and unlink the group's PayPal Business account (DEC-533): the capigruppo, the
+    group treasurer, the technical administrator."""
+    return not e_capo_in_attesa(user) and (puo_gestire_quote(user) or e_amministratore(user))
+
+
 def _con_cassa_comune(unita_ids) -> set[int]:
     """The units and, when their cash is shared, the linked ones (DEC-288): the
     treasurers of either unit count for both."""
@@ -1331,7 +1337,10 @@ def puo_vedere_pagamento(user, pagamento) -> bool:
 
 def puo_annullare_pagamento(user, pagamento) -> bool:
     """The capigruppo and the group treasurer; who recorded it, until a cash check of
-    a box it went into (DEC-148)."""
+    a box it went into (DEC-148). Never one PayPal collected inside the app (DEC-533): the
+    money is really there, it is given back; and it is recorded by the family itself."""
+    if hasattr(pagamento, "ordine_paypal"):
+        return False
     if puo_gestire_quote(user):
         return True
     if pagamento.registrato_da_id is None or pagamento.registrato_da_id != user.pk:
@@ -1521,6 +1530,17 @@ def da_avvisare_per_spesa(unita_id: int | None) -> list[Persona]:
         if possono:
             return possono
     return []
+
+
+def da_avvisare_per_paypal() -> list[Persona]:
+    """Who is told of a payment PayPal contests or the app cannot record (DEC-533): the group
+    treasurer and the capigruppo, all of them."""
+    incarichi = (
+        Incarico.objects.attivi()
+        .filter(ruolo__in=(RuoloIncarico.TESORIERE_GRUPPO, RuoloIncarico.CAPOGRUPPO))
+        .select_related("persona__utente")
+    )
+    return chi_puo((i.persona for i in incarichi), puo_gestire_quote)
 
 
 # --- Events and attendance (DEC-75, DEC-78) ---------------------------------------------------

@@ -21,6 +21,7 @@ controlli
 primo-avvio
 lavori-giornalieri
 posta
+paypal
 archivio
 google-apple
 prova

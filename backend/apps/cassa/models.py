@@ -24,7 +24,7 @@ from django.db.models import Q, Sum
 
 from apps.core.models import ModelloTracciato
 
-from .catalogo import TRATTENUTA_PAYPAL
+from .catalogo import QUOTA_PAYPAL, TRATTENUTA_PAYPAL
 
 ZERO = Decimal("0.00")
 
@@ -194,6 +194,8 @@ class Movimento(ModelloTracciato):
             and self.restituzione_id is None
             and self.tipo != TipoMovimento.RETTIFICA
             and not (self.rimborso_fornitore and self.tipo == TipoMovimento.USCITA)
+            # PayPal's extra given back with the whole payment (DEC-538).
+            and not (self.voce_id == QUOTA_PAYPAL and self.tipo == TipoMovimento.ENTRATA)
         ):
             errori.append("L'importo deve essere positivo.")
         if self.tipo == TipoMovimento.GIROCONTO:

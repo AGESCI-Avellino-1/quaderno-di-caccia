@@ -66,8 +66,8 @@ restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono na
 gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
 Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi unita in `main` lo stesso giorno su
 richiesta del maintainer (PR #191, CI su PostgreSQL passata). Restano da provare nel sandbox la
-contestazione e il pagamento in sospeso. Nella v2.21.0 (22/12), con la riga di `ricontrolla_paypal`
-nel crontab di produzione.
+contestazione e il pagamento in sospeso. Nella v2.21.0, in produzione dal 22/12 con la riga di
+`ricontrolla_paypal` nel crontab. Da collegare il conto PayPal Business del gruppo (maintainer).
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

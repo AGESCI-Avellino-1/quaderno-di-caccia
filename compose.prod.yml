@@ -68,6 +68,8 @@ services:
       QDC_MAILPIT_SMTP_HOST: mailpit
       QDC_MIGRATE_ON_START: "0"
     command: ["python", "manage.py", "invia_email_in_coda", "--continua"]
+    # It ends after the email being sent (an SMTP server may be slow): more than Docker's 10 s.
+    stop_grace_period: 1m
     depends_on:
       web:
         condition: service_healthy

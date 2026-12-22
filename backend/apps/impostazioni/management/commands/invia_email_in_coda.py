@@ -1,6 +1,11 @@
 """Sends the queued emails a block at a time (DEC-311). With --continua it never stops:
-the "posta" service of compose.prod.yml runs it so."""
+the "posta" service of compose.prod.yml runs it so.
 
+There it is the container's first process, which Linux does not stop on SIGTERM unless it
+asks to: without the handler below Docker waits, then kills it in the middle of a block, and
+the emails already sent are sent again (their transaction is lost)."""
+
+import signal
 import time
 
 from django.core.management.base import BaseCommand
@@ -27,8 +32,22 @@ class Command(BaseCommand):
             notifiche.smaltisci()
             self.stdout.write(f"Email inviate: {inviate}.")
             return
-        while True:
-            close_old_connections()
-            coda.smaltisci()
-            notifiche.smaltisci()
-            time.sleep(OGNI_SECONDI)
+        fermo = []
+
+        def fermati(*_) -> None:
+            fermo.append(True)
+
+        prima = {s: signal.signal(s, fermati) for s in (signal.SIGTERM, signal.SIGINT)}
+        try:
+            while not fermo:
+                close_old_connections()
+                coda.smaltisci(fermati=lambda: bool(fermo))
+                if not fermo:
+                    notifiche.smaltisci()
+                for _ in range(OGNI_SECONDI):
+                    if fermo:
+                        break
+                    time.sleep(1)
+        finally:
+            for segnale, gestore in prima.items():
+                signal.signal(segnale, gestore)

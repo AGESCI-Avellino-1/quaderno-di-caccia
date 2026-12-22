@@ -81,8 +81,9 @@ def _posto(imp, adesso) -> int:
     return max(0, min(imp.coda_blocco, imp.coda_massimo_giorno - oggi))
 
 
-def smaltisci(adesso=None) -> int:
-    """Send the next block, if its time has come; return how many went."""
+def smaltisci(adesso=None, fermati=lambda: False) -> int:
+    """Send the next block, if its time has come; return how many went. `fermati`: asked to
+    stop, it ends after the email being sent and keeps what went, so nothing goes twice."""
     from .models import EmailInCoda, Impostazioni
     from .posta import connessione
 
@@ -100,6 +101,8 @@ def smaltisci(adesso=None) -> int:
         server = mailers["mailpit"] if imp.email_di_prova_attiva() else connessione(imp)
         inviate = 0
         for voce in voci:
+            if fermati():
+                break
             try:
                 server.send_messages([EmailGrezza(voce)])
             except Exception as errore:  # noqa: BLE001 - any failure: retry later

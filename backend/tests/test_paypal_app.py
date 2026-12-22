@@ -216,8 +216,11 @@ def conto(gruppo):
 
 
 @pytest.fixture
-def collegato(finto, conto, tesoriere, settings):
+def collegato(finto, conto, tesoriere, gruppo, settings):
     settings.FRONTEND_URL = "https://qdc.example.invalid"
+    # Most tests use PayPal's exact fee; the group's rule is tried on its own (DEC-539).
+    gruppo.paypal_commissione_esatta = True
+    gruppo.save(update_fields=["paypal_commissione_esatta"])
     pagamenti_paypal.collega("REALE", "CLIENTE", "SEGRETO", tesoriere.utente)
     return CollegamentoPayPal.objects.get()
 
@@ -408,7 +411,10 @@ def test_modi_di_pagamento_con_e_senza_collegamento(quota, genitore, gruppo, fin
     pagamenti_paypal.collega("REALE", "CLIENTE", "SEGRETO", tesoriere.utente)
     dentro = modo()
     assert dentro["dentro_l_app"] and dentro["link"] == ""
-    assert dentro["totale"] == "36.60"  # (35 + 0,35) / 0,966
+    assert dentro["totale"] == "35.00"  # the group's rule at first: none (DEC-539)
+    gruppo.paypal_commissione_esatta = True
+    gruppo.save()
+    assert modo()["totale"] == "36.60"  # (35 + 0,35) / 0,966
     segnala = {"metodo": "PAYPAL", "quote": [quota.pk]}
     assert _post(genitore, "/mie-quote/segnalazioni", segnala).status_code == 400
     segnala["metodo"] = "BONIFICO"
@@ -416,6 +422,22 @@ def test_modi_di_pagamento_con_e_senza_collegamento(quota, genitore, gruppo, fin
 
 
 # --- Paying ---------------------------------------------------------------------------------
+
+
+def test_con_la_regola_del_gruppo(finto, collegato, quota, genitore, gruppo):
+    """The group may keep its rule for the extra, also none, instead of the exact fee."""
+    gruppo.refresh_from_db()
+    gruppo.paypal_commissione_esatta = False
+    gruppo.save()
+    ordine = _pagato(finto, genitore, quota)  # the rule at first: nothing on top
+    assert ordine.quota_paypal == 0 and ordine.totale == 35
+    gruppo.paypal_maggiorazione, gruppo.paypal_valore = "FISSA", Decimal("1.50")
+    gruppo.save()
+    altra = _quota(quota.persona, "20", "Uscita")
+    pagina = _client(genitore).get(f"{API}/mie-quote?anno=2026").json()["modi_pagamento"]
+    assert pagina["paypal"]["esatta"] is False and pagina["paypal"]["tipo"] == "FISSA"
+    assert pagina["paypal"]["totale"] == "21.50"
+    assert _ordine(genitore, altra).quota_paypal == Decimal("1.50")
 
 
 def test_pagamento_dal_pulsante_alla_ricevuta(
@@ -758,6 +780,56 @@ def test_restituzione_in_sospeso(finto, collegato, quota, genitore, tesoriere):
     }
     assert _avviso("PAYMENT.CAPTURE.REFUNDED", risorsa).status_code == 200
     assert Restituzione.objects.count() == 1
+
+
+def _restituito_dal_sito(finto, ordine, importo, totale=True):
+    """PayPal's notification of a refund made on its site, as its sandbox sent it."""
+    finto.catture[ordine.cattura_id]["status"] = "REFUNDED" if totale else "PARTIALLY_REFUNDED"
+    risorsa = {
+        "id": f"SITO{uuid.uuid4().hex[:6]}",
+        "status": "COMPLETED",
+        "amount": euro(importo),
+        "custom_id": ordine.riferimento,
+        "seller_payable_breakdown": {"paypal_fee": euro("0.00")},
+        "links": [{"rel": "up", "href": f"https://x/v2/payments/captures/{ordine.cattura_id}"}],
+    }
+    return _avviso("PAYMENT.CAPTURE.REFUNDED", risorsa)
+
+
+def test_restituito_tutto_dal_sito_di_paypal(
+    finto, collegato, conto, quota, genitore, tesoriere, django_capture_on_commit_callbacks
+):
+    ordine = _pagato(finto, genitore, quota)
+    saldo = conto.saldo()
+    with django_capture_on_commit_callbacks(execute=True):
+        assert _restituito_dal_sito(finto, ordine, ordine.totale).status_code == 200
+    assert Restituzione.objects.get().importo == 35 and quota.residuo == 35
+    # The extra went back too; PayPal kept its fee.
+    resa = Movimento.objects.get(voce_id=QUOTA_PAYPAL, importo__lt=0)
+    assert resa.importo == -ordine.quota_paypal
+    assert conto.saldo() == saldo - ordine.totale
+    avviso = next(m for m in mail.outbox if tesoriere.utente.email in m.to)
+    assert "Censimento" in avviso.body and "registrato la restituzione" in avviso.body
+    # Told twice, given back once.
+    _restituito_dal_sito(finto, ordine, ordine.totale)
+    assert _avviso("PAYMENT.CAPTURE.REVERSED", {"id": ordine.cattura_id}).status_code == 200
+    assert Restituzione.objects.count() == 1
+    assert Movimento.objects.filter(voce_id=QUOTA_PAYPAL, importo__lt=0).count() == 1
+
+
+def test_restituito_in_parte_dal_sito_di_paypal(
+    finto, collegato, conto, quota, genitore, tesoriere, django_capture_on_commit_callbacks
+):
+    ordine = _pagato(finto, genitore, quota)
+    with django_capture_on_commit_callbacks(execute=True):
+        _restituito_dal_sito(finto, ordine, "20", totale=False)
+    assert not Restituzione.objects.exists() and quota.residuo == 0
+    avviso = next(m for m in mail.outbox if tesoriere.utente.email in m.to)
+    assert "20,00" in avviso.body and "Censimento" in avviso.body
+    # Recorded by hand from the PayPal account, without asking PayPal again.
+    esito = _restituisci(tesoriere, ordine, quota, "20", su_paypal=False)
+    assert esito.status_code == 201 and not finto.quante("/refund")
+    assert Restituzione.objects.get().movimento.cassa == conto
 
 
 def test_pagato_nell_app_non_si_annulla(finto, collegato, quota, genitore, capogruppo):

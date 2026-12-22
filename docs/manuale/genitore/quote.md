@@ -26,8 +26,8 @@ email.
 Se il gruppo ha collegato PayPal paghi direttamente dall'app, anche con una carta:
 
 1. In **Con PayPal o con una carta, subito** lascia la spunta alle quote che vuoi pagare: si
-   possono pagare più quote insieme, ognuna per tutto quello che resta. Sotto vedi la
-   commissione di PayPal che si aggiunge.
+   possono pagare più quote insieme, ognuna per tutto quello che resta. Se il gruppo chiede
+   qualcosa in più per i costi di PayPal, lo vedi scritto sotto.
 2. Tocca **Paga … con PayPal**: si apre il sito di PayPal, dove confermi il pagamento.
 3. PayPal ti riporta nel Quaderno di Caccia, che ti dice com'è andata. La quota diventa
    **Pagata** e la ricevuta arriva per email: non devi segnalare niente.

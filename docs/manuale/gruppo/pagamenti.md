@@ -61,6 +61,17 @@ Se la quota è stata pagata con PayPal dall'app, in **Come** lascia **Su PayPal,
 pagato**: i soldi tornano da soli sul suo conto o sulla sua carta. Torna solo la quota, non quanto
 la famiglia ha aggiunto per i costi di PayPal. Oppure scegli **Da un'altra cassa**.
 
+Se hai già restituito i soldi dal sito di PayPal, l'app lo sa da PayPal:
+
+- se hai restituito **tutto il pagamento**, registra da sola la restituzione di ogni quota, che
+  torna da pagare, e ti avvisa con un'email;
+- se ne hai restituito **solo una parte**, non sa su quali quote: ti avvisa con un'email che dice
+  quanto e di chi. Apri la persona, tocca **Restituisci** sulla quota giusta e in **Come** scegli
+  **Già restituita dal sito di PayPal**: i soldi escono dal conto PayPal in prima nota, senza
+  chiederli di nuovo a PayPal.
+
+PayPal non rende la sua commissione quando restituisci: resta un costo del gruppo.
+
 :::{note}
 Annullare e restituire sono diversi: si annulla un pagamento registrato per errore (soldi mai
 arrivati); si restituisce quando i soldi arrivati tornano davvero alla famiglia. Un pagamento

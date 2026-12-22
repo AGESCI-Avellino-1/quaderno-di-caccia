@@ -5,7 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import type { OrdinePaypal, Quota } from '@/api/qdc'
 import CollegaPaypal from '@/components/CollegaPaypal.vue'
 import PagaConPaypal from '@/components/PagaConPaypal.vue'
-import { quotaPaypal } from '@/quote/paypal'
+import { maggiorazionePaypal, quotaPaypal } from '@/quote/paypal'
 import PaypalView from '@/views/PaypalView.vue'
 
 import { risposta } from './aiuti'
@@ -46,6 +46,34 @@ describe('the exact fee', () => {
 
   it('adds nothing without a fee', () => {
     expect(quotaPaypal(100, '0', '0')).toBe(0)
+  })
+})
+
+describe("the group's rule", () => {
+  // As the server's modi_pagamento.maggiorazione_paypal (DEC-539).
+  it('adds what the group chose', () => {
+    expect(maggiorazionePaypal(35, { tipo: 'NESSUNA' })).toBe(0)
+    expect(maggiorazionePaypal(35, { tipo: 'FISSA', valore: '1.50' })).toBe(1.5)
+    expect(maggiorazionePaypal(35, { tipo: 'PERCENTUALE', valore: '3.50' })).toBe(1.23)
+    const fasce = [
+      { fino_a: '20.00', quota: '0.50' },
+      { fino_a: null, quota: '1.00' },
+    ]
+    expect(maggiorazionePaypal(20, { tipo: 'FASCE', fasce })).toBe(0.5)
+    expect(maggiorazionePaypal(20.01, { tipo: 'FASCE', fasce })).toBe(1)
+    expect(maggiorazionePaypal(0, { tipo: 'FISSA', valore: '1.50' })).toBe(0)
+  })
+
+  it('shows the rule while choosing', () => {
+    const modulo = mount(PagaConPaypal, {
+      props: {
+        quote: [quota(1, '35.00')],
+        percentuale: '3.40',
+        fissa: '0.35',
+        regola: { tipo: 'NESSUNA' },
+      },
+    })
+    expect(modulo.get('button').text()).toContain('35,00')
   })
 })
 

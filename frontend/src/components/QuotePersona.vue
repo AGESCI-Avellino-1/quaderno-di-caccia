@@ -216,6 +216,13 @@ const restituzione = reactive({
   cassa_id: null as number | null,
   su_paypal: false,
 })
+// For a payment made in the app: asked of PayPal, already given back on PayPal's site (out of
+// the PayPal account, PayPal not asked again, DEC-538) or from another cash.
+const comeRestituire = ref<'paypal' | 'sito' | 'cassa'>('cassa')
+watch(comeRestituire, (come) => {
+  restituzione.su_paypal = come === 'paypal'
+  restituzione.cassa_id = null
+})
 // What can still be given back: not what is already on its way on PayPal (DEC-533).
 const restituibile = (r: Pagamento['righe'][number]) =>
   Number(r.importo) - Number(r.restituito ?? 0) - Number(r.in_restituzione ?? 0)
@@ -229,6 +236,7 @@ function apriRestituzione(p: Pagamento, r: Pagamento['righe'][number]) {
     cassa_id: null,
     su_paypal: !!p.dall_app,
   })
+  comeRestituire.value = p.dall_app ? 'paypal' : 'cassa'
 }
 async function restituisci() {
   const { pagamento, ...corpo } = restituzione
@@ -633,11 +641,12 @@ async function reinvia(id: number) {
                 <label class="form-label small" :for="`rest-come-${p.id}`">Come</label>
                 <select
                   :id="`rest-come-${p.id}`"
-                  v-model="restituzione.su_paypal"
+                  v-model="comeRestituire"
                   class="form-control form-control-sm"
                 >
-                  <option :value="true">Su PayPal, a chi ha pagato</option>
-                  <option :value="false">Da un'altra cassa</option>
+                  <option value="paypal">Su PayPal, a chi ha pagato</option>
+                  <option value="sito">Già restituita dal sito di PayPal</option>
+                  <option value="cassa">Da un'altra cassa</option>
                 </select>
               </div>
               <div v-if="!restituzione.su_paypal" class="col-6 md:col-3">
@@ -661,7 +670,10 @@ async function reinvia(id: number) {
                   required
                 />
               </div>
-              <div v-if="casse.length && !restituzione.su_paypal" class="col-12 md:col-3">
+              <div
+                v-if="casse.length && !restituzione.su_paypal && comeRestituire !== 'sito'"
+                class="col-12 md:col-3"
+              >
                 <label class="form-label small" :for="`rest-cassa-${p.id}`">Da quale cassa</label>
                 <select
                   :id="`rest-cassa-${p.id}`"

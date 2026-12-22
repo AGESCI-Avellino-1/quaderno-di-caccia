@@ -161,7 +161,19 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
                   :quote="aperte"
                   :percentuale="modi.paypal.percentuale ?? '0'"
                   :fissa="modi.paypal.fissa ?? '0'"
+                  :regola="
+                    modi.paypal.esatta
+                      ? null
+                      : {
+                          tipo: modi.paypal.tipo ?? 'NESSUNA',
+                          valore: modi.paypal.valore,
+                          fasce: modi.paypal.fasce,
+                        }
+                  "
                 />
+                <span v-if="modi.paypal.regola" class="d-block small fg-2">{{
+                  modi.paypal.regola
+                }}</span>
               </div>
               <span v-else>
                 Con PayPal<template v-if="Number(modi.paypal.maggiorazione)"

@@ -22,7 +22,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
-from apps.cassa.catalogo import TRATTENUTA_PAYPAL
+from apps.cassa.catalogo import QUOTA_PAYPAL, TRATTENUTA_PAYPAL
 from apps.core.chiusura import controlla_anno_aperto
 from apps.core.euro import euro
 from apps.impostazioni import segreti
@@ -191,6 +191,16 @@ def _chiudi_in_attesa(c: CollegamentoPayPal) -> None:
 # --- What the family pays ---------------------------------------------------------------------
 
 
+def aggiunta_nell_app(gruppo: Gruppo, importo: Decimal) -> Decimal:
+    """What the family adds inside the app: PayPal's exact fee, or the extra of the group's
+    rule, as with the link (DEC-539)."""
+    from .modi_pagamento import maggiorazione_paypal
+
+    if gruppo.paypal_commissione_esatta:
+        return quota_paypal(gruppo, importo)
+    return maggiorazione_paypal(gruppo, importo)
+
+
 def quota_paypal(gruppo: Gruppo, importo: Decimal) -> Decimal:
     """What is added so that `importo` arrives whole after PayPal's fee, which is taken on
     the total: (importo + fixed) / (1 - percentage), up to the next cent (DEC-533)."""
@@ -225,7 +235,7 @@ def crea(utente, quote: list[Quota]) -> OrdinePayPal:
             client_id=c.client_id,
             utente=utente,
             importo=importo,
-            quota_paypal=quota_paypal(gruppo, importo),
+            quota_paypal=aggiunta_nell_app(gruppo, importo),
         )
         RigaOrdinePayPal.objects.bulk_create(
             RigaOrdinePayPal(ordine=ordine, quota=q, importo=q.residuo) for q in quote
@@ -578,33 +588,69 @@ def _trattenuta_resa(restituzione, commissione: Decimal | None, utente):
 
 
 def _soldi_tolti(ordine: OrdinePayPal) -> None:
-    """PayPal took the whole payment back: what is still recorded on the fees is given back
-    by itself and they are due again. Safe to repeat: the second time nothing is left."""
+    """PayPal took the whole payment back."""
+    _restituito_tutto(
+        ordine,
+        "PayPal ha restituito il pagamento dopo una contestazione",
+        "PayPal ha tolto al gruppo i soldi di un pagamento contestato.",
+    )
+
+
+def _restituito_tutto(ordine: OrdinePayPal, motivo: str, perche: str) -> None:
+    """The whole payment went back to who paid: what is still recorded on the fees is given
+    back by itself, they are due again, and so is PayPal's extra (DEC-538). Safe to repeat:
+    the second time nothing is left."""
     with transaction.atomic():
         ordine = _bloccato(ordine)
         if ordine.stato in ORDINI_IN_ATTESA or ordine.stato == StatoOrdine.DA_SISTEMARE:
-            _segna(ordine, StatoOrdine.SISTEMATO, "PayPal ha tolto i soldi al gruppo.")
+            _segna(ordine, StatoOrdine.SISTEMATO, "Restituito tutto a chi ha pagato.")
         if ordine.pagamento_id is None:
             return
-        righe = [r for r in ordine.pagamento.righe.all() if r.restituibile > 0]
-        if not righe or ordine.pagamento.annullato_il:
+        pagamento = ordine.pagamento
+        righe = [r for r in pagamento.righe.all() if r.restituibile > 0]
+        if not righe or pagamento.annullato_il:
             return
         try:
             with transaction.atomic():
-                for riga in righe:
+                restituzioni = [
                     servizi.restituisci(
                         riga,
                         importo=riga.restituibile,
                         data=timezone.localdate(),
-                        motivo="PayPal ha restituito il pagamento dopo una contestazione",
+                        motivo=motivo,
                         utente=None,
                     )
+                    for riga in righe
+                ]
+                _quota_paypal_resa(ordine, restituzioni[0].movimento.cassa)
         except ValidationError as errore:
             esito = "L'app non ha potuto registrare la restituzione: " + " ".join(errore.messages)
         else:
             esito = "L'app ha registrato la restituzione e le quote tornano da pagare."
-        testo = f"PayPal ha tolto al gruppo i soldi di un pagamento contestato. {esito}"
+        testo = f"{perche} {esito} {_quote_del_pagamento(ordine)}"
         transaction.on_commit(lambda: avvisa_gestori(ordine, testo))
+
+
+def _quota_paypal_resa(ordine: OrdinePayPal, cassa) -> None:
+    """The extra for PayPal's costs went back with the payment: a negative "Quota PayPal".
+    PayPal keeps its fee (seen in its sandbox, 22/12/2026), so "Trattenuta PayPal" stays."""
+    from apps.cassa.models import TipoMovimento
+    from apps.cassa.servizi import registra
+
+    pagamento = ordine.pagamento
+    gia = pagamento.movimenti.filter(voce_id=QUOTA_PAYPAL, importo__lt=0).exists()
+    if ordine.quota_paypal <= 0 or gia:
+        return
+    registra(
+        cassa=cassa,
+        tipo=TipoMovimento.ENTRATA,
+        data=timezone.localdate(),
+        importo=-ordine.quota_paypal,
+        descrizione=f"Quota PayPal restituita, ricevuta n. {pagamento.numero}",
+        voce_id=QUOTA_PAYPAL,
+        pagamento=pagamento,
+        utente=None,
+    )
 
 
 # --- PayPal's notifications -------------------------------------------------------------------
@@ -685,12 +731,39 @@ def _evento_rimborso(ordine: OrdinePayPal, risorsa: dict) -> None:
     )
     if nostro:
         aggiorna_rimborso(nostro)
-    elif not ordine.rimborsi.exists():
-        avvisa_gestori(
-            ordine,
-            "Il pagamento è stato restituito dal sito di PayPal, non dall'app: registra la "
-            "restituzione anche qui, dalla scheda della persona.",
+        return
+    # Given back from PayPal's site (DEC-538): whole, the app records it; in part, it cannot
+    # know on which fees, so who manages the payments is told.
+    if risorsa.get("status") not in (None, "COMPLETED"):
+        return
+    cattura = paypal.leggi_cattura(_credenziali_di(ordine), ordine.cattura_id)
+    in_attesa = ordine.rimborsi.filter(stato__in=RIMBORSI_IN_ATTESA).exists()
+    if cattura.get("status") == "REFUNDED" and not in_attesa:
+        _restituito_tutto(ordine, "Restituito dal sito di PayPal", "dal sito di PayPal")
+        return
+    restituito = paypal.importo(risorsa.get("amount"))
+    avvisa_gestori(
+        ordine,
+        f"Dal sito di PayPal sono stati restituiti {euro(restituito) if restituito else 'dei soldi'}"
+        " di questo pagamento, non dall'app. Registra la restituzione sulle quote giuste: "
+        "dalla scheda della persona, «Restituisci», come «Già restituita dal sito di PayPal». "
+        + _quote_del_pagamento(ordine),
+    )
+
+
+def _quote_del_pagamento(ordine: OrdinePayPal) -> str:
+    if ordine.pagamento_id is None:
+        return ""
+    righe = ordine.pagamento.righe.select_related("quota__persona", "quota__tipo")
+    return (
+        "Quote pagate: "
+        + "; ".join(
+            f"{r.quota.persona.nome} {r.quota.persona.cognome}, {r.quota.tipo.nome} "
+            f"({euro(r.importo)})"
+            for r in righe
         )
+        + "."
+    )
 
 
 def _evento_contestazione(cosa: str, risorsa: dict) -> None:

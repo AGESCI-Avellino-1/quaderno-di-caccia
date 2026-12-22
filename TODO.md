@@ -57,6 +57,14 @@ PayPal, qui con la commissione vera), `restituisci` (DEC-472), `_persone_della_f
   contestazioni), guida di installazione (creare l'app su developer.paypal.com e l'indirizzo del
   webhook). Scene: Impostazioni → Pagamenti e quote della famiglia.
 
+**Prova nel sandbox sullo staging di `falco` (22/12, con il maintainer):** collegamento e avvisi,
+pagamento, pagina chiusa prima del ritorno (registrato dall'avviso), pagamento abbandonato, quota
+pagata in contanti nel frattempo (niente addebito), restituzione dall'app: tutto come atteso. Visto
+nel sandbox: PayPal non rende la sua commissione sulle restituzioni, nemmeno totali; l'avviso di
+restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono nate DEC-538
+(restituzione dal sito di PayPal) e DEC-539 (commissione esatta o regola del link, a scelta del
+gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
+
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una
 contestazione; quanto della commissione PayPal rende su un rimborso; per quanto vale il

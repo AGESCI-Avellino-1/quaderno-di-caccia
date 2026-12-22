@@ -51,7 +51,8 @@ def _decimale(valore) -> Decimal | None:
 
 def problemi(gruppo: Gruppo, *, collegato: bool = False) -> list[str]:
     """Why these payment settings cannot be saved; empty if they can. `collegato`: PayPal is
-    paid inside the app, the link and the rule for its costs are not used (DEC-533)."""
+    paid inside the app, the link is not used (DEC-533), the rule for its costs only without
+    the exact fee (DEC-539)."""
     errori = []
     if gruppo.iban and not iban_valido(gruppo.iban):
         errori.append("L'IBAN non è valido: controlla di averlo copiato tutto.")
@@ -61,7 +62,7 @@ def problemi(gruppo: Gruppo, *, collegato: bool = False) -> list[str]:
         errori.append("Per il bonifico scrivi l'IBAN e a chi è intestato il conto.")
     if gruppo.paypal_attivo and not gruppo.link_pagamento and not collegato:
         errori.append("Per PayPal scrivi il link (es. https://paypal.me/…).")
-    tipo = "" if collegato else gruppo.paypal_maggiorazione
+    tipo = "" if collegato and gruppo.paypal_commissione_esatta else gruppo.paypal_maggiorazione
     if tipo in ("FISSA", "PERCENTUALE"):
         valore = gruppo.paypal_valore
         if valore is None or valore <= 0:
@@ -165,18 +166,25 @@ def regola_paypal(gruppo: Gruppo) -> str:
 
 
 def _paypal_dentro_l_app(gruppo: Gruppo, dovute) -> dict | None:
-    """With the group's account linked: no link, the exact fee on top (DEC-533)."""
+    """With the group's account linked: no link; on top PayPal's exact fee (DEC-533) or the
+    group's rule (DEC-539), which the page computes again as the family chooses the fees."""
     from .models import CollegamentoPayPal
-    from .pagamenti_paypal import quota_paypal
+    from .pagamenti_paypal import aggiunta_nell_app
 
     if not CollegamentoPayPal.objects.exists():
         return None
     da_pagare = sum((r for _, r in dovute), Decimal(0))
-    aggiunta = quota_paypal(gruppo, da_pagare)
+    aggiunta = aggiunta_nell_app(gruppo, da_pagare)
+    esatta = gruppo.paypal_commissione_esatta
     return {
         "dentro_l_app": True,
+        "esatta": esatta,
         "percentuale": gruppo.paypal_commissione_percentuale,
         "fissa": gruppo.paypal_commissione_fissa,
+        "tipo": gruppo.paypal_maggiorazione,
+        "valore": gruppo.paypal_valore,
+        "fasce": gruppo.paypal_fasce,
+        "regola": "" if esatta else regola_paypal(gruppo),
         "maggiorazione": aggiunta,
         "totale": da_pagare + aggiunta,
     }

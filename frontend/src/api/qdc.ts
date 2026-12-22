@@ -2492,8 +2492,13 @@ export interface ModiPagamento {
   paypal: {
     /** Paid inside the app (DEC-533): no link, PayPal's fee on top of the fees chosen. */
     dentro_l_app?: boolean
+    /** Inside the app: PayPal's exact fee on top; otherwise the group's rule (DEC-539). */
+    esatta?: boolean
     percentuale?: string | null
     fissa?: string | null
+    tipo?: string
+    valore?: string | null
+    fasce?: FasciaPaypal[]
     /** With the amount already in it, for everything due. */
     link: string
     regola: string
@@ -2565,7 +2570,9 @@ export interface ImpostazioniPagamenti {
   /** PayPal's own fee (DEC-459), to estimate it on a payment recorded by hand. */
   paypal_commissione_percentuale?: string
   paypal_commissione_fissa?: string
-  /** The group's account is linked: link and rule for the costs are not used (DEC-533). */
+  /** Inside the app: PayPal's exact fee on top, or the rule above (DEC-539). */
+  paypal_commissione_esatta?: boolean
+  /** The group's account is linked: the link is not used (DEC-533). */
   paypal_collegato?: boolean
   /** Set when enabling PayPal created the PayPal account of the cash book. */
   conto_paypal_creato?: boolean

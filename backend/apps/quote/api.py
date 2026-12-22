@@ -753,6 +753,11 @@ class BonificoOut(Schema):
     bic: str = ""
 
 
+class FasciaPaypal(Schema):
+    fino_a: Decimal | None = None
+    quota: Decimal
+
+
 class PaypalQuotaOut(Schema):
     quota_id: int
     maggiorazione: Decimal
@@ -761,10 +766,15 @@ class PaypalQuotaOut(Schema):
 
 
 class PaypalOut(Schema):
-    # Paid inside the app (DEC-533): no link, PayPal's fee on top of what is chosen.
+    # Paid inside the app (DEC-533): no link; on top of what is chosen PayPal's exact fee
+    # (`esatta`, from percentuale and fissa) or the group's rule (tipo, valore, fasce; DEC-539).
     dentro_l_app: bool = False
+    esatta: bool = False
     percentuale: Decimal | None = None
     fissa: Decimal | None = None
+    tipo: str = ""
+    valore: Decimal | None = None
+    fasce: list[FasciaPaypal] = []
     # With the amount in it (paypal.me): for everything due.
     link: str = ""
     # The rule in words, what to add to the whole amount due, and the total.
@@ -876,11 +886,6 @@ def togli_coniugi(request, legame_id: int):
 # --- Settings ------------------------------------------------------------------------------
 
 
-class FasciaPaypal(Schema):
-    fino_a: Decimal | None = None
-    quota: Decimal
-
-
 class ImpostazioniQuote(Schema):
     """The payment section of the settings (DEC-253)."""
 
@@ -899,6 +904,8 @@ class ImpostazioniQuote(Schema):
     # PayPal's own fee, to estimate it on a payment recorded by hand (DEC-459).
     paypal_commissione_percentuale: Decimal = Decimal("3.40")
     paypal_commissione_fissa: Decimal = Decimal("0.35")
+    # Inside the app: PayPal's exact fee on top, or the rule above (DEC-539).
+    paypal_commissione_esatta: bool = False
 
 
 CAMPI_PAGAMENTO = list(ImpostazioniQuote.model_fields)
@@ -907,7 +914,7 @@ CAMPI_PAGAMENTO = list(ImpostazioniQuote.model_fields)
 class ImpostazioniQuoteOut(ImpostazioniQuote):
     # Set when enabling PayPal created the PayPal account of the cash book (DEC-254).
     conto_paypal_creato: bool = False
-    # The group's account is linked (DEC-533): link and rule for the costs are not used.
+    # The group's account is linked (DEC-533): the link is not used.
     paypal_collegato: bool = False
 
 

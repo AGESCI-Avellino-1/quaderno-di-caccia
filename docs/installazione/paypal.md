@@ -25,8 +25,9 @@ quando colleghi il conto, ed è `https://<il tuo sito>/api/v1/paypal/avvisi`.
    **Collega PayPal** (capigruppo, tesoriere di gruppo o amministratore tecnico).
 2. Incolla client ID e secret e tocca **Prova e collega**. Il secret si salva cifrato: nessuno può
    più rileggerlo dall'app.
-3. In **Pagamenti** controlla la **commissione di PayPal**: le famiglie la pagano in più, quindi
-   deve essere quella del vostro conto.
+3. In **Pagamenti** scegli cosa pagano in più le famiglie: la quota aggiuntiva del gruppo, come
+   con il link (all'inizio nessuna), o la commissione esatta di PayPal. Con la commissione esatta
+   controlla che la **commissione di PayPal** sia quella del vostro conto.
 
 ## 3. Il controllo dei pagamenti
 

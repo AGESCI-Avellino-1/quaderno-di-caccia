@@ -159,10 +159,7 @@ const esempio = computed(() => {
       <hr />
       <div v-if="dati.paypal_collegato" class="d-flex align-items-start gap-3">
         <Icona nome="paypal" />
-        <span>
-          PayPal è collegato: le famiglie pagano dall'app, con in più la commissione esatta perché
-          al gruppo arrivi tutta la quota.
-        </span>
+        <span>PayPal è collegato: le famiglie pagano dall'app.</span>
       </div>
       <div v-else class="form-field">
         <div class="switch">
@@ -171,6 +168,24 @@ const esempio = computed(() => {
         <label for="pag-paypal" class="d-flex align-items-center gap-3">
           <Icona nome="paypal" /> PayPal
         </label>
+      </div>
+      <!-- Inside the app: PayPal's exact fee, or the rule below as with the link (DEC-539). -->
+      <div v-if="dati.paypal_collegato" class="mt-3">
+        <label class="form-label small mb-0" for="pag-esatta">
+          Cosa pagano in più le famiglie per PayPal
+        </label>
+        <select
+          id="pag-esatta"
+          v-model="dati.paypal_commissione_esatta"
+          class="form-control form-control-sm"
+        >
+          <option :value="false">La quota aggiuntiva scelta qui sotto (anche nessuna)</option>
+          <option :value="true">La commissione esatta di PayPal</option>
+        </select>
+        <div class="form-text">
+          Con la commissione esatta al gruppo arriva tutta la quota; altrimenti la differenza è un
+          costo del gruppo.
+        </div>
       </div>
       <template v-if="dati.paypal_attivo || dati.paypal_collegato">
         <div v-if="!dati.paypal_collegato" class="row g-3 mt-1">
@@ -188,6 +203,8 @@ const esempio = computed(() => {
               quello a cui PayPal attacca l'importo (es. https://paypal.me/nome).
             </div>
           </div>
+        </div>
+        <div v-if="!dati.paypal_collegato || !dati.paypal_commissione_esatta" class="row g-3 mt-1">
           <div class="col-12 md:col-6">
             <label class="form-label small mb-0" for="pag-maggiorazione">
               Quota aggiuntiva per i costi di PayPal
@@ -222,7 +239,13 @@ const esempio = computed(() => {
             />
           </div>
         </div>
-        <div v-if="!dati.paypal_collegato && dati.paypal_maggiorazione === 'FASCE'" class="mt-3">
+        <div
+          v-if="
+            (!dati.paypal_collegato || !dati.paypal_commissione_esatta) &&
+            dati.paypal_maggiorazione === 'FASCE'
+          "
+          class="mt-3"
+        >
           <p class="small fg-2 mb-1">
             Per ogni fascia: fino a quale importo vale e quanto si aggiunge; poi quanto si aggiunge
             per gli importi più alti.
@@ -264,7 +287,12 @@ const esempio = computed(() => {
             </div>
           </div>
         </div>
-        <p v-if="esempio && !dati.paypal_collegato" class="form-text mb-0 mt-3">{{ esempio }}</p>
+        <p
+          v-if="esempio && !(dati.paypal_collegato && dati.paypal_commissione_esatta)"
+          class="form-text mb-0 mt-3"
+        >
+          {{ esempio }}
+        </p>
         <!-- PayPal's own fee (DEC-459): only to estimate it when a payment is recorded by hand. -->
         <div class="d-flex flex-wrap align-items-end gap-3 mt-5">
           <div>
@@ -292,7 +320,7 @@ const esempio = computed(() => {
           Quanto trattiene PayPal su ogni pagamento ricevuto (per i conti business in Italia di
           solito 3,4 % + 0,35 €):
           {{
-            dati.paypal_collegato
+            dati.paypal_collegato && dati.paypal_commissione_esatta
               ? 'le famiglie la pagano in più. Controlla che sia quella del vostro conto.'
               : 'serve solo a proporre commissione e importo accreditato quando registri a mano un pagamento PayPal.'
           }}

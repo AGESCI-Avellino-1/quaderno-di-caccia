@@ -3,12 +3,18 @@ import { computed, ref } from 'vue'
 
 import { api, euro, type Quota } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
-import { quotaPaypal } from '@/quote/paypal'
+import { maggiorazionePaypal, quotaPaypal, type RegolaPaypal } from '@/quote/paypal'
 import { inImpersonazione } from '@/sicurezza/impersonazione'
 
 // Paying inside the app (DEC-533): the family chooses among the open fees, each for all that
-// is left, sees PayPal's fee on top and goes to PayPal. Online only.
-const props = defineProps<{ quote: Quota[]; percentuale: string; fissa: string }>()
+// is left, sees what is added on top (PayPal's exact fee, or the group's rule: `regola`,
+// DEC-539) and goes to PayPal. Online only.
+const props = defineProps<{
+  quote: Quota[]
+  percentuale: string
+  fissa: string
+  regola?: RegolaPaypal | null
+}>()
 const { errore, inCorso, esegui } = useErrore()
 const tolte = ref<number[]>([])
 const uscita = ref(false)
@@ -16,7 +22,11 @@ const comeUnAltro = inImpersonazione()
 
 const scelte = computed(() => props.quote.filter((q) => !tolte.value.includes(q.id)))
 const importo = computed(() => scelte.value.reduce((s, q) => s + Number(q.residuo), 0))
-const aggiunta = computed(() => quotaPaypal(importo.value, props.percentuale, props.fissa))
+const aggiunta = computed(() =>
+  props.regola
+    ? maggiorazionePaypal(importo.value, props.regola)
+    : quotaPaypal(importo.value, props.percentuale, props.fissa),
+)
 
 function cambia(id: number, scelta: boolean) {
   tolte.value = scelta ? tolte.value.filter((t) => t !== id) : [...tolte.value, id]
@@ -48,7 +58,8 @@ async function paga() {
       </div>
     </fieldset>
     <p v-if="scelte.length && aggiunta" class="small mb-1">
-      Quote {{ euro(importo) }} + commissione di PayPal {{ euro(aggiunta) }}
+      Quote {{ euro(importo) }} + {{ regola ? 'per i costi di PayPal' : 'commissione di PayPal' }}
+      {{ euro(aggiunta) }}
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <button

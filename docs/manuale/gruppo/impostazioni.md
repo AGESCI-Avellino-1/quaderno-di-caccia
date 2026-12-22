@@ -112,10 +112,16 @@ di PayPal. Lo collegano i capigruppo, il tesoriere di gruppo e l'amministratore 
 ![PayPal nell'app, sul computer](../img/gruppo/impostazioni-paypal-computer.png){.computer width="65%"}
 :::
 
-Con il conto collegato il link e la quota aggiuntiva scelta qui sopra non si usano più: la
-famiglia paga in più la commissione esatta, perché al gruppo arrivi tutta la quota. Controlla
-che la **commissione di PayPal** nei Pagamenti sia quella del vostro conto. Con **Scollega** si
-torna a come era prima.
+Con il conto collegato il link non si usa più. In **Cosa pagano in più le famiglie per PayPal**
+scegli tra:
+
+- **la quota aggiuntiva scelta qui sopra**, come con il link (anche nessuna): è la scelta
+  iniziale. Quello che PayPal trattiene in più è un costo del gruppo;
+- **la commissione esatta di PayPal**: la famiglia la paga in più, perché al gruppo arrivi tutta
+  la quota. Controlla che la **commissione di PayPal** nei Pagamenti sia quella del vostro conto.
+
+In prima nota va comunque la commissione vera, presa da PayPal. Con **Scollega** si torna a come
+era prima.
 
 **Pagamenti da controllare** compare solo quando serve (al tesoriere di gruppo arriva anche
 un'email): per esempio una quota pagata su PayPal mentre un capo la registrava in contanti. Tocca

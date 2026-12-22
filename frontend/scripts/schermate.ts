@@ -352,10 +352,16 @@ const SCENE: Scena[] = [
       await pagina.route('**/api/v1/mie-quote*', async (rotta) => {
         const risposta = await rotta.fetch()
         const dati = await risposta.json()
+        // With the group's rule, as with the link (DEC-539): 2 € for PayPal's costs.
         dati.modi_pagamento.paypal = {
           dentro_l_app: true,
+          esatta: false,
           percentuale: '3.40',
           fissa: '0.35',
+          tipo: 'FISSA',
+          valore: '2.00',
+          fasce: [],
+          regola: dati.modi_pagamento.paypal?.regola ?? '',
           maggiorazione: '0',
           totale: '0',
         }

@@ -1,10 +1,13 @@
 """Emails to many a few at a time (DEC-311)."""
 
+import os
+import signal
 from datetime import timedelta
 
 import pytest
 from django.core import mail
 from django.core.mail import EmailMessage, mailers
+from django.core.management import call_command
 from django.test import Client
 from django.utils import timezone
 
@@ -134,3 +137,27 @@ def test_impostazioni_solo_amministratore_tecnico(con_coda, capo, capogruppo):
         == 400
     )
     assert client.get("/api/v1/impostazioni").json()["coda_blocco"] == 10
+
+
+def test_chi_ferma_il_servizio_non_rimanda_niente(con_coda):
+    """Asked to stop in the middle of a block: what went is kept, the rest waits."""
+    _manda("evento_nuovo", *_indirizzi(3))
+    fermo = iter([False, True])
+    assert coda.smaltisci(fermati=lambda: next(fermo)) == 1
+    assert coda.stato()["in_attesa"] == 2 and len(mail.outbox) == 1
+
+
+def test_il_servizio_posta_si_ferma_quando_glielo_chiedono(con_coda, monkeypatch):
+    """Docker's SIGTERM ends the endless loop instead of being ignored."""
+    _manda("evento_nuovo", *_indirizzi(2))
+    vero = coda.smaltisci
+
+    def e_poi_fermati(*args, **kwargs):
+        os.kill(os.getpid(), signal.SIGTERM)
+        return vero(*args, **kwargs)
+
+    monkeypatch.setattr(coda, "smaltisci", e_poi_fermati)
+    prima = signal.getsignal(signal.SIGTERM)
+    call_command("invia_email_in_coda", "--continua")
+    assert signal.getsignal(signal.SIGTERM) is prima
+    assert coda.stato()["in_attesa"] == 2  # asked to stop before the first email

@@ -64,9 +64,10 @@ nel sandbox: PayPal non rende la sua commissione sulle restituzioni, nemmeno tot
 restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono nate DEC-538
 (restituzione dal sito di PayPal) e DEC-539 (commissione esatta o regola del link, a scelta del
 gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
-Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi la PR verso `main` aperta lo stesso
-giorno, su richiesta del maintainer: si unisce solo con il suo ok. La prova della contestazione nel
-sandbox resta da fare.
+Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi unita in `main` lo stesso giorno su
+richiesta del maintainer (PR #191, CI su PostgreSQL passata). Restano da provare nel sandbox la
+contestazione e il pagamento in sospeso. Alla release: la riga di `ricontrolla_paypal` nel crontab
+di produzione.
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

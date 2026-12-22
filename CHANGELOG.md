@@ -5,6 +5,34 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.21.0 — 22 dicembre 2026
+
+### Novità
+
+**Pagare le quote con PayPal dentro l'app** ([#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184)): un gruppo con un conto **PayPal Business** può collegarlo in **Impostazioni › Gruppo**, **PayPal nell'app** (capigruppo, tesoriere di gruppo, amministratore tecnico). Le famiglie pagano le quote dall'app, con PayPal o con una carta, e pagamento, ricevuta e prima nota si registrano da soli, con la commissione vera di PayPal; anche se la famiglia chiude la pagina prima di tornare nell'app. Il gruppo sceglie che cosa pagano in più le famiglie: la quota aggiuntiva come con il link, oppure la commissione esatta di PayPal. Le quote si restituiscono dall'app; una restituzione fatta dal sito di PayPal è registrata da sola se è di tutto il pagamento, altrimenti un'email dice a chi gestisce i pagamenti di registrarla. Se una famiglia contesta un pagamento arriva un'email al tesoriere di gruppo e ai capigruppo. Senza collegamento non cambia niente: restano il link di PayPal e la segnalazione della famiglia.
+
+**Il servizio che manda le email in coda si ferma bene** quando il server si riavvia o si aggiorna: finisce l'email che sta mandando e non ne manda nessuna due volte.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.21.0
+```
+
+Con migrazioni del database. Nessuna modifica alle impostazioni. Per PayPal nell'app c'è un nuovo lavoro, `ricontrolla_paypal`, ogni quarto d'ora: aggiungilo al crontab del server come in `deploy/cron/qdc.crontab` (la guida di installazione, «Pagare con PayPal dall'app»):
+
+```
+*/15 * * * * cd /srv/qdc && docker compose exec -T web python manage.py ricontrolla_paypal > /dev/null
+```
+
+### Documentazione
+
+Il manuale spiega come collegare PayPal (capigruppo), come restituire una quota pagata con PayPal e che cosa fare se una famiglia contesta un pagamento (tesorieri), come pagare con PayPal dall'app (genitori). La guida di installazione ha un capitolo nuovo, «Pagare con PayPal dall'app». Schermate nuove di PayPal nell'app e del pagamento.
+
+Provata con i test, anche su PostgreSQL, e con l'ambiente di prova di PayPal (soldi finti). Se qualcosa non va, segnalalo con una issue.
+
 ## 2.20.0 — 21 dicembre 2026
 
 ### Novità

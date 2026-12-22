@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 21/12/2026 (ultima versione: v2.20.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 22/12/2026 (ultima versione: v2.21.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -11,7 +11,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 | Issue                                                                      | Titolo                                                                    | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | WIP    |
+| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 
@@ -66,8 +66,8 @@ restituzione porta la risorsa *refund* con il link `up` alla cattura. Ne sono na
 gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
 Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi unita in `main` lo stesso giorno su
 richiesta del maintainer (PR #191, CI su PostgreSQL passata). Restano da provare nel sandbox la
-contestazione e il pagamento in sospeso. Alla release: la riga di `ricontrolla_paypal` nel crontab
-di produzione.
+contestazione e il pagamento in sospeso. Nella v2.21.0 (22/12), con la riga di `ricontrolla_paypal`
+nel crontab di produzione.
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

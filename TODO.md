@@ -138,8 +138,9 @@ maintainer lo dice):
   «Confermate, dal deposito» e «Ordinate»; tutte o nessuna; una sola email e una sola notifica per
   famiglia, con tutti gli articoli di tutti i figli, come alla conferma (DEC-534). Oggi ne parte una
   per ogni richiesta. Impatto medio, difficoltà media.
-- **«Consegnata» per più richieste insieme:** stesse caselle, anche in «Pronte per il ritiro». Oggi alla
-  consegna non c'è un'email apposta: da decidere se la famiglia ne riceve una.
+- **«Consegnata» per più richieste insieme:** stesse caselle, anche in «Pronte per il ritiro». Alla
+  consegna una nuova email, una sola per famiglia, con gli articoli e la quota se si paga alla consegna
+  (maintainer, 23/12). Decisioni in DEC-544.
 
 Nessuna segnalazione di sicurezza aperta.
 

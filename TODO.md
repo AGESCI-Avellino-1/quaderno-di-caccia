@@ -14,6 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
+| [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VAL |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -91,6 +92,37 @@ Aggiunta del 23/12 (DEC-541), nella v2.22.0, in produzione dal 23/12: righe colo
 (completato, iniziato, non iniziato, senza account), colonna «Stato», conteggi e legenda nel Riepilogo.
 Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo da caricare su BuonaStrada è «Completato»,
 con il conteggio nel Riepilogo.
+
+**#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, da sviluppare quando il
+maintainer lo dice). Prime decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
+gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
+
+- **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi
+  restano al gruppo. Su `RichiestaShop` da quale deposito si serve, e se è un ordine per il deposito.
+  Disponibili = pezzi in deposito meno quelli prenotati dalle richieste confermate; blocco sulle
+  righe, perché due staff non prenotino lo stesso pezzo.
+- **Conferma** (anche di più richieste insieme, DEC-534): la proposta per ogni articolo, da cambiare. Chi
+  è servito dal deposito resta fuori da ordini, elenco e totale da ordinare; si consegna da
+  «Confermata», come gli articoli del gruppo. Annullare libera i pezzi. Una richiesta mancante allo
+  ScoutShop (DEC-502) si può servire dal deposito.
+- **Ordine per il deposito:** nella richiesta dell'unità (DEC-497) la scelta «da tenere in deposito»;
+  si ordina con le altre e alla consegna i pezzi entrano nel deposito.
+- **Prima nota:** l'uscita c'è già stata con l'ordine per il deposito, la consegna non ne fa un'altra;
+  la quota della famiglia resta com'è oggi.
+- **Excel:** un foglio per categoria, una riga per articolo e taglia, un file per deposito; al
+  caricamento l'anteprima delle differenze, poi la conferma. Cella vuota = non cambia, zero = finiti;
+  ogni differenza è un movimento con il motivo. Se dopo lo scaricamento il deposito è cambiato, l'anteprima lo segnala.
+- **Pagina «Deposito»** nel menu ScoutShop (consigliata: il catalogo ha già molte funzioni e più di 200
+  articoli): scelta del deposito, quantità e prenotati, correzione con il motivo, spostamenti, Excel.
+- **Permessi:** nuove funzioni in `policy.py`, con i test per ogni ruolo; mai famiglie e ragazzi/e.
+- **Attenzione a:** articoli tolti dal sito ma ancora in deposito (devono restare visibili e
+  consegnabili), taglie rinominate dal sito, unità collegate, unità archiviate con pezzi in deposito.
+
+Da decidere con il maintainer: chi preleva dal deposito del gruppo e chi sposta i pezzi; una richiesta
+di più pezzi di quelli in deposito (proposta: si divide, una parte dal deposito e il resto da ordinare);
+se la famiglia paga il prezzo del catalogo di oggi o quello di acquisto (proposta: quello di oggi,
+correggibile come adesso); se due unità collegate hanno un deposito solo; se la soglia «da ricomprare» vale per
+ogni articolo e deposito; se serve la pagina a parte.
 
 Nessuna segnalazione di sicurezza aperta.
 

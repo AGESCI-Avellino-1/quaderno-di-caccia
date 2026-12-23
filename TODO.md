@@ -94,7 +94,7 @@ Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo
 con il conteggio nel Riepilogo.
 
 **#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, sviluppata il
-23/12, provata dal maintainer su staging il 23/12), nella v2.23.0. Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
+23/12, provata dal maintainer su staging il 23/12), nella v2.23.0, in produzione dal 23/12. Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
 gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
 
 - **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi
@@ -129,7 +129,7 @@ distinzione per i capigruppo), la richiesta divisa se i pezzi non
 bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
 
 Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (sviluppate e provate su
-staging il 23/12, nella v2.23.0):
+staging il 23/12, nella v2.23.0, in produzione dal 23/12):
 
 - **Numero delle richieste da confermare** nel menu, come per i pagamenti da verificare: le richieste
   «Inviata» delle unità di chi gestisce (`policy.unita_shop`), contate nel profilo; il numero sta su

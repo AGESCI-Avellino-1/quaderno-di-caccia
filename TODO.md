@@ -89,7 +89,7 @@ modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già
 famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.
 Aggiunta del 23/12 (DEC-541), nella v2.22.0, in produzione dal 23/12: righe colorate secondo lo stato
 (completato, iniziato, non iniziato, senza account), colonna «Stato», conteggi e legenda nel Riepilogo.
-Corretta il 23/12 (DEC-542), nella v2.22.1: chi è solo da caricare su BuonaStrada è «Completato»,
+Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo da caricare su BuonaStrada è «Completato»,
 con il conteggio nel Riepilogo.
 
 Nessuna segnalazione di sicurezza aperta.

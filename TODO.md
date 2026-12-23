@@ -105,6 +105,9 @@ gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo p
   è servito dal deposito resta fuori da ordini, elenco e totale da ordinare; si consegna da
   «Confermata», come gli articoli del gruppo. Annullare libera i pezzi. Una richiesta mancante allo
   ScoutShop (DEC-502) si può servire dal deposito.
+- **Famiglie:** non vedono mai il deposito, per loro è un normale ordine allo ScoutShop. L'API non lo dice
+  nelle loro risposte (non basta nasconderlo nella pagina); stessi stati, email e notifiche di oggi, con
+  «Pronta per il ritiro» anche per chi è servito dal deposito. Test su pagina, email e quota.
 - **Ordine per il deposito:** nella richiesta dell'unità (DEC-497) la scelta «da tenere in deposito»;
   si ordina con le altre e alla consegna i pezzi entrano nel deposito.
 - **Prima nota:** l'uscita c'è già stata con l'ordine per il deposito, la consegna non ne fa un'altra;

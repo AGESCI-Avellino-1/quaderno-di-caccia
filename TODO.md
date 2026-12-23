@@ -119,8 +119,8 @@ gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo p
 - **Unità collegate** (DEC-279): un deposito solo per entrambe (maintainer, 23/12). Da prevedere cosa
   succede quando due unità si collegano o si scollegano e hanno già pezzi in deposito.
 
-Decisi con il maintainer il 23/12 (DEC-543) chi preleva e chi sposta (lo staff, anche dal gruppo
-alla sua unità; il conto del gruppo lo correggono i capigruppo), la richiesta divisa se i pezzi non
+Decisi con il maintainer il 23/12 (DEC-543) chi usa il deposito (tutti i capi fanno tutto, senza
+distinzione per i capigruppo), la richiesta divisa se i pezzi non
 bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
 Pronta da sviluppare.
 

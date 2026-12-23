@@ -18,7 +18,7 @@ from apps.core.chiusura import anno_chiuso
 from apps.organizzazione.models import Gruppo, Unita
 from apps.permessi import policy
 
-from . import modi_pagamento, pagamenti_paypal, segnalazioni, servizi
+from . import modi_pagamento, pagamenti_paypal, ricevute, segnalazioni, servizi
 from .models import (
     RIMBORSI_IN_ATTESA,
     Agevolazione,
@@ -461,6 +461,8 @@ class PagamentoOut(Schema):
     puo_restituire: bool = False
     # Paid with PayPal inside the app: it may be given back there (DEC-533).
     dall_app: bool = False
+    # What the family paid on top for PayPal, on the receipt too (DEC-540).
+    costi_paypal: Decimal = Decimal("0")
 
 
 def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
@@ -508,6 +510,11 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
             and policy.puo_restituire_quota(user, pagamento)
         ),
         "dall_app": hasattr(pagamento, "ordine_paypal"),
+        "costi_paypal": (
+            ricevute.costi_paypal(pagamento)
+            if pagamento.metodo == MetodoPagamento.PAYPAL
+            else Decimal("0")
+        ),
     }
 
 

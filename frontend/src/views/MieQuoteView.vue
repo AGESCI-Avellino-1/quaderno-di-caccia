@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 
-import { api, euro, ricevutaPdf, ricevutaSegnalazione, type MieQuote, type Quota } from '@/api/qdc'
+import {
+  api,
+  euro,
+  ricevutaPdf,
+  ricevutaSegnalazione,
+  totaleRicevuta,
+  type MieQuote,
+  type Quota,
+} from '@/api/qdc'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import Icona from '@/components/Icona.vue'
 import PagaConPaypal from '@/components/PagaConPaypal.vue'
@@ -364,11 +372,16 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               <strong :class="{ 'text-decoration-line-through': pg.annullato }"
                 >N. {{ pg.numero }}</strong
               >
-              <span>{{ data(pg.data) }} · {{ euro(pg.importo) }} · {{ pg.metodo_nome }}</span>
+              <span
+                >{{ data(pg.data) }} · {{ euro(totaleRicevuta(pg)) }} · {{ pg.metodo_nome }}</span
+              >
               <a :href="ricevutaPdf(pg.id)" class="small">Scarica</a>
             </div>
             <div v-for="r in pg.righe" :key="r.quota_id" class="small fg-2">
               {{ r.persona }} · {{ r.descrizione }}: {{ euro(r.importo) }}
+            </div>
+            <div v-if="Number(pg.costi_paypal)" class="small fg-2">
+              Costi di PayPal: {{ euro(pg.costi_paypal!) }}
             </div>
             <div v-if="pg.annullato" class="small">Annullata: {{ pg.motivo_annullamento }}</div>
           </li>

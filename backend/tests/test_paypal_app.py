@@ -517,6 +517,9 @@ def test_la_ricevuta_ha_i_costi_di_paypal(
     assert "Costi di PayPal" in testo and in_euro(ordine.totale) in testo
     email = next(m for m in mail.outbox if "Ricevuta" in m.subject)
     assert in_euro(ordine.totale) in email.body
+    # The family's list of receipts says the same as the PDF.
+    (ricevuta,) = _client(genitore).get(f"{API}/mie-quote").json()["pagamenti"]
+    assert Decimal(ricevuta["costi_paypal"]) == ordine.quota_paypal
 
 
 def test_costi_di_paypal_anche_a_mano_mai_in_contanti(conto, quota, capogruppo, monkeypatch):

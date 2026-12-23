@@ -189,3 +189,12 @@ describe('the group account', () => {
     expect((pannello.get('#paypal-segreto').element as HTMLInputElement).value).toBe('')
   })
 })
+
+describe('totale della ricevuta', () => {
+  it('somma le quote e i costi di PayPal, al centesimo', async () => {
+    const { totaleRicevuta } = await import('@/api/qdc')
+    expect(totaleRicevuta({ importo: '7.50', costi_paypal: '0.63' })).toBe('8.13')
+    expect(totaleRicevuta({ importo: '0.10', costi_paypal: '0.20' })).toBe('0.30')
+    expect(totaleRicevuta({ importo: '40.00' })).toBe('40.00')
+  })
+})

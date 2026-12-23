@@ -2413,6 +2413,8 @@ export interface Pagamento {
   puo_restituire?: boolean
   /** Paid with PayPal inside the app: it may be given back there (DEC-533). */
   dall_app?: boolean
+  /** What the family paid on top for PayPal, in the receipt's total (DEC-540). */
+  costi_paypal?: string
 }
 
 export interface RestituzioneIn {
@@ -4716,6 +4718,14 @@ export const schedeSanitarieEventoPdf = (evento: number) =>
   `/api/v1/eventi/${evento}/schede-sanitarie.pdf`
 
 /** "12.50" → "12,50 €" */
+/** What a receipt says was received: the fees and PayPal's costs (DEC-540). */
+export function totaleRicevuta(pagamento: Pick<Pagamento, 'importo' | 'costi_paypal'>): string {
+  const centesimi =
+    Math.round(Number(pagamento.importo) * 100) +
+    Math.round(Number(pagamento.costi_paypal ?? 0) * 100)
+  return (centesimi / 100).toFixed(2)
+}
+
 export function euro(valore: string | number): string {
   return `${Number(valore).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`
 }

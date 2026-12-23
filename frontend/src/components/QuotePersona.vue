@@ -4,6 +4,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import {
   api,
   euro,
+  totaleRicevuta,
   PERCORSO_PAGAMENTI,
   ricevutaPdf,
   type Cassa,
@@ -586,7 +587,7 @@ async function reinvia(id: number) {
             <strong :class="{ 'text-decoration-line-through': p.annullato }"
               >Ricevuta {{ p.numero }}</strong
             >
-            <span>{{ data(p.data) }} · {{ euro(p.importo) }} · {{ p.metodo_nome }}</span>
+            <span>{{ data(p.data) }} · {{ euro(totaleRicevuta(p)) }} · {{ p.metodo_nome }}</span>
             <a :href="ricevutaPdf(p.id)" class="small">Scarica</a>
             <button
               v-if="dati.puo_registrare && !p.annullato"
@@ -709,6 +710,9 @@ async function reinvia(id: number) {
                 </template>
               </div>
             </form>
+          </div>
+          <div v-if="Number(p.costi_paypal)" class="small">
+            Costi di PayPal: {{ euro(p.costi_paypal!) }}
           </div>
           <div v-if="p.annullato" class="small">Annullato: {{ p.motivo_annullamento }}</div>
         </li>

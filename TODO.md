@@ -87,7 +87,7 @@ uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandb
 censimenti hanno **Scarica in Excel** (`GET /censimento.xlsx`, `privacy/esportazione.py`); con
 modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già segnalato dalla
 famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.
-Aggiunta del 23/12 (DEC-541), nella v2.22.0: righe colorate secondo lo stato
+Aggiunta del 23/12 (DEC-541), nella v2.22.0, in produzione dal 23/12: righe colorate secondo lo stato
 (completato, iniziato, non iniziato, senza account), colonna «Stato», conteggi e legenda nel Riepilogo.
 
 Nessuna segnalazione di sicurezza aperta.

@@ -6,6 +6,7 @@ in office on the day of the payment, from the history of the roles (DEC-442): a 
 downloaded again years later still carries them."""
 
 import io
+from decimal import Decimal
 from xml.sax.saxutils import escape
 
 from django.utils import timezone
@@ -23,6 +24,8 @@ from reportlab.platypus import (
     TableStyle,
 )
 
+from apps.cassa.catalogo import QUOTA_PAYPAL
+from apps.cassa.models import TipoMovimento
 from apps.core.euro import euro as _euro
 from apps.core.pdfa import FONT, GRASSETTO, disegnabile, in_pdfa, registra_font
 from apps.core.stampa import decora_pagina, intestazione
@@ -48,6 +51,24 @@ def capigruppo(pagamento: Pagamento) -> list[str]:
     return [f"{i.persona.nome} {i.persona.cognome}" for i in incarichi]
 
 
+def costi_paypal(pagamento: Pagamento) -> Decimal:
+    """What the family paid on top for PayPal's costs, as the cash book has it: the live
+    "Quota PayPal" income of the payment (DEC-254, DEC-540). Zero for any other way."""
+    movimenti = pagamento.movimenti.filter(
+        voce_id=QUOTA_PAYPAL,
+        tipo=TipoMovimento.ENTRATA,
+        importo__gt=0,
+        storno_di__isnull=True,
+        storno__isnull=True,
+    )
+    return sum((m.importo for m in movimenti), Decimal("0"))
+
+
+def totale(pagamento: Pagamento) -> Decimal:
+    """What the family handed over: the fees and PayPal's costs (DEC-540)."""
+    return pagamento.importo + costi_paypal(pagamento)
+
+
 def pdf(pagamento: Pagamento) -> bytes:
     registra_font()
     gruppo = Gruppo.objects.first()
@@ -63,6 +84,7 @@ def pdf(pagamento: Pagamento) -> bytes:
         topMargin=20 * mm,
         bottomMargin=20 * mm,
     )
+    costi = costi_paypal(pagamento)
     elementi = [intestazione(gruppo, A4[0] - 40 * mm, font=FONT, filtro=disegnabile)]
     elementi += [
         Spacer(1, 8 * mm),
@@ -81,7 +103,7 @@ def pdf(pagamento: Pagamento) -> bytes:
         Paragraph(
             f"Ricevuti da <b>{escape(disegnabile(pagamento.versato_da))}</b> il "
             f"{pagamento.data.strftime('%d/%m/%Y')}, {pagamento.get_metodo_display().lower()}, "
-            f"<b>{_euro(pagamento.importo)}</b> per:",
+            f"<b>{_euro(pagamento.importo + costi)}</b> per:",
             TESTO,
         ),
         Spacer(1, 4 * mm),
@@ -114,7 +136,10 @@ def pdf(pagamento: Pagamento) -> bytes:
                 _euro(riga.importo),
             ]
         )
-    righe.append(["", "Totale", _euro(pagamento.importo)])
+    if costi:
+        # On every PayPal payment, from the app, the link or by hand (DEC-540).
+        righe.append(["", Paragraph("Costi di PayPal", TESTO), _euro(costi)])
+    righe.append(["", "Totale", _euro(pagamento.importo + costi)])
     tabella = Table(righe, colWidths=[55 * mm, 85 * mm, 30 * mm])
     tabella.setStyle(
         TableStyle(

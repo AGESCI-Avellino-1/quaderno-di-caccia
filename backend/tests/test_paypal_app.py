@@ -481,6 +481,69 @@ def test_pagamento_dal_pulsante_alla_ricevuta(
     assert Pagamento.objects.count() == 1 and finto.quante("/capture") <= 2
 
 
+def _testi_della_ricevuta(pagamento, monkeypatch):
+    from apps.quote import ricevute
+
+    testi = []
+    monkeypatch.setattr(ricevute, "in_pdfa", lambda dati: dati)
+    originale = ricevute.Paragraph
+
+    def paragrafo(testo, *args, **kwargs):
+        testi.append(testo)
+        return originale(testo, *args, **kwargs)
+
+    monkeypatch.setattr(ricevute, "Paragraph", paragrafo)
+    ricevute.pdf(pagamento)
+    return " ".join(testi)
+
+
+def test_la_ricevuta_ha_i_costi_di_paypal(
+    finto, collegato, quota, genitore, monkeypatch, django_capture_on_commit_callbacks
+):
+    # What the family paid on top is on the receipt too, in the total (DEC-540).
+    ordine = _ordine(genitore, quota)
+    finto.approva(ordine)
+    with django_capture_on_commit_callbacks(execute=True):
+        _torna(genitore, ordine)
+    pagamento = Pagamento.objects.get()
+    from apps.quote import ricevute
+
+    assert ordine.quota_paypal > 0
+    assert ricevute.costi_paypal(pagamento) == ordine.quota_paypal
+    assert ricevute.totale(pagamento) == ordine.totale
+    testo = _testi_della_ricevuta(pagamento, monkeypatch)
+    from apps.core.euro import euro as in_euro
+
+    assert "Costi di PayPal" in testo and in_euro(ordine.totale) in testo
+    email = next(m for m in mail.outbox if "Ricevuta" in m.subject)
+    assert in_euro(ordine.totale) in email.body
+
+
+def test_costi_di_paypal_anche_a_mano_mai_in_contanti(conto, quota, capogruppo, monkeypatch):
+    riga = [servizi.Riga(quota, Decimal("20"))]
+    a_mano = servizi.registra_pagamento(
+        data=GENNAIO,
+        metodo=MetodoPagamento.PAYPAL,
+        versato_da="Chi paga",
+        righe=riga,
+        utente=capogruppo.utente,
+    )
+    from apps.quote import ricevute, segnalazioni
+
+    segnalazioni.movimenti_paypal(a_mano, Decimal("1.20"), None, capogruppo.utente)
+    assert ricevute.totale(a_mano) == Decimal("21.20")
+    assert "Costi di PayPal" in _testi_della_ricevuta(a_mano, monkeypatch)
+    contanti = servizi.registra_pagamento(
+        data=GENNAIO,
+        metodo=MetodoPagamento.CONTANTI,
+        versato_da="Chi paga",
+        righe=[servizi.Riga(quota, Decimal("15"))],
+        utente=capogruppo.utente,
+    )
+    assert ricevute.totale(contanti) == Decimal("15")
+    assert "Costi di PayPal" not in _testi_della_ricevuta(contanti, monkeypatch)
+
+
 def test_solo_le_proprie_quote(
     finto, collegato, quota, ragazza, estraneo, capo, tesoriere, genitore
 ):

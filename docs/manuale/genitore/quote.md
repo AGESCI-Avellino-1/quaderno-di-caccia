@@ -87,7 +87,8 @@ gruppo.
 ## Ricevute
 
 Ogni pagamento ha una ricevuta numerata. Tocca **Scarica** per avere il PDF. La ricevuta
-non è un documento fiscale.
+non è un documento fiscale. Se hai pagato con PayPal e hai aggiunto qualcosa per i costi di
+PayPal, la ricevuta ha anche la riga **Costi di PayPal**, compresa nel totale.
 
 :::{note}
 Le quote di un anno passato non ancora pagate restano tra quelle da pagare.

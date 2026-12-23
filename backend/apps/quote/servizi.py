@@ -672,7 +672,7 @@ def destinatari_ricevuta(pagamento: Pagamento) -> list[str]:
 
 
 def invia_ricevuta(pagamento: Pagamento) -> bool:
-    from .ricevute import pdf
+    from .ricevute import pdf, totale
 
     indirizzi = destinatari_ricevuta(pagamento)
     if not indirizzi:
@@ -682,7 +682,7 @@ def invia_ricevuta(pagamento: Pagamento) -> bool:
         "ricevuta",
         {
             "Numero": pagamento.numero,
-            "Importo": euro(pagamento.importo),
+            "Importo": euro(totale(pagamento)),
             "Data": pagamento.data.strftime("%d/%m/%Y"),
         },
         indirizzi,

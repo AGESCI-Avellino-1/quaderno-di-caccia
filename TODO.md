@@ -94,7 +94,7 @@ Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo
 con il conteggio nel Riepilogo.
 
 **#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, da sviluppare quando il
-maintainer lo dice). Prime decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
+maintainer lo dice). Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
 gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
 
 - **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi
@@ -112,19 +112,16 @@ gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo p
 - **Excel:** un foglio per categoria, una riga per articolo e taglia, un file per deposito; al
   caricamento l'anteprima delle differenze, poi la conferma. Cella vuota = non cambia, zero = finiti;
   ogni differenza è un movimento con il motivo. Se dopo lo scaricamento il deposito è cambiato, l'anteprima lo segnala.
-- **Pagina «Deposito»** nel menu ScoutShop (consigliata: il catalogo ha già molte funzioni e più di 200
-  articoli): scelta del deposito, quantità e prenotati, correzione con il motivo, spostamenti, Excel.
+- **Pagina «Deposito»** nel menu ScoutShop: scelta del deposito, quantità e prenotati, correzione con il motivo, spostamenti, Excel.
 - **Permessi:** nuove funzioni in `policy.py`, con i test per ogni ruolo; mai famiglie e ragazzi/e.
 - **Attenzione a:** articoli tolti dal sito ma ancora in deposito (devono restare visibili e
   consegnabili), taglie rinominate dal sito, unità archiviate con pezzi in deposito.
 - **Unità collegate** (DEC-279): un deposito solo per entrambe (maintainer, 23/12). Da prevedere cosa
   succede quando due unità si collegano o si scollegano e hanno già pezzi in deposito.
 
-Da decidere con il maintainer: chi preleva dal deposito del gruppo e chi sposta i pezzi; una richiesta
-di più pezzi di quelli in deposito (proposta: si divide, una parte dal deposito e il resto da ordinare);
-se la famiglia paga il prezzo del catalogo di oggi o quello di acquisto (proposta: quello di oggi,
-correggibile come adesso); se la soglia «da ricomprare» vale per
-ogni articolo e deposito; se serve la pagina a parte.
+Decisi con il maintainer il 23/12 (DEC-543) chi preleva e chi sposta, la richiesta divisa se i pezzi non
+bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
+Pronta da sviluppare.
 
 Nessuna segnalazione di sicurezza aperta.
 

@@ -69,7 +69,7 @@ richiesta del maintainer (PR #191, CI su PostgreSQL passata). Restano da provare
 contestazione e il pagamento in sospeso. Nella v2.21.0, in produzione dal 22/12 con la riga di
 `ricontrolla_paypal` nel crontab. Da collegare il conto PayPal Business del gruppo (maintainer).
 Il 23/12, dal primo pagamento vero: la ricevuta non aveva i costi di PayPal pagati in più dalla
-famiglia; ora ha la riga «Costi di PayPal», compresa nel totale, per ogni pagamento PayPal (DEC-540), nella v2.21.1.
+famiglia; ora ha la riga «Costi di PayPal», compresa nel totale, per ogni pagamento PayPal (DEC-540), nella v2.21.1, in produzione dal 23/12.
 
 **Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
 cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una

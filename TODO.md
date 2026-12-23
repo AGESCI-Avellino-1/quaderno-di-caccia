@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.21.2). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.22.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -87,7 +87,7 @@ uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandb
 censimenti hanno **Scarica in Excel** (`GET /censimento.xlsx`, `privacy/esportazione.py`); con
 modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già segnalato dalla
 famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.
-Aggiunta del 23/12 (DEC-541), sviluppata e non ancora rilasciata: righe colorate secondo lo stato
+Aggiunta del 23/12 (DEC-541), nella v2.22.0: righe colorate secondo lo stato
 (completato, iniziato, non iniziato, senza account), colonna «Stato», conteggi e legenda nel Riepilogo.
 
 Nessuna segnalazione di sicurezza aperta.

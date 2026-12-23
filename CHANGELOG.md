@@ -5,6 +5,31 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.22.0 — 23 dicembre 2026
+
+### Novità
+
+**I colori nel file Excel dei censimenti**: in **BuonaStrada** → **Censimento**, il file di **Scarica in Excel** ha nel foglio **Soci** ogni riga colorata secondo a che punto è il censimento, scritto anche nella colonna **Stato**, subito dopo il nome:
+
+- **verde, Completato**: non manca niente;
+- **giallo, Iniziato, manca qualcosa**: qualcosa è fatto, il resto è nelle due colonne «Manca»;
+- **arancione, Non iniziato**: niente privacy e nessuna quota di censimento pagata o segnalata;
+- **rosso, Senza account**: manca qualcosa dalla famiglia e nessuno può entrare nell'app per completarlo, cioè non ha l'account il socio maggiorenne o nessun genitore del minorenne.
+
+Il foglio **Riepilogo** conta i quattro stati per ogni unità e ha la legenda dei colori.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.22.0
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.21.2 — 23 dicembre 2026
 
 ### Correzioni

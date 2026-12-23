@@ -110,12 +110,15 @@ filtro scelto nella pagina:
 Nel foglio **Soci** il colore della riga dice a che punto è ognuno; lo stesso è scritto nella
 colonna **Stato**, subito dopo il nome, che puoi usare come filtro:
 
-- **verde, Completato:** non manca niente;
+- **verde, Completato:** non manca niente, o resta solo da caricare la privacy su BuonaStrada;
 - **giallo, Iniziato, manca qualcosa:** qualcosa è fatto, il resto è nelle due colonne «Manca»;
 - **arancione, Non iniziato:** niente privacy e nessuna quota di censimento pagata o segnalata;
 - **rosso, Senza account:** manca qualcosa dalla famiglia e nessuno può entrare nell'app per
   completarlo. Per un maggiorenne conta il suo account, per un minorenne quello di almeno un
   genitore: comincia da un invito.
+
+Per sapere chi caricare su BuonaStrada, filtra **Stato** su «Completato» e **Manca dal gruppo**
+su «caricare la privacy su BuonaStrada». Nel **Riepilogo** vedi quanti sono per ogni unità.
 
 Nel file non ci sono importi, contatti, codici né niente sulla scheda medica. Ci sono però i nomi
 di tutti, anche delle altre unità: mandalo solo ai capi.

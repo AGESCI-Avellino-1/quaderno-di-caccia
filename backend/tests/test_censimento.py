@@ -241,11 +241,11 @@ def test_il_file_ha_tutti_e_il_riepilogo(capogruppo, capo, ragazza, csq):
     fine = next(i for i, r in enumerate(riepilogo) if r[0] == "Totale")
     totale = riepilogo[fine]
     assert totale[:2] == ("Totale", len(righe))
-    assert totale[2] + totale[3] == totale[1] and totale[4] + totale[5] == totale[3]
+    assert totale[2] + totale[4] == totale[1] and totale[5] + totale[6] == totale[4]
     # The four states (DEC-541): everyone in one, the completed are who is in order.
-    assert sum(totale[6:]) == totale[1] and totale[6] == totale[2]
+    assert sum(totale[7:]) == totale[1] and totale[7] == totale[2]
     unita = riepilogo[2:fine]
-    assert [sum(r[i] for r in unita) for i in range(1, 10)] == list(totale[1:])
+    assert [sum(r[i] for r in unita) for i in range(1, 11)] == list(totale[1:])
 
 
 def test_il_file_non_dice_altro(capogruppo, ragazza, genitore):
@@ -401,12 +401,57 @@ def test_stato_di_ogni_riga(capogruppo, capo, ragazza, genitrice_senza_account):
     quota.annullata_il = None
     quota.sconto = quota.importo
     quota.save()
-    CensimentoSocio.objects.create(
-        persona=ragazza,
-        anno=AnnoAssociativo.corrente().anno_fine,
-        modo="CARTACEA",
-        caricato_su_buonastrada=True,
+    # Only the upload to BuonaStrada is left: completed, and the file says it (DEC-542).
+    record = CensimentoSocio.objects.create(
+        persona=ragazza, anno=AnnoAssociativo.corrente().anno_fine, modo="CARTACEA"
     )
-    assert stato(ragazza) == "Completato"
+    riga = _nel_file(capogruppo, ragazza)
+    assert riga["Stato"] == "Completato"
+    assert riga["Manca dal gruppo"] == "caricare la privacy su BuonaStrada"
+    fogli = _file(capogruppo)
+    totale = next(r for r in fogli["Riepilogo"] if r[0] == "Totale")
+    assert (
+        dict(zip(fogli["Riepilogo"][1], totale, strict=True))["di cui: da caricare su BuonaStrada"]
+        == 1
+    )
+    record.caricato_su_buonastrada = True
+    record.save()
+    riga = _nel_file(capogruppo, ragazza)
+    assert riga["Stato"] == "Completato" and riga["Manca dal gruppo"] is None
     # The page does not get the state.
     assert "stato" not in _riga(capogruppo, ragazza)
+
+
+def test_da_caricare_prima_degli_altri_completati():
+    import io
+    from datetime import date
+
+    from openpyxl import load_workbook
+
+    from apps.privacy import censimento, esportazione
+
+    def riga(cognome, stato, gruppo):
+        return {
+            "unita": "Reparto Prova (N1)",
+            "cognome": cognome,
+            "nome": "Prova",
+            "capo": False,
+            "privacy_a_posto": True,
+            "quota": "PAGATA",
+            "da_completare": bool(gruppo),
+            "stato": stato,
+            "manca_famiglia": [],
+            "manca_gruppo": gruppo,
+        }
+
+    righe = [
+        riga("Abete", "COMPLETATO", []),
+        riga("Betulla", "COMPLETATO", [censimento.DA_CARICARE]),
+        riga("Cedro", "INIZIATO", ["emettere la quota di censimento"]),
+    ]
+    libro = load_workbook(
+        io.BytesIO(esportazione.xlsx({"anno": "2026/27", "righe": righe}, date(2026, 12, 23)))
+    )
+    assert [c.value for c in libro["Soci"]["B"][1:]] == ["Cedro", "Betulla", "Abete"]
+    # Members, in order, to upload, to complete, from the family, only from the group.
+    assert [c.value for c in libro["Riepilogo"][4]][1:7] == [3, 2, 1, 1, 0, 1]

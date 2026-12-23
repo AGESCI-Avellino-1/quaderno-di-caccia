@@ -16,7 +16,11 @@ from .censimento import COMPLETATO, INIZIATO, NON_INIZIATO, SENZA_ACCOUNT
 # State: label, colour of the row, meaning (DEC-541). The label is also a column, for who
 # prints in black and white or does not tell the colours apart.
 STATI = {
-    COMPLETATO: ("Completato", "C6E0B4", "non manca niente"),
+    COMPLETATO: (
+        "Completato",
+        "C6E0B4",
+        "non manca niente, o è solo da caricare su BuonaStrada (lo dice «Manca dal gruppo»)",
+    ),
     INIZIATO: (
         "Iniziato, manca qualcosa",
         "FFF2A8",
@@ -39,6 +43,7 @@ RIEPILOGO = (
     "Unità",
     "Soci",
     "A posto",
+    "di cui: da caricare su BuonaStrada",
     "Da completare",
     "di cui: manca qualcosa dalla famiglia",
     "di cui: manca solo dal gruppo",
@@ -82,11 +87,14 @@ def _larghezze(foglio: Worksheet, dalla_riga: int) -> None:
 
 
 def _conta(righe: list[dict]) -> list[int]:
-    da_completare = [r for r in righe if r["da_completare"]]
+    """In order means completed, the members only to upload to BuonaStrada included (DEC-542)."""
+    da_completare = [r for r in righe if r["stato"] != COMPLETATO]
+    da_caricare = sum(1 for r in righe if r["stato"] == COMPLETATO and r["manca_gruppo"])
     famiglia = sum(1 for r in da_completare if r["manca_famiglia"])
     return [
         len(righe),
         len(righe) - len(da_completare),
+        da_caricare,
         len(da_completare),
         famiglia,
         len(da_completare) - famiglia,
@@ -121,7 +129,15 @@ def xlsx(dati: dict, giorno: date) -> bytes:
     soci = libro.create_sheet("Soci")
     _scrivi(soci, SOCI, True)
     for r in sorted(
-        righe, key=lambda r: (not r["da_completare"], r["unita"], r["cognome"], r["nome"])
+        righe,
+        # Who has something to complete, then who is to upload to BuonaStrada, then the others.
+        key=lambda r: (
+            r["stato"] == COMPLETATO,
+            not r["manca_gruppo"] if r["stato"] == COMPLETATO else False,
+            r["unita"],
+            r["cognome"],
+            r["nome"],
+        ),
     ):
         _scrivi(
             soci,

@@ -19,6 +19,8 @@ INIZIATO = "INIZIATO"
 NON_INIZIATO = "NON_INIZIATO"
 SENZA_ACCOUNT = "SENZA_ACCOUNT"
 
+DA_CARICARE = "caricare la privacy su BuonaStrada"
+
 
 def _quota(persona: Persona, anno: int) -> tuple[str, bool, bool]:
     """PAGATA, DA_PAGARE, or NESSUNA when no census fee was issued to them this year; whether
@@ -105,7 +107,7 @@ def _mancanze(
         else:
             famiglia.append("fare la privacy (modulo firmato o gestione digitale)")
     elif modo == ModoPrivacy.CARTACEA and not caricato:
-        gruppo.append("caricare la privacy su BuonaStrada")
+        gruppo.append(DA_CARICARE)
     if quota == "NESSUNA":
         gruppo.append("emettere la quota di censimento")
     elif quota == "DA_PAGARE" and quota_in_verifica:
@@ -126,8 +128,10 @@ def _ha_account(persona: Persona) -> bool:
 
 
 def _stato(persona: Persona, famiglia: list[str], gruppo: list[str], iniziato: bool) -> str:
-    """The missing account counts only while the family still has something to do (DEC-541)."""
-    if not famiglia and not gruppo:
+    """Completed also when only the upload to BuonaStrada is left: the file tells the group who
+    is ready for it (DEC-542). The missing account counts only while the family still has
+    something to do (DEC-541)."""
+    if not famiglia and all(m == DA_CARICARE for m in gruppo):
         return COMPLETATO
     if famiglia and not _ha_account(persona):
         return SENZA_ACCOUNT

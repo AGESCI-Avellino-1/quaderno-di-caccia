@@ -108,6 +108,8 @@ gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo p
 - **Famiglie:** non vedono mai il deposito, per loro è un normale ordine allo ScoutShop. L'API non lo dice
   nelle loro risposte (non basta nasconderlo nella pagina); stessi stati, email e notifiche di oggi, con
   «Pronta per il ritiro» anche per chi è servito dal deposito. Test su pagina, email e quota.
+  Eccezione: gli articoli del gruppo (`del_gruppo`), per cui vedono che sono in deposito. Una richiesta
+  divisa per loro resta una sola, con «consegnati 3 di 5» se la consegna è in due volte.
 - **Ordine per il deposito:** nella richiesta dell'unità (DEC-497) la scelta «da tenere in deposito»;
   si ordina con le altre e alla consegna i pezzi entrano nel deposito.
 - **Prima nota:** l'uscita c'è già stata con l'ordine per il deposito, la consegna non ne fa un'altra;

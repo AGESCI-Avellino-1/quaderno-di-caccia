@@ -87,6 +87,9 @@ describe('GestioneShop', () => {
     await bottone('Tutte').trigger('click')
     await bottone('Conferma le spuntate…').trigger('click')
     expect(vista.text()).toContain('Conferma 2 richieste')
+    // Before the list, or with many requests it opens out of sight.
+    const pagina = vista.html()
+    expect(pagina.indexOf('Conferma 2 richieste')).toBeLessThan(pagina.indexOf('conferma-3'))
     await vista.get('#prezzo-multipla-3').setValue('24')
     expect(vista.text()).toContain('Giulia Rossi: 24,00 €')
     expect(vista.text()).toContain('Marco Rossi: 15,00 €')

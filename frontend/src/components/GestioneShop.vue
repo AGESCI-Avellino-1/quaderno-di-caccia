@@ -347,6 +347,86 @@ const perChi = computed(() =>
           Conferma le spuntate…
         </button>
       </div>
+      <!-- Right under its button: after a long list it opened out of sight (#192). -->
+      <form
+        v-if="stato === 'INVIATA' && multipla.aperta && scelteConferma.length"
+        class="card card-body mb-3"
+        @submit.prevent="confermaMultipla"
+      >
+        <h3 class="h6">Conferma {{ scelteConferma.length }} richieste</h3>
+        <p class="form-text">
+          Ogni persona ha una sola quota «Rimborso acquisti ScoutShop» con il totale dei suoi
+          articoli; ogni famiglia riceve un solo avviso con tutto quello che hai confermato.
+        </p>
+        <ul class="list-group mb-3">
+          <li
+            v-for="r in scelteConferma"
+            :key="r.id"
+            class="list-group-item d-flex flex-wrap align-items-center gap-3 small"
+          >
+            <span class="flex-grow-1">
+              <strong>{{ r.persona }}</strong> · {{ r.nome_articolo }} {{ r.taglia }}
+              <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
+            </span>
+            <label class="visually-hidden" :for="`prezzo-multipla-${r.id}`"
+              >Prezzo al pezzo di {{ r.nome_articolo }} per {{ r.persona }} (€)</label
+            >
+            <input
+              :id="`prezzo-multipla-${r.id}`"
+              v-model="multipla.prezzi[r.id]"
+              type="number"
+              step="0.01"
+              min="0"
+              class="form-control form-control-sm w-auto"
+              required
+            />
+            <span>{{ euro(totaleScelta(r)) }}</span>
+            <ProvenienzaShop
+              v-if="inDeposito(r) && multipla.daDove[r.id]"
+              v-model="multipla.daDove[r.id]!"
+              :richiesta="r"
+              class="w-100"
+            />
+          </li>
+        </ul>
+        <p class="small mb-3">
+          <template v-for="([persona, totale], i) in perPersona" :key="persona"
+            ><template v-if="i"> · </template>{{ persona }}: <strong>{{ euro(totale) }}</strong>
+          </template>
+        </p>
+        <div class="row g-3 align-items-end">
+          <div class="col-6 md:col-4">
+            <label class="form-label small" for="quando-multipla">La famiglia paga</label>
+            <select
+              id="quando-multipla"
+              v-model="multipla.quando_pagare"
+              class="form-control form-control-sm"
+            >
+              <option value="SUBITO">Prima dell'ordine</option>
+              <option value="CONSEGNA">Alla consegna</option>
+            </select>
+          </div>
+          <div v-if="multipla.quando_pagare === 'SUBITO'" class="col-6 md:col-3">
+            <label class="form-label small" for="scadenza-multipla">Entro il</label>
+            <input
+              id="scadenza-multipla"
+              v-model="multipla.scadenza"
+              type="date"
+              :min="oggi()"
+              class="form-control form-control-sm"
+              required
+            />
+          </div>
+          <div class="col-12 d-flex gap-3">
+            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+              Conferma
+            </button>
+            <button type="button" class="btn btn-sm btn-link" @click="multipla.aperta = false">
+              Lascia stare
+            </button>
+          </div>
+        </div>
+      </form>
       <!-- The order's total and the choice of all at once (DEC-511, DEC-512). -->
       <div
         v-if="chiave === 'CONFERMATA' && ordinabili.length"
@@ -627,86 +707,6 @@ const perChi = computed(() =>
           </form>
         </li>
       </ul>
-
-      <form
-        v-if="stato === 'INVIATA' && multipla.aperta && scelteConferma.length"
-        class="card card-body mt-3"
-        @submit.prevent="confermaMultipla"
-      >
-        <h3 class="h6">Conferma {{ scelteConferma.length }} richieste</h3>
-        <p class="form-text">
-          Ogni persona ha una sola quota «Rimborso acquisti ScoutShop» con il totale dei suoi
-          articoli; ogni famiglia riceve un solo avviso con tutto quello che hai confermato.
-        </p>
-        <ul class="list-group mb-3">
-          <li
-            v-for="r in scelteConferma"
-            :key="r.id"
-            class="list-group-item d-flex flex-wrap align-items-center gap-3 small"
-          >
-            <span class="flex-grow-1">
-              <strong>{{ r.persona }}</strong> · {{ r.nome_articolo }} {{ r.taglia }}
-              <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
-            </span>
-            <label class="visually-hidden" :for="`prezzo-multipla-${r.id}`"
-              >Prezzo al pezzo di {{ r.nome_articolo }} per {{ r.persona }} (€)</label
-            >
-            <input
-              :id="`prezzo-multipla-${r.id}`"
-              v-model="multipla.prezzi[r.id]"
-              type="number"
-              step="0.01"
-              min="0"
-              class="form-control form-control-sm w-auto"
-              required
-            />
-            <span>{{ euro(totaleScelta(r)) }}</span>
-            <ProvenienzaShop
-              v-if="inDeposito(r) && multipla.daDove[r.id]"
-              v-model="multipla.daDove[r.id]!"
-              :richiesta="r"
-              class="w-100"
-            />
-          </li>
-        </ul>
-        <p class="small mb-3">
-          <template v-for="([persona, totale], i) in perPersona" :key="persona"
-            ><template v-if="i"> · </template>{{ persona }}: <strong>{{ euro(totale) }}</strong>
-          </template>
-        </p>
-        <div class="row g-3 align-items-end">
-          <div class="col-6 md:col-4">
-            <label class="form-label small" for="quando-multipla">La famiglia paga</label>
-            <select
-              id="quando-multipla"
-              v-model="multipla.quando_pagare"
-              class="form-control form-control-sm"
-            >
-              <option value="SUBITO">Prima dell'ordine</option>
-              <option value="CONSEGNA">Alla consegna</option>
-            </select>
-          </div>
-          <div v-if="multipla.quando_pagare === 'SUBITO'" class="col-6 md:col-3">
-            <label class="form-label small" for="scadenza-multipla">Entro il</label>
-            <input
-              id="scadenza-multipla"
-              v-model="multipla.scadenza"
-              type="date"
-              :min="oggi()"
-              class="form-control form-control-sm"
-              required
-            />
-          </div>
-          <div class="col-12 d-flex gap-3">
-            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
-              Conferma
-            </button>
-            <button type="button" class="btn btn-sm btn-link" @click="multipla.aperta = false">
-              Lascia stare
-            </button>
-          </div>
-        </div>
-      </form>
     </section>
 
     <section v-if="dati.ordini_da_rimborsare.length" class="card card-body mb-5">

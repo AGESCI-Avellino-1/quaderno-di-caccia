@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.22.1). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.23.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -94,7 +94,7 @@ Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo
 con il conteggio nel Riepilogo.
 
 **#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, sviluppata il
-23/12, provata dal maintainer su staging il 23/12; da rilasciare). Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
+23/12, provata dal maintainer su staging il 23/12), nella v2.23.0. Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
 gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
 
 - **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi
@@ -128,8 +128,8 @@ Decisi con il maintainer il 23/12 (DEC-543) chi usa il deposito (tutti i capi fa
 distinzione per i capigruppo), la richiesta divisa se i pezzi non
 bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
 
-Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (valutate e sviluppate il 23/12,
-da provare su staging):
+Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (sviluppate e provate su
+staging il 23/12, nella v2.23.0):
 
 - **Numero delle richieste da confermare** nel menu, come per i pagamenti da verificare: le richieste
   «Inviata» delle unità di chi gestisce (`policy.unita_shop`), contate nel profilo; il numero sta su

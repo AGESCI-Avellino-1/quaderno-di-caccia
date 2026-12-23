@@ -5,6 +5,40 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.23.0 — 23 dicembre 2026
+
+### Novità
+
+**Il deposito dello ScoutShop**: i pezzi già comprati, dai distintivi alle camicie, si tengono in un deposito del gruppo e in uno per ogni unità (uno solo per due unità collegate). Nella nuova pagina **ScoutShop** → **Deposito**, per tutti i capi:
+
+- conti i pezzi a mano o con un **file Excel** da scaricare, compilare e ricaricare, che prima di salvare mostra cosa cambia;
+- li sposti da un deposito all'altro e vedi tutti i movimenti;
+- scegli sotto quale numero un articolo è **da ricomprare**.
+
+**Le richieste servite dal deposito**: quando confermi una richiesta l'app propone i pezzi dell'unità, poi quelli del gruppo, e il resto da ordinare. Se non bastano la richiesta si divide, ma per la famiglia resta una sola, con una sola quota. Nella **Richiesta per l'unità**, con **Per il deposito**, compri pezzi da tenere. Le famiglie vedono un normale ordine; solo gli articoli del gruppo hanno la scritta «Disponibile in deposito».
+
+**Pronte e consegnate tutte insieme**: in **Richieste da gestire** spunti più richieste e tocchi **Segna pronte per il ritiro** o **Segna consegnate**. Ogni famiglia riceve una sola email con tutti gli articoli, anche di più figli.
+
+**Un'email alla consegna**: la famiglia riceve l'elenco di cosa ha ritirato e quanto resta da pagare.
+
+**Il numero delle richieste da confermare** è nel menu, accanto a **Richieste da gestire**.
+
+### Correzioni
+
+**Conferma le spuntate**: il riquadro per confermare più richieste si apre subito sotto il pulsante, non più in fondo all'elenco.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.23.0
+```
+
+Nessuna modifica alle impostazioni. Il database si aggiorna da solo: la scorta degli articoli del gruppo passa nel deposito del gruppo, con le sue soglie, e da ora si corregge nella pagina **Deposito** e non più nel **Catalogo**.
+
+Provata con i test, anche su PostgreSQL, e a mano su un server di prova. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.22.1 — 23 dicembre 2026
 
 ### Correzioni

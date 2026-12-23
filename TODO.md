@@ -116,12 +116,14 @@ gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo p
   articoli): scelta del deposito, quantità e prenotati, correzione con il motivo, spostamenti, Excel.
 - **Permessi:** nuove funzioni in `policy.py`, con i test per ogni ruolo; mai famiglie e ragazzi/e.
 - **Attenzione a:** articoli tolti dal sito ma ancora in deposito (devono restare visibili e
-  consegnabili), taglie rinominate dal sito, unità collegate, unità archiviate con pezzi in deposito.
+  consegnabili), taglie rinominate dal sito, unità archiviate con pezzi in deposito.
+- **Unità collegate** (DEC-279): un deposito solo per entrambe (maintainer, 23/12). Da prevedere cosa
+  succede quando due unità si collegano o si scollegano e hanno già pezzi in deposito.
 
 Da decidere con il maintainer: chi preleva dal deposito del gruppo e chi sposta i pezzi; una richiesta
 di più pezzi di quelli in deposito (proposta: si divide, una parte dal deposito e il resto da ordinare);
 se la famiglia paga il prezzo del catalogo di oggi o quello di acquisto (proposta: quello di oggi,
-correggibile come adesso); se due unità collegate hanno un deposito solo; se la soglia «da ricomprare» vale per
+correggibile come adesso); se la soglia «da ricomprare» vale per
 ogni articolo e deposito; se serve la pagina a parte.
 
 Nessuna segnalazione di sicurezza aperta.

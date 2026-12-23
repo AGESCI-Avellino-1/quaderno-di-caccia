@@ -36,7 +36,6 @@ const RICHIESTA = {
   puo_annullare: false,
   mancante_il: null,
   scelta_mancante: '',
-  dalla_scorta: false,
 }
 const FRATELLO = {
   ...RICHIESTA,

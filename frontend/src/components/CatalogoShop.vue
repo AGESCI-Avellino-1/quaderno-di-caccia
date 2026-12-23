@@ -83,7 +83,6 @@ function apri(a: ArticoloShop | null) {
         taglie: [],
         attivo: true,
         del_gruppo: false,
-        soglia_scorta: null,
         testoTaglie: '',
       }
 }
@@ -106,10 +105,6 @@ async function salva() {
     taglie,
     attivo: m.attivo,
     del_gruppo: !!m.del_gruppo,
-    soglia_scorta:
-      m.del_gruppo && m.soglia_scorta !== null && String(m.soglia_scorta) !== ''
-        ? Number(m.soglia_scorta)
-        : null,
   }
   const fatto = await esegui(() =>
     m.id === null ? api.nuovoArticoloShop(dati) : api.correggiArticoloShop(m.id, dati),
@@ -177,17 +172,6 @@ async function togliVoce(v: VoceShop) {
   if ((await esegui(() => api.togliVoceShop(v.id))) === undefined) return
   voce.value = null
   esito.value = `Voce «${v.nome}» tolta.`
-  await carica()
-}
-
-// --- The stock of the group's own items (DEC-506) -------------------------------------------
-const correzione = ref<{ id: number; quantita: string; motivo: string } | null>(null)
-async function correggiScorta() {
-  const c = correzione.value!
-  const fatto = await esegui(() => api.scortaShop(c.id, Number(c.quantita), c.motivo))
-  if (!fatto) return
-  correzione.value = null
-  esito.value = `Scorta di «${fatto.nome}»: ${fatto.scorta} pezzi.`
   await carica()
 }
 </script>
@@ -381,19 +365,9 @@ async function correggiScorta() {
           >
             <input id="art-gruppo" v-model="modifica.del_gruppo" type="checkbox" class="check" />
             <label for="art-gruppo" class="small"
-              >Articolo del gruppo (comprato in blocco, consegnato dalla scorta)</label
+              >Articolo del gruppo (comprato in blocco, consegnato dal deposito)</label
             >
           </div>
-        </div>
-        <div v-if="modifica.del_gruppo" class="col-6 md:col-4">
-          <label class="form-label small" for="art-soglia">Da ricomprare sotto (pezzi)</label>
-          <input
-            id="art-soglia"
-            v-model="modifica.soglia_scorta"
-            type="number"
-            min="0"
-            class="form-control form-control-sm"
-          />
         </div>
       </div>
       <div class="d-flex gap-3 mt-3">
@@ -526,57 +500,9 @@ async function correggiScorta() {
         <span v-if="!a.attivo" class="badge theme-warning">fuori catalogo</span>
         <span v-if="a.corretto_a_mano" class="badge theme-info">corretto a mano</span>
         <span v-if="a.del_gruppo" class="badge theme-primary">del gruppo</span>
-        <span v-if="a.del_gruppo"
-          >scorta {{ a.scorta }} pezzi<template v-if="a.soglia_scorta !== null">
-            (si ricompra sotto {{ a.soglia_scorta }})</template
-          ></span
-        >
-        <button
-          v-if="a.del_gruppo"
-          type="button"
-          class="btn btn-sm btn-link py-0"
-          @click="correzione = { id: a.id, quantita: '', motivo: '' }"
-        >
-          Correggi la scorta
-        </button>
         <button type="button" class="btn btn-sm btn-link py-0 ms-auto" @click="apri(a)">
           Correggi
         </button>
-        <form
-          v-if="correzione?.id === a.id"
-          class="row g-3 align-items-end w-100"
-          @submit.prevent="correggiScorta"
-        >
-          <div class="col-6 md:col-3">
-            <label class="form-label small" :for="`scorta-${a.id}`">Pezzi (− per togliere)</label>
-            <input
-              :id="`scorta-${a.id}`"
-              v-model="correzione.quantita"
-              type="number"
-              class="form-control form-control-sm"
-              required
-            />
-          </div>
-          <div class="col-12 md:col-6">
-            <label class="form-label small" :for="`scorta-motivo-${a.id}`">Motivo</label>
-            <input
-              :id="`scorta-motivo-${a.id}`"
-              v-model="correzione.motivo"
-              maxlength="300"
-              class="form-control form-control-sm"
-              placeholder="Conteggio in sede, pezzi persi…"
-              required
-            />
-          </div>
-          <div class="col-12 md:col-3 d-flex gap-3">
-            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
-              Salva
-            </button>
-            <button type="button" class="btn btn-sm btn-link" @click="correzione = null">
-              Lascia stare
-            </button>
-          </div>
-        </form>
       </li>
     </ul>
   </section>

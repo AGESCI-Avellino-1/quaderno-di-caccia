@@ -2,8 +2,16 @@
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, euro, type ArticoloShop, type GestioneShop, type RichiestaShop } from '@/api/qdc'
+import {
+  api,
+  euro,
+  type ArticoloShop,
+  type DaDoveShop,
+  type GestioneShop,
+  type RichiestaStaffShop,
+} from '@/api/qdc'
 import NuovaRichiestaShop from '@/components/NuovaRichiestaShop.vue'
+import ProvenienzaShop from '@/components/ProvenienzaShop.vue'
 import RichiestaUnitaShop from '@/components/RichiestaUnitaShop.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiGiustificativo } from '@/offline/giustificativo'
@@ -12,7 +20,8 @@ import { leggiGiustificativo } from '@/offline/giustificativo'
 // pays), cancel until ordered, order several at once with the amount really paid, mark ready
 // and delivered. The capigruppo see every unit and may order for the group. The unit's own
 // requests (DEC-497), the list for the order (DEC-500) and the items missing at the shop, with
-// what the shop gave back (DEC-502). Several requests confirmed at once (DEC-534). Online only.
+// what the shop gave back (DEC-502). Several requests confirmed at once (DEC-534). The
+// pieces taken from the stocks, which may split a request in two (DEC-543). Online only.
 const props = defineProps<{ catalogo: ArticoloShop[] }>()
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<GestioneShop | null>(null)
@@ -29,28 +38,48 @@ watch(ancheChiuse, carica, { immediate: true })
 const STATI = ['INVIATA', 'CONFERMATA', 'ORDINATA', 'PRONTA', 'CONSEGNATA', 'ANNULLATA'] as const
 const TITOLI: Record<string, string> = {
   INVIATA: 'Da confermare',
+  DEPOSITO: 'Confermate, dal deposito',
   CONFERMATA: 'Confermate, da ordinare',
   ORDINATA: 'Ordinate',
   PRONTA: 'Pronte per il ritiro',
   CONSEGNATA: 'Consegnate',
   ANNULLATA: 'Annullate',
 }
+interface Sezione {
+  chiave: string
+  stato: (typeof STATI)[number]
+  richieste: RichiestaStaffShop[]
+}
 const perStato = computed(() =>
-  STATI.map((s) => [s, (dati.value?.richieste ?? []).filter((r) => r.stato === s)] as const).filter(
-    ([, r]) => r.length,
-  ),
+  STATI.flatMap((stato): Sezione[] => {
+    const richieste = (dati.value?.richieste ?? []).filter((r) => r.stato === stato)
+    if (stato !== 'CONFERMATA') return [{ chiave: stato, stato, richieste }]
+    // Those served from the stock wait for no order (DEC-543).
+    return [
+      { chiave: 'DEPOSITO', stato, richieste: richieste.filter((r) => r.dal_deposito) },
+      { chiave: stato, stato, richieste: richieste.filter((r) => !r.dal_deposito) },
+    ]
+  }).filter((s) => s.richieste.length),
 )
 
 // --- One request ------------------------------------------------------------------------
 const aperta = reactive({
   id: 0,
-  azione: '' as '' | 'conferma' | 'annulla' | 'prezzo',
+  azione: '' as '' | 'conferma' | 'annulla' | 'prezzo' | 'provenienza',
   quando_pagare: 'SUBITO',
   scadenza: traDueSettimane(),
   prezzo: '',
   motivo: '',
+  daDove: { unita: 0, gruppo: 0 } as DaDoveShop,
 })
-function apri(r: RichiestaShop, azione: typeof aperta.azione) {
+// What the app proposes: the unit's stock, then the group's (DEC-543).
+const proposta = (r: RichiestaStaffShop): DaDoveShop => ({
+  unita: r.provenienza?.da_unita ?? 0,
+  gruppo: r.provenienza?.da_gruppo ?? 0,
+})
+const inDeposito = (r: RichiestaStaffShop) =>
+  !!r.provenienza && r.provenienza.liberi_unita + r.provenienza.liberi_gruppo > 0
+function apri(r: RichiestaStaffShop, azione: typeof aperta.azione) {
   Object.assign(aperta, {
     id: r.id,
     azione,
@@ -58,6 +87,7 @@ function apri(r: RichiestaShop, azione: typeof aperta.azione) {
     scadenza: traDueSettimane(),
     prezzo: r.prezzo,
     motivo: '',
+    daDove: proposta(r),
   })
 }
 async function fatto(promessa: () => Promise<unknown>, messaggio: string) {
@@ -67,33 +97,46 @@ async function fatto(promessa: () => Promise<unknown>, messaggio: string) {
   esito.value = messaggio
   await carica()
 }
-function conferma(r: RichiestaShop) {
+function conferma(r: RichiestaStaffShop) {
   return fatto(
     () =>
       api.confermaShop(r.id, {
         quando_pagare: aperta.quando_pagare,
         scadenza: aperta.quando_pagare === 'SUBITO' ? aperta.scadenza : null,
         prezzo: aperta.prezzo,
+        ...(r.provenienza ? { da_dove: aperta.daDove } : {}),
       }),
     'Richiesta confermata: la famiglia riceve un avviso.',
   )
 }
-const annulla = (r: RichiestaShop) =>
+const annulla = (r: RichiestaStaffShop) =>
   fatto(() => api.annullaShop(r.id, aperta.motivo), 'Richiesta annullata.')
-const cambiaPrezzo = (r: RichiestaShop) =>
+const cambiaPrezzo = (r: RichiestaStaffShop) =>
   fatto(() => api.prezzoShop(r.id, aperta.prezzo, aperta.motivo), 'Prezzo cambiato.')
-const pronta = (r: RichiestaShop) =>
-  fatto(() => api.prontaShop(r.id), 'Segnata pronta: la famiglia riceve un avviso.')
-const consegnata = (r: RichiestaShop) =>
-  fatto(() => api.consegnataShop(r.id), 'Segnata consegnata.')
-const mancante = (r: RichiestaShop) =>
+const pronta = (r: RichiestaStaffShop) =>
+  fatto(
+    () => api.prontaShop(r.id),
+    r.della_unita
+      ? 'Segnata pronta.'
+      : r.divisa
+        ? 'Segnata pronta: la famiglia riceve un avviso quando ci sono tutti i pezzi.'
+        : 'Segnata pronta: la famiglia riceve un avviso.',
+  )
+const consegnata = (r: RichiestaStaffShop) =>
+  fatto(
+    () => api.consegnataShop(r.id),
+    r.per_deposito ? 'Arrivata: i pezzi sono in deposito.' : 'Segnata consegnata.',
+  )
+const cambiaDaDove = (r: RichiestaStaffShop) =>
+  fatto(() => api.provenienzaShop(r.id, aperta.daDove), 'Cambiato da dove si prendono i pezzi.')
+const mancante = (r: RichiestaStaffShop) =>
   fatto(
     () => api.mancanteShop(r.id),
     r.della_unita
       ? 'Segnata mancante: torna tra le richieste da ordinare.'
       : 'Segnata mancante: la famiglia riceve un avviso e sceglie se aspettare o annullare.',
   )
-const aspetta = (r: RichiestaShop) =>
+const aspetta = (r: RichiestaStaffShop) =>
   fatto(() => api.sceltaShop(r.id, 'ASPETTA'), "Segnato: si aspetta che l'articolo torni.")
 const SCELTE: Record<string, string> = {
   '': 'da decidere se aspettare o annullare',
@@ -112,6 +155,7 @@ const multipla = reactive({
   quando_pagare: 'SUBITO',
   scadenza: traDueSettimane(),
   prezzi: {} as Record<number, string>,
+  daDove: {} as Record<number, DaDoveShop>,
 })
 function scegliDaConfermare(si: boolean) {
   for (const r of confermabili.value) daConfermare[r.id] = si
@@ -120,7 +164,10 @@ function scegliDaConfermare(si: boolean) {
 watch(
   scelteConferma,
   (scelte) => {
-    for (const r of scelte) multipla.prezzi[r.id] ??= r.prezzo
+    for (const r of scelte) {
+      multipla.prezzi[r.id] ??= r.prezzo
+      multipla.daDove[r.id] ??= proposta(r)
+    }
     if (!scelte.length) multipla.aperta = false
   },
   { immediate: true },
@@ -131,9 +178,10 @@ function apriMultipla() {
     quando_pagare: 'SUBITO',
     scadenza: traDueSettimane(),
     prezzi: Object.fromEntries(scelteConferma.value.map((r) => [r.id, r.prezzo])),
+    daDove: Object.fromEntries(scelteConferma.value.map((r) => [r.id, proposta(r)])),
   })
 }
-const totaleScelta = (r: RichiestaShop) => Number(multipla.prezzi[r.id] || 0) * r.quantita
+const totaleScelta = (r: RichiestaStaffShop) => Number(multipla.prezzi[r.id] || 0) * r.quantita
 const perPersona = computed(() => {
   const totali = new Map<string, number>()
   for (const r of scelteConferma.value)
@@ -148,6 +196,7 @@ async function confermaMultipla() {
         richieste: scelteConferma.value.map((r) => ({
           id: r.id,
           prezzo: Number(multipla.prezzi[r.id]).toFixed(2),
+          ...(r.provenienza ? { da_dove: multipla.daDove[r.id]! } : {}),
         })),
         quando_pagare: multipla.quando_pagare,
         scadenza: multipla.quando_pagare === 'SUBITO' ? multipla.scadenza : null,
@@ -187,11 +236,12 @@ async function registraRimborso() {
 // --- The order ----------------------------------------------------------------------------
 const scelte = reactive<Record<number, boolean>>({})
 // What can go in an order: as the list for the order counts it (DEC-500, DEC-502, DEC-506).
-const ordinabile = (r: RichiestaShop) =>
-  r.stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA' && !r.dalla_scorta
+const ordinabile = (r: RichiestaStaffShop) =>
+  r.stato === 'CONFERMATA' && r.scelta_mancante !== 'ANNULLA' && !r.dal_deposito
 const ordinabili = computed(() => (dati.value?.richieste ?? []).filter(ordinabile))
 const daOrdinare = computed(() => ordinabili.value.filter((r) => scelte[r.id]))
-const somma = (richieste: RichiestaShop[]) => richieste.reduce((t, r) => t + Number(r.totale), 0)
+const somma = (richieste: RichiestaStaffShop[]) =>
+  richieste.reduce((t, r) => t + Number(r.totale), 0)
 // "Tutte" leaves out what is missing at the shop: ticked by hand when it is back (DEC-512).
 function scegliTutte(si: boolean) {
   for (const r of ordinabili.value) scelte[r.id] = si && !r.mancante_il
@@ -266,8 +316,8 @@ const perChi = computed(() =>
     </div>
     <p v-if="!perStato.length" class="small fg-2">Nessuna richiesta aperta.</p>
 
-    <section v-for="[stato, richieste] in perStato" :key="stato" class="mb-5">
-      <h2 class="h6">{{ TITOLI[stato] }} ({{ richieste.length }})</h2>
+    <section v-for="{ chiave, stato, richieste } in perStato" :key="chiave" class="mb-5">
+      <h2 class="h6">{{ TITOLI[chiave] }} ({{ richieste.length }})</h2>
       <!-- Several confirmed at once (DEC-534). -->
       <div v-if="stato === 'INVIATA'" class="d-flex flex-wrap align-items-center gap-3 mb-3 small">
         <span v-if="scelteConferma.length">
@@ -299,7 +349,7 @@ const perChi = computed(() =>
       </div>
       <!-- The order's total and the choice of all at once (DEC-511, DEC-512). -->
       <div
-        v-if="stato === 'CONFERMATA' && ordinabili.length"
+        v-if="chiave === 'CONFERMATA' && ordinabili.length"
         class="d-flex flex-wrap align-items-center gap-3 mb-3 small"
       >
         <span>
@@ -345,7 +395,11 @@ const perChi = computed(() =>
             />
             <strong>{{ r.persona }}</strong>
             <span v-if="r.della_unita" class="badge theme-secondary">per l'unità</span>
-            <span v-if="r.dalla_scorta" class="badge theme-primary">dalla scorta del gruppo</span>
+            <span v-if="r.per_deposito" class="badge theme-info">per il deposito</span>
+            <span v-if="r.dal_deposito" class="badge theme-primary"
+              >dal deposito · {{ r.nome_deposito }}</span
+            >
+            <span v-if="r.divisa" class="badge theme-secondary">parte di una richiesta divisa</span>
             <span>
               {{ r.nome_articolo }} {{ r.taglia }}
               <template v-if="r.quantita > 1"> ×{{ r.quantita }}</template>
@@ -381,7 +435,10 @@ const perChi = computed(() =>
               Conferma…
             </button>
             <button
-              v-if="stato === 'ORDINATA'"
+              v-if="
+                (stato === 'ORDINATA' && !r.per_deposito) ||
+                (stato === 'CONFERMATA' && r.dal_deposito && !r.della_unita)
+              "
               type="button"
               class="btn btn-sm btn-outline theme-primary"
               :disabled="inCorso"
@@ -390,26 +447,29 @@ const perChi = computed(() =>
               Pronta per il ritiro
             </button>
             <button
-              v-if="stato === 'ORDINATA' || stato === 'PRONTA'"
+              v-if="
+                stato === 'ORDINATA' ||
+                stato === 'PRONTA' ||
+                (stato === 'CONFERMATA' && r.dal_deposito)
+              "
               type="button"
               class="btn btn-sm btn-outline theme-primary"
               :disabled="inCorso"
               @click="consegnata(r)"
             >
-              Consegnata
+              {{ r.per_deposito ? 'Arrivata: metti in deposito' : 'Consegnata' }}
             </button>
             <button
-              v-if="stato === 'CONFERMATA' && r.dalla_scorta"
+              v-if="stato === 'CONFERMATA' && r.provenienza && (r.dal_deposito || inDeposito(r))"
               type="button"
-              class="btn btn-sm btn-solid theme-primary"
-              :disabled="inCorso"
-              @click="consegnata(r)"
+              class="btn btn-sm btn-outline theme-primary"
+              @click="apri(r, 'provenienza')"
             >
-              Consegnata dalla scorta
+              {{ r.dal_deposito ? 'Cambia da dove…' : 'Prendi dal deposito…' }}
             </button>
             <button
               v-if="
-                !r.dalla_scorta &&
+                !r.dal_deposito &&
                 ((stato === 'CONFERMATA' && !r.mancante_il) ||
                   stato === 'ORDINATA' ||
                   stato === 'PRONTA')
@@ -439,7 +499,11 @@ const perChi = computed(() =>
               Cambia prezzo…
             </button>
             <button
-              v-if="stato === 'INVIATA' || stato === 'CONFERMATA'"
+              v-if="
+                stato === 'INVIATA' ||
+                stato === 'CONFERMATA' ||
+                (stato === 'PRONTA' && r.dal_deposito)
+              "
               type="button"
               class="btn btn-sm btn-link"
               @click="apri(r, 'annulla')"
@@ -487,9 +551,28 @@ const perChi = computed(() =>
                 required
               />
             </div>
+            <div v-if="inDeposito(r)" class="col-12">
+              <ProvenienzaShop v-model="aperta.daDove" :richiesta="r" />
+            </div>
             <div class="col-12 d-flex gap-3">
               <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
                 Conferma
+              </button>
+              <button type="button" class="btn btn-sm btn-link" @click="aperta.id = 0">
+                Lascia stare
+              </button>
+            </div>
+          </form>
+
+          <form
+            v-else-if="aperta.azione === 'provenienza'"
+            class="mt-1"
+            @submit.prevent="cambiaDaDove(r)"
+          >
+            <ProvenienzaShop v-model="aperta.daDove" :richiesta="r" />
+            <div class="d-flex gap-3 mt-3">
+              <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+                Salva
               </button>
               <button type="button" class="btn btn-sm btn-link" @click="aperta.id = 0">
                 Lascia stare
@@ -578,6 +661,12 @@ const perChi = computed(() =>
               required
             />
             <span>{{ euro(totaleScelta(r)) }}</span>
+            <ProvenienzaShop
+              v-if="inDeposito(r) && multipla.daDove[r.id]"
+              v-model="multipla.daDove[r.id]!"
+              :richiesta="r"
+              class="w-100"
+            />
           </li>
         </ul>
         <p class="small mb-3">

@@ -64,10 +64,15 @@ const stampa = () => window.print()
         Niente da ordinare.
       </p>
       <section v-if="elenco.da_ricomprare.length" class="mb-5">
-        <h2 class="h6">Articoli del gruppo da ricomprare</h2>
+        <h2 class="h6">Da ricomprare per il deposito</h2>
         <ul class="small">
-          <li v-for="d in elenco.da_ricomprare" :key="d.nome_articolo">
-            {{ d.nome_articolo }}: {{ d.scorta }} pezzi in scorta (si ricompra sotto {{ d.soglia }})
+          <li
+            v-for="d in elenco.da_ricomprare"
+            :key="`${d.deposito}|${d.nome_articolo}|${d.taglia}`"
+          >
+            {{ d.nome_articolo }} {{ d.taglia }} · {{ d.deposito }}: {{ d.scorta }} pezzi
+            liberi<template v-if="d.in_arrivo">, {{ d.in_arrivo }} in arrivo</template> (si ricompra
+            sotto {{ d.soglia }})
           </li>
         </ul>
       </section>

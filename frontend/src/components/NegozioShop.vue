@@ -435,6 +435,12 @@ async function invia() {
               NOMI_BRANCA[s.versioni[0]!.branca!]
             }}</span>
             <span v-if="s.versioni.every(esaurito)" class="badge theme-warning ms-1">esaurito</span>
+            <!-- Only the group's own items, not on the online shop (DEC-543). -->
+            <span
+              v-if="s.versioni.some((a) => a.del_gruppo && a.in_deposito)"
+              class="badge theme-success ms-1"
+              >Disponibile in deposito</span
+            >
           </div>
           <p v-if="s.voce" class="small fg-2 mb-1">
             {{

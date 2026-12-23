@@ -429,6 +429,12 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/scoutshop/gestione',
           descrizione: 'Le richieste delle famiglie, gli ordini e le consegne',
         },
+        !!p.scoutshop_deposito && {
+          nome: 'Deposito',
+          icona: 'archive',
+          to: '/scoutshop/deposito',
+          descrizione: 'I pezzi già comprati, del gruppo e delle unità',
+        },
         !!p.scoutshop_gestisce && {
           nome: 'Catalogo',
           icona: 'card-list',

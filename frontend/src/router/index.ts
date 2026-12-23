@@ -347,6 +347,13 @@ const router = createRouter({
       props: { vista: 'gestione' },
     },
     {
+      // The stocks, for every capo (DEC-543).
+      path: '/scoutshop/deposito',
+      name: 'scoutshop-deposito',
+      component: () => import('@/views/ScoutShopView.vue'),
+      props: { vista: 'deposito' },
+    },
+    {
       path: '/scoutshop/catalogo',
       name: 'scoutshop-catalogo',
       component: () => import('@/views/ScoutShopView.vue'),

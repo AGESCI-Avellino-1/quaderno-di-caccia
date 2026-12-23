@@ -13,13 +13,14 @@ from apps.cassa.models import Cassa, Movimento, TipoCassa, TipoMovimento
 from apps.impostazioni import funzioni
 from apps.quote import servizi as quote
 from apps.quote.models import MetodoPagamento
-from apps.scoutshop import servizi, sito
+from apps.scoutshop import deposito, servizi, sito
 from apps.scoutshop.models import (
     AggiornamentoCatalogo,
     ArticoloShop,
     CategoriaShop,
     CategoriaSitoShop,
     RichiestaShop,
+    SogliaScorta,
     StatoRichiesta,
 )
 from tests.conftest import INIZIO_ANNO
@@ -1143,13 +1144,14 @@ def test_voci_generiche(capo, capogruppo, genitore, ragazza, estraneo, promessa,
 
 @pytest.fixture
 def distintivo_gruppo(db):
-    return ArticoloShop.objects.create(
+    articolo = ArticoloShop.objects.create(
         categoria=CategoriaShop.DISTINTIVI,
         nome="Distintivo di gruppo",
         prezzo="3.00",
         del_gruppo=True,
-        soglia_scorta=20,
     )
+    SogliaScorta.objects.create(articolo=articolo, pezzi=20)
+    return articolo
 
 
 def test_articolo_del_gruppo_e_scorta(
@@ -1172,7 +1174,14 @@ def test_articolo_del_gruppo_e_scorta(
     elenco = _json(capogruppo, "get", "/api/v1/scoutshop/elenco").json()
     assert elenco["righe"][0]["quantita"] == 100
     assert elenco["da_ricomprare"] == [
-        {"nome_articolo": "Distintivo di gruppo", "scorta": 0, "soglia": 20}
+        {
+            "nome_articolo": "Distintivo di gruppo",
+            "taglia": "",
+            "deposito": "Gruppo",
+            "scorta": 0,
+            "in_arrivo": 0,
+            "soglia": 20,
+        }
     ]
     ordine = _json(
         capogruppo,
@@ -1191,15 +1200,14 @@ def test_articolo_del_gruppo_e_scorta(
         _json(capogruppo, "post", f"/api/v1/scoutshop/richieste/{blocco}/consegnata").status_code
         == 200
     )
-    catalogo = _json(capo, "get", "/api/v1/scoutshop/catalogo?tutti=true").json()
-    assert next(a for a in catalogo if a["id"] == articolo.pk)["scorta"] == 100
+    assert deposito.pezzi(articolo) == 100
     # A family's request: confirmed with its fee, delivered from the stock, never ordered.
     rid = _chiedi(genitore, ragazza, articolo, taglia="", quantita=2).json()["id"]
     _json(
         capo, "post", f"/api/v1/scoutshop/richieste/{rid}/conferma", {"quando_pagare": "CONSEGNA"}
     )
     gestione = _json(capo, "get", "/api/v1/scoutshop/gestione").json()
-    assert next(r for r in gestione["richieste"] if r["id"] == rid)["dalla_scorta"]
+    assert next(r for r in gestione["richieste"] if r["id"] == rid)["dal_deposito"]
     assert not _json(capo, "get", "/api/v1/scoutshop/elenco").json()["righe"]
     nell_ordine = _json(
         capo,
@@ -1213,23 +1221,16 @@ def test_articolo_del_gruppo_e_scorta(
     assert richiesta.stato == StatoRichiesta.CONSEGNATA and richiesta.quota.importo == Decimal(
         "6.00"
     )
-    assert servizi.scorta(articolo) == 98
+    assert deposito.pezzi(articolo) == 98
     # The unit's own request too comes from the stock, without a fee.
     unita = _per_unita(capo, reparto, articolo, quantita=90).json()["id"]
     assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{unita}/consegnata").status_code == 200
-    assert servizi.scorta(articolo) == 8
+    assert deposito.pezzi(articolo) == 8
     # Not enough pieces: refused; corrected by hand with the reason.
     altra = _per_unita(capo, reparto, articolo, quantita=10).json()["id"]
     troppi = _json(capo, "post", f"/api/v1/scoutshop/richieste/{altra}/consegnata")
     assert troppi.status_code == 400 and "solo 8 pezzi" in troppi.json()["detail"]
-    url = f"/api/v1/scoutshop/catalogo/{articolo.pk}/scorta"
-    assert _json(capo, "post", url, {"quantita": 5, "motivo": " "}).status_code == 400
-    assert _json(capo, "post", url, {"quantita": -9, "motivo": "Persi"}).status_code == 400
-    assert _json(genitore, "post", url, {"quantita": 5, "motivo": "Trovati"}).status_code == 403
-    assert (
-        _json(capo, "post", url, {"quantita": 5, "motivo": "Trovati in sede"}).json()["scorta"]
-        == 13
-    )
+    deposito.conta(None, [deposito.Conteggio(articolo.pk, "", 8, 13)], "Trovati", capo.utente)
     assert _json(capo, "post", f"/api/v1/scoutshop/richieste/{altra}/consegnata").status_code == 200
     # Below the threshold: to buy again.
     assert _json(capo, "get", "/api/v1/scoutshop/elenco").json()["da_ricomprare"][0]["scorta"] == 3

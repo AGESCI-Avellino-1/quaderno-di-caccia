@@ -41,6 +41,7 @@ from apps.quote.api import router as quote_router
 from apps.quote.api_paypal import router as paypal_router
 from apps.sanitaria.api import router as sanitaria_router
 from apps.scoutshop.api import router as scoutshop_router
+from apps.scoutshop.api_deposito import router as scoutshop_deposito_router
 from apps.tribu.api import router as tribu_router
 from apps.verbali.api import router as verbali_router
 
@@ -87,6 +88,7 @@ api.add_router("/", verbali_router)
 api.add_router("/", banca_router)
 api.add_router("/", babbonatale_router)
 api.add_router("/", scoutshop_router)
+api.add_router("/", scoutshop_deposito_router)
 api.add_router("/", cerimonie_router)
 api.add_router("/", impostazioni_router)
 api.add_router("/", attesa_router)

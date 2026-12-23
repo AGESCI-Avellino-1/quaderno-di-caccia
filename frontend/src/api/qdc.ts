@@ -181,6 +181,8 @@ export interface Profilo {
   /** ScoutShop orders (DEC-483): who may ask, who handles the requests. */
   scoutshop?: boolean
   scoutshop_gestisce?: boolean
+  /** The stocks of its items: every capo (DEC-543). */
+  scoutshop_deposito?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
   cerimonie?: boolean
   /** The «Verbali» page (DEC-460): who reads at least one set of minutes. */
@@ -2942,14 +2944,13 @@ export interface ArticoloShop {
   corretto_a_mano: boolean
   /** The one branch the item is for, from its name; null = every branch (DEC-496). */
   branca?: 'LC' | 'EG' | 'RS' | null
-  /** The group's own item (DEC-506): its stock, null for the shop's items, and threshold. */
+  /** The group's own item, not on the online shop (DEC-506); some pieces are in stock. */
   del_gruppo?: boolean
-  scorta?: number | null
-  soglia_scorta?: number | null
+  in_deposito?: boolean
 }
 export type ArticoloShopIn = Omit<
   ArticoloShop,
-  'id' | 'link' | 'corretto_a_mano' | 'branca' | 'scorta'
+  'id' | 'link' | 'corretto_a_mano' | 'branca' | 'in_deposito'
 >
 /** A generic item (DEC-505): «Camicia» and its versions, the shop's items. */
 export interface VoceShop {
@@ -3001,9 +3002,83 @@ export interface RichiestaShop {
   /** Missing at the shop since (DEC-502); what was chosen: '' still to choose. */
   mancante_il: string | null
   scelta_mancante: '' | 'ASPETTA' | 'ANNULLA'
-  /** The group's own item, delivered from the stock without an order (DEC-506). */
-  dalla_scorta: boolean
+  /** Pieces missing at the shop, or already delivered, when not all of them (DEC-543). */
+  pezzi_mancanti?: number
+  consegnati?: number
 }
+/** The pieces taken from the unit's and the group's stocks; the rest is to order (DEC-543). */
+export interface DaDoveShop {
+  unita: number
+  gruppo: number
+}
+/** A request as the staff sees it: the families are never told of the stock (DEC-543). */
+export interface RichiestaStaffShop extends RichiestaShop {
+  dal_deposito?: boolean
+  nome_deposito?: string
+  /** Of a unit or the group, to fill its stock. */
+  per_deposito?: boolean
+  /** A part of a request split between the stock and the order. */
+  divisa?: boolean
+  del_gruppo?: boolean
+  /** The free pieces and the app's proposal, until it is ordered. */
+  provenienza?: {
+    nome_unita: string | null
+    liberi_unita: number
+    liberi_gruppo: number
+    da_unita: number
+    da_gruppo: number
+  } | null
+}
+/** A stock of ScoutShop items (DEC-543); `unita_id` null = the group's. */
+export interface DepositoBreveShop {
+  unita_id: number | null
+  nome: string
+  mio: boolean
+}
+export interface RigaDepositoShop {
+  articolo_id: number
+  nome_articolo: string
+  categoria: CategoriaShop
+  taglia: string
+  /** Still in the catalog, with this size. */
+  attivo: boolean
+  del_gruppo: boolean
+  pezzi: number
+  prenotati: number
+  soglia: number | null
+}
+export interface DepositoShop {
+  unita_id: number | null
+  nome: string
+  righe: RigaDepositoShop[]
+}
+/** A row counted: `prima` is what the page showed; null leaves it, soglia 0 = none. */
+export interface ConteggioShop {
+  articolo_id: number
+  taglia: string
+  prima: number
+  pezzi: number | null
+  soglia: number | null
+}
+/** The differences of a filled-in Excel file, still to confirm. */
+export interface AnteprimaDepositoShop {
+  differenze: (ConteggioShop & {
+    nome_articolo: string
+    categoria: CategoriaShop
+    soglia_prima: number | null
+    al_file: number
+    cambiato: boolean
+  })[]
+  non_riconosciute: number
+}
+export interface MovimentoDepositoShop {
+  quando: string
+  quantita: number
+  motivo: string
+  da: string
+}
+export const fileDepositoShop = (unita_id: number | null) =>
+  `/api/v1/scoutshop/deposito.xlsx${unita_id ? `?unita_id=${unita_id}` : ''}`
 export interface MieRichiesteShop {
   richieste: RichiestaShop[]
   /** Closed for an update (DEC-504): the message the families see; who may reopen. */
@@ -3035,7 +3110,7 @@ export interface ChiusuraShop {
   chiuso_da: string
 }
 export interface GestioneShop {
-  richieste: RichiestaShop[]
+  richieste: RichiestaStaffShop[]
   soci: { id: number; nome: string; unita: string }[]
   /** The units the user may ask for and prepare kits for (DEC-497, DEC-498). */
   unita: { id: number; nome: string }[]
@@ -3112,8 +3187,15 @@ export interface KitShopIn {
 export interface ElencoShop {
   titolo: string
   totale: string
-  /** The group's own items below their threshold (DEC-506). */
-  da_ricomprare: { nome_articolo: string; scorta: number; soglia: number }[]
+  /** What is below its threshold in the stocks (DEC-506, DEC-543). */
+  da_ricomprare: {
+    nome_articolo: string
+    taglia: string
+    deposito: string
+    scorta: number
+    in_arrivo: number
+    soglia: number
+  }[]
   righe: {
     nome_articolo: string
     taglia: string
@@ -6183,8 +6265,12 @@ export const api = {
     taglia: string
     quantita: number
     note: string
+    per_deposito: boolean
   }) =>
-    richiesta<RichiestaShop>('/api/v1/scoutshop/richieste-unita', { metodo: 'POST', corpo: dati }),
+    richiesta<RichiestaStaffShop>('/api/v1/scoutshop/richieste-unita', {
+      metodo: 'POST',
+      corpo: dati,
+    }),
   elencoShop: (unita_id: number | null) =>
     richiesta<ElencoShop>(`/api/v1/scoutshop/elenco${unita_id ? `?unita_id=${unita_id}` : ''}`),
   kitShop: () => richiesta<KitShop[]>('/api/v1/scoutshop/kit'),
@@ -6214,7 +6300,12 @@ export const api = {
     richiesta<GestioneShop>(`/api/v1/scoutshop/gestione${ancheChiuse ? '?anche_chiuse=true' : ''}`),
   confermaShop: (
     id: number,
-    dati: { quando_pagare: string; scadenza?: string | null; prezzo?: string | null },
+    dati: {
+      quando_pagare: string
+      scadenza?: string | null
+      prezzo?: string | null
+      da_dove?: DaDoveShop
+    },
   ) =>
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/conferma`, {
       metodo: 'POST',
@@ -6222,7 +6313,7 @@ export const api = {
     }),
   /** Several at once: one fee per person, one email per family (DEC-534). */
   confermaMolteShop: (dati: {
-    richieste: { id: number; prezzo: string }[]
+    richieste: { id: number; prezzo: string; da_dove?: DaDoveShop }[]
     quando_pagare: string
     scadenza: string | null
   }) => richiesta<RichiestaShop[]>('/api/v1/scoutshop/conferme', { metodo: 'POST', corpo: dati }),
@@ -6250,10 +6341,37 @@ export const api = {
   ) => richiesta<VoceShop>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'PUT', corpo: dati }),
   togliVoceShop: (id: number) =>
     richiesta<void>(`/api/v1/scoutshop/voci/${id}`, { metodo: 'DELETE' }),
-  scortaShop: (id: number, quantita: number, motivo: string) =>
-    richiesta<ArticoloShop>(`/api/v1/scoutshop/catalogo/${id}/scorta`, {
+  provenienzaShop: (id: number, dati: DaDoveShop) =>
+    richiesta<RichiestaStaffShop[]>(`/api/v1/scoutshop/richieste/${id}/provenienza`, {
       metodo: 'POST',
-      corpo: { quantita, motivo },
+      corpo: dati,
+    }),
+  depositiShop: () => richiesta<DepositoBreveShop[]>('/api/v1/scoutshop/depositi'),
+  depositoShop: (unita_id: number | null) =>
+    richiesta<DepositoShop>(`/api/v1/scoutshop/deposito${unita_id ? `?unita_id=${unita_id}` : ''}`),
+  contaDepositoShop: (dati: { unita_id: number | null; righe: ConteggioShop[]; motivo: string }) =>
+    richiesta<{ cambiate: number }>('/api/v1/scoutshop/deposito/conteggio', {
+      metodo: 'POST',
+      corpo: dati,
+    }),
+  spostaDepositoShop: (dati: {
+    articolo_id: number
+    taglia: string
+    da_unita_id: number | null
+    a_unita_id: number | null
+    quantita: number
+  }) =>
+    richiesta<DepositoShop>('/api/v1/scoutshop/deposito/sposta', { metodo: 'POST', corpo: dati }),
+  movimentiDepositoShop: (articolo_id: number, taglia: string, unita_id: number | null) =>
+    richiesta<MovimentoDepositoShop[]>(
+      `/api/v1/scoutshop/deposito/movimenti?articolo_id=${articolo_id}&taglia=${encodeURIComponent(taglia)}${
+        unita_id ? `&unita_id=${unita_id}` : ''
+      }`,
+    ),
+  anteprimaDepositoShop: (unita_id: number | null, file: File) =>
+    richiesta<AnteprimaDepositoShop>('/api/v1/scoutshop/deposito/anteprima', {
+      metodo: 'POST',
+      corpo: conFile(unita_id ? { unita_id: String(unita_id) } : {}, file),
     }),
   categorieSitoShop: () => richiesta<CategoriaSitoShop[]>('/api/v1/scoutshop/categorie-sito'),
   leggiCategorieSitoShop: () =>

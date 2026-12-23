@@ -152,6 +152,8 @@ class Profilo(Schema):
     # ScoutShop orders (DEC-483): who may ask (for themself or a minor child), who handles them.
     scoutshop: bool = False
     scoutshop_gestisce: bool = False
+    # The stocks of its items (DEC-543): every capo.
+    scoutshop_deposito: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
     cerimonie: bool = False
     # The «Verbali» page (DEC-460): who reads at least one set of minutes.
@@ -288,6 +290,7 @@ def _funzioni(user) -> dict:
         "babbo_natale": funzioni.BABBO_NATALE in attive and policy.vede_babbo_natale(user),
         "scoutshop": funzioni.SCOUTSHOP in attive and policy.chiede_allo_shop(user),
         "scoutshop_gestisce": funzioni.SCOUTSHOP in attive and policy.unita_shop(user) != set(),
+        "scoutshop_deposito": funzioni.SCOUTSHOP in attive and policy.puo_usare_deposito_shop(user),
         "cerimonie": funzioni.CERIMONIE in attive
         and (policy.puo_scrivere_voci(user) or policy.voci_visibili(user).exists()),
     }

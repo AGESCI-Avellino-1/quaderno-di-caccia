@@ -24,6 +24,7 @@ const modulo = reactive({
   taglia: '',
   quantita: 1,
   note: '',
+  per_deposito: false,
 })
 const articoli = computed(() => props.catalogo.filter((a) => a.categoria === modulo.categoria))
 const articolo = computed(() => props.catalogo.find((a) => a.id === modulo.articolo_id))
@@ -53,10 +54,17 @@ async function invia() {
       taglia: modulo.taglia,
       quantita: modulo.quantita,
       note: modulo.note,
+      per_deposito: modulo.per_deposito,
     }),
   )
   if (!fatta) return
-  Object.assign(modulo, { articolo_id: null, taglia: '', quantita: 1, note: '' })
+  Object.assign(modulo, {
+    articolo_id: null,
+    taglia: '',
+    quantita: 1,
+    note: '',
+    per_deposito: false,
+  })
   emit('inviata')
 }
 </script>
@@ -139,6 +147,14 @@ async function invia() {
           maxlength="300"
           class="form-control form-control-sm"
         />
+      </div>
+      <div class="col-12">
+        <div class="form-field">
+          <input id="unita-deposito" v-model="modulo.per_deposito" type="checkbox" class="check" />
+          <label for="unita-deposito" class="small"
+            >Per il deposito: quando arrivano, i pezzi entrano nel deposito</label
+          >
+        </div>
       </div>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-3 mt-3">

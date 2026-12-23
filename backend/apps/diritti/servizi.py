@@ -37,6 +37,7 @@ from apps.organizzazione.models import Incarico
 from apps.permessi.models import AccessoDatoSensibile
 from apps.quote.models import OrdinePayPal, Quota
 from apps.sanitaria.models import AllegatoSanitario, InformazioniSanitarie, ReperibilitaEvento
+from apps.scoutshop.servizi import riunisci, stato_per_la_famiglia, valide
 from apps.tribu.models import Totem
 from apps.verbali.models import Verbale
 from apps.verbali.servizi import alla_cancellazione, verbali_col_nome
@@ -321,14 +322,15 @@ def fascicolo(persona: Persona) -> dict:
         ],
         "ordini_scoutshop": [
             {
-                "Articolo": r.nome_articolo,
-                "Taglia": r.taglia,
-                "Quantità": r.quantita,
-                "Prezzo": str(r.prezzo),
-                "Stato": r.get_stato_display(),
-                "Richiesta il": come_testo(r.creato_il.date()),
+                "Articolo": parti[0].nome_articolo,
+                "Taglia": parti[0].taglia,
+                "Quantità": sum(r.quantita for r in valide(parti)),
+                "Prezzo": str(valide(parti)[-1].prezzo),
+                "Stato": stato_per_la_famiglia(parti).label,
+                "Richiesta il": come_testo(parti[0].creato_il.date()),
             }
-            for r in persona.richieste_shop.all()
+            # One split between the stock and the order is one for the family (DEC-543).
+            for parti in riunisci(persona.richieste_shop.order_by("-creato_il", "pk"))
         ],
         "email_scelte": (
             {

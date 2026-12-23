@@ -517,7 +517,14 @@ implements them:
   `funzioni`. The first is Babbo Natale segreto (`apps/babbonatale`, DEC-422); then the book of ceremonies
   and traditions (`apps/cerimonie`, DEC-437, built: entries, who writes, readers added by hand or
   by conditions, the register of who lived each, attachments, the texts offline, the totem
-  ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order; DEC-534: several confirmed at once, one fee per person shared by its requests, `RichiestaShop.quota` a foreign key, recalculated by `servizi._ricalcola_quota`).
+  ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order; DEC-534: several confirmed at once, one fee per person shared by its requests; DEC-543: the stocks, `deposito.py`, below, `RichiestaShop.quota` a foreign key, recalculated by `servizi._ricalcola_quota`).
+- The ScoutShop stocks (DEC-543, `scoutshop/deposito.py`, `api_deposito.py`): one of the group
+  (`unita` None) and one per unit, linked units sharing theirs (`deposito_di`); the sum of
+  `MovimentoScorta` by item and size, less what confirmed requests book. A request may be split in
+  parts (`RichiestaShop.divisa_da`): the family sees one (`servizi.riunisci`,
+  `stato_per_la_famiglia`, `api._famiglia_out`) and is never told of the stock, in the answers
+  (`RichiestaOut`, not `RichiestaStaffOut`), emails or export, except «in deposito» for the
+  group's own items. Every capo does everything in every stock (`policy.puo_usare_deposito_shop`).
 - PayPal inside the app (DEC-533, DEC-537): `quote/paypal.py` is only the REST client,
   `quote/pagamenti_paypal.py` the rules. The money moves only at `cattura`, after checking
   under lock that the fees are still due; every request is saved first and carries the same

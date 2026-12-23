@@ -1,11 +1,13 @@
 """Requests, confirmations, orders and deliveries of the ScoutShop orders (DEC-485…DEC-489),
 the requests of a unit or of the group (DEC-497), the kits (DEC-498, DEC-499), the list of
 what to order (DEC-500), the items missing at the shop (DEC-502), the generic items (DEC-505)
-and the group's own items sold from the stock (DEC-506).
+and the requests served from the stock (DEC-506, DEC-543: `deposito.py`).
 
 Flow: inviata → confermata (fee now, or at delivery) → ordinata (an order of the unit or of
 the group, its outflow) → pronta per il ritiro → consegnata; annullata by the family until
-confirmed, by the staff until ordered. Emails and notifications say only what is needed: the
+confirmed, by the staff until ordered. Served from the stock it is never ordered: pronta or
+consegnata right after the confirmation. A request may be split between the two: the family sees
+one (`riunisci`) and is never told of the stock. Emails and notifications say only what is needed: the
 item's name, never health or other personal data.
 """
 
@@ -15,6 +17,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from apps.anagrafica.models import Persona
@@ -24,10 +27,10 @@ from apps.impostazioni.email import invia
 from apps.notifiche.servizi import notifica
 from apps.organizzazione.models import Incarico, RuoloIncarico
 
+from . import deposito
 from .models import (
     ArticoloShop,
     KitShop,
-    MovimentoScorta,
     OrdineShop,
     QuandoPagare,
     RichiestaShop,
@@ -83,24 +86,100 @@ def _indirizzi(persone: list[Persona]) -> list[str]:
     return indirizzi
 
 
-def _valori(richiesta: RichiestaShop, link: str = LINK) -> dict[str, str]:
+# --- A request split between the stock and the order (DEC-543) --------------------------------
+
+
+def _parti(richiesta: RichiestaShop) -> list[RichiestaShop]:
+    """Every part of the request, itself included."""
+    prima = richiesta.divisa_da_id or richiesta.pk
+    return list(
+        RichiestaShop.objects.filter(Q(pk=prima) | Q(divisa_da_id=prima))
+        .select_related("persona", "unita", "articolo", "quota")
+        .order_by("pk")
+    )
+
+
+def riunisci(richieste) -> list[list[RichiestaShop]]:
+    """The parts of each request together, in the order given: what the family sees as one."""
+    gruppi: dict[int, list[RichiestaShop]] = {}
+    for r in richieste:
+        gruppi.setdefault(r.divisa_da_id or r.pk, []).append(r)
+    return list(gruppi.values())
+
+
+def valide(parti: list[RichiestaShop]) -> list[RichiestaShop]:
+    """Without the cancelled parts, unless all are."""
+    return [r for r in parti if r.stato != StatoRichiesta.ANNULLATA] or parti
+
+
+def stato_per_la_famiglia(parti: list[RichiestaShop]) -> StatoRichiesta:
+    """One state for the whole request: ready when every piece still to give is."""
+    stati = {r.stato for r in valide(parti)}
+    if len(stati) == 1:
+        return StatoRichiesta(stati.pop())
+    da_dare = [r for r in valide(parti) if r.stato != StatoRichiesta.CONSEGNATA]
+    if all(r.stato == StatoRichiesta.PRONTA for r in da_dare):
+        return StatoRichiesta.PRONTA
+    # Where the pieces to order are: those in the stock only wait for them.
+    da_ordinare = {r.stato for r in da_dare if not r.dal_deposito}
+    if StatoRichiesta.CONFERMATA in da_ordinare or not da_ordinare:
+        return StatoRichiesta.CONFERMATA
+    return StatoRichiesta.ORDINATA
+
+
+def _pronti(richiesta: RichiestaShop) -> int:
+    """The pieces to collect, once every one still to give is ready; otherwise 0."""
+    da_dare = [
+        r
+        for r in _parti(richiesta)
+        if r.stato not in (StatoRichiesta.CONSEGNATA, StatoRichiesta.ANNULLATA)
+    ]
+    if any(r.stato != StatoRichiesta.PRONTA for r in da_dare):
+        return 0
+    return sum(r.quantita for r in da_dare)
+
+
+def _avvisa_pronta(richiesta: RichiestaShop, gia_pronti: int = 0) -> None:
+    """Told once, when the last piece is ready."""
+    pezzi = _pronti(richiesta)
+    if pezzi and not gia_pronti:
+        transaction.on_commit(
+            lambda: _alla_famiglia(
+                richiesta, "scoutshop_pronta", "Pronta per il ritiro", pezzi=pezzi
+            )
+        )
+
+
+def _valori(richiesta: RichiestaShop, link: str = LINK, pezzi: int | None = None) -> dict[str, str]:
+    """`pezzi`: how many of the request's it is about; its own when None. A part of a split
+    request says so («2 di 5 pezzi»)."""
+    pezzi = pezzi or richiesta.quantita
+    tutti = sum(
+        r.quantita
+        for r in _parti(richiesta)
+        if r.pk == richiesta.pk or r.stato != StatoRichiesta.ANNULLATA
+    )
     articolo = f"{richiesta.nome_articolo} {richiesta.taglia}".strip()
-    if richiesta.quantita > 1:
-        articolo += f" ({richiesta.quantita} pezzi)"
+    if pezzi < tutti:
+        articolo += f" ({pezzi} di {tutti} pezzi)"
+    elif pezzi > 1:
+        articolo += f" ({pezzi} pezzi)"
     return {
         "Persona": richiesta.per_chi,
         "Articolo": articolo,
-        "Importo": euro(richiesta.totale),
+        "Importo": euro(richiesta.prezzo * pezzi),
         "Link": f"{settings.FRONTEND_URL}{link}",
     }
 
 
-def _alla_famiglia(richiesta: RichiestaShop, tipo: str, titolo: str, **altri: str) -> None:
+def _alla_famiglia(
+    richiesta: RichiestaShop, tipo: str, titolo: str, pezzi: int | None = None, **altri: str
+) -> None:
     if richiesta.persona_id is None:
         return  # a unit's own request: no family to tell (DEC-497)
     persone = famiglia_da_avvisare(richiesta.persona)
     notifica("avvisi", persone, titolo, LINK)
-    invia(tipo, {**_valori(richiesta), **altri}, _indirizzi(persone))
+    invia(tipo, {**_valori(richiesta, pezzi=pezzi), **altri}, _indirizzi(persone))
 
 
 def _allo_staff(richiesta: RichiestaShop, tipo: str, titolo: str) -> None:
@@ -179,13 +258,16 @@ def chiedi_per_unita(
     quantita: int,
     utente,
     note: str = "",
+    per_deposito: bool = False,
 ) -> RichiestaShop:
     """What a unit (or, `unita` None, the group) needs (DEC-497): confirmed at once, no fee,
-    nobody to tell."""
+    nobody to tell. `per_deposito`: to fill its stock (DEC-543); always so for the group's
+    request of its own item, the bulk purchase (DEC-506)."""
     if quantita < 1 or quantita > 200:
         raise ValidationError("La quantità va da 1 a 200.")
     taglia, prezzo = _prezzo(articolo, taglia)
-    return RichiestaShop.objects.create(
+    per_deposito = per_deposito or (articolo.del_gruppo and unita is None)
+    richiesta = RichiestaShop.objects.create(
         persona=None,
         unita=unita,
         articolo=articolo,
@@ -198,7 +280,12 @@ def chiedi_per_unita(
         stato=StatoRichiesta.CONFERMATA,
         confermata_il=timezone.now(),
         note=note.strip()[:300],
+        per_deposito=per_deposito,
     )
+    if articolo.del_gruppo and not per_deposito:
+        deposito.blocca([articolo.pk])
+        deposito.salva(deposito.assegna(richiesta, None, deposito.Conti([articolo.pk])))
+    return richiesta
 
 
 @transaction.atomic
@@ -321,14 +408,16 @@ def conferma(
     quando_pagare: str,
     scadenza: date | None = None,
     prezzo: Decimal | None = None,
-) -> None:
+    da_dove: deposito.DaDove | None = None,
+) -> list[RichiestaShop]:
     """One request: the same as confirming several (DEC-534)."""
-    conferma_molte(
+    return conferma_molte(
         [richiesta],
         utente=utente,
         quando_pagare=quando_pagare,
         scadenza=scadenza,
         prezzi={richiesta.pk: prezzo},
+        da_dove={richiesta.pk: da_dove},
     )
 
 
@@ -340,19 +429,26 @@ def conferma_molte(
     quando_pagare: str,
     scadenza: date | None = None,
     prezzi: dict[int, Decimal | None] | None = None,
-) -> None:
+    da_dove: dict[int, deposito.DaDove | None] | None = None,
+) -> list[RichiestaShop]:
     """The staff confirms, also correcting each price; when the family pays is chosen once
     (DEC-486). All or none: one fee per person, paid now, or at delivery; one message per
-    family with every item, of every child (DEC-534)."""
+    family with every item, of every child (DEC-534). `da_dove`: the pieces taken from the
+    stocks, which may split a request in parts, all returned (DEC-543)."""
     if not richieste:
         raise ValidationError("Scegli almeno una richiesta da confermare.")
     if quando_pagare not in QuandoPagare.values:
         raise ValidationError("Scegli quando la famiglia paga.")
     if quando_pagare == QuandoPagare.SUBITO and scadenza is None:
         raise ValidationError("Indica entro quando la famiglia paga.")
-    prezzi = prezzi or {}
+    prezzi, da_dove = prezzi or {}, da_dove or {}
     adesso = timezone.now()
+    articoli = [r.articolo_id for r in richieste if r.articolo_id]
+    deposito.blocca(articoli)
+    conti = deposito.Conti(articoli)
+    parti: list[RichiestaShop] = []
     for richiesta in richieste:
+        richiesta.refresh_from_db(fields=["stato"])
         if richiesta.persona_id is None:
             raise ValidationError("Le richieste dell'unità sono già confermate.")
         if richiesta.stato != StatoRichiesta.INVIATA:
@@ -367,14 +463,15 @@ def conferma_molte(
         richiesta.confermata_il = adesso
         if quando_pagare == QuandoPagare.SUBITO:
             richiesta.scadenza_quota = scadenza
+        parti += deposito.assegna(richiesta, da_dove.get(richiesta.pk), conti)
     if quando_pagare == QuandoPagare.SUBITO:
-        for della_persona in _per_persona(richieste).values():
+        for della_persona in _per_persona(parti).values():
             if sum((r.totale for r in della_persona), Decimal("0")) > 0:
                 _nuova_quota(della_persona, scadenza)
-    for richiesta in richieste:
-        richiesta.save()
+    deposito.salva(parti)
     quando = scadenza.strftime("%d/%m/%Y") if scadenza else "alla consegna"
-    transaction.on_commit(lambda: _conferme_alle_famiglie(richieste, quando))
+    transaction.on_commit(lambda: _conferme_alle_famiglie(parti, quando))
+    return parti
 
 
 def _per_persona(richieste: list[RichiestaShop]) -> dict[int, list[RichiestaShop]]:
@@ -397,11 +494,13 @@ def _conferme_alle_famiglie(richieste: list[RichiestaShop], quando: str) -> None
         famiglie.setdefault(chiave, (persone, []))[1].extend(della_persona)
     for persone, della_famiglia in famiglie.values():
         nomi = list(dict.fromkeys(r.per_chi for r in della_famiglia))
+        # A request split between the stock and the order is one for the family (DEC-543).
+        intere = [(parti[0], sum(r.quantita for r in parti)) for parti in riunisci(della_famiglia)]
         articoli = [
-            _valori(r)["Articolo"] + (f" ({r.per_chi})" if len(nomi) > 1 else "")
-            for r in della_famiglia
+            _valori(r, pezzi=pezzi)["Articolo"] + (f" ({r.per_chi})" if len(nomi) > 1 else "")
+            for r, pezzi in intere
         ]
-        titolo = "Richiesta confermata" if len(della_famiglia) == 1 else "Richieste confermate"
+        titolo = "Richiesta confermata" if len(intere) == 1 else "Richieste confermate"
         notifica("avvisi", persone, titolo, LINK)
         valori = {
             **_valori(della_famiglia[0]),
@@ -417,16 +516,20 @@ def _conferme_alle_famiglie(richieste: list[RichiestaShop], quando: str) -> None
 def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
     """The staff, until ordered; an unpaid fee goes with it, a shared one goes down (DEC-485,
     DEC-534). `avvisa` False: the
-    family cancelled it themselves (DEC-502)."""
-    if richiesta.stato not in APERTE:
+    family cancelled it themselves (DEC-502). From the stock also once ready: nothing was
+    ordered, its pieces are free again (DEC-543)."""
+    pronta_dal_deposito = richiesta.dal_deposito and richiesta.stato == StatoRichiesta.PRONTA
+    if richiesta.stato not in APERTE and not pronta_dal_deposito:
         raise ValidationError("Si annulla solo prima che l'ordine parta.")
     if not motivo.strip():
         raise ValidationError("Indica il motivo dell'annullamento.")
+    gia_pronti = _pronti(richiesta)
     richiesta.stato = StatoRichiesta.ANNULLATA
     richiesta.motivo_annullamento = motivo.strip()[:300]
     richiesta.save()
     # A shared fee goes down by its part; alone, it goes with it (DEC-534).
     _ricalcola_quota(richiesta.quota, f"Richiesta annullata: {motivo.strip()}")
+    _avvisa_pronta(richiesta, gia_pronti)
     if not avvisa:
         return
     transaction.on_commit(
@@ -449,14 +552,19 @@ def cambia_prezzo(richiesta: RichiestaShop, prezzo: Decimal, motivo: str) -> Non
         raise ValidationError("Il prezzo non può essere negativo.")
     if not motivo.strip():
         raise ValidationError("Indica il motivo del cambio di prezzo.")
-    richiesta.prezzo = prezzo
-    richiesta.save()
+    # A split request has one price: the parts not delivered yet change together (DEC-543).
+    chiuse = (StatoRichiesta.ANNULLATA, StatoRichiesta.CONSEGNATA)
+    altre = [r for r in _parti(richiesta) if r.pk != richiesta.pk and r.stato not in chiuse]
+    for parte in (richiesta, *altre):
+        parte.prezzo = prezzo
+        parte.save()
     _ricalcola_quota(richiesta.quota, "Prezzo cambiato")  # its part of a shared fee (DEC-534)
     transaction.on_commit(
         lambda: _alla_famiglia(
             richiesta,
             "scoutshop_cambiata",
             "Richiesta cambiata",
+            pezzi=richiesta.quantita + sum(r.quantita for r in altre),
             Cosa=f"ha ora un prezzo di {euro(richiesta.prezzo)} al pezzo: {motivo.strip()}",
         )
     )
@@ -484,16 +592,18 @@ def ordina(
 
     if not richieste:
         raise ValidationError("Scegli le richieste da ordinare.")
+    deposito.blocca(r.articolo_id for r in richieste)
+    for r in richieste:
+        r.refresh_from_db(fields=["stato", "dal_deposito", "quantita", "scelta_mancante"])
     if any(r.stato != StatoRichiesta.CONFERMATA for r in richieste):
         raise ValidationError("Si ordinano solo richieste confermate.")
     if any(r.scelta_mancante == SceltaMancante.ANNULLA for r in richieste):
         raise ValidationError(
             "Una richiesta è da annullare: la famiglia ha scelto di non aspettare l'articolo."
         )
-    if any(del_gruppo(r) and not acquisto_in_blocco(r) for r in richieste):
+    if any(r.dal_deposito for r in richieste):
         raise ValidationError(
-            "Gli articoli del gruppo si consegnano dalla scorta: si ordina solo l'acquisto in "
-            "blocco, una richiesta per il gruppo."
+            "Una richiesta prende i pezzi dalla scorta in deposito: non si ordina."
         )
     if importo is None or importo <= 0:
         raise ValidationError("Indica quanto è stato pagato allo ScoutShop.")
@@ -543,55 +653,42 @@ def proposta_importo(richieste: list[RichiestaShop]) -> Decimal:
 
 @transaction.atomic
 def segna_pronta(richiesta: RichiestaShop) -> None:
-    if richiesta.stato != StatoRichiesta.ORDINATA:
+    """After the order, or right after the confirmation from the stock (DEC-543)."""
+    if richiesta.dal_deposito:
+        if richiesta.stato != StatoRichiesta.CONFERMATA:
+            raise ValidationError("Si segna pronta una richiesta confermata.")
+        deposito.blocca([richiesta.articolo_id])
+        deposito.controlla_pezzi(richiesta)
+    elif richiesta.stato != StatoRichiesta.ORDINATA:
         raise ValidationError("Pronta per il ritiro si segna dopo l'ordine.")
     richiesta.stato = StatoRichiesta.PRONTA
     richiesta.pronta_il = timezone.localdate()
     richiesta.save()
-    transaction.on_commit(
-        lambda: _alla_famiglia(richiesta, "scoutshop_pronta", "Pronta per il ritiro")
-    )
+    _avvisa_pronta(richiesta)
 
 
 @transaction.atomic
 def consegna(richiesta: RichiestaShop, utente=None) -> None:
-    """Delivered; the fee to pay at delivery is due that day (DEC-486). The group's own item
-    (DEC-506) is delivered from the stock as soon as confirmed; its bulk purchase, once
-    delivered, fills the stock."""
-    acquisto = acquisto_in_blocco(richiesta)
-    dalla_scorta = del_gruppo(richiesta) and not acquisto
+    """Delivered; the fee to pay at delivery is due that day (DEC-486). From the stock as soon
+    as confirmed; what was ordered for a stock fills it (DEC-506, DEC-543)."""
+    deposito.blocca([richiesta.articolo_id])
+    richiesta.refresh_from_db(fields=["stato"])
     ammessi = (
-        (StatoRichiesta.CONFERMATA,)
-        if dalla_scorta
+        (StatoRichiesta.CONFERMATA, StatoRichiesta.PRONTA)
+        if richiesta.dal_deposito
         else (StatoRichiesta.ORDINATA, StatoRichiesta.PRONTA)
     )
     if richiesta.stato not in ammessi:
         raise ValidationError(
-            "Si consegna dalla scorta una richiesta confermata."
-            if dalla_scorta
+            "Si consegna dal deposito una richiesta confermata."
+            if richiesta.dal_deposito
             else "Si consegna dopo l'ordine."
         )
-    if dalla_scorta:
-        rimasti = scorta(richiesta.articolo)
-        if rimasti < richiesta.quantita:
-            raise ValidationError(
-                f"Nella scorta ci sono solo {rimasti} pezzi: correggi la scorta o ricomprali."
-            )
-        MovimentoScorta.objects.create(
-            articolo=richiesta.articolo,
-            quantita=-richiesta.quantita,
-            motivo=f"Consegnato a {richiesta.per_chi}",
-            richiesta=richiesta,
-            registrato_da=utente,
-        )
-    elif acquisto:
-        MovimentoScorta.objects.create(
-            articolo=richiesta.articolo,
-            quantita=richiesta.quantita,
-            motivo="Acquisto in blocco",
-            richiesta=richiesta,
-            registrato_da=utente,
-        )
+    if richiesta.dal_deposito:
+        deposito.esce(richiesta, utente)
+    elif richiesta.per_deposito:
+        deposito.entra(richiesta, utente)
+    gia_pronti = _pronti(richiesta)
     oggi = timezone.localdate()
     richiesta.stato = StatoRichiesta.CONSEGNATA
     richiesta.consegnata_il = oggi
@@ -604,6 +701,7 @@ def consegna(richiesta: RichiestaShop, utente=None) -> None:
     richiesta.save()
     if richiesta.quando_pagare == QuandoPagare.CONSEGNA:
         _ricalcola_quota(richiesta.quota, "Consegnata")
+    _avvisa_pronta(richiesta, gia_pronti)
 
 
 def _quota_alla_consegna(richiesta: RichiestaShop, oggi: date) -> None:
@@ -635,6 +733,11 @@ def _quota_alla_consegna(richiesta: RichiestaShop, oggi: date) -> None:
 def segna_mancante(richiesta: RichiestaShop) -> None:
     """The shop has not got it, before or after the order: the request goes back among those
     to order and the family chooses whether to wait or cancel."""
+    if richiesta.dal_deposito:
+        raise ValidationError(
+            "I pezzi di questa richiesta sono in deposito: per ordinarla scegli prima da dove "
+            "prenderli."
+        )
     if richiesta.stato not in (
         StatoRichiesta.CONFERMATA,
         StatoRichiesta.ORDINATA,
@@ -829,8 +932,6 @@ def salva_kit(
 def kit_della_persona(persona: Persona):
     """The kits a member's family sees: of their unit (and the reparto linked to it), of its
     branch and of the group (DEC-498)."""
-    from django.db.models import Q
-
     from apps.organizzazione.models import Branca, reparti_insieme
 
     unita = _unita_di(persona)
@@ -874,13 +975,10 @@ def elenco_per_ordine(richieste: list[RichiestaShop]) -> list[dict]:
     """One row per item and size: total quantity, prices and for whom; what is no longer
     available goes last."""
     righe: dict[tuple[str, str], dict] = {}
-    # Who chose to cancel an item missing at the shop is not to order (DEC-502); the group's
-    # own items come from the stock, but their bulk purchase (DEC-506).
+    # Not to order: who chose to cancel an item missing at the shop (DEC-502), what comes from
+    # a stock (DEC-543).
     richieste = [
-        r
-        for r in richieste
-        if r.scelta_mancante != SceltaMancante.ANNULLA
-        and (not del_gruppo(r) or acquisto_in_blocco(r))
+        r for r in richieste if r.scelta_mancante != SceltaMancante.ANNULLA and not r.dal_deposito
     ]
     for r in richieste:
         chiave = (r.nome_articolo, r.taglia)
@@ -964,55 +1062,3 @@ def togli_voce(voce: VoceShop) -> None:
     if voce.righe_kit.exists():
         raise ValidationError("La voce è in un kit: toglila prima dal kit.")
     voce.delete()
-
-
-# --- The group's own items and their stock (DEC-506) ------------------------------------------
-
-
-def del_gruppo(richiesta: RichiestaShop) -> bool:
-    return richiesta.articolo_id is not None and richiesta.articolo.del_gruppo
-
-
-def acquisto_in_blocco(richiesta: RichiestaShop) -> bool:
-    """The group's own request of its own item: the bulk purchase, ordered from the shop."""
-    return del_gruppo(richiesta) and richiesta.persona_id is None and richiesta.unita_id is None
-
-
-def scorta(articolo: ArticoloShop) -> int:
-    from django.db.models import Sum
-
-    return articolo.scorta.aggregate(totale=Sum("quantita"))["totale"] or 0
-
-
-def correggi_scorta(articolo: ArticoloShop, quantita: int, motivo: str, utente) -> int:
-    """Pieces lost, found, or the first count: always with the reason."""
-    if not articolo.del_gruppo:
-        raise ValidationError("La scorta c'è solo per gli articoli del gruppo.")
-    if not quantita:
-        raise ValidationError("Indica quanti pezzi aggiungere o togliere.")
-    if not motivo.strip():
-        raise ValidationError("Indica il motivo della correzione.")
-    if scorta(articolo) + quantita < 0:
-        raise ValidationError("La scorta non può andare sotto zero.")
-    MovimentoScorta.objects.create(
-        articolo=articolo, quantita=quantita, motivo=motivo.strip()[:300], registrato_da=utente
-    )
-    return scorta(articolo)
-
-
-def da_ricomprare() -> list[dict]:
-    """The group's own items below their threshold (DEC-506)."""
-    uscita = []
-    for articolo in ArticoloShop.objects.filter(
-        del_gruppo=True, attivo=True, soglia_scorta__isnull=False
-    ):
-        rimasti = scorta(articolo)
-        if rimasti < articolo.soglia_scorta:
-            uscita.append(
-                {
-                    "nome_articolo": articolo.nome,
-                    "scorta": rimasti,
-                    "soglia": articolo.soglia_scorta,
-                }
-            )
-    return uscita

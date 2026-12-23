@@ -8,10 +8,12 @@ import {
   type ArticoloShop,
   type KitShop,
   type MieRichiesteShop,
+  type RichiestaShop,
   type VoceShop,
 } from '@/api/qdc'
 import CatalogoShop from '@/components/CatalogoShop.vue'
 import ChiusuraShop from '@/components/ChiusuraShop.vue'
+import DepositoShop from '@/components/DepositoShop.vue'
 import ElencoShop from '@/components/ElencoShop.vue'
 import GestioneKitShop from '@/components/GestioneKitShop.vue'
 import GestioneShop from '@/components/GestioneShop.vue'
@@ -24,7 +26,7 @@ import { useErrore } from '@/composables/useErrore'
 // ScoutShop menu (DEC-496), plus the kits (DEC-498) and the list for the order (DEC-500).
 // Closed for an update (DEC-504), the families see a message and their requests only.
 const props = defineProps<{
-  vista: 'negozio' | 'mie' | 'gestione' | 'catalogo' | 'kit' | 'elenco'
+  vista: 'negozio' | 'mie' | 'gestione' | 'deposito' | 'catalogo' | 'kit' | 'elenco'
 }>()
 const { errore, inCorso, esegui } = useErrore()
 const mie = ref<MieRichiesteShop | null>(null)
@@ -33,17 +35,20 @@ const kit = ref<KitShop[]>([])
 const voci = ref<VoceShop[]>([])
 const chiusoPerMe = computed(() => !!mie.value?.chiuso && !mie.value.puo_chiudere)
 const esito = ref('')
+// The list for the order and the stocks (DEC-543) load by themselves.
+const caricaDaSola = computed(() => props.vista === 'elenco' || props.vista === 'deposito')
 const TITOLI = {
   negozio: 'Uniformi, distintivi e abbigliamento',
   mie: 'Le mie richieste',
   gestione: 'Richieste da gestire',
+  deposito: 'Deposito',
   catalogo: 'Catalogo dello ScoutShop',
   kit: 'Kit',
   elenco: "Elenco per l'ordine",
 }
 
 async function carica() {
-  if (props.vista === 'elenco') return // the list loads by itself
+  if (caricaDaSola.value) return
   mie.value = (await esegui(() => api.mieRichiesteShop())) ?? null
   if (chiusoPerMe.value) return // the message only: nothing new to ask
   if (props.vista !== 'mie') catalogo.value = (await esegui(() => api.catalogoShop())) ?? []
@@ -73,6 +78,7 @@ async function annulla(id: number) {
   await carica()
 }
 
+const inParte = (r: RichiestaShop) => (r.pezzi_mancanti ?? r.quantita) < r.quantita
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 </script>
 
@@ -88,7 +94,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       pagata) o aspettare che torni; se intanto il prezzo cambia, lo staff può chiederti di
       integrare.
     </p>
-    <ChiusuraShop v-if="mie?.puo_chiudere && vista !== 'elenco'" @cambiata="carica" />
+    <ChiusuraShop v-if="mie?.puo_chiudere && !caricaDaSola" @cambiata="carica" />
     <div v-if="chiusoPerMe" class="alert theme-warning" role="status">
       <div>{{ mie!.messaggio_chiusura }}</div>
     </div>
@@ -131,6 +137,9 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               :class="r.stato === 'ANNULLATA' ? 'theme-secondary' : 'theme-info'"
               >{{ r.stato_nome }}</span
             >
+            <span v-if="r.consegnati" class="small"
+              >consegnati {{ r.consegnati }} di {{ r.quantita }}</span
+            >
             <span class="ms-auto">{{ euro(r.totale) }}</span>
           </div>
           <div class="small fg-2">
@@ -157,7 +166,10 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
                 quota e la annulla.
               </template>
               <template v-else>
-                Allo ScoutShop è esaurito dal {{ data(r.mancante_il) }}.
+                Allo ScoutShop è esaurito dal {{ data(r.mancante_il)
+                }}<template v-if="inParte(r)">
+                  (mancano {{ r.pezzi_mancanti }} pezzi su {{ r.quantita }})</template
+                >.
                 {{
                   r.scelta_mancante === 'ASPETTA'
                     ? 'Stai aspettando che torni disponibile: puoi ancora annullarla.'
@@ -179,7 +191,13 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
                     :disabled="inCorso"
                     @click="scegli(r.id, 'ANNULLA')"
                   >
-                    {{ r.pagata ? 'Annulla, con il rimborso' : 'Annulla la richiesta' }}
+                    {{
+                      r.pagata
+                        ? 'Annulla, con il rimborso'
+                        : inParte(r)
+                          ? 'Annulla i pezzi che mancano'
+                          : 'Annulla la richiesta'
+                    }}
                   </button>
                 </span>
               </template>
@@ -208,5 +226,6 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
       Prima prepara il catalogo: i kit si fanno con i suoi articoli.
     </p>
     <ElencoShop v-if="vista === 'elenco'" />
+    <DepositoShop v-if="vista === 'deposito'" />
   </section>
 </template>

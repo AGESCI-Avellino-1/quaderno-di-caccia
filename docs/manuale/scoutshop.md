@@ -38,6 +38,13 @@ In **ScoutShop**, **Le mie richieste** mostra le tue richieste con il prezzo e l
 **Ordinata**, **Pronta per il ritiro**, **Consegnata** o **Annullata**. Finché lo staff non la
 conferma puoi toccare **Annulla la richiesta**; dopo, chiedi allo staff.
 
+Se hai chiesto più pezzi e lo staff te li consegna in due volte, la richiesta resta una sola e dice
+a che punto è, per esempio «consegnati 3 di 5».
+
+Gli articoli del gruppo, come il distintivo del gruppo, non sono sullo ScoutShop: nel Negozio
+hanno la scritta «Disponibile in deposito» quando il gruppo ne ha già. Puoi chiederli anche se
+la scritta non c'è: li ricevi quando il gruppo li ricompra.
+
 Se allo ScoutShop l'articolo è **esaurito**, lo staff lo segna e ricevi un avviso. In **Le mie
 richieste** la richiesta mostra «esaurito»: tocca **Aspetto** se vuoi che lo staff la ordini
 quando torna disponibile, oppure **Annulla la richiesta**. Se l'avevi già pagata lo staff ti
@@ -66,6 +73,15 @@ e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per
   famiglia e tocca **Conferma**. Ogni persona ha una sola quota «Rimborso acquisti ScoutShop» con
   tutti i suoi articoli e ogni famiglia riceve una sola email, anche per più figli. Se paga alla
   consegna, quello che consegni alla stessa persona nello stesso giorno finisce in una quota.
+- Se i pezzi sono già in [deposito](#il-deposito), alla conferma trovi **Da dove prendere i pezzi**:
+  l'app propone il deposito dell'unità, poi quello del gruppo, e il resto da ordinare. Puoi
+  cambiare i numeri. I pezzi scelti restano prenotati fino alla consegna. Se non bastano, la
+  richiesta si divide in due: una parte dal deposito, da consegnare subito, e una da ordinare; per
+  la famiglia resta una richiesta sola, con una quota sola.
+- Le richieste servite dal deposito stanno in **Confermate, dal deposito**: non si ordinano, si
+  segnano **Pronta per il ritiro** o **Consegnata**. Se cambi idea tocca **Cambia da dove…**; su una
+  richiesta ancora da ordinare, per esempio di un articolo esaurito, tocca **Prendi dal
+  deposito…**. La famiglia non legge da nessuna parte che i pezzi vengono dal deposito.
 - **Annulla…**, con il motivo, finché l'ordine non è partito: la quota non pagata si annulla; se
   la quota ha anche altri articoli, scende della parte di quello annullato. Se la famiglia ha già
   pagato più di quanto resta, prima restituisci la differenza dalla sua ricevuta.
@@ -110,6 +126,10 @@ ha quota: serve a tenere tutto quello da comprare nello stesso posto. Si ordina 
 l'uscita dell'ordine resta una sola e la sua descrizione dice quanto è per le unità, che nessuna
 famiglia rimborsa.
 
+Per comprare pezzi da tenere, spunta **Per il deposito**: quando arrivano tocca **Arrivata: metti
+in deposito** e i pezzi entrano nel deposito dell'unità, o in quello del gruppo se la richiesta è
+per il gruppo.
+
 ### L'elenco per l'ordine
 
 Quando ci sono richieste confermate, in cima alla pagina compare **Elenco per l'ordine**: tutto
@@ -117,6 +137,41 @@ quello da comprare, una riga per articolo e taglia con la quantità, il prezzo e
 sotto per chi è. I capigruppo scelgono tutto il gruppo o una unità. Gli articoli che nel
 frattempo non sono più disponibili sullo ScoutShop (tolti dal sito, esauriti, taglia esaurita)
 stanno in fondo, a parte. Tocca **Stampa** per stamparlo o salvarlo come PDF.
+
+In cima all'elenco, **Da ricomprare per il deposito** dice cosa è sceso sotto la soglia nel deposito
+del gruppo e in quelli delle tue unità, tolto quello che è già in arrivo.
+
+(il-deposito)=
+## Il deposito
+
+In **ScoutShop**, **Deposito**, ci sono i pezzi già comprati: un deposito del gruppo e uno per ogni
+unità. Due unità parallele collegate nell'app (due reparti, due branchi) ne hanno uno solo per
+entrambe: quando le colleghi i loro pezzi si uniscono; se poi le scolleghi restano nel primo, e
+sposti tu quelli dell'altra.
+
+Nel deposito tutti i capi fanno tutto, in ogni deposito. Le famiglie e i ragazzi/e non lo vedono.
+
+- In alto scegli il **Deposito** e cosa mostrare: quello che c'è, quello da ricomprare o tutto il
+  catalogo. Puoi anche scegliere una categoria e cercare per nome.
+- **Correggi…**: scrivi quanti pezzi ci sono davvero e, se vuoi, il motivo e **Da ricomprare
+  sotto**, il numero sotto il quale l'articolo compare nell'elenco per l'ordine (vuoto: nessun
+  avviso).
+- **Sposta…** porta dei pezzi in un altro deposito. Si spostano solo quelli liberi: i pezzi
+  prenotati per una richiesta confermata restano dove sono.
+- **Movimenti** mostra cosa è entrato e uscito, quando e chi l'ha scritto.
+
+Per contare tutto in una volta apri **Contare con un file Excel**:
+
+1. Tocca **Scarica il file**: ha un foglio per categoria e una riga per ogni articolo e taglia.
+2. Scrivi i pezzi nella colonna gialla **Pezzi in deposito** e, se vuoi, la soglia. Una casella
+   vuota non cambia niente; 0 vuol dire finiti.
+3. Con **Ricarica il file compilato** l'app mostra cosa cambia, senza salvare. Se dopo lo scarico
+   qualcuno ha toccato il deposito, te lo dice accanto all'articolo.
+4. Controlla e tocca **Salva le modifiche**.
+
+Il file vale per il deposito da cui l'hai scaricato. In prima nota il deposito non scrive niente:
+l'uscita è quella dell'ordine con cui hai comprato i pezzi, e l'entrata è la quota della famiglia,
+al prezzo del catalogo quando ha fatto la richiesta.
 
 ## Chiudere lo ScoutShop per un aggiornamento
 
@@ -197,19 +252,16 @@ altrove»): è una scelta in più nel menu della voce e non mette niente nel car
 
 Alcuni articoli sono del gruppo, per esempio il distintivo del gruppo: si comprano al magazzino
 in blocco (per esempio 100 pezzi) e si rivendono uno alla volta. Aggiungilo con **Aggiungi a
-mano**, con il prezzo per pezzo, spuntando **Articolo del gruppo**; in **Da ricomprare sotto**
-scrivi quanti pezzi devono restare almeno.
+mano**, con il prezzo per pezzo, spuntando **Articolo del gruppo**.
 
 - **L'acquisto in blocco**: in **Richieste da gestire** fai una **Richiesta per l'unità** per **Il
   gruppo** di quell'articolo (per esempio 100 pezzi) e ordinala come le altre: in prima nota è
-  un'uscita. Quando arriva, segnala **Consegnata**: i pezzi entrano nella scorta.
-- **Le richieste delle famiglie** si confermano come le altre, con la quota, ma non si ordinano:
-  hanno la scritta «dalla scorta del gruppo» e si chiudono con **Consegnata dalla scorta**. Anche
-  le richieste per un'unità di quell'articolo escono dalla scorta, senza quota.
-- **La scorta** si vede nel catalogo accanto all'articolo; **Correggi la scorta** aggiunge o
-  toglie pezzi (con il meno davanti), sempre con il motivo: il primo conteggio, pezzi persi o
-  ritrovati. Sotto la soglia, l'articolo compare nell'**Elenco per l'ordine** tra quelli da
-  ricomprare.
+  un'uscita. Quando arriva, tocca **Arrivata: metti in deposito**.
+- **Le richieste delle famiglie** si confermano come le altre, con la quota, ma non si ordinano mai
+  una per una: escono sempre dal deposito. Se non ce ne sono abbastanza aspettano il prossimo
+  acquisto. Anche le richieste per un'unità di quell'articolo escono dal deposito, senza quota.
+- **Quanti ne restano**, il conto e la soglia sotto cui ricomprare sono nella pagina
+  [Deposito](#il-deposito), con gli altri articoli.
 
 Il pagamento della famiglia è un'entrata alla voce «Rimborso ordini ScoutShop»: il gruppo
 rimborsa al costo quanto ha anticipato, non vende.

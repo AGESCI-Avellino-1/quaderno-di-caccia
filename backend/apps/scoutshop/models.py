@@ -8,6 +8,9 @@
   (the unit, or several units together as the group), marks it ready and delivered;
 - the family pays back the cost with a fee of its own type, now or at delivery as the staff
   decides; the purchase is an outflow A.1, the fee an income A.3 (DEC-470);
+- the pieces already bought wait in the group's or in a unit's stock, for every item of the
+  catalog (DEC-543, `deposito.py`): a request may be served from there, and never says so to
+  the family;
 - the staff and the capigruppo also ask what a unit (or the group) needs, without a fee
   (DEC-497), prepare kits of what a member needs (DEC-498, DEC-499) and see the list of what
   to order (DEC-500).
@@ -46,8 +49,6 @@ class ArticoloShop(ModelloTracciato):
     corretto_a_mano_il = models.DateTimeField(null=True, blank=True)
     # The group's own item (DEC-506), written by hand: bought in bulk, sold from the stock.
     del_gruppo = models.BooleanField(default=False)
-    # Below this many pieces in stock, the item is to buy again (DEC-506).
-    soglia_scorta = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         verbose_name = "articolo dello ScoutShop"
@@ -216,6 +217,18 @@ class RichiestaShop(ModelloTracciato):
         OrdineShop, null=True, blank=True, on_delete=models.SET_NULL, related_name="mancanti"
     )
     promemoria_mancante_il = models.DateField(null=True, blank=True)
+    # Served from the stock (DEC-543): booked from the confirmation to the delivery, in
+    # `deposito`'s stock, None = the group's. Never told to the family.
+    dal_deposito = models.BooleanField(default=False)
+    deposito = models.ForeignKey(
+        "organizzazione.Unita", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    # A unit's (or the group's) request to fill its stock: its pieces go in once delivered.
+    per_deposito = models.BooleanField(default=False)
+    # Split between the stock and the order: the request it comes from. The family sees one.
+    divisa_da = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.CASCADE, related_name="parti"
+    )
 
     class Meta:
         verbose_name = "richiesta allo ScoutShop"
@@ -344,11 +357,16 @@ class ChiusuraShop(models.Model):
 
 
 class MovimentoScorta(ModelloTracciato):
-    """Pieces of the group's own item in and out of the stock (DEC-506): in with the bulk
-    purchase, out with each delivery, or corrected by hand with the reason. The stock is
-    their sum."""
+    """Pieces of an item in and out of a stock, the group's or a unit's (DEC-506, DEC-543): in
+    with an order for the stock, out with each delivery, moved, or counted by hand. What a
+    stock holds is their sum. The reason never names a member."""
 
     articolo = models.ForeignKey(ArticoloShop, on_delete=models.CASCADE, related_name="scorta")
+    taglia = models.CharField(max_length=60, blank=True)
+    # None: the group's stock. Two linked units of a branch have one (`deposito.deposito_di`).
+    unita = models.ForeignKey(
+        "organizzazione.Unita", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
     quantita = models.IntegerField()
     motivo = models.CharField(max_length=300)
     richiesta = models.ForeignKey(
@@ -365,3 +383,31 @@ class MovimentoScorta(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"{self.quantita:+d} {self.articolo}"
+
+
+class SogliaScorta(ModelloTracciato):
+    """Below this many pieces in that stock, the item is to buy again (DEC-506, DEC-543)."""
+
+    articolo = models.ForeignKey(ArticoloShop, on_delete=models.CASCADE, related_name="soglie")
+    taglia = models.CharField(max_length=60, blank=True)
+    unita = models.ForeignKey(
+        "organizzazione.Unita", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    pezzi = models.PositiveIntegerField()
+
+    class Meta:
+        verbose_name = "soglia della scorta"
+        verbose_name_plural = "soglie della scorta"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["articolo", "taglia", "unita"], name="soglia_unica_per_unita"
+            ),
+            models.UniqueConstraint(
+                fields=["articolo", "taglia"],
+                condition=models.Q(unita__isnull=True),
+                name="soglia_unica_del_gruppo",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.articolo} {self.taglia}: sotto {self.pezzi}"

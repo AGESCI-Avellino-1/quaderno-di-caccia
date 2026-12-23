@@ -12,6 +12,7 @@ import bank2 from 'bootstrap-icons/icons/bank2.svg?raw'
 import book from 'bootstrap-icons/icons/book.svg?raw'
 import boxArrowRight from 'bootstrap-icons/icons/box-arrow-right.svg?raw'
 import boxArrowUp from 'bootstrap-icons/icons/box-arrow-up.svg?raw'
+import archive from 'bootstrap-icons/icons/archive.svg?raw'
 import boxSeam from 'bootstrap-icons/icons/box-seam.svg?raw'
 import cake2 from 'bootstrap-icons/icons/cake2.svg?raw'
 import calendarEvent from 'bootstrap-icons/icons/calendar-event.svg?raw'
@@ -108,6 +109,7 @@ export const ICONE = {
   award: award,
   backpack: backpack,
   bag: bag,
+  archive,
   'box-seam': boxSeam,
   bank: bank,
   bank2: bank2,

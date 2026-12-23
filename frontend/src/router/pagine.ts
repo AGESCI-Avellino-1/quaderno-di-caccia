@@ -70,6 +70,7 @@ export const PAGINE: Record<string, Pagina> = {
   scoutshop: { titolo: 'Uniformi, distintivi e abbigliamento' },
   'scoutshop-richieste': { titolo: 'Le mie richieste', sopra: 'scoutshop' },
   'scoutshop-gestione': { titolo: 'Richieste da gestire', sopra: 'scoutshop' },
+  'scoutshop-deposito': { titolo: 'Deposito', sopra: 'scoutshop' },
   'scoutshop-catalogo': { titolo: 'Catalogo', sopra: 'scoutshop' },
   'scoutshop-kit': { titolo: 'Kit', sopra: 'scoutshop' },
   'scoutshop-elenco': { titolo: "Elenco per l'ordine", sopra: 'scoutshop-gestione' },

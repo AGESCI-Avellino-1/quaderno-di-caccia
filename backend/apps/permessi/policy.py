@@ -3355,6 +3355,12 @@ def puo_aggiornare_catalogo_shop(user) -> bool:
     return unita is None or bool(unita)
 
 
+def puo_usare_deposito_shop(user) -> bool:
+    """The stocks of the ScoutShop items (DEC-543): every capo does everything in every one, the
+    group's and the units'. Never the families, who are not told of them."""
+    return e_capo(user) and not e_capo_in_attesa(user)
+
+
 def chiede_allo_shop(user) -> bool:
     """For the menu: an adult member, or a parent of a minor member."""
     propria = persona_di(user)

@@ -14,7 +14,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
-| [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VAL |
+| [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -93,8 +93,8 @@ Aggiunta del 23/12 (DEC-541), nella v2.22.0, in produzione dal 23/12: righe colo
 Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo da caricare su BuonaStrada è «Completato»,
 con il conteggio nel Riepilogo.
 
-**#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, da sviluppare quando il
-maintainer lo dice). Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
+**#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, sviluppata il
+23/12; da provare e da rilasciare). Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
 gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
 
 - **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi
@@ -127,7 +127,6 @@ gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo p
 Decisi con il maintainer il 23/12 (DEC-543) chi usa il deposito (tutti i capi fanno tutto, senza
 distinzione per i capigruppo), la richiesta divisa se i pezzi non
 bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
-Pronta da sviluppare.
 
 Nessuna segnalazione di sicurezza aperta.
 

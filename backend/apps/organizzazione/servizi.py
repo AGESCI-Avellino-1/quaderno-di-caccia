@@ -362,6 +362,11 @@ def collega(unita: Unita, altra: Unita | None, nota: str = "") -> None:
             altra.save(update_fields=["collegata_a", "nota_collegamento", "aggiornato_il"])
             unita.collegata_a, unita.nota_collegamento = altra, nota
         unita.save(update_fields=["collegata_a", "nota_collegamento", "aggiornato_il"])
+        if altra is not None and attuale is None:
+            # Two linked units have one stock of the ScoutShop items (DEC-543).
+            from apps.scoutshop.deposito import unisci
+
+            unisci(unita, altra)
 
 
 def fine_equiparazione(persona, squadriglia: Squadriglia) -> date | None:

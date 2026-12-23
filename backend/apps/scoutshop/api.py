@@ -1,8 +1,8 @@
 """ScoutShop orders (DEC-483…DEC-489): the catalog, the families' requests, the staff's
 confirmations and orders; the requests of a unit (DEC-497), the kits (DEC-498, DEC-499), the
 list for the order (DEC-500), the items missing at the shop (DEC-502), the closing for an
-update (DEC-504), the generic items (DEC-505), the group's own items and stock (DEC-506), the
-site's categories the group reads (DEC-509). A feature the group may switch off (DEC-421).
+update (DEC-504), the generic items (DEC-505), the group's own items (DEC-506), the site's
+categories the group reads (DEC-509). The stocks are in `api_deposito.py` (DEC-543). A feature the group may switch off (DEC-421).
 Online only.
 """
 
@@ -11,6 +11,7 @@ from decimal import Decimal
 
 import requests
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -22,7 +23,7 @@ from apps.impostazioni import funzioni
 from apps.organizzazione.models import Branca, Unita
 from apps.permessi import policy
 
-from . import servizi, sito
+from . import deposito, servizi, sito
 from .branche import branca_articolo
 from .models import (
     AggiornamentoCatalogo,
@@ -88,10 +89,10 @@ class ArticoloOut(Schema):
     corretto_a_mano: bool
     # The one branch the item is for, from its name; None = every branch (DEC-496).
     branca: str | None = None
-    # The group's own item, its stock and threshold (DEC-506).
+    # The group's own item, not on the online shop (DEC-506): only for these the families are
+    # told that some pieces are in stock, never how many (DEC-543).
     del_gruppo: bool = False
-    scorta: int | None = None
-    soglia_scorta: int | None = None
+    in_deposito: bool = False
 
 
 def _articolo_out(a: ArticoloShop) -> dict:
@@ -107,8 +108,7 @@ def _articolo_out(a: ArticoloShop) -> dict:
         "corretto_a_mano": a.corretto_a_mano_il is not None,
         "branca": branca_articolo(a.nome),
         "del_gruppo": a.del_gruppo,
-        "scorta": servizi.scorta(a) if a.del_gruppo else None,
-        "soglia_scorta": a.soglia_scorta,
+        "in_deposito": a.del_gruppo and deposito.Conti([a.pk]).in_deposito(a.pk),
     }
 
 
@@ -139,7 +139,6 @@ class ArticoloIn(Schema):
     taglie: list[Taglia] = []
     attivo: bool = True
     del_gruppo: bool = False
-    soglia_scorta: int | None = None
 
 
 def _gestore_catalogo(request) -> None:
@@ -165,10 +164,7 @@ def _salva_articolo(articolo: ArticoloShop, dati: ArticoloIn) -> dict:
     articolo.attivo = dati.attivo
     if dati.del_gruppo and articolo.codice_sito is not None:
         raise HttpError(400, "Un articolo del sito dello ScoutShop non è del gruppo.")
-    if dati.soglia_scorta is not None and dati.soglia_scorta < 0:
-        raise HttpError(400, "La soglia della scorta non può essere negativa.")
     articolo.del_gruppo = dati.del_gruppo
-    articolo.soglia_scorta = dati.soglia_scorta if dati.del_gruppo else None
     articolo.corretto_a_mano_il = timezone.now()
     articolo.save()
     return _articolo_out(articolo)
@@ -260,6 +256,8 @@ def applica_aggiornamento(request, aggiornamento_id: int):
 
 
 class RichiestaOut(Schema):
+    """What everybody may read, the families too: never a word on the stock (DEC-543)."""
+
     id: int
     # None: the unit's (or the group's) own request (DEC-497).
     persona_id: int | None
@@ -291,8 +289,129 @@ class RichiestaOut(Schema):
     # Missing at the shop (DEC-502): since when, and what was chosen ("" = still to choose).
     mancante_il: date | None = None
     scelta_mancante: str = ""
-    # The group's own item, delivered from the stock without an order (DEC-506).
-    dalla_scorta: bool = False
+    # How many pieces are missing, or already delivered, when not all (DEC-543).
+    pezzi_mancanti: int = 0
+    consegnati: int = 0
+
+
+class ProvenienzaOut(Schema):
+    """Where the pieces may come from (DEC-543): how many are free, and what the app proposes."""
+
+    nome_unita: str | None  # the unit's stock; None for the group's own requests
+    liberi_unita: int
+    liberi_gruppo: int
+    da_unita: int
+    da_gruppo: int
+
+
+class RichiestaStaffOut(RichiestaOut):
+    dal_deposito: bool = False
+    nome_deposito: str = ""
+    per_deposito: bool = False
+    divisa: bool = False  # a part of a request split between the stock and the order
+    del_gruppo: bool = False
+    # For a request to confirm, or confirmed and not ordered yet.
+    provenienza: ProvenienzaOut | None = None
+
+
+def _articoli_nella_quota(quota) -> int:
+    """How many requests share the fee; one split in parts counts once (DEC-543)."""
+    if quota is None:
+        return 0
+    return len(servizi.riunisci(quota.richieste_shop.exclude(stato=StatoRichiesta.ANNULLATA)))
+
+
+def _famiglia_out(parti: list[RichiestaShop]) -> dict:
+    """One request as the family sees it, also when split between the stock and the order
+    (DEC-543): every piece, one state, what is left to pay."""
+    prima, vive = parti[0], servizi.valide(parti)
+    stato = servizi.stato_per_la_famiglia(parti)
+    uscita = _richiesta_out(prima, per_la_famiglia=True)
+    quote = {
+        r.quota_id: r.quota
+        for r in vive
+        if r.quota_id and not r.quota.annullata_il and r.stato != StatoRichiesta.ANNULLATA
+    }
+    mancanti = [r for r in vive if r.stato == StatoRichiesta.CONFERMATA and r.mancante_il]
+    consegnati = sum(r.quantita for r in vive if r.stato == StatoRichiesta.CONSEGNATA)
+    residuo = sum((q.residuo for q in quote.values()), Decimal("0"))
+    uscita.update(
+        {
+            "quantita": sum(r.quantita for r in vive),
+            "prezzo": vive[-1].prezzo,
+            "totale": sum((r.totale for r in vive), Decimal("0")),
+            "stato": stato,
+            "stato_nome": stato.label,
+            "da_pagare": residuo if quote else None,
+            "pagata": bool(quote) and residuo <= 0 and all(r.quota_id for r in vive),
+            "articoli_nella_quota": max(map(_articoli_nella_quota, quote.values()), default=0),
+            "motivo_annullamento": (
+                vive[0].motivo_annullamento if stato == StatoRichiesta.ANNULLATA else ""
+            ),
+            "ordine_id": None,
+            "mancante_il": mancanti[0].mancante_il if mancanti else None,
+            "scelta_mancante": mancanti[0].scelta_mancante if mancanti else "",
+            "pezzi_mancanti": sum(r.quantita for r in mancanti),
+            "consegnati": consegnati if stato != StatoRichiesta.CONSEGNATA else 0,
+        }
+    )
+    return uscita
+
+
+def _staff_out(
+    r: RichiestaShop, provenienza: dict | None = None, divise: set[int] | None = None
+) -> dict:
+    if divise is None:
+        divisa = r.divisa_da_id is not None or r.parti.exists()
+    else:
+        divisa = r.divisa_da_id is not None or r.pk in divise
+    return {
+        **_richiesta_out(r),
+        "dal_deposito": r.dal_deposito,
+        "nome_deposito": deposito.nome_deposito(r.deposito) if r.dal_deposito else "",
+        "per_deposito": r.per_deposito,
+        "divisa": divisa,
+        "del_gruppo": deposito.del_gruppo(r),
+        "provenienza": provenienza,
+    }
+
+
+def _provenienze(richieste: list[RichiestaShop]) -> dict[int, dict]:
+    """For what is still to confirm or to order: the free pieces and the proposal. The requests
+    to confirm share the pieces, who asked first comes first."""
+    aperte = [
+        r
+        for r in richieste
+        if r.stato in servizi.APERTE and not r.per_deposito and r.articolo_id is not None
+    ]
+    articoli = list({r.articolo_id for r in aperte})
+    conti, promessi = deposito.Conti(articoli), deposito.Conti(articoli)
+    uscita = {}
+    for r in sorted(aperte, key=lambda r: (r.creato_il, r.pk)):
+        della_unita = deposito.deposito_di(r.unita)
+        liberi = {d: conti.disponibili(r.articolo_id, r.taglia, d) for d in {della_unita, None}}
+        if r.stato == StatoRichiesta.INVIATA:
+            proposta = deposito.proposta(r, promessi)
+            for quantita, da in ((proposta.unita, della_unita), (proposta.gruppo, None)):
+                promessi.prenota(r.articolo_id, r.taglia, da, quantita)
+        elif r.dal_deposito:
+            # Its own booked pieces are free for it.
+            suoi = deposito.Conti([r.articolo_id], senza=r.pk)
+            liberi = {d: suoi.disponibili(r.articolo_id, r.taglia, d) for d in liberi}
+            da_unita = r.deposito_id is not None
+            proposta = deposito.DaDove(
+                r.quantita if da_unita else 0, 0 if da_unita else min(r.quantita, liberi[None])
+            )
+        else:
+            proposta = deposito.DaDove()
+        uscita[r.pk] = {
+            "nome_unita": deposito.nome_deposito(della_unita) if della_unita else None,
+            "liberi_unita": liberi[della_unita] if della_unita else 0,
+            "liberi_gruppo": liberi[None],
+            "da_unita": proposta.unita,
+            "da_gruppo": proposta.gruppo,
+        }
+    return uscita
 
 
 def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
@@ -318,9 +437,7 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
         "scadenza_quota": r.scadenza_quota,
         "da_pagare": quota.residuo if quota else None,
         "pagata": bool(quota and quota.residuo <= 0),
-        "articoli_nella_quota": (
-            quota.richieste_shop.exclude(stato=StatoRichiesta.ANNULLATA).count() if quota else 0
-        ),
+        "articoli_nella_quota": _articoli_nella_quota(quota),
         "note": r.note,
         "motivo_annullamento": r.motivo_annullamento,
         "dallo_staff": r.dallo_staff,
@@ -329,7 +446,6 @@ def _richiesta_out(r: RichiestaShop, per_la_famiglia: bool = False) -> dict:
         "puo_annullare": per_la_famiglia and r.stato == StatoRichiesta.INVIATA,
         "mancante_il": r.mancante_il if r.stato == StatoRichiesta.CONFERMATA else None,
         "scelta_mancante": r.scelta_mancante,
-        "dalla_scorta": servizi.del_gruppo(r) and not servizi.acquisto_in_blocco(r),
     }
 
 
@@ -383,15 +499,17 @@ def mie_richieste(request):
     persone = {p.pk for p in policy.tutelati(user)}
     if propria is not None:
         persone.add(propria.pk)
-    richieste = RichiestaShop.objects.filter(persona_id__in=persone).select_related(
-        "persona", "unita", "articolo", "quota__tipo"
+    richieste = (
+        RichiestaShop.objects.filter(persona_id__in=persone)
+        .select_related("persona", "unita", "articolo", "quota__tipo")
+        .order_by("-creato_il", "pk")
     )
     chiusura = ChiusuraShop.carica()
     return {
         "chiuso": chiusura.chiuso,
         "messaggio_chiusura": _messaggio_chiusura(chiusura) if chiusura.chiuso else "",
         "puo_chiudere": policy.puo_chiudere_shop(user),
-        "richieste": [_richiesta_out(r, per_la_famiglia=True) for r in richieste],
+        "richieste": [_famiglia_out(parti) for parti in servizi.riunisci(richieste)],
         "per_chi": [_per_chi_out(p) for p in _per_chi(user)],
         "gestisce": policy.unita_shop(user) != set(),
     }
@@ -464,7 +582,7 @@ def invia_carrello(request, dati: CarrelloIn):
             }
         )
     richieste = _esegui(servizi.chiedi_carrello, righe, request.auth)
-    return Status(201, [_richiesta_out(r, per_la_famiglia=True) for r in richieste])
+    return Status(201, [_famiglia_out([r]) for r in richieste])
 
 
 @router.delete("/scoutshop/richieste/{richiesta_id}", response=RichiestaOut)
@@ -513,7 +631,7 @@ class OrdineDaRimborsare(Schema):
 
 
 class GestioneOut(Schema):
-    richieste: list[RichiestaOut]
+    richieste: list[RichiestaStaffOut]
     # Orders with items the shop did not have, whose refund is not recorded yet (DEC-502).
     ordini_da_rimborsare: list[OrdineDaRimborsare] = []
     # The members the user may write a request for.
@@ -539,7 +657,9 @@ def gestione(request, anche_chiuse: bool = False):
     unita = policy.unita_shop(request.auth)
     if unita == set():
         raise HttpError(403, "Le richieste le gestiscono gli staff e i capigruppo.")
-    richieste = RichiestaShop.objects.select_related("persona", "unita", "articolo", "quota")
+    richieste = RichiestaShop.objects.select_related(
+        "persona", "unita__collegata_a", "articolo", "quota", "deposito__collegata_a"
+    ).order_by("stato", "creato_il", "pk")
     if unita is not None:
         richieste = richieste.filter(unita_id__in=unita)
     if not anche_chiuse:
@@ -559,8 +679,13 @@ def gestione(request, anche_chiuse: bool = False):
         }
         for a in appartenenze.order_by("persona__cognome", "persona__nome")
     }
+    richieste = list(richieste)
+    provenienze = _provenienze(richieste)
+    divise = set(
+        RichiestaShop.objects.filter(divisa_da__in=richieste).values_list("divisa_da_id", flat=True)
+    )
     return {
-        "richieste": [_richiesta_out(r) for r in richieste.order_by("stato", "creato_il")],
+        "richieste": [_staff_out(r, provenienze.get(r.pk), divise) for r in richieste],
         "soci": list(soci.values()),
         "unita": [{"id": u.pk, "nome": str(u)} for u in _unita_gestite(request.auth)],
         "ordini_da_rimborsare": _ordini_da_rimborsare(request.auth),
@@ -599,9 +724,10 @@ class RichiestaUnitaIn(Schema):
     taglia: str = ""
     quantita: int = 1
     note: str = ""
+    per_deposito: bool = False  # to fill the unit's, or the group's, stock (DEC-543)
 
 
-@router.post("/scoutshop/richieste-unita", response={201: RichiestaOut})
+@router.post("/scoutshop/richieste-unita", response={201: RichiestaStaffOut})
 def nuova_richiesta_unita(request, dati: RichiestaUnitaIn):
     """What a unit, or the group, needs: confirmed at once, no fee (DEC-497)."""
     _attiva()
@@ -619,8 +745,9 @@ def nuova_richiesta_unita(request, dati: RichiestaUnitaIn):
         quantita=dati.quantita,
         utente=request.auth,
         note=dati.note,
+        per_deposito=dati.per_deposito,
     )
-    return Status(201, _richiesta_out(richiesta))
+    return Status(201, _staff_out(richiesta))
 
 
 # --- The list for the order (DEC-500) ----------------------------------------------------------
@@ -648,7 +775,10 @@ class RigaElenco(Schema):
 
 class DaRicomprare(Schema):
     nome_articolo: str
-    scorta: int
+    taglia: str
+    deposito: str
+    scorta: int  # the free pieces
+    in_arrivo: int
     soglia: int
 
 
@@ -656,7 +786,7 @@ class ElencoOut(Schema):
     titolo: str
     righe: list[RigaElenco]
     totale: Decimal
-    # The group's own items below their threshold (DEC-506).
+    # What is below its threshold in the stocks (DEC-506, DEC-543).
     da_ricomprare: list[DaRicomprare] = []
 
 
@@ -689,17 +819,29 @@ def elenco_per_ordine(request, unita_id: int | None = None):
         "titolo": titolo,
         "righe": righe_elenco,
         "totale": sum((r["totale"] for r in righe_elenco), Decimal("0")),
-        "da_ricomprare": servizi.da_ricomprare(),
+        "da_ricomprare": deposito.da_ricomprare(gestite if unita_id is None else {unita_id}),
     }
+
+
+class DaDoveIn(Schema):
+    """The pieces taken from the stocks; the rest is to order (DEC-543)."""
+
+    unita: int = 0
+    gruppo: int = 0
+
+
+def _da_dove(dati: DaDoveIn | None) -> deposito.DaDove | None:
+    return None if dati is None else deposito.DaDove(dati.unita, dati.gruppo)
 
 
 class ConfermaIn(Schema):
     quando_pagare: str  # SUBITO, CONSEGNA
     scadenza: date | None = None
     prezzo: Decimal | None = None
+    da_dove: DaDoveIn | None = None
 
 
-@router.post("/scoutshop/richieste/{richiesta_id}/conferma", response=RichiestaOut)
+@router.post("/scoutshop/richieste/{richiesta_id}/conferma", response=RichiestaStaffOut)
 def conferma(request, richiesta_id: int, dati: ConfermaIn):
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(
@@ -709,13 +851,23 @@ def conferma(request, richiesta_id: int, dati: ConfermaIn):
         quando_pagare=dati.quando_pagare,
         scadenza=dati.scadenza,
         prezzo=dati.prezzo,
+        da_dove=_da_dove(dati.da_dove),
     )
-    return _richiesta_out(richiesta)
+    return _staff_out(richiesta)
+
+
+@router.post("/scoutshop/richieste/{richiesta_id}/provenienza", response=list[RichiestaStaffOut])
+def cambia_provenienza(request, richiesta_id: int, dati: DaDoveIn):
+    """From the stock or to order, chosen again after the confirmation (DEC-543)."""
+    richiesta = _da_gestire(request, richiesta_id)
+    parti = _esegui(deposito.cambia_provenienza, richiesta, _da_dove(dati))
+    return [_staff_out(r) for r in parti]
 
 
 class DaConfermare(Schema):
     id: int
     prezzo: Decimal | None = None
+    da_dove: DaDoveIn | None = None
 
 
 class ConfermaMolteIn(Schema):
@@ -724,31 +876,33 @@ class ConfermaMolteIn(Schema):
     scadenza: date | None = None
 
 
-@router.post("/scoutshop/conferme", response=list[RichiestaOut])
+@router.post("/scoutshop/conferme", response=list[RichiestaStaffOut])
 def conferma_molte(request, dati: ConfermaMolteIn):
-    """Several at once: one fee per person, one message per family (DEC-534)."""
+    """Several at once: one fee per person, one message per family (DEC-534). Every part of
+    those split between the stock and the order is in the answer (DEC-543)."""
     ids = list(dict.fromkeys(r.id for r in dati.richieste))
     richieste = [_da_gestire(request, i) for i in ids]
-    _esegui(
+    parti = _esegui(
         servizi.conferma_molte,
         richieste,
         utente=request.auth,
         quando_pagare=dati.quando_pagare,
         scadenza=dati.scadenza,
         prezzi={r.id: r.prezzo for r in dati.richieste},
+        da_dove={r.id: _da_dove(r.da_dove) for r in dati.richieste},
     )
-    return [_richiesta_out(r) for r in richieste]
+    return [_staff_out(r) for r in parti]
 
 
 class MotivoIn(Schema):
     motivo: str
 
 
-@router.post("/scoutshop/richieste/{richiesta_id}/annulla", response=RichiestaOut)
+@router.post("/scoutshop/richieste/{richiesta_id}/annulla", response=RichiestaStaffOut)
 def annulla(request, richiesta_id: int, dati: MotivoIn):
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(servizi.annulla, richiesta, dati.motivo)
-    return _richiesta_out(richiesta)
+    return _staff_out(richiesta)
 
 
 class PrezzoIn(Schema):
@@ -756,19 +910,19 @@ class PrezzoIn(Schema):
     motivo: str
 
 
-@router.post("/scoutshop/richieste/{richiesta_id}/prezzo", response=RichiestaOut)
+@router.post("/scoutshop/richieste/{richiesta_id}/prezzo", response=RichiestaStaffOut)
 def cambia_prezzo(request, richiesta_id: int, dati: PrezzoIn):
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(servizi.cambia_prezzo, richiesta, dati.prezzo, dati.motivo)
-    return _richiesta_out(richiesta)
+    return _staff_out(richiesta)
 
 
-@router.post("/scoutshop/richieste/{richiesta_id}/mancante", response=RichiestaOut)
+@router.post("/scoutshop/richieste/{richiesta_id}/mancante", response=RichiestaStaffOut)
 def mancante(request, richiesta_id: int):
     """The shop has not got it, also after the order (DEC-502)."""
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(servizi.segna_mancante, richiesta)
-    return _richiesta_out(richiesta)
+    return _staff_out(richiesta)
 
 
 class SceltaIn(Schema):
@@ -788,23 +942,34 @@ def scelta_mancante(request, richiesta_id: int, dati: SceltaIn):
     )
     if not famiglia and not policy.puo_gestire_shop(request.auth, richiesta.unita_id):
         raise HttpError(404, "Richiesta non trovata.")
-    _esegui(servizi.scegli_mancante, richiesta, dati.scelta, dalla_famiglia=famiglia)
-    richiesta.refresh_from_db()
-    return _richiesta_out(richiesta, per_la_famiglia=famiglia)
+    if not famiglia:
+        _esegui(servizi.scegli_mancante, richiesta, dati.scelta, dalla_famiglia=False)
+        richiesta.refresh_from_db()
+        return _richiesta_out(richiesta)
+    # The family sees one request: its choice is for the parts missing at the shop (DEC-543).
+    mancanti = [
+        r
+        for r in servizi._parti(richiesta)
+        if r.stato == StatoRichiesta.CONFERMATA and r.mancante_il
+    ]
+    with transaction.atomic():
+        for parte in mancanti or [richiesta]:
+            _esegui(servizi.scegli_mancante, parte, dati.scelta, dalla_famiglia=True)
+    return _famiglia_out(servizi._parti(richiesta))
 
 
-@router.post("/scoutshop/richieste/{richiesta_id}/pronta", response=RichiestaOut)
+@router.post("/scoutshop/richieste/{richiesta_id}/pronta", response=RichiestaStaffOut)
 def pronta(request, richiesta_id: int):
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(servizi.segna_pronta, richiesta)
-    return _richiesta_out(richiesta)
+    return _staff_out(richiesta)
 
 
-@router.post("/scoutshop/richieste/{richiesta_id}/consegnata", response=RichiestaOut)
+@router.post("/scoutshop/richieste/{richiesta_id}/consegnata", response=RichiestaStaffOut)
 def consegnata(request, richiesta_id: int):
     richiesta = _da_gestire(request, richiesta_id)
     _esegui(servizi.consegna, richiesta, request.auth)
-    return _richiesta_out(richiesta)
+    return _staff_out(richiesta)
 
 
 class OrdineIn(Schema):
@@ -1316,20 +1481,3 @@ def togli_voce(request, voce_id: int):
     _gestore_catalogo(request)
     _esegui(servizi.togli_voce, get_object_or_404(VoceShop, pk=voce_id))
     return Status(204, None)
-
-
-# --- The stock of the group's own items (DEC-506) ----------------------------------------------
-
-
-class ScortaIn(Schema):
-    # Pieces to add (positive) or take away (negative).
-    quantita: int
-    motivo: str
-
-
-@router.post("/scoutshop/catalogo/{articolo_id}/scorta", response=ArticoloOut)
-def correggi_scorta(request, articolo_id: int, dati: ScortaIn):
-    _gestore_catalogo(request)
-    articolo = get_object_or_404(ArticoloShop, pk=articolo_id)
-    _esegui(servizi.correggi_scorta, articolo, dati.quantita, dati.motivo, request.auth)
-    return _articolo_out(articolo)

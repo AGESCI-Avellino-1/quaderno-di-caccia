@@ -649,14 +649,45 @@ _TIPI = [
     ),
     TipoEmail(
         "scoutshop_pronta",
-        "Articolo dello ScoutShop pronto",
-        "Alla famiglia, quando l'articolo è arrivato ed è pronto per il ritiro.",
+        "Articoli dello ScoutShop pronti",
+        "Alla famiglia, quando gli articoli sono pronti per il ritiro: una sola email con tutti "
+        "quelli segnati insieme, anche di più figli.",
         "[Nome sito]: pronto per il ritiro",
-        "<p>Ciao,</p><p>[Articolo] per [Persona] è arrivato: è pronto per il ritiro dallo "
-        "staff.</p><p>[Link]</p>",
+        "<p>Ciao,</p><p>è pronto per il ritiro dallo staff, per [Persona]: [Articolo].</p>"
+        "<p>[Link]</p>",
         (
             PERSONA,
-            Segnaposto("Articolo", "articolo, taglia e quantità", "Camicia XS", True),
+            Segnaposto(
+                "Articolo",
+                "gli articoli pronti, con taglia e quantità, separati da punto e virgola",
+                "Camicia XS; Fazzolettone",
+                True,
+            ),
+            _link("la pagina degli ordini"),
+        ),
+    ),
+    TipoEmail(
+        "scoutshop_consegnata",
+        "Articoli dello ScoutShop consegnati",
+        "Alla famiglia, quando lo staff segna gli articoli consegnati: una sola email con tutti "
+        "quelli segnati insieme, anche di più figli, e quanto resta da pagare.",
+        "[Nome sito]: articoli consegnati",
+        "<p>Ciao,</p><p>lo staff ha segnato come consegnato, per [Persona]: [Articolo].</p>"
+        "<p>[Da pagare]</p><p>Se qualcosa non torna, dillo allo staff.</p><p>[Link]</p>",
+        (
+            PERSONA,
+            Segnaposto(
+                "Articolo",
+                "gli articoli consegnati, con taglia e quantità, separati da punto e virgola",
+                "Camicia XS; Fazzolettone",
+                True,
+            ),
+            Segnaposto(
+                "Da pagare",
+                "quanto resta da pagare delle quote di questi articoli",
+                "Resta da pagare 33,40 €: lo trovi in «Le mie quote».",
+                True,
+            ),
             _link("la pagina degli ordini"),
         ),
     ),
@@ -1171,6 +1202,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "scoutshop_da_confermare",
             "scoutshop_confermata",
             "scoutshop_pronta",
+            "scoutshop_consegnata",
             "scoutshop_cambiata",
             "scoutshop_catalogo",
             "scoutshop_catalogo_fermo",

@@ -248,3 +248,42 @@ describe('Le mie richieste', () => {
     expect(vista.text().toLowerCase()).not.toContain('deposito')
   })
 })
+
+describe('GestioneShop, several at once', () => {
+  it('marks the ticked ones ready or delivered with one call', async () => {
+    const ordinata = { ...RICHIESTA, stato: 'ORDINATA' }
+    const chiamate = stubFetch(() => ({
+      richieste: [
+        ordinata,
+        { ...ordinata, id: 4 },
+        { ...ordinata, id: 5, della_unita: true, per_deposito: true },
+      ],
+      soci: [],
+      unita: [],
+      ordini_da_rimborsare: [],
+      puo_ordinare_per_il_gruppo: false,
+      puo_aggiornare_catalogo: false,
+    }))
+    const vista = mount(GestioneShop, {
+      props: { catalogo: [] },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await flushPromises()
+    const bottone = (testo: string) =>
+      vista.findAll('button').find((b) => b.text().startsWith(testo))!
+    expect(bottone('Segna consegnate').attributes('disabled')).toBeDefined()
+    await bottone('Tutte').trigger('click')
+    // What fills the stock is delivered, never ready to collect.
+    expect(bottone('Segna pronte per il ritiro').text()).toContain('(2)')
+    expect(bottone('Segna consegnate').text()).toContain('(3)')
+    await bottone('Segna pronte per il ritiro').trigger('click')
+    await flushPromises()
+    expect(vista.text()).toContain('2 richieste segnate pronte: ogni famiglia riceve un solo')
+    await bottone('Segna consegnate').trigger('click')
+    await flushPromises()
+    expect(chiamate).toEqual([
+      { url: '/api/v1/scoutshop/pronte', metodo: 'POST', corpo: { richieste: [3, 4] } },
+      { url: '/api/v1/scoutshop/consegne', metodo: 'POST', corpo: { richieste: [5] } },
+    ])
+  })
+})

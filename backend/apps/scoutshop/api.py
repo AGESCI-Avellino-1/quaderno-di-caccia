@@ -972,6 +972,26 @@ def consegnata(request, richiesta_id: int):
     return _staff_out(richiesta)
 
 
+class RichiesteIn(Schema):
+    richieste: list[int]
+
+
+@router.post("/scoutshop/pronte", response=list[RichiestaStaffOut])
+def pronte(request, dati: RichiesteIn):
+    """Several ready at once, one message per family (DEC-544)."""
+    richieste = [_da_gestire(request, i) for i in dict.fromkeys(dati.richieste)]
+    _esegui(servizi.segna_pronte, richieste)
+    return [_staff_out(r) for r in richieste]
+
+
+@router.post("/scoutshop/consegne", response=list[RichiestaStaffOut])
+def consegne(request, dati: RichiesteIn):
+    """Several delivered at once, one message per family (DEC-544)."""
+    richieste = [_da_gestire(request, i) for i in dict.fromkeys(dati.richieste)]
+    _esegui(servizi.consegna_molte, richieste, request.auth)
+    return [_staff_out(r) for r in richieste]
+
+
 class OrdineIn(Schema):
     richieste: list[int]
     data: date

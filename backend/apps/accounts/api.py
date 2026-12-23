@@ -152,6 +152,8 @@ class Profilo(Schema):
     # ScoutShop orders (DEC-483): who may ask (for themself or a minor child), who handles them.
     scoutshop: bool = False
     scoutshop_gestisce: bool = False
+    # The requests waiting for this capo's confirmation (DEC-544).
+    scoutshop_da_confermare: int = 0
     # The stocks of its items (DEC-543): every capo.
     scoutshop_deposito: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
@@ -290,6 +292,9 @@ def _funzioni(user) -> dict:
         "babbo_natale": funzioni.BABBO_NATALE in attive and policy.vede_babbo_natale(user),
         "scoutshop": funzioni.SCOUTSHOP in attive and policy.chiede_allo_shop(user),
         "scoutshop_gestisce": funzioni.SCOUTSHOP in attive and policy.unita_shop(user) != set(),
+        "scoutshop_da_confermare": (
+            _scoutshop_da_confermare(user) if funzioni.SCOUTSHOP in attive else 0
+        ),
         "scoutshop_deposito": funzioni.SCOUTSHOP in attive and policy.puo_usare_deposito_shop(user),
         "cerimonie": funzioni.CERIMONIE in attive
         and (policy.puo_scrivere_voci(user) or policy.voci_visibili(user).exists()),
@@ -356,6 +361,16 @@ def _pagamenti_da_verificare(user) -> int:
         stato=StatoSegnalazione.IN_VERIFICA
     ).prefetch_related("quote__persona")
     return sum(1 for s in in_attesa if policy.puo_verificare_segnalazione(user, s))
+
+
+def _scoutshop_da_confermare(user) -> int:
+    from apps.scoutshop.models import RichiestaShop, StatoRichiesta
+
+    unita = policy.unita_shop(user)
+    richieste = RichiestaShop.objects.filter(stato=StatoRichiesta.INVIATA)
+    if unita is not None:
+        richieste = richieste.filter(unita_id__in=unita)
+    return richieste.count()
 
 
 class NuovoInvito(Schema):

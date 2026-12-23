@@ -56,13 +56,15 @@ Quando lo staff conferma ricevi un'email: ti dice quanto pagare e se prima dell'
 data) o alla consegna. Se lo staff conferma più richieste insieme, anche di più figli, ricevi una
 sola email con tutti gli articoli. La quota si chiama «Rimborso acquisti ScoutShop», una per ogni
 ragazzo/a con il totale dei suoi articoli: la trovi in [Le mie quote](genitore/quote) e si paga
-come le altre. Ricevi un avviso anche quando l'articolo è pronto per il ritiro, e se lo staff annulla la
+come le altre. Ricevi un avviso anche quando gli articoli sono pronti per il ritiro e quando lo
+staff li segna consegnati (con quanto resta da pagare), e se lo staff annulla la
 richiesta o ne cambia il prezzo (per esempio perché è esaurito o costa di più).
 
 ## Se fai parte dello staff
 
 Nel menu, in **ScoutShop**, tocca **Richieste da gestire**. Vedi le richieste dei ragazzi/e
-e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per stato.
+e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per stato. Il numero
+accanto alla voce del menu dice quante aspettano la conferma.
 
 - **Conferma…**: controlla il prezzo (puoi correggerlo), scegli se la famiglia paga **Prima
   dell'ordine** (con la scadenza) o **Alla consegna**, e tocca **Conferma**. Pagando prima la
@@ -97,7 +99,12 @@ e dei capi della tua unità (i capigruppo quelle di tutte le unità), divise per
   voce «Acquisti per ordini ScoutShop». I capigruppo possono fare un **ordine del gruppo** con le
   richieste di più unità.
 - Quando arriva tocca **Pronta per il ritiro** (la famiglia riceve un avviso) e, alla consegna,
-  **Consegnata**.
+  **Consegnata** (la famiglia riceve un'email con cosa ha ritirato e quanto resta da pagare).
+- Per **segnarne più insieme**, spunta le richieste in **Confermate, dal deposito**, **Ordinate** o
+  **Pronte per il ritiro** (**Tutte** le spunta in una volta) e tocca **Segna pronte per il ritiro**
+  o **Segna consegnate**: il numero tra parentesi dice quante sono. Ogni famiglia riceve una sola
+  email con tutti gli articoli, anche di più figli. Se una richiesta non si può segnare, per
+  esempio perché in deposito mancano i pezzi, non cambia niente e l'app dice perché.
 
 Se una richiesta aspetta la conferma da più di una settimana, lo staff riceve un promemoria.
 In fondo alla pagina puoi scrivere una **Richiesta per una famiglia** che te l'ha chiesta a voce

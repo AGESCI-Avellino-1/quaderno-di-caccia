@@ -15,15 +15,18 @@ import ProvenienzaShop from '@/components/ProvenienzaShop.vue'
 import RichiestaUnitaShop from '@/components/RichiestaUnitaShop.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiGiustificativo } from '@/offline/giustificativo'
+import { useSessioneStore } from '@/stores/sessione'
 
 // The staff's side of the ScoutShop orders (DEC-485…DEC-488): confirm (price, when the family
 // pays), cancel until ordered, order several at once with the amount really paid, mark ready
 // and delivered. The capigruppo see every unit and may order for the group. The unit's own
 // requests (DEC-497), the list for the order (DEC-500) and the items missing at the shop, with
 // what the shop gave back (DEC-502). Several requests confirmed at once (DEC-534). The
-// pieces taken from the stocks, which may split a request in two (DEC-543). Online only.
+// pieces taken from the stocks, which may split a request in two (DEC-543). Several ready or
+// delivered at once (DEC-544). Online only.
 const props = defineProps<{ catalogo: ArticoloShop[] }>()
 const { errore, inCorso, esegui } = useErrore()
+const sessione = useSessioneStore()
 const dati = ref<GestioneShop | null>(null)
 const ancheChiuse = ref(false)
 const esito = ref('')
@@ -34,6 +37,10 @@ async function carica() {
   dati.value = (await esegui(() => api.gestioneShop(ancheChiuse.value))) ?? null
 }
 watch(ancheChiuse, carica, { immediate: true })
+async function ricarica() {
+  await carica()
+  await sessione.carica() // the menu counter
+}
 
 const STATI = ['INVIATA', 'CONFERMATA', 'ORDINATA', 'PRONTA', 'CONSEGNATA', 'ANNULLATA'] as const
 const TITOLI: Record<string, string> = {
@@ -95,7 +102,7 @@ async function fatto(promessa: () => Promise<unknown>, messaggio: string) {
   if ((await esegui(promessa)) === undefined) return
   aperta.id = 0
   esito.value = messaggio
-  await carica()
+  await ricarica()
 }
 function conferma(r: RichiestaStaffShop) {
   return fatto(
@@ -125,7 +132,11 @@ const pronta = (r: RichiestaStaffShop) =>
 const consegnata = (r: RichiestaStaffShop) =>
   fatto(
     () => api.consegnataShop(r.id),
-    r.per_deposito ? 'Arrivata: i pezzi sono in deposito.' : 'Segnata consegnata.',
+    r.per_deposito
+      ? 'Arrivata: i pezzi sono in deposito.'
+      : r.della_unita
+        ? 'Segnata consegnata.'
+        : 'Segnata consegnata: la famiglia riceve un avviso.',
   )
 const cambiaDaDove = (r: RichiestaStaffShop) =>
   fatto(() => api.provenienzaShop(r.id, aperta.daDove), 'Cambiato da dove si prendono i pezzi.')
@@ -143,6 +154,35 @@ const SCELTE: Record<string, string> = {
   ASPETTA: 'si aspetta che torni disponibile',
   ANNULLA: 'la famiglia vuole annullarla: restituisci la quota dalla ricevuta, poi annulla',
 }
+
+// --- Several ready or delivered at once (DEC-544): one email per family -------------------------
+const daSegnare = reactive<Record<number, boolean>>({})
+const puoEsserePronta = (r: RichiestaStaffShop) =>
+  (r.stato === 'ORDINATA' && !r.per_deposito) ||
+  (r.stato === 'CONFERMATA' && !!r.dal_deposito && !r.della_unita)
+const consegnabile = (r: RichiestaStaffShop) =>
+  r.stato === 'ORDINATA' || r.stato === 'PRONTA' || (r.stato === 'CONFERMATA' && !!r.dal_deposito)
+const spuntate = (richieste: RichiestaStaffShop[]) => richieste.filter((r) => daSegnare[r.id])
+function scegliDaSegnare(richieste: RichiestaStaffShop[], si: boolean) {
+  for (const r of richieste) daSegnare[r.id] = si
+}
+async function segnaInsieme(
+  richieste: RichiestaStaffShop[],
+  chiamata: (ids: number[]) => Promise<unknown>,
+  cosa: [string, string],
+) {
+  const n = richieste.length
+  await fatto(
+    () => chiamata(richieste.map((r) => r.id)),
+    `${n === 1 ? `Una richiesta segnata ${cosa[0]}` : `${n} richieste segnate ${cosa[1]}`}` +
+      (richieste.every((r) => r.della_unita) ? '.' : ': ogni famiglia riceve un solo avviso.'),
+  )
+  if (esito.value) for (const r of richieste) delete daSegnare[r.id]
+}
+const segnaPronte = (richieste: RichiestaStaffShop[]) =>
+  segnaInsieme(richieste, api.pronteShop, ['pronta', 'pronte'])
+const segnaConsegnate = (richieste: RichiestaStaffShop[]) =>
+  segnaInsieme(richieste, api.consegneShop, ['consegnata', 'consegnate'])
 
 // --- Several confirmed at once (DEC-534): one fee per person, one email per family -------------
 const daConfermare = reactive<Record<number, boolean>>({})
@@ -454,6 +494,44 @@ const perChi = computed(() =>
           Nessuna
         </button>
       </div>
+      <!-- Several ready or delivered at once (DEC-544). -->
+      <div
+        v-if="richieste.some(consegnabile)"
+        class="d-flex flex-wrap align-items-center gap-3 mb-3 small"
+      >
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-primary"
+          @click="scegliDaSegnare(richieste, true)"
+        >
+          Tutte
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-secondary"
+          :disabled="!spuntate(richieste).length"
+          @click="scegliDaSegnare(richieste, false)"
+        >
+          Nessuna
+        </button>
+        <button
+          v-if="richieste.some(puoEsserePronta)"
+          type="button"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="inCorso || !spuntate(richieste).some(puoEsserePronta)"
+          @click="segnaPronte(spuntate(richieste).filter(puoEsserePronta))"
+        >
+          Segna pronte per il ritiro ({{ spuntate(richieste).filter(puoEsserePronta).length }})
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="inCorso || !spuntate(richieste).length"
+          @click="segnaConsegnate(spuntate(richieste))"
+        >
+          Segna consegnate ({{ spuntate(richieste).length }})
+        </button>
+      </div>
       <ul class="list-group">
         <li v-for="r in richieste" :key="r.id" class="list-group-item">
           <div class="d-flex flex-wrap align-items-baseline gap-3">
@@ -472,6 +550,14 @@ const perChi = computed(() =>
               type="checkbox"
               class="check"
               :aria-label="`Conferma ${r.nome_articolo} per ${r.persona}`"
+            />
+            <input
+              v-else-if="consegnabile(r)"
+              :id="`segna-${r.id}`"
+              v-model="daSegnare[r.id]"
+              type="checkbox"
+              class="check"
+              :aria-label="`Scegli ${r.nome_articolo} per ${r.persona}`"
             />
             <strong>{{ r.persona }}</strong>
             <span v-if="r.della_unita" class="badge theme-secondary">per l'unità</span>
@@ -515,10 +601,7 @@ const perChi = computed(() =>
               Conferma…
             </button>
             <button
-              v-if="
-                (stato === 'ORDINATA' && !r.per_deposito) ||
-                (stato === 'CONFERMATA' && r.dal_deposito && !r.della_unita)
-              "
+              v-if="puoEsserePronta(r)"
               type="button"
               class="btn btn-sm btn-outline theme-primary"
               :disabled="inCorso"
@@ -527,11 +610,7 @@ const perChi = computed(() =>
               Pronta per il ritiro
             </button>
             <button
-              v-if="
-                stato === 'ORDINATA' ||
-                stato === 'PRONTA' ||
-                (stato === 'CONFERMATA' && r.dal_deposito)
-              "
+              v-if="consegnabile(r)"
               type="button"
               class="btn btn-sm btn-outline theme-primary"
               :disabled="inCorso"
@@ -871,7 +950,7 @@ const perChi = computed(() =>
       :per-chi="perChi"
       :catalogo="props.catalogo"
       per-una-famiglia
-      @inviata="carica"
+      @inviata="ricarica"
     />
     <RichiestaUnitaShop
       v-if="(dati.unita.length || dati.puo_ordinare_per_il_gruppo) && props.catalogo.length"

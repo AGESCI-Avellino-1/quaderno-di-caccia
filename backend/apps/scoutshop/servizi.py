@@ -143,11 +143,7 @@ def _avvisa_pronta(richiesta: RichiestaShop, gia_pronti: int = 0) -> None:
     """Told once, when the last piece is ready."""
     pezzi = _pronti(richiesta)
     if pezzi and not gia_pronti:
-        transaction.on_commit(
-            lambda: _alla_famiglia(
-                richiesta, "scoutshop_pronta", "Pronta per il ritiro", pezzi=pezzi
-            )
-        )
+        transaction.on_commit(lambda: _pronte_alle_famiglie([(richiesta, pezzi)]))
 
 
 def _valori(richiesta: RichiestaShop, link: str = LINK, pezzi: int | None = None) -> dict[str, str]:
@@ -485,31 +481,89 @@ def _elenco_nomi(nomi: list[str]) -> str:
     return nomi[0] if len(nomi) == 1 else f"{', '.join(nomi[:-1])} e {nomi[-1]}"
 
 
-def _conferme_alle_famiglie(richieste: list[RichiestaShop], quando: str) -> None:
-    """One message per family: the children who share their parents together."""
+def _per_famiglia(
+    richieste: list[RichiestaShop],
+) -> list[tuple[list[Persona], list[RichiestaShop]]]:
+    """Who is told and of what: the children who share their parents together. A unit's own
+    requests have no family (DEC-497)."""
     famiglie: dict[tuple, tuple[list[Persona], list[RichiestaShop]]] = {}
-    for della_persona in _per_persona(richieste).values():
+    per_persona = _per_persona([r for r in richieste if r.persona_id is not None])
+    for della_persona in per_persona.values():
         persone = famiglia_da_avvisare(della_persona[0].persona)
         chiave = tuple(sorted(p.pk for p in persone)) or ("persona", della_persona[0].persona_id)
         famiglie.setdefault(chiave, (persone, []))[1].extend(della_persona)
-    for persone, della_famiglia in famiglie.values():
-        nomi = list(dict.fromkeys(r.per_chi for r in della_famiglia))
+    return list(famiglie.values())
+
+
+def _insieme(voci: list[tuple[RichiestaShop, int, str]]) -> dict[str, str]:
+    """The placeholders of one message about several requests: each with its pieces and what
+    to add after them; whose they are only when the children are more than one."""
+    nomi = list(dict.fromkeys(r.per_chi for r, _, _ in voci))
+    articoli = [
+        _valori(r, pezzi=pezzi)["Articolo"] + nota + (f" ({r.per_chi})" if len(nomi) > 1 else "")
+        for r, pezzi, nota in voci
+    ]
+    return {
+        **_valori(voci[0][0]),
+        "Persona": _elenco_nomi(nomi),
+        "Articolo": "; ".join(articoli),
+    }
+
+
+def _conferme_alle_famiglie(richieste: list[RichiestaShop], quando: str) -> None:
+    """One message per family."""
+    for persone, della_famiglia in _per_famiglia(richieste):
         # A request split between the stock and the order is one for the family (DEC-543).
-        intere = [(parti[0], sum(r.quantita for r in parti)) for parti in riunisci(della_famiglia)]
-        articoli = [
-            _valori(r, pezzi=pezzi)["Articolo"] + (f" ({r.per_chi})" if len(nomi) > 1 else "")
-            for r, pezzi in intere
+        intere = [
+            (parti[0], sum(r.quantita for r in parti), "") for parti in riunisci(della_famiglia)
         ]
         titolo = "Richiesta confermata" if len(intere) == 1 else "Richieste confermate"
         notifica("avvisi", persone, titolo, LINK)
         valori = {
-            **_valori(della_famiglia[0]),
-            "Persona": _elenco_nomi(nomi),
-            "Articolo": "; ".join(articoli),
+            **_insieme(intere),
             "Importo": euro(sum((r.totale for r in della_famiglia), Decimal("0"))),
             "Scadenza": quando,
         }
         invia("scoutshop_confermata", valori, _indirizzi(persone))
+
+
+def _pronte_alle_famiglie(pronte: list[tuple[RichiestaShop, int]]) -> None:
+    """One message per family with everything to collect; the pieces of each (DEC-544)."""
+    pezzi = {r.pk: n for r, n in pronte}
+    for persone, della_famiglia in _per_famiglia([r for r, _ in pronte]):
+        titolo = "Pronta per il ritiro" if len(della_famiglia) == 1 else "Pronte per il ritiro"
+        notifica("avvisi", persone, titolo, LINK)
+        valori = _insieme([(r, pezzi[r.pk], "") for r in della_famiglia])
+        invia("scoutshop_pronta", valori, _indirizzi(persone))
+
+
+def _consegne_alle_famiglie(richieste: list[RichiestaShop], ora_pronte: dict[int, int]) -> None:
+    """One message per family with what was collected and what is left to pay (DEC-544).
+    `ora_pronte`: by request, the other pieces that this delivery left ready to collect."""
+    for persone, della_famiglia in _per_famiglia(richieste):
+        voci = []
+        for parti in riunisci(della_famiglia):
+            altri = ora_pronte.get(parti[0].divisa_da_id or parti[0].pk)
+            nota = f" - pronti per il ritiro altri {altri}" if altri else ""
+            voci.append((parti[0], sum(r.quantita for r in parti), nota))
+        titolo = "Articolo consegnato" if len(voci) == 1 else "Articoli consegnati"
+        notifica("avvisi", persone, titolo, LINK)
+        quote = {r.quota_id: r.quota for r in della_famiglia if r.quota_id is not None}
+        for quota in quote.values():
+            quota.refresh_from_db()
+        resta = sum(
+            (max(q.residuo, Decimal("0")) for q in quote.values() if q.annullata_il is None),
+            Decimal("0"),
+        )
+        valori = {
+            **_insieme(voci),
+            "Da pagare": (
+                f"Resta da pagare {euro(resta)}: lo trovi in «Le mie quote»."
+                if resta
+                else "Non resta niente da pagare."
+            ),
+        }
+        invia("scoutshop_consegnata", valori, _indirizzi(persone))
 
 
 @transaction.atomic
@@ -651,28 +705,64 @@ def proposta_importo(richieste: list[RichiestaShop]) -> Decimal:
     return sum((r.totale for r in richieste), Decimal("0"))
 
 
-@transaction.atomic
 def segna_pronta(richiesta: RichiestaShop) -> None:
-    """After the order, or right after the confirmation from the stock (DEC-543)."""
-    if richiesta.dal_deposito:
-        if richiesta.stato != StatoRichiesta.CONFERMATA:
-            raise ValidationError("Si segna pronta una richiesta confermata.")
-        deposito.blocca([richiesta.articolo_id])
-        deposito.controlla_pezzi(richiesta)
-    elif richiesta.stato != StatoRichiesta.ORDINATA:
-        raise ValidationError("Pronta per il ritiro si segna dopo l'ordine.")
-    richiesta.stato = StatoRichiesta.PRONTA
-    richiesta.pronta_il = timezone.localdate()
-    richiesta.save()
-    _avvisa_pronta(richiesta)
+    segna_pronte([richiesta])
+
+
+def _blocca_e_rileggi(richieste: list[RichiestaShop]) -> None:
+    deposito.blocca([r.articolo_id for r in richieste])
+    for richiesta in richieste:
+        richiesta.refresh_from_db(fields=["stato"])
 
 
 @transaction.atomic
+def segna_pronte(richieste: list[RichiestaShop]) -> None:
+    """After the order, or right after the confirmation from the stock (DEC-543). All or
+    none, one message per family (DEC-544)."""
+    if not richieste:
+        raise ValidationError("Scegli almeno una richiesta da segnare pronta.")
+    _blocca_e_rileggi(richieste)
+    for richiesta in richieste:
+        if richiesta.dal_deposito:
+            if richiesta.stato != StatoRichiesta.CONFERMATA:
+                raise ValidationError("Si segna pronta una richiesta confermata.")
+        elif richiesta.stato != StatoRichiesta.ORDINATA:
+            raise ValidationError("Pronta per il ritiro si segna dopo l'ordine.")
+    deposito.controlla_pezzi(*(r for r in richieste if r.dal_deposito))
+    for richiesta in richieste:
+        richiesta.stato = StatoRichiesta.PRONTA
+        richiesta.pronta_il = timezone.localdate()
+        richiesta.save()
+    # A split request is told once its last piece is ready.
+    pronte = [(parti[0], _pronti(parti[0])) for parti in riunisci(richieste)]
+    pronte = [(r, pezzi) for r, pezzi in pronte if pezzi]
+    transaction.on_commit(lambda: _pronte_alle_famiglie(pronte))
+
+
 def consegna(richiesta: RichiestaShop, utente=None) -> None:
+    consegna_molte([richiesta], utente)
+
+
+@transaction.atomic
+def consegna_molte(richieste: list[RichiestaShop], utente=None) -> None:
     """Delivered; the fee to pay at delivery is due that day (DEC-486). From the stock as soon
-    as confirmed; what was ordered for a stock fills it (DEC-506, DEC-543)."""
-    deposito.blocca([richiesta.articolo_id])
-    richiesta.refresh_from_db(fields=["stato"])
+    as confirmed; what was ordered for a stock fills it (DEC-506, DEC-543). All or none, one
+    message per family (DEC-544)."""
+    if not richieste:
+        raise ValidationError("Scegli almeno una richiesta da segnare consegnata.")
+    _blocca_e_rileggi(richieste)
+    gia_pronti = {parti[0].pk: _pronti(parti[0]) for parti in riunisci(richieste)}
+    for richiesta in richieste:
+        _consegna_una(richiesta, utente)
+    ora_pronte = {
+        parti[0].divisa_da_id or parti[0].pk: _pronti(parti[0])
+        for parti in riunisci(richieste)
+        if not gia_pronti[parti[0].pk]
+    }
+    transaction.on_commit(lambda: _consegne_alle_famiglie(richieste, ora_pronte))
+
+
+def _consegna_una(richiesta: RichiestaShop, utente) -> None:
     ammessi = (
         (StatoRichiesta.CONFERMATA, StatoRichiesta.PRONTA)
         if richiesta.dal_deposito
@@ -688,7 +778,6 @@ def consegna(richiesta: RichiestaShop, utente=None) -> None:
         deposito.esce(richiesta, utente)
     elif richiesta.per_deposito:
         deposito.entra(richiesta, utente)
-    gia_pronti = _pronti(richiesta)
     oggi = timezone.localdate()
     richiesta.stato = StatoRichiesta.CONSEGNATA
     richiesta.consegnata_il = oggi
@@ -701,7 +790,6 @@ def consegna(richiesta: RichiestaShop, utente=None) -> None:
     richiesta.save()
     if richiesta.quando_pagare == QuandoPagare.CONSEGNA:
         _ricalcola_quota(richiesta.quota, "Consegnata")
-    _avvisa_pronta(richiesta, gia_pronti)
 
 
 def _quota_alla_consegna(richiesta: RichiestaShop, oggi: date) -> None:

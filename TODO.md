@@ -128,8 +128,8 @@ Decisi con il maintainer il 23/12 (DEC-543) chi usa il deposito (tutti i capi fa
 distinzione per i capigruppo), la richiesta divisa se i pezzi non
 bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
 
-Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (valutate, da sviluppare quando il
-maintainer lo dice):
+Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (valutate e sviluppate il 23/12,
+da provare su staging):
 
 - **Numero delle richieste da confermare** nel menu, come per i pagamenti da verificare: le richieste
   «Inviata» delle unità di chi gestisce (`policy.unita_shop`), contate nel profilo; il numero sta su

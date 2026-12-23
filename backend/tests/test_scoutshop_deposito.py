@@ -10,6 +10,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from openpyxl import load_workbook
 
+from apps.core.euro import euro
 from apps.diritti.servizi import fascicolo
 from apps.impostazioni import funzioni
 from apps.organizzazione import servizi as organizzazione
@@ -295,7 +296,80 @@ def test_pronta_quando_arriva_l_ultima_parte_consegnando_l_altra(
     mail.outbox.clear()
     with django_capture_on_commit_callbacks(execute=True):
         assert _fai(capo, parti[False], "consegnata").status_code == 200
-    assert len(mail.outbox) == 1 and "(1 di 2 pezzi)" in mail.outbox[0].body
+    assert len(mail.outbox) == 1
+    testo = " ".join(mail.outbox[0].body.split())
+    assert "(1 di 2 pezzi) - pronti per il ritiro altri 1" in testo
+    assert "Resta da pagare 26,90" in testo
+
+
+def test_pronte_e_consegnate_insieme_una_email_per_famiglia(
+    camicia,
+    promessa,
+    genitore,
+    ragazza,
+    capo,
+    reparto,
+    estraneo,
+    django_capture_on_commit_callbacks,
+):
+    _metti(camicia, reparto, 3, "S")
+    _metti(promessa, reparto, 5)
+    prima = _chiedi(genitore, ragazza, camicia, "S").json()["id"]
+    seconda = _chiedi(genitore, ragazza, promessa, quantita=2).json()["id"]
+    assert _json(capo, "get", "/api/v1/io").json()["scoutshop_da_confermare"] == 2
+    assert _json(genitore, "get", "/api/v1/io").json()["scoutshop_da_confermare"] == 0
+    _conferma(capo, prima, unita=1)
+    assert _json(capo, "get", "/api/v1/io").json()["scoutshop_da_confermare"] == 1
+    _conferma(capo, seconda, unita=2)
+    # What the unit needs goes along, with nobody to tell.
+    reparto_id = reparto.pk
+    corpo = {"unita_id": reparto_id, "articolo_id": promessa.pk, "taglia": "", "quantita": 1}
+    della_unita = _json(capo, "post", f"{URL}/richieste-unita", corpo).json()["id"]
+    _fai(capo, della_unita, "provenienza", {"unita": 1, "gruppo": 0})
+    ids = {"richieste": [prima, seconda]}
+    for chi in (genitore, estraneo):
+        assert _json(chi, "post", f"{URL}/pronte", ids).status_code in (403, 404)
+        assert _json(chi, "post", f"{URL}/consegne", ids).status_code in (403, 404)
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _json(capo, "post", f"{URL}/pronte", ids)
+    assert [r["stato"] for r in risposta.json()] == ["PRONTA", "PRONTA"]
+    assert len(mail.outbox) == 1
+    testo = " ".join(mail.outbox[0].body.split())
+    assert "Camicia" in testo and "(2 pezzi)" in testo and "deposito" not in testo
+    # All or none: one is already ready, nothing changes.
+    assert _json(capo, "post", f"{URL}/pronte", ids).status_code == 400
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        risposta = _json(
+            capo, "post", f"{URL}/consegne", {"richieste": [prima, seconda, della_unita]}
+        )
+    assert risposta.status_code == 200, risposta.content
+    assert len(mail.outbox) == 1
+    testo = " ".join(mail.outbox[0].body.split())
+    quote = {r.quota for r in RichiestaShop.objects.filter(pk__in=[prima, seconda])}
+    assert len(quote) == 1
+    assert f"Resta da pagare {euro(quote.pop().importo)}" in testo
+    assert deposito.pezzi(promessa, "", reparto) == 2
+
+
+def test_pronte_insieme_o_tutte_o_nessuna(
+    camicia, genitore, ragazza, capo, reparto, django_capture_on_commit_callbacks
+):
+    _metti(camicia, reparto, 2, "S")
+    ids = [_chiedi(genitore, ragazza, camicia, "S").json()["id"] for _ in range(2)]
+    for rid in ids:
+        _conferma(capo, rid, unita=1)
+    _metti(camicia, reparto, -1, "S")  # one got lost
+    mail.outbox.clear()
+    with django_capture_on_commit_callbacks(execute=True):
+        for azione in ("pronte", "consegne"):
+            risposta = _json(capo, "post", f"{URL}/{azione}", {"richieste": ids})
+            assert risposta.status_code == 400 and "solo" in risposta.json()["detail"]
+        assert _json(capo, "post", f"{URL}/pronte", {"richieste": []}).status_code == 400
+    assert not mail.outbox
+    assert {r.stato for r in RichiestaShop.objects.all()} == {"CONFERMATA"}
+    assert deposito.pezzi(camicia, "S", reparto) == 1
 
 
 def test_parte_mancante_la_famiglia_sceglie_sulla_richiesta(

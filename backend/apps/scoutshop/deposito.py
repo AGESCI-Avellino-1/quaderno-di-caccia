@@ -241,14 +241,21 @@ def pezzi(articolo: ArticoloShop, taglia: str = "", unita: Unita | None = None) 
     return Conti([articolo.pk]).pezzi.get((articolo.pk, taglia, unita.pk if unita else None), 0)
 
 
-def controlla_pezzi(richiesta: RichiestaShop) -> None:
-    """The pieces are really there: a count by hand may have taken away booked ones."""
-    rimasti = pezzi(richiesta.articolo, richiesta.taglia, richiesta.deposito)
-    if rimasti < richiesta.quantita:
-        raise ValidationError(
-            f"Nel deposito ci sono solo {rimasti} pezzi: correggi il conto, ricomprali o "
-            "scegli di nuovo da dove prenderli."
-        )
+def controlla_pezzi(*richieste: RichiestaShop) -> None:
+    """The pieces are really there, for all of them together: a count by hand may have taken
+    away booked ones."""
+    servono: dict[tuple, int] = {}
+    for r in richieste:
+        chiave = (r.articolo, r.taglia, r.deposito)
+        servono[chiave] = servono.get(chiave, 0) + r.quantita
+    for (articolo, taglia, unita), quanti in servono.items():
+        rimasti = pezzi(articolo, taglia, unita)
+        if rimasti < quanti:
+            raise ValidationError(
+                f"{articolo.nome} {taglia}".strip()
+                + f": nel deposito ci sono solo {rimasti} pezzi. Correggi il conto, ricomprali o "
+                "scegli di nuovo da dove prenderli."
+            )
 
 
 def esce(richiesta: RichiestaShop, utente) -> None:

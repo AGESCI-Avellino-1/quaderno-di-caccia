@@ -428,6 +428,7 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           icona: 'inbox',
           to: '/scoutshop/gestione',
           descrizione: 'Le richieste delle famiglie, gli ordini e le consegne',
+          contatore: p.scoutshop_da_confermare || undefined,
         },
         !!p.scoutshop_deposito && {
           nome: 'Deposito',

@@ -181,6 +181,8 @@ export interface Profilo {
   /** ScoutShop orders (DEC-483): who may ask, who handles the requests. */
   scoutshop?: boolean
   scoutshop_gestisce?: boolean
+  /** The requests waiting for this capo's confirmation (DEC-544). */
+  scoutshop_da_confermare?: number
   /** The stocks of its items: every capo (DEC-543). */
   scoutshop_deposito?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
@@ -6403,6 +6405,17 @@ export const api = {
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/pronta`, { metodo: 'POST' }),
   consegnataShop: (id: number) =>
     richiesta<RichiestaShop>(`/api/v1/scoutshop/richieste/${id}/consegnata`, { metodo: 'POST' }),
+  /** Several at once, one message per family (DEC-544). */
+  pronteShop: (richieste: number[]) =>
+    richiesta<RichiestaShop[]>('/api/v1/scoutshop/pronte', {
+      metodo: 'POST',
+      corpo: { richieste },
+    }),
+  consegneShop: (richieste: number[]) =>
+    richiesta<RichiestaShop[]>('/api/v1/scoutshop/consegne', {
+      metodo: 'POST',
+      corpo: { richieste },
+    }),
   casseShop: (delGruppo: boolean, unita_id: number | null) =>
     richiesta<{ id: number; nome: string }[]>(
       `/api/v1/scoutshop/casse?del_gruppo=${delGruppo}${unita_id ? `&unita_id=${unita_id}` : ''}`,

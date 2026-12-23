@@ -128,6 +128,19 @@ Decisi con il maintainer il 23/12 (DEC-543) chi usa il deposito (tutti i capi fa
 distinzione per i capigruppo), la richiesta divisa se i pezzi non
 bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
 
+Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (valutate, da sviluppare quando il
+maintainer lo dice):
+
+- **Numero delle richieste da confermare** nel menu, come per i pagamenti da verificare: le richieste
+  «Inviata» delle unità di chi gestisce (`policy.unita_shop`), contate nel profilo; il numero sta su
+  «Richieste da gestire» e, a menu chiuso, su ScoutShop. Impatto medio, difficoltà bassa.
+- **«Pronta per il ritiro» per più richieste insieme:** caselle, «Tutte» e «Nessuna» anche in
+  «Confermate, dal deposito» e «Ordinate»; tutte o nessuna; una sola email e una sola notifica per
+  famiglia, con tutti gli articoli di tutti i figli, come alla conferma (DEC-534). Oggi ne parte una
+  per ogni richiesta. Impatto medio, difficoltà media.
+- **«Consegnata» per più richieste insieme:** stesse caselle, anche in «Pronte per il ritiro». Oggi alla
+  consegna non c'è un'email apposta: da decidere se la famiglia ne riceve una.
+
 Nessuna segnalazione di sicurezza aperta.
 
 ### Desiderata da implementare

@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.21.2 — 23 dicembre 2026
+
+### Correzioni
+
+**I costi di PayPal anche nell'elenco delle ricevute**: nella pagina **Quote**, della famiglia e della persona, ogni ricevuta di un pagamento con PayPal mostra il totale ricevuto, come il PDF, con la riga **Costi di PayPal**.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.21.2
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.21.1 — 23 dicembre 2026
 
 ### Correzioni

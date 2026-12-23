@@ -8,8 +8,32 @@ from datetime import date
 
 from openpyxl import Workbook
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Alignment, Font
+from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
+
+from .censimento import COMPLETATO, INIZIATO, NON_INIZIATO, SENZA_ACCOUNT
+
+# State: label, colour of the row, meaning (DEC-541). The label is also a column, for who
+# prints in black and white or does not tell the colours apart.
+STATI = {
+    COMPLETATO: ("Completato", "C6E0B4", "non manca niente"),
+    INIZIATO: (
+        "Iniziato, manca qualcosa",
+        "FFF2A8",
+        "qualcosa è fatto, il resto è in «Manca dalla famiglia» e «Manca dal gruppo»",
+    ),
+    NON_INIZIATO: (
+        "Non iniziato",
+        "F8B878",
+        "niente privacy e nessuna quota di censimento pagata o segnalata",
+    ),
+    SENZA_ACCOUNT: (
+        "Senza account",
+        "F08C8C",
+        "manca qualcosa dalla famiglia e nessuno può entrare nell'app per completarlo: non ha "
+        "l'account il socio maggiorenne, o nessun genitore del minorenne",
+    ),
+}
 
 RIEPILOGO = (
     "Unità",
@@ -18,11 +42,13 @@ RIEPILOGO = (
     "Da completare",
     "di cui: manca qualcosa dalla famiglia",
     "di cui: manca solo dal gruppo",
+    *(nome for nome, _, _ in STATI.values()),
 )
 SOCI = (
     "Unità",
     "Cognome",
     "Nome",
+    "Stato",
     "Ragazzo/a o capo",
     "Privacy",
     "Quota di censimento",
@@ -33,7 +59,7 @@ QUOTA = {"PAGATA": "pagata", "DA_PAGARE": "da pagare", "NESSUNA": "non emessa"}
 LARGHEZZA_MASSIMA = 60
 
 
-def _scrivi(foglio: Worksheet, valori, grassetto: bool = False) -> None:
+def _scrivi(foglio: Worksheet, valori, grassetto: bool = False, colore: str = "") -> None:
     """One row; a text stays text, also when it looks like a formula."""
     numero = foglio.max_row + 1 if foglio["A1"].value is not None else 1
     for colonna, valore in enumerate(valori, start=1):
@@ -44,6 +70,8 @@ def _scrivi(foglio: Worksheet, valori, grassetto: bool = False) -> None:
         else:
             cella.value = valore
         cella.font = Font(bold=grassetto)
+        if colore:
+            cella.fill = PatternFill("solid", fgColor=colore)
         cella.alignment = Alignment(vertical="top", wrap_text=isinstance(valore, str))
 
 
@@ -62,6 +90,7 @@ def _conta(righe: list[dict]) -> list[int]:
         len(da_completare),
         famiglia,
         len(da_completare) - famiglia,
+        *(sum(1 for r in righe if r["stato"] == stato) for stato in STATI),
     ]
 
 
@@ -78,6 +107,15 @@ def xlsx(dati: dict, giorno: date) -> bytes:
         _scrivi(riepilogo, [unita, *_conta([r for r in righe if r["unita"] == unita])])
     _scrivi(riepilogo, ["Totale", *_conta(righe)], True)
     _larghezze(riepilogo, 2)
+    prima = len(RIEPILOGO) - len(STATI) + 1
+    for colonna, (_, colore, _) in enumerate(STATI.values(), start=prima):
+        riepilogo.cell(2, colonna).fill = PatternFill("solid", fgColor=colore)
+    # The legend, after a blank row and after the widths: its texts run over the next cells.
+    riepilogo.cell(riepilogo.max_row + 2, 1, "Colori del foglio «Soci»").font = Font(bold=True)
+    for nome, colore, significato in STATI.values():
+        numero = riepilogo.max_row + 1
+        riepilogo.cell(numero, 1, nome).fill = PatternFill("solid", fgColor=colore)
+        riepilogo.cell(numero, 2, significato)
     riepilogo.freeze_panes = "A3"
 
     soci = libro.create_sheet("Soci")
@@ -91,12 +129,14 @@ def xlsx(dati: dict, giorno: date) -> bytes:
                 r["unita"],
                 r["cognome"],
                 r["nome"],
+                STATI[r["stato"]][0],
                 "capo" if r["capo"] else "ragazzo/a",
                 "a posto" if r["privacy_a_posto"] else "da completare",
                 QUOTA[r["quota"]],
                 "; ".join(r["manca_famiglia"]),
                 "; ".join(r["manca_gruppo"]),
             ],
+            colore=STATI[r["stato"]][1],
         )
     _larghezze(soci, 1)
     soci.freeze_panes = "A2"

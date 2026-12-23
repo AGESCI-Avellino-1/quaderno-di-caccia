@@ -101,10 +101,21 @@ Per sollecitare chi non ha finito, i capigruppo e il delegato censimenti toccano
 Excel** e mandano il file alla Comunità Capi. Ha sempre tutti i soci del gruppo, anche con un
 filtro scelto nella pagina:
 
-- **Riepilogo:** per ogni unità, quanti sono a posto e quanti da completare.
+- **Riepilogo:** per ogni unità, quanti sono a posto e quanti da completare, con la legenda dei
+  colori.
 - **Soci:** la privacy e la quota di ognuno, prima chi è da completare. **Manca dalla famiglia**
   dice cosa sollecitare; **Manca dal gruppo** è quello che tocca a voi, per esempio un modulo da
   verificare o una quota da emettere.
+
+Nel foglio **Soci** il colore della riga dice a che punto è ognuno; lo stesso è scritto nella
+colonna **Stato**, subito dopo il nome, che puoi usare come filtro:
+
+- **verde, Completato:** non manca niente;
+- **giallo, Iniziato, manca qualcosa:** qualcosa è fatto, il resto è nelle due colonne «Manca»;
+- **arancione, Non iniziato:** niente privacy e nessuna quota di censimento pagata o segnalata;
+- **rosso, Senza account:** manca qualcosa dalla famiglia e nessuno può entrare nell'app per
+  completarlo. Per un maggiorenne conta il suo account, per un minorenne quello di almeno un
+  genitore: comincia da un invito.
 
 Nel file non ci sono importi, contatti, codici né niente sulla scheda medica. Ci sono però i nomi
 di tutti, anche delle altre unità: mandalo solo ai capi.

@@ -237,11 +237,15 @@ def test_il_file_ha_tutti_e_il_riepilogo(capogruppo, capo, ragazza, csq):
     assert len(fogli["Soci"]) == len(righe) + 1
     assert _nel_file(capogruppo, capo)["Ragazzo/a o capo"] == "capo"
     assert _nel_file(capogruppo, ragazza)["Ragazzo/a o capo"] == "ragazzo/a"
-    totale = fogli["Riepilogo"][-1]
+    riepilogo = fogli["Riepilogo"]
+    fine = next(i for i, r in enumerate(riepilogo) if r[0] == "Totale")
+    totale = riepilogo[fine]
     assert totale[:2] == ("Totale", len(righe))
     assert totale[2] + totale[3] == totale[1] and totale[4] + totale[5] == totale[3]
-    unita = fogli["Riepilogo"][2:-1]
-    assert [sum(r[i] for r in unita) for i in range(1, 6)] == list(totale[1:])
+    # The four states (DEC-541): everyone in one, the completed are who is in order.
+    assert sum(totale[6:]) == totale[1] and totale[6] == totale[2]
+    unita = riepilogo[2:fine]
+    assert [sum(r[i] for r in unita) for i in range(1, 10)] == list(totale[1:])
 
 
 def test_il_file_non_dice_altro(capogruppo, ragazza, genitore):
@@ -314,6 +318,7 @@ def test_prima_chi_e_da_completare_e_mai_formule():
             "privacy_a_posto": True,
             "quota": "DA_PAGARE" if manca else "PAGATA",
             "da_completare": manca,
+            "stato": "INIZIATO" if manca else "COMPLETATO",
             "manca_famiglia": ["pagare la quota di censimento"] if manca else [],
             "manca_gruppo": [],
         }
@@ -322,7 +327,86 @@ def test_prima_chi_e_da_completare_e_mai_formule():
     libro = load_workbook(io.BytesIO(esportazione.xlsx(dati, date(2026, 12, 21))))
     assert libro["Soci"]["B2"].value == "=1+1" and libro["Soci"]["B2"].data_type == "s"
     assert libro["Soci"]["B3"].value == "Abete"
-    assert libro["Soci"].auto_filter.ref == "A1:H3"
+    # The state right after the name (DEC-541).
+    assert [c.value for c in libro["Soci"][1]][1:4] == ["Cognome", "Nome", "Stato"]
+    assert libro["Soci"]["D3"].value == "Completato"
+    assert libro["Soci"].auto_filter.ref == "A1:I3"
+    # Each row in the colour of its state, all along (DEC-541).
+    assert {c.fill.fgColor.rgb for c in libro["Soci"][2]} == {"00FFF2A8"}
+    assert {c.fill.fgColor.rgb for c in libro["Soci"][3]} == {"00C6E0B4"}
     assert libro["Riepilogo"]["A1"].value == "Censimento 2026/27: situazione al 21/12/2026"
     # With nobody in the group it still opens.
     assert esportazione.xlsx({"anno": "2026/27", "righe": []}, date(2026, 12, 21))
+
+
+def test_stato_di_ogni_riga(capogruppo, capo, ragazza, genitrice_senza_account):
+    """DEC-541: no account, not started, something missing, completed."""
+    from datetime import date
+
+    from apps.anagrafica.models import RelazioneTutela
+    from apps.privacy.models import PrivacyFirmata, StatoFirmata
+    from apps.quote import segnalazioni
+    from apps.quote.models import MetodoPagamento
+    from tests.conftest import crea_persona
+
+    def stato(persona):
+        return _nel_file(capogruppo, persona)["Stato"]
+
+    # A minor's own account is not enough: a parent's is needed.
+    assert ragazza.utente and stato(ragazza) == "Senza account"
+    genitore = crea_persona("Mario", "Genitore", "genitore@example.invalid")
+    tutela = RelazioneTutela.objects.create(
+        tutore=genitore, minore=ragazza, tipo="GENITORE", responsabilita_genitoriale=False
+    )
+    assert stato(ragazza) == "Senza account"
+    tutela.responsabilita_genitoriale = True
+    tutela.save()
+    assert stato(ragazza) == "Non iniziato"
+    genitore.utente.is_active = False
+    genitore.utente.save()
+    assert stato(ragazza) == "Senza account"
+    genitore.utente.is_active = True
+    genitore.utente.save()
+    # A capo needs their own.
+    assert stato(capo) == "Non iniziato"
+    utente, capo.utente = capo.utente, None
+    capo.save()
+    assert stato(capo) == "Senza account"
+    capo.utente = utente
+    capo.save()
+    # The fee issued changes nothing; reported as paid, the family has started.
+    quota = _quota_censimento(ragazza)
+    assert stato(ragazza) == "Non iniziato"
+    segnalazione = segnalazioni.segnala(
+        genitore.utente, MetodoPagamento.BONIFICO, [quota], date.today()
+    )
+    assert stato(ragazza) == "Iniziato, manca qualcosa"
+    segnalazione.delete()
+    # So does a form uploaded, also if refused.
+    firmata = PrivacyFirmata.objects.create(
+        persona=ragazza,
+        tipo=servizi.tipo_richiesto(ragazza),
+        file="x.pdf",
+        stato=StatoFirmata.RIFIUTATA,
+    )
+    assert stato(ragazza) == "Iniziato, manca qualcosa"
+    # Nothing left to the family: the account is no longer needed.
+    firmata.stato = StatoFirmata.VALIDA
+    firmata.save()
+    quota.annullata_il = "2026-12-01T00:00:00Z"
+    quota.save()
+    genitore.utente.is_active = False
+    genitore.utente.save()
+    assert stato(ragazza) == "Iniziato, manca qualcosa"
+    quota.annullata_il = None
+    quota.sconto = quota.importo
+    quota.save()
+    CensimentoSocio.objects.create(
+        persona=ragazza,
+        anno=AnnoAssociativo.corrente().anno_fine,
+        modo="CARTACEA",
+        caricato_su_buonastrada=True,
+    )
+    assert stato(ragazza) == "Completato"
+    # The page does not get the state.
+    assert "stato" not in _riga(capogruppo, ragazza)

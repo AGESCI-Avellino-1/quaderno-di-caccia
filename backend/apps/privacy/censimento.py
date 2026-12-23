@@ -13,10 +13,17 @@ from apps.organizzazione.models import TipoUnita
 from . import servizi
 from .models import CensimentoSocio, ModoPrivacy, StatoFirmata
 
+# The state of a row in the Excel file (DEC-541), which gives it its colour.
+COMPLETATO = "COMPLETATO"
+INIZIATO = "INIZIATO"
+NON_INIZIATO = "NON_INIZIATO"
+SENZA_ACCOUNT = "SENZA_ACCOUNT"
 
-def _quota(persona: Persona, anno: int) -> tuple[str, bool]:
-    """PAGATA, DA_PAGARE, or NESSUNA when no census fee was issued to them this year; and
-    whether what is left to pay was reported as paid and waits for the group's check."""
+
+def _quota(persona: Persona, anno: int) -> tuple[str, bool, bool]:
+    """PAGATA, DA_PAGARE, or NESSUNA when no census fee was issued to them this year; whether
+    what is left to pay was reported as paid and waits for the group's check; and whether the
+    family has paid or reported anything yet."""
     from apps.quote import segnalazioni
     from apps.quote.models import CategoriaQuota, Quota
 
@@ -26,11 +33,13 @@ def _quota(persona: Persona, anno: int) -> tuple[str, bool]:
         )
     )
     if not quote:
-        return "NESSUNA", False
+        return "NESSUNA", False, False
     dovute = [q for q in quote if q.residuo > 0]
     if not dovute:
-        return "PAGATA", False
-    return "DA_PAGARE", len(segnalazioni.in_verifica(dovute)) == len(dovute)
+        return "PAGATA", False, True
+    in_verifica = segnalazioni.in_verifica(dovute)
+    mossa = bool(in_verifica) or any(q.pagato > 0 for q in quote)
+    return "DA_PAGARE", len(in_verifica) == len(dovute), mossa
 
 
 def _scheda(persona: Persona) -> dict:
@@ -106,6 +115,25 @@ def _mancanze(
     return famiglia, gruppo
 
 
+def _ha_account(persona: Persona) -> bool:
+    """Who completes the census can enter the app: the adult member themself, for a minor at
+    least one parent with parental responsibility (DEC-541)."""
+    if persona.e_minorenne():
+        return persona.tutori.filter(
+            responsabilita_genitoriale=True, tutore__utente__is_active=True
+        ).exists()
+    return persona.utente_id is not None and persona.utente.is_active
+
+
+def _stato(persona: Persona, famiglia: list[str], gruppo: list[str], iniziato: bool) -> str:
+    """The missing account counts only while the family still has something to do (DEC-541)."""
+    if not famiglia and not gruppo:
+        return COMPLETATO
+    if famiglia and not _ha_account(persona):
+        return SENZA_ACCOUNT
+    return INIZIATO if iniziato else NON_INIZIATO
+
+
 def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
     record = persona.censimenti.filter(anno=anno).first()
     situazione = servizi.stato(persona)
@@ -119,7 +147,7 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
         modo = ModoPrivacy.CARTACEA
     else:
         modo = ""
-    quota, quota_in_verifica = _quota(persona, anno)
+    quota, quota_in_verifica, quota_mossa = _quota(persona, anno)
     caricato = bool(record and record.caricato_su_buonastrada)
     manca_famiglia, manca_gruppo = _mancanze(
         situazione,
@@ -147,7 +175,13 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
         "quota": quota,
         "scheda": _scheda(persona),
         "da_completare": bool(manca_famiglia or manca_gruppo),
-        # Only for the Excel file (DEC-536): the page does not get them.
+        # Only for the Excel file (DEC-536, DEC-541): the page does not get them.
+        "stato": _stato(
+            persona,
+            manca_famiglia,
+            manca_gruppo,
+            situazione.a_posto or firmata is not None or quota_mossa,
+        ),
         "manca_famiglia": manca_famiglia,
         "manca_gruppo": manca_gruppo,
     }

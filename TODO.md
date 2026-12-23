@@ -94,7 +94,7 @@ Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo
 con il conteggio nel Riepilogo.
 
 **#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, sviluppata il
-23/12; da provare e da rilasciare). Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
+23/12, provata dal maintainer su staging il 23/12; da rilasciare). Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
 gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
 
 - **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi

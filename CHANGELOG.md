@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.22.1 — 23 dicembre 2026
+
+### Correzioni
+
+**Chi è solo da caricare su BuonaStrada è completato**: nel file Excel dei censimenti chi ha fatto tutto e aspetta solo il caricamento della privacy su BuonaStrada è verde, **Completato**, e viene prima degli altri completati. Per avere l'elenco, nel foglio **Soci** filtra **Stato** su «Completato» e **Manca dal gruppo** su «caricare la privacy su BuonaStrada»; il foglio **Riepilogo** dice quanti sono per ogni unità.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.22.1
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.22.0 — 23 dicembre 2026
 
 ### Novità

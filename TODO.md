@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.22.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.22.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -89,7 +89,7 @@ modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già
 famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.
 Aggiunta del 23/12 (DEC-541), nella v2.22.0, in produzione dal 23/12: righe colorate secondo lo stato
 (completato, iniziato, non iniziato, senza account), colonna «Stato», conteggi e legenda nel Riepilogo.
-Corretta il 23/12 (DEC-542), non ancora rilasciata: chi è solo da caricare su BuonaStrada è «Completato»,
+Corretta il 23/12 (DEC-542), nella v2.22.1: chi è solo da caricare su BuonaStrada è «Completato»,
 con il conteggio nel Riepilogo.
 
 Nessuna segnalazione di sicurezza aperta.

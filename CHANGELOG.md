@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.21.1 — 23 dicembre 2026
+
+### Correzioni
+
+**I costi di PayPal sulla ricevuta**: la ricevuta di un pagamento con PayPal ha anche la riga **Costi di PayPal**, con quanto la famiglia ha pagato in più per PayPal, compresa nel totale; lo stesso totale è nell'email della ricevuta. Vale per ogni pagamento PayPal: dall'app, con il link del gruppo o registrato a mano. Anche le ricevute già emesse, scaricate di nuovo, hanno la riga. La prima nota non cambia.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.21.1
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+### Documentazione
+
+Il manuale (Quote, per i genitori) spiega la riga dei costi di PayPal sulla ricevuta.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.21.0 — 22 dicembre 2026
 
 ### Novità

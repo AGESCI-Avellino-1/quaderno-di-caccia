@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.25.0 — 24 dicembre 2026
+
+### Novità
+
+**Un avviso per tutti, capi compresi**: in **Bacheca** → **Nuovo avviso**, in **A chi** c'è la scelta **Tutti, capi compresi**. L'email e la notifica arrivano a famiglie, ragazzi/e e capi: tutti i capi per un avviso al gruppo, lo staff per quello di un'unità. Chi è sia capo sia genitore riceve una sola email. **Famiglie e ragazzi/e** funziona come prima: i capi trovano l'avviso solo in bacheca.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.25.0
+```
+
+Nessuna modifica alle impostazioni. Il database si aggiorna da solo.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.24.1 — 24 dicembre 2026
 
 ### Novità

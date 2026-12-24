@@ -170,7 +170,7 @@ sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie n
 - **Interruttore (bassa):** «Avvisa per email e con una notifica».
 - **Manuale:** pagina della bacheca del capo e del genitore, con le schermate della bacheca.
 
-Sviluppata tutta il 24/12, nella v2.24.0. Se un avviso pianificato non esce, l'autore riceve
+Sviluppata tutta il 24/12, nella v2.24.0, in produzione dal 24/12. Se un avviso pianificato non esce, l'autore riceve
 l'email «Avviso pianificato non uscito», che parte sempre. Il servizio `posta` ora monta anche il volume `media`
 (`compose.prod.yml`), per le foto nelle email. Provata nel browser con foto e riquadro del video, e sulla
 migrazione in PostgreSQL. Restano da provare: un video vero, l'app installata su iPhone e Android, un'email

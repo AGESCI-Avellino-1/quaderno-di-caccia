@@ -165,7 +165,8 @@ della prossima importazione, o in quella scegliere a mano «App» per la differe
 - Modello `EccezioneUnita` in `anagrafica` (persona, unità di censimento, motivo, anno, chi e quando,
   chiusa il; una aperta per persona), con auditlog e nei diritti dell'interessato.
 - `policy.puo_gestire_eccezione_unita`: capigruppo e delegato censimenti; la leggono, senza
-  cambiarla, i capi che vedono la scheda, i genitori e la persona stessa. Test per ogni ruolo.
+  cambiarla, tutti i capi del gruppo, i genitori della persona e la persona stessa; mai gli altri
+  genitori e soci (nei test: altro genitore, altro ragazzo/a, CSQ, estraneo). Test per ogni ruolo.
 - `importazione.servizi._appartenenza`: con l'eccezione aperta e la stessa unità, nessuna differenza;
   chiusura da sola se le unità coincidono; una riga attiva (N, R, I) di un anno dopo con ancora
   l'unità dell'eccezione torna differenza, e se vince l'app l'eccezione vale per il nuovo anno. Da

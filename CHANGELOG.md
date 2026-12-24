@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.24.1 — 24 dicembre 2026
+
+### Novità
+
+**Un avviso per due unità collegate**: in **Bacheca** → **Nuovo avviso**, in **Per** c'è anche la voce con le due unità insieme. È un avviso solo: chi ha figli in entrambe lo vede e riceve l'email una volta. Scegliendo una sola unità, l'avviso va solo a quella, come prima.
+
+### Correzioni
+
+**Le unità chiuse** non compaiono più tra quelle per cui pubblicare un avviso. I loro vecchi avvisi restano.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.24.1
+```
+
+Nessuna modifica alle impostazioni. Il database si aggiorna da solo.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.24.0 — 24 dicembre 2026
 
 ### Novità

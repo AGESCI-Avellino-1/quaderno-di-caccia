@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.24.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.24.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -175,6 +175,9 @@ l'email «Avviso pianificato non uscito», che parte sempre. Il servizio `posta`
 (`compose.prod.yml`), per le foto nelle email. Provata nel browser con foto e riquadro del video, e sulla
 migrazione in PostgreSQL. Restano da provare: un video vero, l'app installata su iPhone e Android, un'email
 vera con le foto e un avviso pianificato con il servizio `posta` in funzione.
+
+Nella v2.24.1 (DEC-546, 24/12): un avviso per due unità collegate insieme e unità chiuse fuori dall'elenco.
+Da provare: un avviso per i due reparti.
 
 Nessuna segnalazione di sicurezza aperta.
 

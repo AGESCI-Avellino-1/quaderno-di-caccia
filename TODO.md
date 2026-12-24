@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 23/12/2026 (ultima versione: v2.23.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.23.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -15,6 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 | [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
+| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media |  |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -141,6 +142,18 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
 - **«Consegnata» per più richieste insieme:** stesse caselle, anche in «Pronte per il ritiro». Alla
   consegna una nuova email, una sola per famiglia, con gli articoli e la quota se si paga alla consegna
   (maintainer, 23/12). Decisioni in DEC-544.
+
+**#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; stima iniziale, da
+valutare; non si sviluppa finché il maintainer non dice di partire). Oggi (DEC-218…DEC-220) l'avviso esce
+appena si preme «Pubblica», il testo è semplice e gli allegati si aggiungono dopo, a email già partita.
+
+- **Bozza e anteprima:** testo e allegati prima, l'avviso come lo vedranno gli altri, poi «Pubblica».
+- **Pubblicazione pianificata:** giorno e ora; avviso, email e notifica insieme.
+- **Immagini** visibili dentro l'avviso.
+- **Video** da un link pubblico di Google Drive, visibile nell'avviso (nell'email resta un link). A chi
+  pubblica solo un avviso: chi ha il link può vederlo anche fuori dal gruppo. Nessun'altra gestione dei
+  video per ora (maintainer, 24/12).
+- **Interruttore:** «Manda anche un'email» comanda anche la notifica; va detto nel nome.
 
 Nessuna segnalazione di sicurezza aperta.
 

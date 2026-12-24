@@ -16,6 +16,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 | [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
 | [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VER |
+| [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | VAL |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -142,6 +143,18 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
 - **«Consegnata» per più richieste insieme:** stesse caselle, anche in «Pronte per il ritiro». Alla
   consegna una nuova email, una sola per famiglia, con gli articoli e la quota se si paga alla consegna
   (maintainer, 23/12). Decisioni in DEC-544.
+
+**#197. File Excel per BuonaStrada** (maintainer, 24/12; valutata il 24/12, DEC-548).
+
+- `CensimentoSocio.inserito_su_buonastrada` (migrazione), interruttore nella tabella; sì da solo con
+  `Persona.censito_nel` dell'anno.
+- `GET /censimento-buonastrada.xlsx` (`policy.puo_gestire_censimento`, `registra_accessi` con
+  ESPORTAZIONE): chi ha stato `COMPLETATO`, fogli «Soci» e «Dati cambiati» dalle
+  `CorrezioneAnagrafica` aperte del socio e dei genitori.
+- Email dell'account nella scheda con `correggi_campo` in `accounts.adapters.collega_invito`, in
+  `accounts.gestione` (cambio email) e in `senza_email.email_confermata`; migrazione dei dati per gli
+  account che ci sono già. Mai un indirizzo interno, né un'email già di un'altra persona.
+- Test per ogni ruolo, manuale (capogruppo) e schermata della pagina «Censimento».
 
 **#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; valutata e
 sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie nuove. Oggi

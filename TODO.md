@@ -15,7 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 | [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
-| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VAL |
+| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | WIP |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -143,8 +143,8 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
   consegna una nuova email, una sola per famiglia, con gli articoli e la quota se si paga alla consegna
   (maintainer, 23/12). Decisioni in DEC-544.
 
-**#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; valutata il 24/12; non si
-sviluppa finché il maintainer non dice di partire). Decisioni in DEC-545. Si può fare, senza librerie nuove. Oggi
+**#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; valutata e
+sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie nuove. Oggi
 (DEC-218…DEC-220) l'avviso esce appena si preme «Pubblica» e gli allegati si aggiungono a email già partita.
 
 - **Bozza e anteprima (difficoltà media, è la base del resto):** su `Avviso` lo stato e il giorno di
@@ -161,7 +161,7 @@ sviluppa finché il maintainer non dice di partire). Decisioni in DEC-545. Si pu
   che c'è (`EmailConImmagini`), ma `[Testo]` oggi accetta solo testo semplice. Archivio delle immagini a
   parte, servito solo a chi legge l'avviso: quello dell'editor (`ImmagineEmail`) si apre senza accesso e
   ci carica solo chi gestisce i modelli. Immagini ridotte e senza metadati, con un limite al peso totale
-  (la coda tiene una copia del messaggio per ogni destinatario) [da verificare: quanto]. Avviso sulla privacy a chi pubblica.
+  (5 MB per avviso, maintainer 24/12: la coda tiene una copia per ogni destinatario). Avviso sulla privacy a chi pubblica.
 - **Allegati:** restano link, come oggi, ma si aggiungono già nella bozza.
 - **Video (bassa):** un campo per il link di Google Drive; il server accetta solo quel formato e ne tiene
   il codice del file. Il riquadro si carica quando si tocca, così Google non riceve nulla prima. A chi pubblica

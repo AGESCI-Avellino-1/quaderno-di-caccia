@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.25.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.26.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -16,8 +16,8 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 | [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
 | [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VER |
-| [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | WIP |
-| [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'unità diversa da quella dell'app | Funzione | Alto | Media | WIP |
+| [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | VER |
+| [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'unità diversa da quella dell'app | Funzione | Alto | Media | VER |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -145,7 +145,7 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
   consegna una nuova email, una sola per famiglia, con gli articoli e la quota se si paga alla consegna
   (maintainer, 23/12). Decisioni in DEC-544.
 
-**#197. File Excel per BuonaStrada** (maintainer, 24/12; sviluppata il 24/12, DEC-548, da rilasciare).
+**#197. File Excel per BuonaStrada** (maintainer, 24/12; sviluppata il 24/12, DEC-548, nella v2.26.0).
 
 - `CensimentoSocio.inserito_su_buonastrada` (migrazione), interruttore nella tabella; sì da solo con
   `Persona.censito_nel` dell'anno.
@@ -159,7 +159,7 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
   account che ci sono già. Mai un indirizzo interno, né un'email già di un'altra persona.
 - Test per ogni ruolo, manuale (capogruppo) e schermata della pagina «Censimento».
 
-**#198. Censito in un'altra unità** (maintainer, 24/12; sviluppata il 24/12, DEC-549, da rilasciare). Da fare prima
+**#198. Censito in un'altra unità** (maintainer, 24/12; sviluppata il 24/12, DEC-549, nella v2.26.0). Da fare prima
 della prossima importazione, o in quella scegliere a mano «App» per la differenza.
 
 - Modello `EccezioneUnita` in `anagrafica` (persona, unità di censimento, motivo, anno, chi e quando,

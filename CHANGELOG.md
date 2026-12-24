@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.26.0 — 24 dicembre 2026
+
+### Novità
+
+**Dati per BuonaStrada**: nella pagina **Censimento**, i capigruppo e il delegato censimenti scaricano un file Excel con i dati di chi ha completato il censimento e, per i minorenni, dei genitori. Le celle gialle sono i dati cambiati rispetto all'ultima importazione da BuonaStrada; un secondo foglio li elenca con il valore di BuonaStrada accanto a quello nuovo. Per ogni socio l'interruttore **Inserito** segna chi è già stato riportato lì.
+
+**Censito/a in un'altra unità**: quando un ragazzo/a vive le attività in un'unità ma su BuonaStrada resta in un'altra del gruppo, un capogruppo o il delegato censimenti lo registra nella sua scheda, in **Account e gestione**. L'importazione lascia l'unità dell'app e non segnala più la differenza. L'eccezione finisce da sola quando le due unità coincidono. La vedono i capi, il ragazzo/a e i suoi genitori.
+
+**L'email dell'account**: chi entra nell'app con un'email diversa da quella che ha su BuonaStrada trova la nuova email nella sua scheda, come correzione da riportare su BuonaStrada.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.26.0
+```
+
+Nessuna modifica alle impostazioni. Il database si aggiorna da solo: per gli account che ci sono già, l'email con cui si entra passa nella scheda della persona se è diversa, e compare tra le correzioni da inoltrare.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.25.0 — 24 dicembre 2026
 
 ### Novità

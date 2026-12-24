@@ -3779,6 +3779,8 @@ export interface Avviso {
   video: string
   video_riquadro: string
   unita_id: number | null
+  /** For the unit linked to it too (DEC-546). */
+  con_collegata: boolean
   dove: string
   destinatari: DestinatariAvviso
   destinatari_nome: string
@@ -3796,10 +3798,18 @@ export interface Avviso {
   allegati: { id: number; titolo: string; tipo_file: string }[]
 }
 
+export interface LuogoAvviso {
+  unita_id: number | null
+  nome: string
+  destinatari: DestinatariAvviso[]
+}
+
 export interface Bacheca {
   avvisi: Avviso[]
   /** Where the user may publish; empty: nowhere. */
-  pubblica_in: { unita_id: number | null; nome: string; destinatari: DestinatariAvviso[] }[]
+  pubblica_in: LuogoAvviso[]
+  /** The linked units together, by the first of the two (DEC-546). */
+  coppie: LuogoAvviso[]
   vede_archivio: boolean
 }
 
@@ -3808,6 +3818,7 @@ export interface AvvisoIn {
   testo: string
   video: string
   unita_id: number | null
+  con_collegata: boolean
   destinatari: DestinatariAvviso
   scade_il: string
   invia_email: boolean

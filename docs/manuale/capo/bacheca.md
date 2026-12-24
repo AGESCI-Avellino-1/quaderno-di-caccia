@@ -20,6 +20,8 @@ gruppo.
 2. Scrivi **Titolo** e **Testo**. I pulsanti sopra il testo mettono grassetto, elenchi, link e
    immagini.
 3. In **Per** scegli la tua unità (o **Tutto il gruppo**, per un avviso alla Comunità capi).
+   Se la tua unità è collegata a un'altra, trovi anche la voce con **tutte e due insieme**: con la
+   voce di una sola, l'altra non riceve l'avviso.
 4. In **A chi** tocca una delle scelte: **Famiglie e ragazzi/e**, **Solo i genitori**, **Solo i ragazzi/e** o
    **Comunità capi**.
 5. In **Quando pubblicarlo** lascia **Subito**, oppure tocca **A un giorno e ora** e scegli quando.

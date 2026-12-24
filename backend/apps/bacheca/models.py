@@ -6,7 +6,7 @@ read receipts.
 - Published by the unit staff for their unit and by the capigruppo for the whole group
   or any unit; a notice for the Co.Ca. by any capo. Changed or removed by the author and
   the capigruppo.
-- Addressed to the families and ragazzi of a unit or of the whole group, to the
+- Addressed to the families and ragazzi of a unit, of two linked units (DEC-546) or of the whole group, to the
   parents only or the ragazzi only, or to the capi (the Co.Ca.).
 - Shown until the chosen day; past it only the capi see it, as an archive.
 - On publishing, an optional email (a kind the reader may refuse, DEC-157) with a push
@@ -39,6 +39,10 @@ class Stato(models.TextChoices):
     PUBBLICATO = "PUBBLICATO", "Pubblicato"
 
 
+def nome_insieme(unita: Unita, altra: Unita | None) -> str:
+    return f"{unita} e {altra}" if altra else str(unita)
+
+
 class Avviso(ModelloTracciato):
     # A draft may still lack both.
     titolo = models.CharField(max_length=160, blank=True)
@@ -49,6 +53,11 @@ class Avviso(ModelloTracciato):
     # Empty: the whole group.
     unita = models.ForeignKey(
         Unita, null=True, blank=True, on_delete=models.CASCADE, related_name="avvisi"
+    )
+    # For two linked units together (DEC-546): the one `unita` was linked to when it was
+    # chosen. Kept here, so that undoing the link takes the notice away from nobody.
+    altra_unita = models.ForeignKey(
+        Unita, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
     destinatari = models.CharField(max_length=8, choices=Destinatari.choices)
     # The last day it is shown.
@@ -76,6 +85,12 @@ class Avviso(ModelloTracciato):
         if self.pubblicato_il is not None:
             return Stato.PUBBLICATO
         return Stato.BOZZA if self.pubblica_il is None else Stato.PIANIFICATO
+
+    @property
+    def dove(self) -> str:
+        if self.unita_id is None:
+            return "Tutto il gruppo"
+        return nome_insieme(self.unita, self.altra_unita)
 
     def clean(self) -> None:
         if self.stato != Stato.BOZZA and not self.completo():

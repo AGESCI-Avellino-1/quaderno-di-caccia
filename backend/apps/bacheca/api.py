@@ -19,7 +19,7 @@ from apps.permessi import policy
 
 from . import servizi
 from . import video as video_drive
-from .models import AllegatoAvviso, Avviso, Destinatari, ImmagineAvviso, Stato
+from .models import AllegatoAvviso, Avviso, Destinatari, ImmagineAvviso, Stato, nome_insieme
 
 router = Router(tags=["bacheca"])
 
@@ -41,6 +41,8 @@ class AvvisoOut(Schema):
     video: str
     video_riquadro: str
     unita_id: int | None
+    # For the unit linked to it too (DEC-546).
+    con_collegata: bool
     # "Tutto il gruppo" when for the whole group.
     dove: str
     destinatari: Destinatari
@@ -70,6 +72,9 @@ class BachecaOut(Schema):
     avvisi: list[AvvisoOut]
     # Where the user may publish; empty: nowhere.
     pubblica_in: list[DoveOut]
+    # The linked units together, by the first of the two (DEC-546). Apart from `pubblica_in`:
+    # an app not yet updated would take a pair for that unit alone.
+    coppie: list[DoveOut]
     # The capi may also see the expired notices.
     vede_archivio: bool
 
@@ -87,7 +92,8 @@ def _out(user, avviso: Avviso) -> dict:
         "video": avviso.video,
         "video_riquadro": video_drive.riquadro(avviso.video),
         "unita_id": avviso.unita_id,
-        "dove": str(avviso.unita) if avviso.unita_id else "Tutto il gruppo",
+        "con_collegata": avviso.altra_unita_id is not None,
+        "dove": avviso.dove,
         "destinatari": avviso.destinatari,
         "destinatari_nome": avviso.get_destinatari_display(),
         "scade_il": avviso.scade_il,
@@ -107,13 +113,34 @@ def _out(user, avviso: Avviso) -> dict:
 
 
 def _pubblica_in(user) -> list[dict]:
+    luoghi = [(None, None), *((u, None) for u in _unita_aperte())]
+    return _dove(user, luoghi)
+
+
+def _coppie(user) -> list[dict]:
+    viste: set[int] = set()
+    coppie = []
+    for unita in _unita_aperte().filter(collegata_a__isnull=False).select_related("collegata_a"):
+        if unita.pk not in viste:
+            viste |= {unita.pk, unita.collegata_a_id}
+            coppie.append((unita, unita.collegata_a))
+    return _dove(user, coppie)
+
+
+def _unita_aperte():
+    return Unita.objects.filter(attiva=True, archiviata_il__isnull=True).exclude(
+        tipo=TipoUnita.COMUNITA_CAPI
+    )
+
+
+def _dove(user, luoghi: list[tuple[Unita | None, Unita | None]]) -> list[dict]:
     dove = []
-    luoghi = [(None, "Tutto il gruppo")] + [
-        (u, str(u)) for u in Unita.objects.exclude(tipo=TipoUnita.COMUNITA_CAPI)
-    ]
-    for unita, nome in luoghi:
-        destinatari = [d for d in Destinatari if policy.puo_pubblicare_avviso(user, unita, d)]
+    for unita, altra in luoghi:
+        destinatari = [
+            d for d in Destinatari if policy.puo_pubblicare_avviso(user, unita, d, altra=altra)
+        ]
         if destinatari:
+            nome = nome_insieme(unita, altra) if unita else "Tutto il gruppo"
             dove.append(
                 {"unita_id": unita.pk if unita else None, "nome": nome, "destinatari": destinatari}
             )
@@ -125,7 +152,7 @@ def bacheca(request, scaduti: bool = False):
     user = request.auth
     avvisi = (
         policy.avvisi_visibili(user, scaduti=scaduti)
-        .select_related("unita", "autore__persona")
+        .select_related("unita", "altra_unita", "autore__persona")
         .prefetch_related("allegati")
         # What is not out yet first (only the capi get it).
         .order_by(F("pubblicato_il").desc(nulls_first=True), "-creato_il")
@@ -133,6 +160,7 @@ def bacheca(request, scaduti: bool = False):
     return {
         "avvisi": [_out(user, a) for a in avvisi],
         "pubblica_in": _pubblica_in(user),
+        "coppie": _coppie(user),
         "vede_archivio": policy.e_capo(user),
     }
 
@@ -142,6 +170,8 @@ class AvvisoIn(Schema):
     testo: str
     video: str = ""
     unita_id: int | None = None
+    # For the unit linked to `unita_id` too (DEC-546).
+    con_collegata: bool = False
     destinatari: Destinatari
     scade_il: date
     # The email and the notification, on publishing; no effect on a published one.
@@ -172,6 +202,17 @@ def _unita(unita_id: int | None) -> Unita | None:
     return get_object_or_404(Unita, pk=unita_id)
 
 
+def _altra(unita: Unita | None, dati: AvvisoIn, avviso: Avviso | None = None) -> Unita | None:
+    """The other unit of the pair; a notice already for two keeps them if the link is gone."""
+    if unita is None or not dati.con_collegata:
+        return None
+    if avviso is not None and avviso.unita_id == unita.pk and avviso.altra_unita_id:
+        return avviso.altra_unita
+    if unita.collegata_a is None:
+        raise HttpError(400, f"{unita} non è collegata a un'altra unità.")
+    return unita.collegata_a
+
+
 def _in_italiano(errore: ValidationError) -> HttpError:
     return HttpError(400, " ".join(errore.messages))
 
@@ -189,10 +230,10 @@ def _controlla_giorni(avviso: Avviso) -> None:
         raise HttpError(400, "Scegli fino a quando mostrarlo: oggi o un giorno dopo.")
 
 
-def _scrivi(avviso: Avviso, dati: AvvisoIn, unita: Unita | None) -> None:
+def _scrivi(avviso: Avviso, dati: AvvisoIn, unita: Unita | None, altra: Unita | None) -> None:
     """The contents, checked but not saved."""
     avviso.titolo = dati.titolo.strip()
-    avviso.unita = unita
+    avviso.unita, avviso.altra_unita = unita, altra
     avviso.destinatari = dati.destinatari
     avviso.scade_il = dati.scade_il
     if avviso.pubblicato_il is None:
@@ -233,10 +274,11 @@ NON_PUBBLICA = (
 def crea(request, dati: AvvisoNuovoIn):
     user = request.auth
     unita = _unita(dati.unita_id)
-    if not policy.puo_pubblicare_avviso(user, unita, dati.destinatari):
+    altra = _altra(unita, dati)
+    if not policy.puo_pubblicare_avviso(user, unita, dati.destinatari, altra=altra):
         raise HttpError(403, NON_PUBBLICA)
     avviso = Avviso(autore=user)
-    _scrivi(avviso, dati, unita)
+    _scrivi(avviso, dati, unita, altra)
     if avviso.pubblica_il is None and not dati.bozza:
         _pubblica(avviso)
     else:
@@ -258,7 +300,7 @@ def _pubblica(avviso: Avviso) -> None:
 def _avviso(request, avviso_id: int) -> Avviso:
     avviso = (
         policy.avvisi_visibili(request.auth, scaduti=True)
-        .select_related("unita", "autore__persona")
+        .select_related("unita", "altra_unita", "autore__persona")
         .filter(pk=avviso_id)
         .first()
     )
@@ -290,10 +332,13 @@ def modifica(request, avviso_id: int, dati: AvvisoIn):
     or comes out at `pubblica_il`."""
     avviso = _bloccato(request, avviso_id)
     unita = _unita(dati.unita_id)
-    cambia = (unita, dati.destinatari) != (avviso.unita, avviso.destinatari)
-    if cambia and not policy.puo_pubblicare_avviso(request.auth, unita, dati.destinatari):
+    altra = _altra(unita, dati, avviso)
+    prima = (avviso.unita, avviso.altra_unita, avviso.destinatari)
+    if (unita, altra, dati.destinatari) != prima and not policy.puo_pubblicare_avviso(
+        request.auth, unita, dati.destinatari, altra=altra
+    ):
         raise HttpError(403, "Non puoi pubblicare avvisi per questa unità o per questi lettori.")
-    _scrivi(avviso, dati, unita)
+    _scrivi(avviso, dati, unita, altra)
     if avviso.stato == Stato.PIANIFICATO:
         _controlla_giorni(avviso)
     avviso.save()
@@ -308,7 +353,9 @@ def pubblica(request, avviso_id: int):
     avviso = _bloccato(request, avviso_id)
     if avviso.stato == Stato.PUBBLICATO:
         raise HttpError(400, "L'avviso è già pubblicato.")
-    if not policy.puo_pubblicare_avviso(request.auth, avviso.unita, avviso.destinatari):
+    if not policy.puo_pubblicare_avviso(
+        request.auth, avviso.unita, avviso.destinatari, altra=avviso.altra_unita
+    ):
         raise HttpError(403, NON_PUBBLICA)
     _pubblica(avviso)
     return _out(request.auth, avviso)

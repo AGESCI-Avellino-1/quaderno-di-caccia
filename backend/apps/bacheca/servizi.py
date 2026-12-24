@@ -125,7 +125,9 @@ def _perche_non_esce(avviso: Avviso) -> str | None:
     if (
         autore is None
         or not autore.is_active
-        or not policy.puo_pubblicare_avviso(autore, avviso.unita, avviso.destinatari)
+        or not policy.puo_pubblicare_avviso(
+            autore, avviso.unita, avviso.destinatari, altra=avviso.altra_unita
+        )
     ):
         return NON_PUO
     return SCADUTO if avviso.scade_il < timezone.localdate() else None
@@ -157,7 +159,7 @@ def pubblica_pianificati(adesso: datetime | None = None) -> int:
                 # Changed, published or removed by someone meanwhile: not ours any more.
                 avviso = (
                     da_fare.select_for_update(of=("self",), skip_locked=True)
-                    .select_related("unita", "autore")
+                    .select_related("unita", "altra_unita", "autore")
                     .filter(pk=pk)
                     .first()
                 )
@@ -192,7 +194,8 @@ def lettori(avviso: Avviso) -> list[Persona]:
         return [a.persona for a in attive.filter(ruolo=RuoloAppartenenza.CAPO)]
     ragazzi_app = attive.filter(ruolo=RuoloAppartenenza.RAGAZZO)
     if avviso.unita_id is not None:
-        ragazzi_app = ragazzi_app.filter(unita_id=avviso.unita_id)
+        # None is in no list: a notice for one unit stays for that one.
+        ragazzi_app = ragazzi_app.filter(unita_id__in=[avviso.unita_id, avviso.altra_unita_id])
     ragazzi = list({a.persona_id: a.persona for a in ragazzi_app}.values())
     chi: list[Persona] = []
     if avviso.destinatari in (Destinatari.FAMIGLIE, Destinatari.RAGAZZI):

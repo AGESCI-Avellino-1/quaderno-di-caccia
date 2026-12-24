@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, reactive, ref } from 'vue'
 
-import { api, type Avviso, type AvvisoIn, type Bacheca, type DestinatariAvviso } from '@/api/qdc'
+import {
+  api,
+  type Avviso,
+  type AvvisoIn,
+  type DestinatariAvviso,
+  type LuogoAvviso,
+} from '@/api/qdc'
 import AllegatiAvviso from '@/components/AllegatiAvviso.vue'
 import SchedaAvviso from '@/components/SchedaAvviso.vue'
 import SceltaChip from '@/components/SceltaChip.vue'
@@ -11,7 +17,11 @@ import { useErrore } from '@/composables/useErrore'
 // chosen hour. A published one is only changed: no new email, no going back to a draft.
 const EditorTesto = defineAsyncComponent(() => import('@/components/EditorTesto.vue'))
 
-const props = defineProps<{ avviso: Avviso | null; pubblicaIn: Bacheca['pubblica_in'] }>()
+const props = defineProps<{
+  avviso: Avviso | null
+  pubblicaIn: LuogoAvviso[]
+  coppie: LuogoAvviso[]
+}>()
 /** `esito`: what to tell; empty when nothing was saved. */
 const emit = defineEmits<{ chiuso: [esito: string] }>()
 const { errore, inCorso, esegui } = useErrore()
@@ -36,12 +46,17 @@ const oggi = traGiorni(0)
 /** For a datetime-local field: "2026-12-24T18:30", in the device's time. */
 const inLocale = (iso: string) => new Date(iso).toLocaleString('sv').slice(0, 16).replace(' ', 'T')
 
+/** A place in the list: a unit alone, or with the one linked to it (DEC-546). */
+const chiave = (unita: number | null, insieme: boolean) => `${unita ?? ''}${insieme ? '+' : ''}`
+
 const primo = props.pubblicaIn[0]
 const modulo = reactive({
   titolo: props.avviso?.titolo ?? '',
   testo: props.avviso?.testo ?? '',
   video: props.avviso?.video ?? '',
-  dove: String((props.avviso ? props.avviso.unita_id : primo?.unita_id) ?? ''),
+  dove: props.avviso
+    ? chiave(props.avviso.unita_id, props.avviso.con_collegata)
+    : chiave(primo?.unita_id ?? null, false),
   destinatari: props.avviso?.destinatari ?? primo?.destinatari[0] ?? 'FAMIGLIE',
   scade_il: props.avviso?.scade_il ?? traGiorni(14),
   invia_email: props.avviso?.invia_email ?? false,
@@ -52,17 +67,28 @@ const allegati = ref(props.avviso?.allegati ?? [])
 const id = ref(props.avviso?.id ?? null)
 const pubblicato = props.avviso?.stato === 'PUBBLICATO'
 
+const voce = (d: LuogoAvviso, insieme: boolean) => ({
+  ...d,
+  insieme,
+  chiave: chiave(d.unita_id, insieme),
+})
 // Who the user may address there: any capo writes to the Co.Ca. (DEC-218). The place of a
 // notice of someone else's may not be among them: it stays as it is.
 const luoghi = computed(() => {
   const a = props.avviso
-  if (!a || props.pubblicaIn.some((d) => d.unita_id === a.unita_id)) return props.pubblicaIn
-  return [...props.pubblicaIn, { unita_id: a.unita_id, nome: a.dove, destinatari: [a.destinatari] }]
+  // The two linked units together come just before the first of them.
+  const tutti = props.pubblicaIn.flatMap((d) => [
+    ...props.coppie.filter((c) => c.unita_id === d.unita_id).map((c) => voce(c, true)),
+    voce(d, false),
+  ])
+  if (!a || tutti.some((d) => d.chiave === chiave(a.unita_id, a.con_collegata))) return tutti
+  const suo = { unita_id: a.unita_id, nome: a.dove, destinatari: [a.destinatari] }
+  return [...tutti, voce(suo, a.con_collegata)]
 })
-const destinatariPossibili = computed(() => {
-  const dove = luoghi.value.find((d) => String(d.unita_id ?? '') === modulo.dove)
-  return DESTINATARI.filter((d) => dove?.destinatari.includes(d.valore))
-})
+const scelto = computed(() => luoghi.value.find((d) => d.chiave === modulo.dove))
+const destinatariPossibili = computed(() =>
+  DESTINATARI.filter((d) => scelto.value?.destinatari.includes(d.valore)),
+)
 function adattaDestinatari() {
   const possibili = destinatariPossibili.value
   if (possibili.length && !possibili.some((d) => d.valore === modulo.destinatari)) {
@@ -77,7 +103,8 @@ function corpo(pubblica_il: string | null): AvvisoIn {
     titolo: modulo.titolo,
     testo: modulo.testo,
     video: modulo.video,
-    unita_id: modulo.dove === '' ? null : Number(modulo.dove),
+    unita_id: scelto.value?.unita_id ?? null,
+    con_collegata: scelto.value?.insieme ?? false,
     destinatari: modulo.destinatari,
     scade_il: modulo.scade_il,
     invia_email: modulo.invia_email,
@@ -139,13 +166,13 @@ async function mostraAnteprima() {
     api.anteprimaAvviso({ testo: modulo.testo, video: modulo.video }),
   )
   if (!pulito) return
-  const dove = luoghi.value.find((d) => String(d.unita_id ?? '') === modulo.dove)
   anteprima.value = {
     ...pulito,
     id: 0,
     titolo: modulo.titolo,
     unita_id: null,
-    dove: dove?.nome ?? '',
+    con_collegata: false,
+    dove: scelto.value?.nome ?? '',
     destinatari: modulo.destinatari,
     destinatari_nome: DESTINATARI.find((d) => d.valore === modulo.destinatari)!.nome,
     scade_il: modulo.scade_il,
@@ -213,11 +240,7 @@ async function mostraAnteprima() {
           class="form-control form-control-sm"
           @change="adattaDestinatari"
         >
-          <option
-            v-for="d in luoghi"
-            :key="d.unita_id ?? 'gruppo'"
-            :value="String(d.unita_id ?? '')"
-          >
+          <option v-for="d in luoghi" :key="d.chiave" :value="d.chiave">
             {{ d.nome }}
           </option>
         </select>

@@ -83,6 +83,7 @@ async function togli(id: number) {
         v-if="aperto !== undefined"
         :avviso="aperto"
         :pubblica-in="dati.pubblica_in"
+        :coppie="dati.coppie"
         @chiuso="chiuso"
       />
 

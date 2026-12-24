@@ -2437,12 +2437,19 @@ def puo_vedere_storico_peg(user) -> bool:
 # --- Notice board (DEC-03, DEC-218…DEC-220) -------------------------------------------
 
 
-def puo_pubblicare_avviso(user, unita: Unita | None, destinatari: str | None = None) -> bool:
+def puo_pubblicare_avviso(
+    user, unita: Unita | None, destinatari: str | None = None, *, altra: Unita | None = None
+) -> bool:
     """The unit staff for their unit, the capigruppo for the group and every unit; a
-    notice for the Co.Ca. any capo (DEC-218)."""
+    notice for the Co.Ca. any capo (DEC-218). Never for a closed unit; with `altra`, for the
+    two linked units together: it takes the right on both (DEC-546)."""
     from apps.bacheca.models import Destinatari
 
     if e_capo_in_attesa(user):
+        return False
+    if any(u is not None and (not u.attiva or u.archiviata_il) for u in (unita, altra)):
+        return False
+    if altra is not None and not puo_pubblicare_avviso(user, altra, destinatari):
         return False
     if destinatari == Destinatari.CAPI:
         return unita is None and e_capo(user)
@@ -2486,7 +2493,7 @@ def avvisi_visibili(user, *, scaduti: bool = False):
     ):
         if unita:
             scelta |= Q(destinatari__in=[Destinatari.FAMIGLIE, per]) & (
-                Q(unita__in=unita) | Q(unita__isnull=True)
+                Q(unita__in=unita) | Q(altra_unita__in=unita) | Q(unita__isnull=True)
             )
     return avvisi.filter(scelta, scade_il__gte=oggi, pubblicato_il__isnull=False)
 

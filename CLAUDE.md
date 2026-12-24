@@ -478,7 +478,8 @@ implements them:
   service publishes the scheduled ones (`servizi.pubblica_pianificati`, called by
   `invia_email_in_coda`; it mounts the media for the photos in the emails): one that fails goes back
   to a draft, never tried twice. The text is HTML; its images are `ImmagineAvviso`, served only to who
-  reads the notice, not `ImmagineEmail`, which is public. In an email template a placeholder with
+  reads the notice, not `ImmagineEmail`, which is public. A notice for two linked units keeps the
+  other one in `Avviso.altra_unita` (DEC-546). In an email template a placeholder with
   `html=True` puts formatted text in as it is: whoever sends it cleans it. The video is only a
   Google Drive link (`bacheca/video.py`), its player loaded on tap.
 - Accounts (DEC-308, DEC-309, DEC-313): several invitations at once

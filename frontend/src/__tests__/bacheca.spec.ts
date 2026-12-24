@@ -13,6 +13,7 @@ const AVVISO: Avviso = {
   video: '',
   video_riquadro: '',
   unita_id: 5,
+  con_collegata: false,
   dove: 'Reparto (E1)',
   destinatari: 'FAMIGLIE',
   destinatari_nome: 'Famiglie e ragazzi/e',
@@ -42,6 +43,7 @@ async function monta(avvisi: Avviso[], altro: Partial<Bacheca> = {}) {
   vi.spyOn(api, 'bacheca').mockResolvedValue({
     avvisi,
     pubblica_in: [{ unita_id: 5, nome: 'Reparto (E1)', destinatari: ['FAMIGLIE', 'GENITORI'] }],
+    coppie: [],
     vede_archivio: true,
     ...altro,
   })
@@ -161,6 +163,53 @@ describe('bacheca', () => {
     expect(pagina.get('[data-foto]').text()).toContain('minori')
     await premi('Annulla')
     expect(pagina.text()).toContain('La bozza è rimasta')
+  })
+
+  it('un avviso va a una unità o alle due collegate insieme', async () => {
+    const crea = vi.spyOn(api, 'creaAvviso').mockResolvedValue(BOZZA)
+    const { pagina, premi } = await monta([], {
+      pubblica_in: [
+        { unita_id: null, nome: 'Tutto il gruppo', destinatari: ['CAPI'] },
+        { unita_id: 5, nome: 'Reparto (E1)', destinatari: ['FAMIGLIE'] },
+        { unita_id: 6, nome: 'Reparto (E2)', destinatari: ['FAMIGLIE'] },
+      ],
+      coppie: [{ unita_id: 5, nome: 'Reparto (E1) e Reparto (E2)', destinatari: ['FAMIGLIE'] }],
+    })
+    await premi('Nuovo avviso')
+    expect(pagina.findAll('#avv-dove option').map((o) => o.text())).toEqual([
+      'Tutto il gruppo',
+      'Reparto (E1) e Reparto (E2)',
+      'Reparto (E1)',
+      'Reparto (E2)',
+    ])
+    await scrivi(pagina)
+    await pagina.get('#avv-dove').setValue('5+')
+    await premi('Salva come bozza')
+    expect(crea).toHaveBeenLastCalledWith(
+      expect.objectContaining({ unita_id: 5, con_collegata: true, destinatari: 'FAMIGLIE' }),
+    )
+    await premi('Nuovo avviso')
+    await scrivi(pagina)
+    await pagina.get('#avv-dove').setValue('5')
+    await premi('Salva come bozza')
+    expect(crea).toHaveBeenLastCalledWith(
+      expect.objectContaining({ unita_id: 5, con_collegata: false }),
+    )
+  })
+
+  it("la modifica ritrova le due unità anche se il collegamento non c'è più", async () => {
+    const modifica = vi.spyOn(api, 'modificaAvviso').mockResolvedValue(AVVISO)
+    const { pagina, premi } = await monta([
+      { ...AVVISO, con_collegata: true, dove: 'Reparto (E1) e Reparto (E2)' },
+    ])
+    await premi('Modifica')
+    await scrivi(pagina)
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(modifica).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ unita_id: 5, con_collegata: true }),
+    )
   })
 
   it("l'anteprima mostra quello che risponde il server, senza salvare", async () => {

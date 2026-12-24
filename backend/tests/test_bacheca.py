@@ -13,10 +13,12 @@ from django.test import Client
 from django.utils import timezone
 from PIL import Image
 
-from apps.anagrafica.models import PreferenzeEmail
+from apps.anagrafica.models import Appartenenza, Persona, PreferenzeEmail, RelazioneTutela
 from apps.bacheca import servizi, video
 from apps.bacheca.models import Avviso, Destinatari, ImmagineAvviso
 from apps.organizzazione.models import TipoUnita, Unita
+from apps.organizzazione.servizi import collega
+from tests.conftest import INIZIO_ANNO, crea_persona
 
 pytestmark = pytest.mark.django_db
 
@@ -61,6 +63,106 @@ def test_chi_pubblica(capo, capogruppo, csq, ragazza, genitore, estraneo, repart
         assert _pubblica(chi, unita_id=reparto.pk).status_code == 403
     pubblica_in = _client(capo).get("/api/v1/avvisi").json()["pubblica_in"]
     assert [d["unita_id"] for d in pubblica_in] == [None, reparto.pk]
+
+
+@pytest.mark.parametrize("chiusa", [{"attiva": False}, {"archiviata_il": OGGI}])
+def test_unita_chiuse_fuori(chiusa, capo, capogruppo, reparto, altro_reparto):
+    _pubblica(capogruppo, unita_id=altro_reparto.pk, titolo="Vecchio")
+    collega(reparto, altro_reparto)
+    Unita.objects.filter(pk=altro_reparto.pk).update(**chiusa)
+    for chi in (capo, capogruppo):
+        dati = _client(chi).get("/api/v1/avvisi").json()
+        assert [d["unita_id"] for d in dati["pubblica_in"]] == [None, reparto.pk]
+        assert dati["coppie"] == []
+        assert _pubblica(chi, unita_id=altro_reparto.pk).status_code == 403
+        assert _pubblica(chi, unita_id=reparto.pk, con_collegata=True).status_code == 403
+    # What was already out stays, and may still be corrected.
+    vecchio = Avviso.objects.get(titolo="Vecchio")
+    dati = {**_corpo(vecchio), "titolo": "Corretto"}
+    assert _metti_dati(capogruppo, vecchio.pk, dati).status_code == 200
+
+
+@pytest.fixture
+def ragazzo_collegato(altro_reparto, genitore) -> Persona:
+    """In the other reparto, child of the same parent as `ragazza`."""
+    persona = crea_persona("Luca", "Esploratore", "luca@example.invalid", email="l@example.invalid")
+    Appartenenza.objects.create(
+        persona=persona, unita=altro_reparto, ruolo="RAGAZZO", data_inizio=INIZIO_ANNO
+    )
+    RelazioneTutela.objects.create(tutore=genitore, minore=persona, tipo="GENITORE")
+    return persona
+
+
+def test_due_unita_collegate(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, ragazzo_collegato, reparto, altro_reparto
+):
+    # Not linked: no pair to choose.
+    assert _client(capo).get("/api/v1/avvisi").json()["coppie"] == []
+    assert _pubblica(capo, unita_id=reparto.pk, con_collegata=True).status_code == 400
+    collega(reparto, altro_reparto)
+    for chi in (capo, capogruppo):
+        [coppia] = _client(chi).get("/api/v1/avvisi").json()["coppie"]
+        assert coppia["unita_id"] in (reparto.pk, altro_reparto.pk)
+        assert str(reparto) in coppia["nome"] and str(altro_reparto) in coppia["nome"]
+        assert "CAPI" not in coppia["destinatari"]
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert _client(chi).get("/api/v1/avvisi").json()["coppie"] == []
+        assert _pubblica(chi, unita_id=reparto.pk, con_collegata=True).status_code == 403
+
+    # One alone reaches only its own, linked or not.
+    _pubblica(capo, unita_id=reparto.pk, titolo="Uno")
+    assert _titoli(ragazza) == ["Uno"] and _titoli(ragazzo_collegato) == []
+    mail.outbox.clear()
+    nato = _pubblica(
+        capo, unita_id=reparto.pk, con_collegata=True, titolo="Due", invia_email=True
+    ).json()
+    assert nato["con_collegata"] and nato["dove"] == f"{reparto} e {altro_reparto}"
+    assert "Due" in _titoli(ragazza) and _titoli(ragazzo_collegato) == ["Due"]
+    # A parent with a child in each: one notice, one email.
+    assert _titoli(genitore).count("Due") == 1 and _titoli(estraneo) == []
+    destinatari = [m.to[0] for m in mail.outbox]
+    assert len(destinatari) == len(set(destinatari))
+    assert {"l@example.invalid", ragazza.email, genitore.utente.email} <= set(destinatari)
+
+    # The link undone: who read it still does, and it may be corrected.
+    collega(reparto, None)
+    assert _titoli(ragazzo_collegato) == ["Due"]
+    avviso = Avviso.objects.get(titolo="Due")
+    risposta = _metti_dati(capo, avviso.pk, {**_corpo(avviso), "titolo": "Due bis"})
+    assert risposta.status_code == 200 and risposta.json()["con_collegata"]
+    # Back to one alone.
+    dati = {**_corpo(avviso), "con_collegata": False}
+    assert _metti_dati(capo, avviso.pk, dati).json()["dove"] == str(reparto)
+    assert _titoli(ragazzo_collegato) == []
+
+
+def test_pianificato_per_due_unita(capo, ragazzo_collegato, reparto, altro_reparto):
+    collega(reparto, altro_reparto)
+    dati = {"unita_id": reparto.pk, "con_collegata": True, "pubblica_il": _tra(hours=1)}
+    _pubblica(capo, titolo="Esce", **dati)
+    Avviso.objects.update(pubblica_il=timezone.now())
+    assert servizi.pubblica_pianificati() == 1 and _titoli(ragazzo_collegato) == ["Esce"]
+    # The link undone before the hour: the capo of one no longer writes to the other.
+    _pubblica(capo, titolo="Non esce", **dati)
+    Avviso.objects.filter(titolo="Non esce").update(pubblica_il=timezone.now())
+    collega(reparto, None)
+    assert servizi.pubblica_pianificati() == 0
+    assert Avviso.objects.get(titolo="Non esce").stato == "BOZZA"
+
+
+def _corpo(avviso: Avviso) -> dict:
+    return {
+        "titolo": avviso.titolo,
+        "testo": avviso.testo,
+        "unita_id": avviso.unita_id,
+        "con_collegata": avviso.altra_unita_id is not None,
+        "destinatari": avviso.destinatari,
+        "scade_il": str(avviso.scade_il),
+    }
+
+
+def _metti_dati(chi, avviso_id: int, dati: dict):
+    return _client(chi).put(f"/api/v1/avvisi/{avviso_id}", dati, content_type="application/json")
 
 
 def test_chi_legge(capo, capogruppo, csq, ragazza, genitore, estraneo, reparto, altro_reparto):

@@ -17,6 +17,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
 | [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VER |
 | [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | VAL |
+| [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'unità diversa da quella dell'app | Funzione | Alto | Media | VAL |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -157,6 +158,19 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
   `accounts.gestione` (cambio email) e in `senza_email.email_confermata`; migrazione dei dati per gli
   account che ci sono già. Mai un indirizzo interno, né un'email già di un'altra persona.
 - Test per ogni ruolo, manuale (capogruppo) e schermata della pagina «Censimento».
+
+**#198. Censito in un'altra unità** (maintainer, 24/12; valutata il 24/12, DEC-549). Da fare prima
+della prossima importazione, o in quella scegliere a mano «App» per la differenza.
+
+- Modello `EccezioneUnita` in `anagrafica` (persona, unità di censimento, motivo, anno, chi e quando,
+  chiusa il; una aperta per persona), con auditlog e nei diritti dell'interessato.
+- `policy.puo_gestire_eccezione_unita`: capigruppo e delegato censimenti; la leggono i capi che
+  vedono la scheda. Test per ogni ruolo.
+- `importazione.servizi._appartenenza`: con l'eccezione aperta e la stessa unità, nessuna differenza;
+  chiusura da sola se le unità coincidono; una riga attiva (N, R, I) di un anno dopo con ancora
+  l'unità dell'eccezione torna differenza, e se vince l'app l'eccezione vale per il nuovo anno. Da
+  controllare anche gli export con più anni (`_periodo_passato`: niente doppio periodo nel percorso).
+- Scheda della persona, manuale (capogruppo, BuonaStrada); unità di censimento nel file di #197.
 
 **#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; valutata e
 sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie nuove. Oggi

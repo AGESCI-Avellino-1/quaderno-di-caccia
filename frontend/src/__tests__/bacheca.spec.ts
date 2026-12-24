@@ -197,6 +197,18 @@ describe('bacheca', () => {
     )
   })
 
+  it('un avviso può andare a tutti, capi compresi', async () => {
+    const crea = vi.spyOn(api, 'creaAvviso').mockResolvedValue(BOZZA)
+    const { pagina, premi } = await monta([], {
+      pubblica_in: [{ unita_id: 5, nome: 'Reparto (E1)', destinatari: ['FAMIGLIE', 'TUTTI'] }],
+    })
+    await premi('Nuovo avviso')
+    await scrivi(pagina)
+    await premi('Tutti, capi compresi')
+    await premi('Salva come bozza')
+    expect(crea).toHaveBeenCalledWith(expect.objectContaining({ destinatari: 'TUTTI' }))
+  })
+
   it("la modifica ritrova le due unità anche se il collegamento non c'è più", async () => {
     const modifica = vi.spyOn(api, 'modificaAvviso').mockResolvedValue(AVVISO)
     const { pagina, premi } = await monta([

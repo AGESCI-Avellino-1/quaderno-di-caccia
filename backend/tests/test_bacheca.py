@@ -136,6 +136,48 @@ def test_due_unita_collegate(
     assert _titoli(ragazzo_collegato) == []
 
 
+def test_tutti_capi_compresi(
+    capo, capogruppo, csq, ragazza, genitore, estraneo, ragazzo_collegato, reparto, altro_reparto
+):
+    def a_chi(chi, **campi) -> list[str]:
+        mail.outbox.clear()
+        risposta = _pubblica(chi, destinatari="TUTTI", invia_email=True, **campi)
+        assert risposta.status_code == 201
+        return sorted(m.to[0] for m in mail.outbox)
+
+    for chi in (csq, ragazza, genitore, estraneo):
+        assert _pubblica(chi, destinatari="TUTTI", unita_id=reparto.pk).status_code == 403
+    assert _pubblica(capo, destinatari="TUTTI").status_code == 403
+    capo_, cg = capo.utente.email, capogruppo.utente.email
+
+    # A unit: its staff, not the other capi; nobody from the other unit.
+    della_unita = a_chi(capo, unita_id=reparto.pk, titolo="Unità")
+    assert capo_ in della_unita and cg not in della_unita
+    assert {ragazza.email, genitore.utente.email} <= set(della_unita)
+    assert "l@example.invalid" not in della_unita
+    assert _titoli(ragazza) == _titoli(genitore) == ["Unità"]
+    assert _titoli(estraneo) == _titoli(ragazzo_collegato) == []
+
+    # The group: every capo; one who is also a parent gets one email.
+    RelazioneTutela.objects.create(tutore=capogruppo, minore=ragazza, tipo="GENITORE")
+    del_gruppo = a_chi(capogruppo, titolo="Gruppo")
+    assert {capo_, cg, ragazza.email, "l@example.invalid"} <= set(del_gruppo)
+    assert len(del_gruppo) == len(set(del_gruppo))
+    assert "Gruppo" in _titoli(ragazza) and "Gruppo" in _titoli(ragazzo_collegato)
+
+    # Two linked units have one staff.
+    collega(reparto, altro_reparto)
+    assert capo_ in a_chi(capogruppo, unita_id=altro_reparto.pk, titolo="Collegata")
+    insieme = a_chi(capo, unita_id=reparto.pk, con_collegata=True, titolo="Insieme")
+    assert insieme.count(capo_) == 1 and "l@example.invalid" in insieme
+
+
+def test_invia_solo_ad_alcuni(capo, capogruppo, reparto):
+    _pubblica(capo, unita_id=reparto.pk)
+    servizi.invia(Avviso.objects.get(), [capogruppo])
+    assert [m.to for m in mail.outbox] == [[capogruppo.utente.email]]
+
+
 def test_pianificato_per_due_unita(capo, ragazzo_collegato, reparto, altro_reparto):
     collega(reparto, altro_reparto)
     dati = {"unita_id": reparto.pk, "con_collegata": True, "pubblica_il": _tra(hours=1)}

@@ -7,7 +7,8 @@ read receipts.
   or any unit; a notice for the Co.Ca. by any capo. Changed or removed by the author and
   the capigruppo.
 - Addressed to the families and ragazzi of a unit, of two linked units (DEC-546) or of the whole group, to the
-  parents only or the ragazzi only, or to the capi (the Co.Ca.).
+  parents only or the ragazzi only, to everyone with the capi too (DEC-547), or to the capi
+  (the Co.Ca.).
 - Shown until the chosen day; past it only the capi see it, as an archive.
 - On publishing, an optional email (a kind the reader may refuse, DEC-157) with a push
   notification.
@@ -28,6 +29,8 @@ from apps.organizzazione.models import Unita
 
 class Destinatari(models.TextChoices):
     FAMIGLIE = "FAMIGLIE", "Famiglie e ragazzi/e"
+    # Also the capi: every capo for the group, the staff for a unit (DEC-547).
+    TUTTI = "TUTTI", "Tutti, capi compresi"
     GENITORI = "GENITORI", "Solo i genitori"
     RAGAZZI = "RAGAZZI", "Solo i ragazzi/e"
     CAPI = "CAPI", "Comunità capi"

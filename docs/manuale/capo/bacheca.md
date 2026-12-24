@@ -22,8 +22,10 @@ gruppo.
 3. In **Per** scegli la tua unità (o **Tutto il gruppo**, per un avviso alla Comunità capi).
    Se la tua unità è collegata a un'altra, trovi anche la voce con **tutte e due insieme**: con la
    voce di una sola, l'altra non riceve l'avviso.
-4. In **A chi** tocca una delle scelte: **Famiglie e ragazzi/e**, **Solo i genitori**, **Solo i ragazzi/e** o
-   **Comunità capi**.
+4. In **A chi** tocca una delle scelte: **Famiglie e ragazzi/e**, **Tutti, capi compresi**, **Solo i
+   genitori**, **Solo i ragazzi/e** o **Comunità capi**. Con **Tutti, capi compresi** l'email e la
+   notifica arrivano anche ai capi: tutti per un avviso al gruppo, lo staff per quello di un'unità.
+   Con le altre scelte i capi trovano l'avviso solo in bacheca.
 5. In **Quando pubblicarlo** lascia **Subito**, oppure tocca **A un giorno e ora** e scegli quando.
 6. In **Mostralo fino al** scegli quando scade (di base tra due settimane).
 7. Se vuoi, accendi **Avvisa per email e con una notifica**: arrivano quando l'avviso esce, a chi

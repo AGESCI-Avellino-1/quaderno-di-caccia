@@ -308,7 +308,7 @@ def nome_provvisorio(unita: Unita) -> str:
 def avvisa_animale_scelto(squadriglia: Squadriglia) -> None:
     """Its CSQ chose the animal of a new patrol (DEC-409): an optional email and a
     notification to the reparto staff, who may correct it for a month."""
-    staff = policy.staff_del_reparto(squadriglia.unita)
+    staff = policy.staff_dell_unita(squadriglia.unita)
     percorso = f"/unita/{squadriglia.unita_id}"
     notifica("riepiloghi", staff, "Una squadriglia ha scelto il suo animale", percorso)
     invia(

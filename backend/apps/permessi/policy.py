@@ -1095,9 +1095,9 @@ def puo_scaricare_bozza_squadriglie(user, bozza) -> bool:
     return bozza.stato == StatoBozza.APERTA and (e_capogruppo(user) or e_capo_censito(user))
 
 
-def staff_del_reparto(unita: Unita) -> list[Persona]:
-    """The reparto staff, also of the reparto linked to it (DEC-279): told when a CSQ names
-    the patrol (DEC-409)."""
+def staff_dell_unita(unita: Unita) -> list[Persona]:
+    """The unit staff, also of the unit linked to it (DEC-279): told when a CSQ names the
+    patrol (DEC-409), or by a notice for everyone (DEC-547)."""
     return list(
         Persona.objects.filter(
             pk__in=Incarico.objects.attivi()
@@ -2492,7 +2492,7 @@ def avvisi_visibili(user, *, scaduti: bool = False):
         (da_genitore, Destinatari.GENITORI),
     ):
         if unita:
-            scelta |= Q(destinatari__in=[Destinatari.FAMIGLIE, per]) & (
+            scelta |= Q(destinatari__in=[Destinatari.FAMIGLIE, Destinatari.TUTTI, per]) & (
                 Q(unita__in=unita) | Q(altra_unita__in=unita) | Q(unita__isnull=True)
             )
     return avvisi.filter(scelta, scade_il__gte=oggi, pubblicato_il__isnull=False)

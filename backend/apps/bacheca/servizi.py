@@ -188,19 +188,21 @@ def _email(persona: Persona) -> str:
 
 def lettori(avviso: Avviso) -> list[Persona]:
     """Who the notice is for, as people (not accounts: parents get emails before they
-    have one)."""
+    have one), each once."""
     attive = Appartenenza.objects.attive().select_related("persona__utente")
+    capi = attive.filter(ruolo=RuoloAppartenenza.CAPO)
     if avviso.destinatari == Destinatari.CAPI:
-        return [a.persona for a in attive.filter(ruolo=RuoloAppartenenza.CAPO)]
+        return [a.persona for a in capi]
     ragazzi_app = attive.filter(ruolo=RuoloAppartenenza.RAGAZZO)
     if avviso.unita_id is not None:
         # None is in no list: a notice for one unit stays for that one.
         ragazzi_app = ragazzi_app.filter(unita_id__in=[avviso.unita_id, avviso.altra_unita_id])
     ragazzi = list({a.persona_id: a.persona for a in ragazzi_app}.values())
     chi: list[Persona] = []
-    if avviso.destinatari in (Destinatari.FAMIGLIE, Destinatari.RAGAZZI):
+    famiglie = (Destinatari.FAMIGLIE, Destinatari.TUTTI)
+    if avviso.destinatari in (*famiglie, Destinatari.RAGAZZI):
         chi += ragazzi
-    if avviso.destinatari in (Destinatari.FAMIGLIE, Destinatari.GENITORI):
+    if avviso.destinatari in (*famiglie, Destinatari.GENITORI):
         for ragazzo in ragazzi:
             if not genitori_vedono(ragazzo, "scheda"):
                 continue
@@ -210,12 +212,20 @@ def lettori(avviso: Avviso) -> list[Persona]:
                     responsabilita_genitoriale=True
                 )
             ]
-    return chi
+    if avviso.destinatari == Destinatari.TUTTI:
+        if avviso.unita_id is None:
+            chi += [a.persona for a in capi]
+        else:
+            for unita in filter(None, (avviso.unita, avviso.altra_unita)):
+                chi += policy.staff_dell_unita(unita)
+    return list({p.pk: p for p in chi}.values())
 
 
-def invia(avviso: Avviso) -> int:
+def invia(avviso: Avviso, persone: list[Persona] | None = None) -> int:
+    """To every reader, or only to `persone`."""
+    persone = lettori(avviso) if persone is None else persone
     indirizzi: list[str] = []
-    for persona in lettori(avviso):
+    for persona in persone:
         email = _email(persona)
         if email and email not in indirizzi and accetta(persona, "avvisi"):
             indirizzi.append(email)
@@ -230,7 +240,7 @@ def invia(avviso: Avviso) -> int:
     }
     # One at a time: with the images in it, all of them together would fill the memory.
     inviati = sum(invia_email("avviso_bacheca", valori, [a]) or 0 for a in indirizzi)
-    notifica("avvisi", lettori(avviso), f"Nuovo avviso: {avviso.titolo}", "/bacheca")
+    notifica("avvisi", persone, f"Nuovo avviso: {avviso.titolo}", "/bacheca")
     avviso.email_inviata_il = timezone.now()
     avviso.save(update_fields=["email_inviata_il"])
     return inviati

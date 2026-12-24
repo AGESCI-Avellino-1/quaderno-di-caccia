@@ -3768,7 +3768,7 @@ export interface PreferenzeEmail {
 }
 
 /** The notice board (DEC-03, DEC-218…DEC-220, DEC-545). */
-export type DestinatariAvviso = 'FAMIGLIE' | 'GENITORI' | 'RAGAZZI' | 'CAPI'
+export type DestinatariAvviso = 'FAMIGLIE' | 'TUTTI' | 'GENITORI' | 'RAGAZZI' | 'CAPI'
 
 export interface Avviso {
   id: number

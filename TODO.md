@@ -149,8 +149,10 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
 - `CensimentoSocio.inserito_su_buonastrada` (migrazione), interruttore nella tabella; sì da solo con
   `Persona.censito_nel` dell'anno.
 - `GET /censimento-buonastrada.xlsx` (`policy.puo_gestire_censimento`, `registra_accessi` con
-  ESPORTAZIONE): chi ha stato `COMPLETATO`, fogli «Soci» e «Dati cambiati» dalle
-  `CorrezioneAnagrafica` aperte del socio e dei genitori.
+  ESPORTAZIONE): solo chi ha stato `COMPLETATO`, fogli «Soci» e «Dati cambiati».
+- Dati cambiati: confronto tra la scheda di oggi (socio e genitori) e il file dell'ultima
+  `ImportazioneBuonaStrada` applicata, riletto con `leggi_ricerca_soci` e con gli stessi valori che
+  scrive l'importazione; non dalle `CorrezioneAnagrafica`. Chi non è in quel file è segnato come nuovo.
 - Email dell'account nella scheda con `correggi_campo` in `accounts.adapters.collega_invito`, in
   `accounts.gestione` (cambio email) e in `senza_email.email_confermata`; migrazione dei dati per gli
   account che ci sono già. Mai un indirizzo interno, né un'email già di un'altra persona.

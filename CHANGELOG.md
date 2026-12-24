@@ -5,6 +5,36 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.24.0 — 24 dicembre 2026
+
+### Novità
+
+**Bacheca: bozze, anteprima e pubblicazione pianificata**: in **Bacheca** → **Nuovo avviso** un avviso si prepara con calma. **Salva come bozza** lo tiene da parte, **Anteprima** lo mostra come lo vedranno gli altri, e con **A un giorno e ora** esce da solo quando vuoi, insieme all'email e alla notifica. Le bozze e gli avvisi pianificati li vedono tutti i capi, mai le famiglie e i ragazzi/e.
+
+**Foto nel testo degli avvisi**: il testo si formatta (grassetto, elenchi, link) e le foto si mettono nel punto che vuoi, fino a 5 MB per avviso. Arrivano anche dentro l'email. L'app le rimpicciolisce e toglie i dati nascosti, come il luogo dello scatto. Le vede solo chi può leggere l'avviso.
+
+**Un video nell'avviso**: incolla il link pubblico di un video su Google Drive e chi legge lo guarda nella bacheca. Si carica solo quando lo si tocca.
+
+**Allegati** da aggiungere già mentre si scrive l'avviso.
+
+### Correzioni
+
+**Avvisa per email e con una notifica** è il nuovo nome di «Manda anche un'email», che faceva partire anche la notifica senza dirlo.
+
+**Le immagini nei modelli delle email** scattate con il telefono in verticale non sono più girate.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.24.0
+```
+
+Nessuna modifica alle impostazioni. Il database si aggiorna da solo: gli avvisi già pubblicati restano come sono. Chi usa un proprio file compose al posto di `compose.prod.yml` aggiunge al servizio `posta` il volume `media:/data/media`, che serve per le foto nelle email degli avvisi pianificati.
+
+Provata con i test, anche su PostgreSQL, e a mano nel browser. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.23.0 — 23 dicembre 2026
 
 ### Novità

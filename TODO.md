@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.23.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.24.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -170,7 +170,7 @@ sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie n
 - **Interruttore (bassa):** «Avvisa per email e con una notifica».
 - **Manuale:** pagina della bacheca del capo e del genitore, con le schermate della bacheca.
 
-Sviluppata tutta il 24/12, non ancora in una release. Se un avviso pianificato non esce, l'autore riceve
+Sviluppata tutta il 24/12, nella v2.24.0. Se un avviso pianificato non esce, l'autore riceve
 l'email «Avviso pianificato non uscito», che parte sempre. Il servizio `posta` ora monta anche il volume `media`
 (`compose.prod.yml`), per le foto nelle email. Provata nel browser con foto e riquadro del video, e sulla
 migrazione in PostgreSQL. Restano da provare: un video vero, l'app installata su iPhone e Android, un'email

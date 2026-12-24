@@ -15,6 +15,7 @@ from apps.impostazioni import blocchi
 from apps.impostazioni.email import invia
 
 from .models import AzioneAccount, User
+from .servizi import email_nella_scheda
 
 T = AzioneAccount.Tipo
 # What the person is told, in the sentence "l'amministratore … ha cambiato il tuo
@@ -142,6 +143,9 @@ def _esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") 
         EmailAddress.objects.filter(user=utente).delete()
         EmailAddress.objects.create(user=utente, email=nuova, primary=True, verified=True)
         dettaglio = nuova
+        persona = getattr(utente, "persona", None)
+        if persona is not None:
+            email_nella_scheda(persona, da)
     elif tipo == T.REVOCA_DISPOSITIVI:
         for d in Dispositivo.objects.attivi().filter(utente=utente):
             revoca(d, da=da)

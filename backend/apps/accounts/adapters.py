@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .models import Invito
+from .servizi import email_nella_scheda
 
 CHIAVE_SESSIONE_INVITO = "qdc_invito_token"
 
@@ -32,6 +33,7 @@ def collega_invito(request, user) -> None:
     if persona.utente_id is None:
         persona.utente = user
         persona.save(update_fields=["utente", "aggiornato_il"])
+        email_nella_scheda(persona, user)
     invito.usato_il = timezone.now()
     invito.save(update_fields=["usato_il", "aggiornato_il"])
     request.session.pop(CHIAVE_SESSIONE_INVITO, None)

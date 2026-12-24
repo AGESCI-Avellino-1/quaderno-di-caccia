@@ -19,6 +19,7 @@ from apps.anagrafica.models import (
     Appartenenza,
     CorrezioneAnagrafica,
     DerogaSquadriglia,
+    EccezioneUnita,
     FotoProfilo,
     PeriodoPercorso,
     Persona,
@@ -352,6 +353,15 @@ def fascicolo(persona: Persona) -> dict:
                 "Il": _giorno(c.creato_il),
             }
             for c in CorrezioneAnagrafica.objects.filter(persona=persona)
+        ],
+        "eccezioni_unita": [
+            {
+                "Unità su BuonaStrada": str(e.unita),
+                "Motivo": e.motivo,
+                "Dal": _giorno(e.creato_il),
+                "Chiusa il": _giorno(e.chiusa_il),
+            }
+            for e in EccezioneUnita.objects.filter(persona=persona).select_related("unita")
         ],
         "inviti": [
             {
@@ -708,6 +718,7 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
         for modello in (
             DerogaSquadriglia,
             CorrezioneAnagrafica,
+            EccezioneUnita,
             VisibilitaGenitori,
             PreferenzeEmail,
             Invito,

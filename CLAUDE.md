@@ -349,6 +349,14 @@ implements them:
   consents. Capigruppo list `/iscrizioni-buonastrada` (+ `.xlsx`/`.pdf`, openpyxl and
   reportlab, never stored), "inserita"; the import (`_persona`) replaces the provisional
   code and closes the registration (`iscrizioni.servizi.recepisci`).
+- Registered on BuonaStrada in another unit on purpose (DEC-549, `anagrafica.EccezioneUnita`,
+  `anagrafica/eccezioni.py`): the import keeps the app's unit and says nothing
+  (`importazione.servizi._appartenenza`) until the two agree. Seen by the capi, the person and
+  their parents only (`policy.vede_eccezione_unita`).
+- The file to enter on BuonaStrada (DEC-548, `privacy/per_buonastrada.py`): what changed comes
+  from `importazione/confronto.py`, the last applied export read again against the registry, not
+  from the corrections. An account's email becomes the person's
+  (`accounts.servizi.email_nella_scheda`), as a correction.
 - Units (DEC-128): `nome` is the group's, may repeat, required except for
   the Co.Ca.; the BuonaStrada code (`Unita.codice`, CUN + progressive, e.g. O1, G1) is
   unique. A unit is always shown as type, name, code: "Clan/Fuoco Hirpinia (T1)"

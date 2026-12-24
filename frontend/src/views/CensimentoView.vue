@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import {
   api,
   FILE_CENSIMENTO,
+  FILE_PER_BUONASTRADA,
   type Censimento,
   type DocumentoDaVerificare,
   type ModificaCensimento,
@@ -19,6 +20,7 @@ import { useErrore } from '@/composables/useErrore'
 // census delegate; switches in the table and one save. A staff reads its units' rows only
 // (DEC-516). On top, what this capo has to check, with the way into the documents checked one
 // after the other. The Excel file of the whole group goes to the Comunità Capi (DEC-536).
+// Who has completed it also goes in a file with their data, to enter on BuonaStrada (DEC-548).
 // Online only.
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<Censimento | null>(null)
@@ -81,6 +83,7 @@ function valori(r: RigaCensimento): ModificaCensimento {
       modo: r.modo,
       digitale_completata: r.digitale_completata,
       caricato_su_buonastrada: r.caricato_su_buonastrada,
+      inserito_su_buonastrada: r.inserito_su_buonastrada,
     }
   )
 }
@@ -171,16 +174,28 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
         <template v-if="dati.puo_modificare">
           <!-- The file has what is saved: with changes still to save it would be old. -->
           <span v-if="daSalvare.length" class="small fg-2">Salva per scaricare l'Excel</span>
-          <a v-else :href="FILE_CENSIMENTO" class="btn btn-sm btn-outline theme-primary" download
-            ><Icona nome="download" /> Scarica in Excel</a
-          >
+          <template v-else>
+            <a :href="FILE_CENSIMENTO" class="btn btn-sm btn-outline theme-primary" download
+              ><Icona nome="download" /> Scarica in Excel</a
+            >
+            <a :href="FILE_PER_BUONASTRADA" class="btn btn-sm btn-outline theme-primary" download
+              ><Icona nome="download" /> Dati per BuonaStrada</a
+            >
+          </template>
         </template>
       </div>
-      <p v-if="dati.puo_modificare" class="small fg-2">
-        Il file Excel ha tutti i soci del gruppo, qualunque filtro scegli qui, con cosa manca dalla
-        famiglia e cosa dal gruppo: è da mandare alla Comunità Capi per sollecitare chi non ha
-        finito.
-      </p>
+      <div v-if="dati.puo_modificare" class="small fg-2">
+        <p class="mb-1">
+          <strong>Scarica in Excel</strong> ha tutti i soci del gruppo, qualunque filtro scegli qui,
+          con cosa manca dalla famiglia e cosa dal gruppo: è da mandare alla Comunità Capi per
+          sollecitare chi non ha finito.
+        </p>
+        <p>
+          <strong>Dati per BuonaStrada</strong> ha i dati di chi ha completato il censimento e dei
+          genitori, con in evidenza quelli cambiati dall'ultima importazione. Contiene dati
+          personali: è solo per chi li inserisce su BuonaStrada.
+        </p>
+      </div>
       <p v-if="!righe.length" class="fg-2">Nessun socio da mostrare.</p>
       <div v-else class="table-responsive">
         <table class="table table-sm align-middle" data-censimento>
@@ -190,6 +205,7 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
               <th scope="col">Privacy</th>
               <th scope="col">Quota</th>
               <th scope="col">Scheda medica</th>
+              <th scope="col">Su BuonaStrada</th>
             </tr>
           </thead>
           <tbody>
@@ -298,6 +314,29 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
                   <span v-else class="badge theme-warning"
                     >{{ plurale(r.scheda.documenti_da_verificare, 'documento', 'documenti') }} da
                     verificare</span
+                  >
+                </div>
+              </td>
+              <td>
+                <div class="d-flex align-items-center gap-1">
+                  <div class="switch">
+                    <input
+                      :id="`inserito-${r.persona_id}`"
+                      type="checkbox"
+                      role="switch"
+                      :checked="valori(r).inserito_su_buonastrada"
+                      :disabled="!dati.puo_modificare || r.inserito_da_export"
+                      @change="
+                        cambia(r, {
+                          inserito_su_buonastrada: ($event.target as HTMLInputElement).checked,
+                        })
+                      "
+                    />
+                  </div>
+                  <label :for="`inserito-${r.persona_id}`" class="small"
+                    >Inserito<template v-if="r.inserito_da_export">
+                      (da BuonaStrada)</template
+                    ></label
                   >
                 </div>
               </td>

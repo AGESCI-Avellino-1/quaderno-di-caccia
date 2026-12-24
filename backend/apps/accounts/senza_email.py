@@ -113,3 +113,9 @@ def email_confermata(sender, request, email_address, **kwargs) -> None:
         return
     email_address.set_as_primary()
     EmailAddress.objects.filter(user=utente).exclude(pk=email_address.pk).delete()
+    utente.refresh_from_db(fields=["email"])
+    persona = getattr(utente, "persona", None)
+    if persona is not None:
+        from .servizi import email_nella_scheda
+
+        email_nella_scheda(persona, utente)

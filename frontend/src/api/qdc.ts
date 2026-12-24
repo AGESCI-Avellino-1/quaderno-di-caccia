@@ -831,6 +831,9 @@ export interface PersonaDettaglio extends PersonaBreve {
   codice_socio_a_mano_il?: string | null
   codice_socio_a_mano_da?: string | null
   puo_scrivere_codice_socio?: boolean
+  /** Registered on BuonaStrada in another unit (DEC-549). */
+  eccezione_unita?: { unita_id: number; unita: string; motivo: string; dal: string } | null
+  puo_gestire_eccezione_unita?: boolean
   /** A parent's active children, for the capi (DEC-448). */
   figli?: string[]
   /** A parent with no child in a unit today (DEC-449). */
@@ -1318,6 +1321,9 @@ export interface RigaCensimento {
   digitale_da_export: boolean
   modulo: 'VALIDA' | 'DA_VERIFICARE' | 'RIFIUTATA' | null
   caricato_su_buonastrada: boolean
+  /** The member's data entered there this year (DEC-548); from the export: not to switch off. */
+  inserito_su_buonastrada: boolean
+  inserito_da_export: boolean
   quota: 'PAGATA' | 'DA_PAGARE' | 'NESSUNA'
   scheda: { compilata: boolean; firmata_il: string | null; documenti_da_verificare: number }
   da_completare: boolean
@@ -1357,7 +1363,11 @@ export interface DocumentiDaVerificare {
 
 export type ModificaCensimento = Pick<
   RigaCensimento,
-  'persona_id' | 'modo' | 'digitale_completata' | 'caricato_su_buonastrada'
+  | 'persona_id'
+  | 'modo'
+  | 'digitale_completata'
+  | 'caricato_su_buonastrada'
+  | 'inserito_su_buonastrada'
 >
 
 /** «A chi rivolgersi» (DEC-457, AGESCI policy «Crescere protetti»). */
@@ -1643,6 +1653,7 @@ export interface EsitoImportazione {
     rientri?: string[]
     /** Corrections BuonaStrada now has: closed (DEC-31). Missing in older imports. */
     correzioni_recepite?: string[]
+    eccezioni_chiuse?: string[]
     differenze: {
       persona: string
       campo: string
@@ -4783,6 +4794,7 @@ export const fileLiberatoriaFirmata = (iscrizione: number) => bc(iscrizione, '/l
 export const fileFotoBC = (iscrizione: number) => bc(iscrizione, '/foto')
 /** The whole group's census in Excel, for the Comunità Capi (DEC-536). */
 export const FILE_CENSIMENTO = '/api/v1/censimento.xlsx'
+export const FILE_PER_BUONASTRADA = '/api/v1/censimento-buonastrada.xlsx'
 export const fileFormazione = (anno: number) => `/api/v1/buonacaccia/formazione.xlsx?anno=${anno}`
 
 export const PERCORSO_MOVIMENTI = '/api/v1/movimenti'
@@ -5568,6 +5580,13 @@ export const api = {
       metodo: 'PUT',
       corpo: { codice },
     }),
+  registraEccezioneUnita: (persona: number, unita_id: number, motivo: string) =>
+    richiesta<null>(`/api/v1/persone/${persona}/eccezione-unita`, {
+      metodo: 'PUT',
+      corpo: { unita_id, motivo },
+    }),
+  togliEccezioneUnita: (persona: number) =>
+    richiesta<null>(`/api/v1/persone/${persona}/eccezione-unita`, { metodo: 'DELETE' }),
   abilitaComeCensito: (persona: number) =>
     richiesta<null>(`/api/v1/persone/${persona}/censito`, { metodo: 'POST' }),
   togliAbilitazione: (persona: number) =>

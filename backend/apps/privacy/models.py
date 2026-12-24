@@ -121,6 +121,9 @@ class CensimentoSocio(ModelloTracciato):
     digitale_completata = models.BooleanField(default=False)
     # Paper: the form verified in the app, then entered on BuonaStrada.
     caricato_su_buonastrada = models.BooleanField(default=False)
+    # The member's data entered on BuonaStrada for this year (DEC-548), marked by hand; an
+    # import that brings them as registered this year counts too (`Persona.censito_nel`).
+    inserito_su_buonastrada = models.BooleanField(default=False)
     aggiornato_da = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

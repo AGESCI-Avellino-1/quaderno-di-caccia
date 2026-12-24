@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
+from apps.accounts.servizi import email_nella_scheda
 from apps.anagrafica.models import (
     ETICHETTE_CAMPI,
     Appartenenza,
@@ -274,6 +275,7 @@ def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=Non
     if libero and titolare.utente_id is None:
         titolare.utente = account
         titolare.save(update_fields=["utente", "aggiornato_il"])
+        email_nella_scheda(titolare, account)
     unita = richiesta.unita
     ruolo = (
         RuoloAppartenenza.CAPO

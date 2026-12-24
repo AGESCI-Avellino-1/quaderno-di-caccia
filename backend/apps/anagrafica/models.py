@@ -610,6 +610,43 @@ class UscitaDalGruppo(ModelloTracciato):
         return f"{self.persona} uscito/a il {self.data:%d/%m/%Y}"
 
 
+class EccezioneUnita(ModelloTracciato):
+    """Registered on BuonaStrada in another unit of the group than the one they live in
+    (DEC-549), e.g. moved up a year early. While it is open and BuonaStrada has `unita`, the
+    import keeps the app's unit and reports nothing. It closes by itself when the two agree;
+    a renewal in `unita` for a year after `anno` is a difference again, asked once a year."""
+
+    persona = models.ForeignKey(Persona, on_delete=models.CASCADE, related_name="eccezioni_unita")
+    # Where BuonaStrada has them.
+    unita = models.ForeignKey("organizzazione.Unita", on_delete=models.PROTECT, related_name="+")
+    motivo = models.CharField(max_length=300)
+    # Associative years (end year) it covers: the first and the last one accepted.
+    dal_anno = models.PositiveSmallIntegerField()
+    anno = models.PositiveSmallIntegerField()
+    registrata_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    chiusa_il = models.DateTimeField(null=True, blank=True)
+    # Empty when the import closed it.
+    chiusa_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "eccezione sull'unità di BuonaStrada"
+        verbose_name_plural = "eccezioni sull'unità di BuonaStrada"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["persona"],
+                condition=Q(chiusa_il__isnull=True),
+                name="una_eccezione_unita_aperta",
+            )
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.persona}: su BuonaStrada in {self.unita}"
+
+
 class VisibilitaGenitori(ModelloTracciato):
     """What the parents of an adult member still see (DEC-26).
 

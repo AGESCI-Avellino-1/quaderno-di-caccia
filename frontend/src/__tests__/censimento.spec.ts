@@ -21,6 +21,8 @@ const riga = (dati: Partial<RigaCensimento>): RigaCensimento => ({
   digitale_da_export: false,
   modulo: null,
   caricato_su_buonastrada: false,
+  inserito_su_buonastrada: false,
+  inserito_da_export: false,
   quota: 'DA_PAGARE',
   scheda: { compilata: false, firmata_il: null, documenti_da_verificare: 0 },
   da_completare: true,
@@ -46,6 +48,8 @@ describe('Censimento', () => {
           quota: 'PAGATA',
           scheda: { compilata: true, firmata_il: '2026-10-15', documenti_da_verificare: 0 },
           da_completare: false,
+          inserito_su_buonastrada: true,
+          inserito_da_export: true,
         }),
       ],
     }
@@ -59,10 +63,16 @@ describe('Censimento', () => {
     expect((pagina.get('#modo-2').element as HTMLSelectElement).disabled).toBe(true)
     expect(pagina.get('[data-persona="2"]').text()).toContain('firmata il 15/10/2026')
     // DEC-536: the Excel file, hidden while there are changes to save.
-    expect(pagina.get('a[download]').attributes('href')).toBe('/api/v1/censimento.xlsx')
+    expect(pagina.findAll('a[download]').map((a) => a.attributes('href'))).toEqual([
+      '/api/v1/censimento.xlsx',
+      '/api/v1/censimento-buonastrada.xlsx',
+    ])
     await pagina.get('#modo-1').setValue('DIGITALE')
     expect(pagina.find('a[download]').exists()).toBe(false)
     await pagina.get('#completata-1').setValue(true)
+    // DEC-548: the member's data entered on BuonaStrada; from the export it is settled.
+    await pagina.get('#inserito-1').setValue(true)
+    expect((pagina.get('#inserito-2').element as HTMLInputElement).disabled).toBe(true)
     const bottone = pagina.findAll('button').find((b) => b.text().startsWith('Salva'))!
     expect(bottone.text()).toBe('Salva (1)')
     await bottone.trigger('click')
@@ -73,6 +83,7 @@ describe('Censimento', () => {
         modo: 'DIGITALE',
         digitale_completata: true,
         caricato_su_buonastrada: false,
+        inserito_su_buonastrada: true,
       },
     ])
     expect(pagina.text()).toContain('Censimento salvato.')

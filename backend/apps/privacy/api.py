@@ -370,6 +370,9 @@ class RigaCensimento(Schema):
     # The signed form in the app: VALIDA, DA_VERIFICARE, RIFIUTATA, or None.
     modulo: str | None = None
     caricato_su_buonastrada: bool
+    # The member's data entered there this year (DEC-548); from the export: not to switch off.
+    inserito_su_buonastrada: bool
+    inserito_da_export: bool
     # PAGATA, DA_PAGARE, NESSUNA.
     quota: str
     scheda: SchedaCensimento
@@ -388,6 +391,7 @@ class ModificaCensimento(Schema):
     modo: str = ""
     digitale_completata: bool = False
     caricato_su_buonastrada: bool = False
+    inserito_su_buonastrada: bool | None = None
 
 
 class CensimentoIn(Schema):
@@ -422,6 +426,31 @@ def scarica_censimento(request):
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     risposta["Content-Disposition"] = f'attachment; filename="censimento-{oggi.isoformat()}.xlsx"'
+    return risposta
+
+
+@router.get("/censimento-buonastrada.xlsx")
+def scarica_per_buonastrada(request):
+    """The data of who has completed the census, to enter on BuonaStrada, what changed since the
+    last import in evidence (DEC-548): the capigruppo and the delegate. In the access log."""
+    from . import per_buonastrada
+
+    if not policy.puo_gestire_censimento(request.auth):
+        raise HttpError(
+            403, "Il file per BuonaStrada lo scaricano i capigruppo e il delegato censimenti."
+        )
+    righe, ultimo = per_buonastrada.righe()
+    persone = {r["persona"].pk: r["persona"] for r in righe}
+    persone |= {t.tutore_id: t.tutore for r in righe for t in r["tutele"]}
+    oggi = timezone.localdate()
+    contenuto = per_buonastrada.xlsx(righe, ultimo, oggi)
+    registra_accessi(request, list(persone.values()), Categoria.ISCRIZIONI, Azione.ESPORTAZIONE)
+    risposta = HttpResponse(
+        contenuto,
+        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+    nome = f"per-buonastrada-{oggi.isoformat()}.xlsx"
+    risposta["Content-Disposition"] = f'attachment; filename="{nome}"'
     return risposta
 
 

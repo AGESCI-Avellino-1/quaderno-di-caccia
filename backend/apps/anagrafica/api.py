@@ -9,12 +9,12 @@ from ninja import File, Router, Schema, Status, UploadedFile
 from ninja.errors import HttpError
 
 from apps.organizzazione.animali import AnimaleBreve, breve
-from apps.organizzazione.models import Incarico, RuoloIncarico, Squadriglia
+from apps.organizzazione.models import Incarico, RuoloIncarico, Squadriglia, Unita
 from apps.organizzazione.servizi import fine_equiparazione
 from apps.permessi import policy
 from apps.permessi.policy import LivelloAccesso
 
-from . import servizi
+from . import eccezioni, servizi
 from .models import (
     CAMPI_BUONASTRADA,
     CAMPI_CONSENSO,
@@ -70,6 +70,9 @@ class PersonaDettaglio(Schema):
     codice_socio_a_mano_il: datetime | None = None
     codice_socio_a_mano_da: str | None = None
     puo_scrivere_codice_socio: bool = False
+    # Registered on BuonaStrada in another unit (DEC-549): unit, reason, since when.
+    eccezione_unita: dict | None = None
+    puo_gestire_eccezione_unita: bool = False
     # A parent's active children, for the capi (DEC-448).
     figli: list[str] = []
     # A parent with no child in a unit today: out of the Genitori list (DEC-449).
@@ -240,6 +243,16 @@ def dettaglio_persona(request, persona_id: int):
     dati["fascicolo_capo"] = policy.puo_vedere_fascicolo_capo(request.auth, persona)
     dati["puo_abilitare_come_censito"] = policy.puo_abilitare_come_censito(request.auth, persona)
     dati["puo_scrivere_codice_socio"] = policy.puo_scrivere_codice_socio(request.auth, persona)
+    if policy.vede_eccezione_unita(request.auth, persona):
+        eccezione = eccezioni.aperta(persona)
+        if eccezione is not None:
+            dati["eccezione_unita"] = {
+                "unita_id": eccezione.unita_id,
+                "unita": str(eccezione.unita),
+                "motivo": eccezione.motivo,
+                "dal": eccezione.creato_il.date(),
+            }
+    dati["puo_gestire_eccezione_unita"] = policy.puo_gestire_eccezione_unita(request.auth, persona)
     dati["puo_gestire_privacy"] = policy.puo_gestire_privacy(request.auth, persona)
     if policy.e_capo(request.auth):
         dati["figli"] = servizi.figli_attivi([persona.pk]).get(persona.pk, [])
@@ -286,6 +299,42 @@ def scrivi_codice_socio(request, persona_id: int, dati: CodiceSocioIn):
         servizi.scrivi_codice_socio(persona, dati.codice, policy.persona_di(request.auth))
     except ValidationError as errore:
         raise HttpError(400, " ".join(errore.messages)) from errore
+    return Status(204, None)
+
+
+class EccezioneUnitaIn(Schema):
+    unita_id: int
+    motivo: str
+
+
+def _per_eccezione(request, persona_id: int) -> Persona:
+    persona = get_object_or_404(Persona, pk=persona_id)
+    if not policy.puo_gestire_eccezione_unita(request.auth, persona):
+        if policy.livello_accesso(request.auth, persona) == LivelloAccesso.NESSUNO:
+            raise HttpError(404, "Persona non trovata.")
+        raise HttpError(
+            403, "L'eccezione la registrano i capigruppo e il delegato censimenti, per i ragazzi/e."
+        )
+    return persona
+
+
+@router.put("/persone/{persona_id}/eccezione-unita", response={204: None})
+def registra_eccezione_unita(request, persona_id: int, dati: EccezioneUnitaIn):
+    """Registered on BuonaStrada in another unit: the import leaves the app's (DEC-549)."""
+    persona = _per_eccezione(request, persona_id)
+    unita = get_object_or_404(Unita, pk=dati.unita_id)
+    try:
+        eccezioni.registra(persona, unita, dati.motivo, request.auth)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+    return Status(204, None)
+
+
+@router.delete("/persone/{persona_id}/eccezione-unita", response={204: None})
+def togli_eccezione_unita(request, persona_id: int):
+    eccezione = eccezioni.aperta(_per_eccezione(request, persona_id))
+    if eccezione is not None:
+        eccezioni.chiudi(eccezione, request.auth)
     return Status(204, None)
 
 

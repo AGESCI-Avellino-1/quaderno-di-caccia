@@ -62,6 +62,25 @@ def perche_non_invitabile(user, persona) -> str | None:
     return None
 
 
+def email_nella_scheda(persona, da) -> None:
+    """The account's email becomes the person's (DEC-548): a correction to take to BuonaStrada.
+    Not the internal address of who has no email (DEC-530), nor one of another person."""
+    from django.core.exceptions import ValidationError
+
+    from apps.anagrafica.servizi import correggi_campo
+
+    from .senza_email import e_interno
+
+    email = persona.utente.email if persona.utente_id else ""
+    if not email or e_interno(email) or email.casefold() == persona.email.casefold():
+        return
+    try:
+        correggi_campo(persona, "email", email, richiesta_da=da)
+    except ValidationError:
+        return  # another person has it: theirs stays
+    persona.refresh_from_db(fields=["email"])
+
+
 # Who else has the same email, without naming them (DEC-451): the capo may not see that person.
 def con_chi_condivide(persona, altri) -> str:
     from apps.anagrafica.models import RelazioneTutela

@@ -37,6 +37,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
+from apps.anagrafica import eccezioni
 from apps.anagrafica.models import (
     CAMPI_BUONASTRADA,
     CAMPO_USCITA,
@@ -44,6 +45,7 @@ from apps.anagrafica.models import (
     STATI_APERTI,
     Appartenenza,
     CorrezioneAnagrafica,
+    EccezioneUnita,
     Persona,
     RelazioneTutela,
     RuoloAppartenenza,
@@ -104,6 +106,8 @@ class Riepilogo:
     sospesi: list[str] = field(default_factory=list)
     differenze: list[Differenza] = field(default_factory=list)
     correzioni_recepite: list[str] = field(default_factory=list)
+    # Exceptions on the unit that ended: BuonaStrada has the app's unit now (DEC-549).
+    eccezioni_chiuse: list[str] = field(default_factory=list)
     # Members who joined from the app, now in BuonaStrada with their real code.
     iscrizioni_recepite: list[str] = field(default_factory=list)
     # Archived people who come back, joined to the record that stayed (DEC-217).
@@ -361,6 +365,13 @@ def _periodo_passato(
         persona=persona, unita=unita, ruolo=ruolo, data_inizio=inizio
     ).exists():
         return
+    if EccezioneUnita.objects.filter(
+        persona=persona,
+        unita=unita,
+        dal_anno__lte=periodo[0].anno_scout,
+        anno__gte=periodo[-1].anno_scout,
+    ).exists():
+        return  # registered there, but lived elsewhere (DEC-549)
     Appartenenza.objects.create(
         persona=persona,
         unita=unita,
@@ -480,14 +491,9 @@ def _rientro(codice_fiscale: str) -> Persona | None:
     return archiviazione.persona if archiviazione else None
 
 
-def _persona(
-    riga: RigaSocio,
-    r: Riepilogo,
-    adesso,
-    altro_gruppo: bool = False,
-    stato: str | None = None,
-) -> Persona:
-    valori = {
+def valori_socio(riga: RigaSocio, stato: str | None = None) -> dict:
+    """A row's data as the import writes them on the Persona."""
+    return {
         "nome": riga.nome,
         "cognome": riga.cognome,
         "sesso": riga.sesso,
@@ -513,6 +519,16 @@ def _persona(
         "numero_nomina": riga.numero_nomina,
         "data_nomina": riga.data_nomina,
     }
+
+
+def _persona(
+    riga: RigaSocio,
+    r: Riepilogo,
+    adesso,
+    altro_gruppo: bool = False,
+    stato: str | None = None,
+) -> Persona:
+    valori = valori_socio(riga, stato)
     persona = Persona.objects.filter(codice_socio=riga.codice_socio).first()
     if persona is not None and _codice_di_un_altro(persona, riga, r):
         persona = None
@@ -651,6 +667,19 @@ def _nota_altro_gruppo(persona: Persona) -> None:
     Nota.objects.create(persona=persona, tipo=TipoNota.STAFF, testo=NOTA_ALTRO_GRUPPO)
 
 
+def unita_della_riga(riga: RigaSocio) -> Unita | None:
+    """The app's unit a row is in, if there: nothing is created (see `_unita`)."""
+    if riga.tipo_unita is None:
+        return None
+    if riga.tipo_unita == TipoUnita.CLAN_FUOCO and riga.comunita_socio == "NOVIZIATO":
+        noviziato = Unita.objects.filter(tipo=TipoUnita.NOVIZIATO, attiva=True).first()
+        if noviziato is not None:
+            return noviziato
+    return Unita.objects.filter(
+        codice_unita=riga.codice_unita, progressivo=riga.progressivo
+    ).first()
+
+
 def _unita(gruppo: Gruppo, riga: RigaSocio, r: Riepilogo, attiva: bool = True) -> Unita | None:
     if riga.tipo_unita is None:
         return None
@@ -709,14 +738,27 @@ def _appartenenza(
         return
     ruolo = _ruolo(unita)
     attive = Appartenenza.objects.attive(oggi).filter(persona=persona, ruolo=ruolo)
+    # Registered on BuonaStrada in another unit, on purpose (DEC-549).
+    eccezione = eccezioni.aperta(persona) if ruolo == RuoloAppartenenza.RAGAZZO else None
     if attive.filter(unita=unita).exists():
+        if eccezione is not None:  # the two agree again: over
+            eccezioni.chiudi(eccezione)
+            r.eccezioni_chiuse.append(f"{persona} — {unita}")
         return
     altre = list(attive.exclude(unita=unita))
+    attesa = eccezione is not None and eccezione.unita_id == unita.pk and bool(altre)
+    rinnovata = attesa and riga.stato in STATI_ATTIVI and riga.anno_scout > eccezione.anno
+    if attesa and not rinnovata:
+        return
     for appartenenza in altre:
-        if appartenenza.fonte == FonteDato.APP:
+        if appartenenza.fonte == FonteDato.APP or attesa:
             chiave = f"{persona.pk}:unita:{ruolo}"
             modificata = appartenenza.aggiornato_il.date()
             proposta, scelta = r.decidi(chiave, modificata)
+            if attesa:
+                # Renewed there for another year: asked once. The app is proposed whatever the
+                # dates, so that applying without looking never moves them.
+                proposta, scelta = APP, r.scelte.get(chiave, APP)
             r.differenze.append(
                 Differenza(
                     riga.codice_socio,
@@ -736,7 +778,12 @@ def _appartenenza(
                 )
             )
             if scelta == APP:
+                if attesa:
+                    eccezione.anno = riga.anno_scout
+                    eccezione.save(update_fields=["anno", "aggiornato_il"])
                 return
+    if eccezione is not None and altre:
+        eccezioni.chiudi(eccezione)  # BuonaStrada's unit was chosen
     for appartenenza in altre:
         _chiudi_appartenenza(appartenenza, r, oggi)
     # A change of unit starts today; a first membership starts with the associative year.
@@ -818,10 +865,9 @@ def _chiudi_decaduto(riga: RigaSocio, r: Riepilogo, oggi: date) -> None:
         persona.save(update_fields=["stato_socio", "aggiornato_il"])
 
 
-def _genitore(minore: Persona, dati: Genitore, riga: RigaSocio, r: Riepilogo) -> None:
-    if not dati.codice_fiscale:
-        return
-    valori = {
+def valori_genitore(dati: Genitore) -> dict:
+    """A parent's data as the import writes them on the Persona."""
+    return {
         "nome": dati.nome,
         "cognome": dati.cognome,
         "data_nascita": dati.data_nascita,
@@ -829,6 +875,12 @@ def _genitore(minore: Persona, dati: Genitore, riga: RigaSocio, r: Riepilogo) ->
         "email": dati.email,
         "cellulare": dati.cellulare,
     }
+
+
+def _genitore(minore: Persona, dati: Genitore, riga: RigaSocio, r: Riepilogo) -> None:
+    if not dati.codice_fiscale:
+        return
+    valori = valori_genitore(dati)
     tutore = Persona.objects.filter(codice_fiscale=dati.codice_fiscale).first()
     if tutore is None:
         tutore = Persona.objects.create(codice_fiscale=dati.codice_fiscale, **valori)

@@ -30,6 +30,7 @@ const conteggi = computed(() => {
     ['Periodi in altri gruppi', r.periodi_altri_gruppi?.length ?? 0],
     ['Appena usciti, sospesi', r.sospesi?.length ?? 0],
     ['Correzioni recepite da BuonaStrada', r.correzioni_recepite?.length ?? 0],
+    ["Eccezioni sull'unità finite", r.eccezioni_chiuse?.length ?? 0],
     ["Iscrizioni dall'app ora in BuonaStrada", r.iscrizioni_recepite?.length ?? 0],
     ['Rientri dopo l’archiviazione', r.rientri?.length ?? 0],
   ] as const

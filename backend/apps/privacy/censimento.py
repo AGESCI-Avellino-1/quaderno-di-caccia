@@ -153,6 +153,7 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
         modo = ""
     quota, quota_in_verifica, quota_mossa = _quota(persona, anno)
     caricato = bool(record and record.caricato_su_buonastrada)
+    inserito_da_export = (persona.censito_nel or 0) >= anno
     manca_famiglia, manca_gruppo = _mancanze(
         situazione,
         modo,
@@ -176,6 +177,9 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
         "digitale_da_export": da_export,
         "modulo": firmata.stato if firmata else None,
         "caricato_su_buonastrada": caricato,
+        "inserito_su_buonastrada": inserito_da_export
+        or bool(record and record.inserito_su_buonastrada),
+        "inserito_da_export": inserito_da_export,
         "quota": quota,
         "scheda": _scheda(persona),
         "da_completare": bool(manca_famiglia or manca_gruppo),
@@ -223,5 +227,8 @@ def salva(modifiche: list[dict], utente) -> None:
         record.caricato_su_buonastrada = modo == ModoPrivacy.CARTACEA and bool(
             m.get("caricato_su_buonastrada")
         )
+        # None: from a page not updated yet, which does not know the mark (DEC-548).
+        if m.get("inserito_su_buonastrada") is not None:
+            record.inserito_su_buonastrada = m["inserito_su_buonastrada"]
         record.aggiornato_da = utente
         record.save()

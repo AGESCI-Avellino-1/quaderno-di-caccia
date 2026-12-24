@@ -13,6 +13,7 @@ class AnagraficaConfig(AppConfig):
         for modello in (
             models.Persona,
             models.UscitaDalGruppo,
+            models.EccezioneUnita,
             models.RelazioneTutela,
             models.Appartenenza,
             models.AppartenenzaSquadriglia,

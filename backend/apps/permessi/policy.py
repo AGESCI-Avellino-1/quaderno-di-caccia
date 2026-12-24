@@ -364,6 +364,27 @@ def puo_gestire_censimento(user) -> bool:
     return (e_capogruppo(user) and not e_capo_in_attesa(user)) or e_delegato_censimenti(user)
 
 
+def puo_gestire_eccezione_unita(user, persona: Persona) -> bool:
+    """Who records that a ragazzo is registered on BuonaStrada in another unit (DEC-549)."""
+    return (
+        puo_gestire_censimento(user)
+        and Appartenenza.objects.attive()
+        .filter(persona=persona, ruolo=RuoloAppartenenza.RAGAZZO)
+        .exists()
+    )
+
+
+def vede_eccezione_unita(user, persona: Persona) -> bool:
+    """That exception (DEC-549): every capo, the person and their own parents. Never the
+    others, a CSQ included: they have no reason to know."""
+    if e_capo_censito(user):
+        return True
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE:
+        return genitori_vedono(persona, "scheda")
+    return livello == LivelloAccesso.PROPRIO
+
+
 def unita_censimento(user) -> set[int] | None:
     """Whose rows of the census table the user reads (DEC-516): None = every member, for who
     changes it (`puo_gestire_censimento`); the units a staff serves, read only; empty = none.

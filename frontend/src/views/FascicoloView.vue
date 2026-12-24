@@ -37,6 +37,7 @@ const TITOLI: Record<string, string> = {
   quote: 'Quote e pagamenti',
   email_scelte: 'Email scelte',
   correzioni_ai_dati: 'Correzioni ai dati',
+  eccezioni_unita: "Censito in un'altra unità",
   inviti: 'Inviti',
   accessi_ai_dati_delicati: 'Chi ha visto i dati delicati',
   iscrizioni_dall_app: "Iscrizioni dall'app",

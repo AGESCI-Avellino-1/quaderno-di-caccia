@@ -72,6 +72,21 @@ l'importazione trova il socio uscito; finché BuonaStrada lo dà ancora attivo, 
 mostra tra le differenze e scegli tu se tenerlo fuori o farlo rientrare. Scartarla annulla
 l'uscita.
 
+## Censito in un'altra unità
+
+Può capitare che un ragazzo/a viva le attività in un'unità ma su BuonaStrada resti censito in
+un'altra del gruppo, per esempio dopo un passaggio anticipato. Per non trovare la differenza a ogni
+importazione, un capogruppo o il delegato censimenti apre la sua scheda e in **Account e gestione**,
+**Censito/a in un'altra unità**, tocca **Registra l'eccezione**: sceglie l'unità che ha su
+BuonaStrada e scrive il motivo.
+
+- L'importazione lascia l'unità dell'app e non segnala la differenza; gli altri dati si aggiornano
+  come sempre.
+- L'eccezione finisce da sola quando BuonaStrada riporta la stessa unità dell'app. Se l'anno dopo
+  il socio è rinnovato ancora nell'altra unità, l'importazione lo chiede una volta.
+- La vedono i capi, il ragazzo/a e i suoi genitori. Gli altri no: scrivi un motivo che la famiglia
+  possa leggere.
+
 ## Censimento
 
 In **BuonaStrada**, tocca **Censimento**: una riga per ogni socio nel gruppo, ragazzi/e e capi,
@@ -88,6 +103,8 @@ ragazzi/e, senza poterla cambiare. Per ogni socio:
 - **Quota:** la quota di censimento dell'anno, pagata o da pagare.
 - **Scheda medica:** compilata nell'app o no, con la data della firma su carta; mai i dati
   sanitari. Non blocca niente.
+- **Su BuonaStrada:** accendi **Inserito** quando hai riportato lì i suoi dati di quest'anno. Si
+  accende da solo quando importi un export in cui il socio risulta censito.
 
 :::{container} schermate
 ![Il censimento sul telefono](../img/gruppo/censimento-telefono.png){.telefono width="30%"}
@@ -122,6 +139,28 @@ su «caricare la privacy su BuonaStrada». Nel **Riepilogo** vedi quanti sono pe
 
 Nel file non ci sono importi, contatti, codici né niente sulla scheda medica. Ci sono però i nomi
 di tutti, anche delle altre unità: mandalo solo ai capi.
+
+### I dati da inserire su BuonaStrada
+
+I capigruppo e il delegato censimenti toccano **Dati per BuonaStrada** e scaricano un secondo file
+Excel, con i dati di chi ha **completato** il censimento: ogni volta tutti, prima chi è ancora da
+inserire.
+
+- **Soci:** codice socio, unità, dati anagrafici, indirizzo, contatti, consensi e, per i
+  minorenni, i dati dei genitori. Le celle **gialle** sono i dati cambiati rispetto all'ultima
+  importazione da BuonaStrada; il commento della cella dice il valore che c'è lì.
+- **Dati cambiati:** gli stessi cambiamenti uno per riga, con il valore di BuonaStrada accanto a
+  quello dell'app. Ci sono anche le correzioni che hai già segnato come inoltrate, finché
+  un'importazione non le ritrova.
+- **Informazioni:** con quale importazione è fatto il confronto. Importa un export recente prima
+  di scaricare il file, altrimenti risultano cambiati anche dati che BuonaStrada ha già.
+
+Quando li hai inseriti, accendi **Inserito** per quei soci e salva. Il file contiene dati
+personali: tienilo solo il tempo che serve e non mandarlo ad altri. Lo scarico resta nel registro
+degli accessi.
+
+Se una persona entra nell'app con un'email diversa da quella che ha su BuonaStrada, quella con cui
+entra diventa la sua email nella scheda e compare tra i dati cambiati.
 
 Se ci sono moduli privacy o documenti della scheda medica che puoi verificare tu, in cima alla
 pagina lo dice un riquadro: tocca **Inizia a verificare** per andare a [Documenti da

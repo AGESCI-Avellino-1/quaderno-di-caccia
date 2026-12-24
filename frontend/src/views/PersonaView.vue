@@ -16,6 +16,7 @@ import CartaSanitaria from '@/components/CartaSanitaria.vue'
 import FotoProfilo from '@/components/FotoProfilo.vue'
 import IncarichiSquadriglia from '@/components/IncarichiSquadriglia.vue'
 import AbilitaCensito from '@/components/AbilitaCensito.vue'
+import EccezioneUnita from '@/components/EccezioneUnita.vue'
 import CodiceSocioVero from '@/components/CodiceSocioVero.vue'
 import PassaggioInCoca from '@/components/PassaggioInCoca.vue'
 import NotePersona from '@/components/NotePersona.vue'
@@ -185,6 +186,13 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
                 <span v-if="persona.iscrizione_sospesa" class="badge theme-danger ms-1">
                   iscrizione sospesa: scaduto il termine per completarla
                 </span>
+              </dd>
+            </template>
+            <template v-if="persona.eccezione_unita">
+              <dt class="col-5 md:col-3">Su BuonaStrada</dt>
+              <dd class="col-7 md:col-9" data-eccezione-unita>
+                {{ persona.eccezione_unita.unita }}
+                <div class="small fg-2">{{ persona.eccezione_unita.motivo }}</div>
               </dd>
             </template>
             <template v-if="persona.privacy">
@@ -367,6 +375,14 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
             :nome="persona.nome"
             :a-mano="!!persona.codice_socio_a_mano_il"
             :codice="persona.codice_socio ?? ''"
+            @cambiato="carica(persona.id)"
+          />
+          <EccezioneUnita
+            v-if="online && persona.puo_gestire_eccezione_unita"
+            :persona="persona.id"
+            :nome="persona.nome"
+            :unita-attuali="persona.unita"
+            :eccezione="persona.eccezione_unita ?? null"
             @cambiato="carica(persona.id)"
           />
           <AbilitaCensito

@@ -22,7 +22,7 @@ from django.utils import timezone
 from apps.core.anno import AnnoAssociativo
 
 from . import segnaposto as sp
-from .html import in_testo, per_email, pulisci
+from .html import IMMAGINI_AVVISO, in_testo, per_email, pulisci
 from .models import Impostazioni, ModelloEmail
 from .posta import INTESTAZIONE_TIPO
 
@@ -37,6 +37,8 @@ class Segnaposto:
     indispensabile: bool = False
     # An address: in the HTML it becomes a clickable link.
     link: bool = False
+    # Formatted text already cleaned by who sends it (`html.pulisci`), put in as it is.
+    html: bool = False
 
 
 @dataclass(frozen=True)
@@ -157,30 +159,52 @@ def _riempi_testo(testo: str, valori: dict[str, str]) -> str:
     return sp.SEGNAPOSTO.sub(sostituisci, testo)
 
 
-def _riempi_html(html: str, valori: dict[str, str], link: set[str]) -> str:
+def _riempi_html(
+    html: str, valori: dict[str, str], link: set[str], formattati: set[str] = frozenset()
+) -> str:
     """Placeholders only in the text between tags: values escaped, line breaks kept,
-    addresses as links."""
+    addresses as links. A formatted value takes the place of the paragraph it is alone in,
+    and goes in last: what looks like a placeholder in it is only text."""
+    da_mettere: list[str] = []
 
     def sostituisci(m: re.Match) -> str:
         nome = m.group(1).strip()
         valore = _valore(valori, nome)
         if valore is None:
             return m.group(0)
+        if nome.casefold() in formattati:
+            da_mettere.append(valore)
+            return f"\x00{len(da_mettere) - 1}\x00"
         if nome.casefold() in link and valore:
             indirizzo = escape(valore, quote=True)
             return f'<a href="{indirizzo}">{escape(valore)}</a>'
         return "<br>".join(escape(riga) for riga in valore.split("\n"))
 
-    return "".join(
+    riempito = "".join(
         p if p.startswith("<") else sp.SEGNAPOSTO.sub(sostituisci, p) for p in _TAG.split(html)
     )
+
+    def metti(m: re.Match) -> str:
+        valore = da_mettere[int(m.group(2))]
+        solo = m.group(1) and m.group(3)
+        return valore if solo and valore.startswith("<") else f"{m[1] or ''}{valore}{m[3] or ''}"
+
+    return _FORMATTATO.sub(metti, riempito)
+
+
+_FORMATTATO = re.compile(r"(<p\b[^>]*>\s*)?\x00(\d+)\x00(\s*</p>)?")
 
 
 def componi_da(t: TipoEmail, oggetto: str, corpo: str, valori: dict[str, str]) -> Composta:
     tutti_i_valori = {**_comuni(), **valori}
     link = {s.nome.casefold() for s in segnaposto_di(t) if s.link}
-    html = _riempi_html(pulisci(corpo), tutti_i_valori, link)
-    return Composta(oggetto=_riempi_testo(oggetto, tutti_i_valori), html=html, testo=in_testo(html))
+    formattati = {s.nome.casefold() for s in t.segnaposto if s.html}
+    html = _riempi_html(pulisci(corpo), tutti_i_valori, link, formattati)
+    semplici = {
+        nome: in_testo(valore) if nome.casefold() in formattati else valore
+        for nome, valore in tutti_i_valori.items()
+    }
+    return Composta(oggetto=_riempi_testo(oggetto, semplici), html=html, testo=in_testo(html))
 
 
 def modello_in_uso(t: TipoEmail) -> tuple[str, str]:
@@ -239,21 +263,24 @@ class EmailConImmagini(EmailMultiAlternatives):
         return msg
 
 
-_IMMAGINE = re.compile(r'src="/api/v1/immagini/([A-Za-z0-9_.-]+)"')
+_IMMAGINE = re.compile(r'src="(/api/v1/immagini(?:-avviso)?/)([A-Za-z0-9_.-]+)"')
 
 
 def _incorpora(html: str) -> tuple[str, list[tuple[str, bytes, str]]]:
     """The app's images become inline parts: src="cid:…"."""
+    from apps.bacheca.models import ImmagineAvviso
+
     from .models import ImmagineEmail
 
     immagini = []
-    for nome in dict.fromkeys(_IMMAGINE.findall(html)):
-        immagine = ImmagineEmail.objects.filter(file__endswith=f"/{nome}").first()
+    for archivio, nome in dict.fromkeys(_IMMAGINE.findall(html)):
+        modello = ImmagineAvviso if archivio == IMMAGINI_AVVISO else ImmagineEmail
+        immagine = modello.objects.filter(file__endswith=f"/{nome}").first()
         if immagine is None:
             continue
         with immagine.file.open("rb") as f:
             immagini.append((nome, f.read(), immagine.tipo.split("/")[-1]))
-        html = html.replace(f'src="/api/v1/immagini/{nome}"', f'src="cid:{nome}"')
+        html = html.replace(f'src="{archivio}{nome}"', f'src="cid:{nome}"')
     return html, immagini
 
 

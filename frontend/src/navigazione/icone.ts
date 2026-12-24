@@ -66,6 +66,7 @@ import personHeart from 'bootstrap-icons/icons/person-heart.svg?raw'
 import personLinesFill from 'bootstrap-icons/icons/person-lines-fill.svg?raw'
 import personPlus from 'bootstrap-icons/icons/person-plus.svg?raw'
 import personVcard from 'bootstrap-icons/icons/person-vcard.svg?raw'
+import playCircle from 'bootstrap-icons/icons/play-circle.svg?raw'
 import plusLg from 'bootstrap-icons/icons/plus-lg.svg?raw'
 import receiptCutoff from 'bootstrap-icons/icons/receipt-cutoff.svg?raw'
 import receipt from 'bootstrap-icons/icons/receipt.svg?raw'
@@ -174,6 +175,7 @@ export const ICONE = {
   'person-lines-fill': personLinesFill,
   'person-plus': personPlus,
   'person-vcard': personVcard,
+  'play-circle': playCircle,
   'plus-lg': plusLg,
   printer: printer,
   'qr-code': qrCode,

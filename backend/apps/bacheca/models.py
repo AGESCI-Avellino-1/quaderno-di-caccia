@@ -1,15 +1,20 @@
 """The notice board (DEC-03, DEC-218…DEC-220): notices only, no chat, no replies, no
 read receipts.
 
+- Prepared as a draft, published at once or at a chosen hour (DEC-545): until then every
+  capo sees it, families and ragazzi never.
 - Published by the unit staff for their unit and by the capigruppo for the whole group
   or any unit; a notice for the Co.Ca. by any capo. Changed or removed by the author and
   the capigruppo.
 - Addressed to the families and ragazzi of a unit or of the whole group, to the
   parents only or the ragazzi only, or to the capi (the Co.Ca.).
 - Shown until the chosen day; past it only the capi see it, as an archive.
-- On publishing, an optional email (a kind the reader may refuse, DEC-157).
-- Attachments: PDF and images up to 10 MB, checked on their first bytes, random names,
-  served only by the API. Online only.
+- On publishing, an optional email (a kind the reader may refuse, DEC-157) with a push
+  notification.
+- The text is formatted, with images where the author puts them (reduced, no metadata),
+  inline in the email too; a public Google Drive video is shown in the notice (DEC-545).
+- Attachments: PDF and images up to 10 MB, checked on their first bytes, random names.
+- Images and attachments are served only by the API, to who reads the notice. Online only.
 """
 
 from django.conf import settings
@@ -17,6 +22,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from apps.core.models import ModelloTracciato
+from apps.impostazioni.html import in_testo
 from apps.organizzazione.models import Unita
 
 
@@ -27,9 +33,19 @@ class Destinatari(models.TextChoices):
     CAPI = "CAPI", "Comunità capi"
 
 
+class Stato(models.TextChoices):
+    BOZZA = "BOZZA", "Bozza"
+    PIANIFICATO = "PIANIFICATO", "Pianificato"
+    PUBBLICATO = "PUBBLICATO", "Pubblicato"
+
+
 class Avviso(ModelloTracciato):
-    titolo = models.CharField(max_length=160)
-    testo = models.TextField()
+    # A draft may still lack both.
+    titolo = models.CharField(max_length=160, blank=True)
+    # HTML cleaned by `impostazioni.html.pulisci`, images only from `ImmagineAvviso`.
+    testo = models.TextField(blank=True)
+    # The public address on Google Drive, as `video.indirizzo` writes it.
+    video = models.CharField(max_length=300, blank=True)
     # Empty: the whole group.
     unita = models.ForeignKey(
         Unita, null=True, blank=True, on_delete=models.CASCADE, related_name="avvisi"
@@ -40,6 +56,11 @@ class Avviso(ModelloTracciato):
     autore = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # Empty: a draft, or scheduled for `pubblica_il`.
+    pubblicato_il = models.DateTimeField(null=True, blank=True, db_index=True)
+    pubblica_il = models.DateTimeField(null=True, blank=True, db_index=True)
+    # Email and push when it is published.
+    da_avvisare = models.BooleanField(default=False)
     email_inviata_il = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -48,13 +69,45 @@ class Avviso(ModelloTracciato):
         ordering = ["-creato_il"]
 
     def __str__(self) -> str:
-        return self.titolo
+        return self.titolo or "Senza titolo"
+
+    @property
+    def stato(self) -> Stato:
+        if self.pubblicato_il is not None:
+            return Stato.PUBBLICATO
+        return Stato.BOZZA if self.pubblica_il is None else Stato.PIANIFICATO
 
     def clean(self) -> None:
-        if not self.titolo.strip() or not self.testo.strip():
+        if self.stato != Stato.BOZZA and not self.completo():
             raise ValidationError("Scrivi il titolo e il testo dell'avviso.")
         if self.destinatari == Destinatari.CAPI and self.unita_id is not None:
             raise ValidationError("Gli avvisi per i capi sono per tutta la Comunità capi.")
+
+    def completo(self) -> bool:
+        """With a title and something to read: words, an image or a video."""
+        ha_testo = bool(in_testo(self.testo).strip()) or "<img" in self.testo or bool(self.video)
+        return bool(self.titolo.strip()) and ha_testo
+
+
+class ImmagineAvviso(ModelloTracciato):
+    """An image in the text of a notice (DEC-545). Unlike `ImmagineEmail` it may be a photo
+    of people: served only to who reads the notice."""
+
+    avviso = models.ForeignKey(Avviso, on_delete=models.CASCADE, related_name="immagini")
+    file = models.FileField(upload_to="bacheca-immagini/")
+    tipo = models.CharField(max_length=20)
+    peso = models.PositiveIntegerField()
+
+    class Meta:
+        verbose_name = "immagine di un avviso"
+        verbose_name_plural = "immagini degli avvisi"
+
+    def __str__(self) -> str:
+        return self.nome
+
+    @property
+    def nome(self) -> str:
+        return self.file.name.rsplit("/", 1)[-1]
 
 
 class AllegatoAvviso(ModelloTracciato):

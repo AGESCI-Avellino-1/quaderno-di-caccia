@@ -473,6 +473,14 @@ implements them:
   `puo_leggere_verbale`). Co.Ca., staff and parents' meetings may be online or mixed with a link
   (`Evento.modalita`/`link`, copied from the series like the place; `servizi.puo_essere_online`,
   DEC-402), shown in the page, the iCal feed and the emails (`Evento.dove()`); the assembly never.
+- Notice board drafts (DEC-545, `apps/bacheca`): `Avviso.stato` comes from `pubblicato_il` and
+  `pubblica_il`; what is not out yet only the capi see (`policy.avvisi_visibili`). The `posta`
+  service publishes the scheduled ones (`servizi.pubblica_pianificati`, called by
+  `invia_email_in_coda`; it mounts the media for the photos in the emails): one that fails goes back
+  to a draft, never tried twice. The text is HTML; its images are `ImmagineAvviso`, served only to who
+  reads the notice, not `ImmagineEmail`, which is public. In an email template a placeholder with
+  `html=True` puts formatted text in as it is: whoever sends it cleans it. The video is only a
+  Google Drive link (`bacheca/video.py`), its player loaded on tap.
 - Accounts (DEC-308, DEC-309, DEC-313): several invitations at once
   (`accounts.servizi.invita_molti`), a minor's personal link (`accounts/attivazione.py`: only
   the secret's fingerprint is kept; it ends in an ordinary invitation; its QR code is drawn on the

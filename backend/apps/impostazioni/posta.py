@@ -51,6 +51,7 @@ SEMPRE = {
     "promemoria_verbale",
     "convocazione_riunione",
     "documento_in_scadenza",
+    "avviso_non_uscito",  # DEC-545
     "documento_riunione",
     "spesa_da_rimborsare",
     "pagamento_fuori_prima_nota",  # DEC-468

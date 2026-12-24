@@ -12,3 +12,4 @@ class BachecaConfig(AppConfig):
 
         auditlog.register(models.Avviso)
         auditlog.register(models.AllegatoAvviso)
+        auditlog.register(models.ImmagineAvviso)

@@ -20,7 +20,12 @@ import { nonPermessi } from '@/sito/html'
 // corner or with a few sizes; the HTML can be written by hand (DEC-305). The server cleans
 // the HTML again before saving it, so this is a convenience, not a protection.
 const html = defineModel<string>({ required: true })
-const props = defineProps<{ etichetta: string; immagini?: boolean }>()
+const props = defineProps<{
+  etichetta: string
+  immagini?: boolean
+  /** Where the images go, when not in the store of the emails, which is public. */
+  carica?: (file: File) => Promise<{ url: string }>
+}>()
 const { errore: erroreImmagine, inCorso: caricaInCorso, esegui: eseguiCaricamento } = useErrore()
 
 // Tiptap's resizable image applies the width only when drawn and while dragging: a size
@@ -210,7 +215,7 @@ async function caricaImmagine(evento: Event) {
   const file = input.files?.[0]
   input.value = ''
   if (!file || !props.immagini) return
-  const caricata = await eseguiCaricamento(() => api.caricaImmagine(file))
+  const caricata = await eseguiCaricamento(() => (props.carica ?? api.caricaImmagine)(file))
   if (caricata) editor.value?.chain().focus().setImage({ src: caricata.url, alt: '' }).run()
 }
 

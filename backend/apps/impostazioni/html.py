@@ -7,6 +7,7 @@ app's own store survive.
 """
 
 import re
+from functools import partial
 from html.parser import HTMLParser
 
 import nh3
@@ -47,10 +48,12 @@ STILE_IMMAGINE = "max-width:100%;height:auto"
 SCHEMI = {"http", "https", "mailto"}
 # Images only from the app's own store (`ImmagineEmail`): never from elsewhere.
 IMMAGINI = "/api/v1/immagini/"
+# Those in a notice of the board (DEC-545): served only to who reads it.
+IMMAGINI_AVVISO = "/api/v1/immagini-avviso/"
 
 
-def _filtra(tag: str, attributo: str, valore: str) -> str | None:
-    if tag == "img" and attributo == "src" and not valore.startswith(IMMAGINI):
+def _filtra(tag: str, attributo: str, valore: str, archivio: str = IMMAGINI) -> str | None:
+    if tag == "img" and attributo == "src" and not valore.startswith(archivio):
         return None
     if attributo in ("width", "colspan", "rowspan") and not valore.isdigit():
         return None
@@ -96,13 +99,14 @@ def per_email(html: str) -> str:
     return re.sub(r"<(hr)()\s*/?>", lambda m: _con_stile(m, STILI_EMAIL["hr"]), html)
 
 
-def pulisci(html: str, immagini: bool = True) -> str:
-    """`immagini=False`: the minutes, whose pictures are attachments (DEC-322)."""
+def pulisci(html: str, immagini: bool = True, archivio: str = IMMAGINI) -> str:
+    """`immagini=False`: the minutes, whose pictures are attachments (DEC-322). `archivio`:
+    the only store the images may come from."""
     pulito = nh3.clean(
         html,
         tags=TAG if immagini else TAG - {"img"},
         attributes=ATTRIBUTI,
-        attribute_filter=_filtra,
+        attribute_filter=partial(_filtra, archivio=archivio),
         url_schemes=SCHEMI,
         link_rel="noopener noreferrer",
     )

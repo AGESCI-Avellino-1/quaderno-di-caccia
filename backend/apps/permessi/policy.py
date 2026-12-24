@@ -2462,13 +2462,16 @@ def avvisi_visibili(user, *, scaduti: bool = False):
     """The capi read every notice, the expired ones too when asked (the archive); a
     ragazzo the notices for the ragazzi of their unit or of the group; a parent those
     for the parents of their children's units (of an adult child while they still see
-    their activities, DEC-26). Never an expired one, never one for the capi."""
+    their activities, DEC-26). Never an expired one, never one for the capi, never a draft
+    or a scheduled one: those only the capi see (DEC-545)."""
     from apps.bacheca.models import Avviso, Destinatari
 
     oggi = date.today()
     avvisi = Avviso.objects.all()
     if e_capo(user):
-        return avvisi if scaduti else avvisi.filter(scade_il__gte=oggi)
+        if scaduti:
+            return avvisi
+        return avvisi.filter(Q(scade_il__gte=oggi) | Q(pubblicato_il__isnull=True))
     attive = Appartenenza.objects.attive().filter(ruolo=RuoloAppartenenza.RAGAZZO)
     persona = persona_di(user)
     da_ragazzo = (
@@ -2485,7 +2488,7 @@ def avvisi_visibili(user, *, scaduti: bool = False):
             scelta |= Q(destinatari__in=[Destinatari.FAMIGLIE, per]) & (
                 Q(unita__in=unita) | Q(unita__isnull=True)
             )
-    return avvisi.filter(scelta, scade_il__gte=oggi)
+    return avvisi.filter(scelta, scade_il__gte=oggi, pubblicato_il__isnull=False)
 
 
 def puo_gestire_estratto_conto(user) -> bool:

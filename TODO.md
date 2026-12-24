@@ -15,7 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
 | [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
 | [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
-| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | WIP |
+| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VER |
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -170,7 +170,11 @@ sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie n
 - **Interruttore (bassa):** «Avvisa per email e con una notifica».
 - **Manuale:** pagina della bacheca del capo e del genitore, con le schermate della bacheca.
 
-Ordine: prima bozza, pianificazione e interruttore; poi immagini e video.
+Sviluppata tutta il 24/12, non ancora in una release. Se un avviso pianificato non esce, l'autore riceve
+l'email «Avviso pianificato non uscito», che parte sempre. Il servizio `posta` ora monta anche il volume `media`
+(`compose.prod.yml`), per le foto nelle email. Provata nel browser con foto e riquadro del video, e sulla
+migrazione in PostgreSQL. Restano da provare: un video vero, l'app installata su iPhone e Android, un'email
+vera con le foto e un avviso pianificato con il servizio `posta` in funzione.
 
 Nessuna segnalazione di sicurezza aperta.
 

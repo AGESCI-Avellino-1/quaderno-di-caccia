@@ -1095,15 +1095,17 @@ const SCENE: Scena[] = [
       await pagina.getByRole('button', { name: 'Nuovo avviso' }).click()
       await pagina.getByLabel('Titolo').fill('Riunione dei genitori del reparto')
       await pagina
-        .getByLabel('Testo')
+        .locator('.qdc-editor-testo')
         .fill('Sabato dopo la riunione presentiamo il campo invernale.')
       await pagina
         .getByLabel('Per', { exact: true })
         .selectOption({ label: 'Reparto Antares (N1)' })
       await pagina.getByRole('radio', { name: 'Solo i genitori' }).click()
+      await pagina.getByLabel('Avvisa per email e con una notifica').check()
     },
     intera: true,
   },
+  { nome: 'capo/bacheca', chi: 'capoReparto', percorso: '/bacheca', intera: true },
   { nome: 'capo/spese', chi: 'capoReparto', percorso: '/spese', intera: true },
   {
     nome: 'capo/impersona',

@@ -1061,37 +1061,20 @@ class ImmagineOut(Schema):
 @router.post("/impostazioni/immagini", response=ImmagineOut)
 def carica_immagine(request, file: File[UploadedFile]):
     """PNG or JPEG, re-encoded without metadata, at most 1200 px wide and 1 MB."""
-    import io
     import secrets
 
     from django.core.files.base import ContentFile
-    from PIL import Image, UnidentifiedImageError
 
+    from .immagini import riduci
     from .models import ImmagineEmail
 
     _gestore_modelli(request)
-    if file.size > 10 * 1024 * 1024:
-        raise HttpError(400, "L'immagine è troppo grande: al massimo 10 MB.")
     try:
-        immagine = Image.open(file)
-        immagine.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as errore:
-        raise HttpError(400, "Carica un'immagine PNG o JPEG.") from errore
-    immagine.thumbnail((1200, 1200))
-    trasparente = immagine.mode in ("RGBA", "LA", "P")
-    buffer = io.BytesIO()
-    if trasparente:
-        immagine.convert("RGBA").save(buffer, "PNG", optimize=True)
-        tipo, estensione = "image/png", "png"
-    else:
-        immagine.convert("RGB").save(buffer, "JPEG", quality=85, optimize=True)
-        tipo, estensione = "image/jpeg", "jpg"
-    if buffer.tell() > 1024 * 1024:
-        raise HttpError(400, "L'immagine resta sopra 1 MB anche ridotta: usane una più leggera.")
+        contenuto, tipo, estensione = riduci(file)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
     nuova = ImmagineEmail(tipo=tipo, caricata_da=request.auth)
-    nuova.file.save(
-        f"{secrets.token_hex(16)}.{estensione}", ContentFile(buffer.getvalue()), save=True
-    )
+    nuova.file.save(f"{secrets.token_hex(16)}.{estensione}", ContentFile(contenuto), save=True)
     return {"url": f"/api/v1/immagini/{nuova.nome}"}
 
 

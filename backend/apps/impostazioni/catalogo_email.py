@@ -801,15 +801,39 @@ _TIPI = [
     TipoEmail(
         "avviso_bacheca",
         "Avviso della bacheca",
-        "A chi legge un avviso, quando chi lo pubblica lo manda anche per email.",
+        "A chi legge un avviso, quando chi lo pubblica sceglie di avvisare.",
         "[Titolo]",
         "<p>Ciao,</p><p>[Titolo]</p><p>[Testo]</p><p>Nella bacheca dell'app:<br>[Link]</p>",
         (
             Segnaposto("Titolo", "il titolo dell'avviso", "Riunione dei genitori", True),
-            Segnaposto("Testo", "il testo dell'avviso", "Venerdì alle 20:30 in sede.", True),
+            Segnaposto(
+                "Testo",
+                "il testo dell'avviso, con le sue immagini e il link al video",
+                "Venerdì alle 20:30 in sede.",
+                True,
+                html=True,
+            ),
             _link("la bacheca"),
         ),
         facoltativa=True,
+    ),
+    TipoEmail(
+        "avviso_non_uscito",
+        "Avviso pianificato non uscito",
+        "A chi ha scritto un avviso pianificato che all'ora scelta non si è potuto pubblicare.",
+        "Avviso non pubblicato: [Titolo]",
+        "<p>Ciao,</p><p>l'avviso «[Titolo]» non è uscito all'ora che avevi scelto: [Motivo]</p>"
+        "<p>È rimasto come bozza nella bacheca:<br>[Link]</p>",
+        (
+            Segnaposto("Titolo", "il titolo dell'avviso", "Riunione dei genitori", True),
+            Segnaposto(
+                "Motivo",
+                "perché non è uscito",
+                "non puoi più pubblicare avvisi per questa unità o per questi lettori.",
+                True,
+            ),
+            _link("la bacheca"),
+        ),
     ),
     TipoEmail(
         "documento_nuovo",
@@ -1211,7 +1235,10 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "scoutshop_mancante_attesa",
         ),
     ),
-    ("Bacheca e documenti", ("avviso_bacheca", "documento_nuovo", "documento_in_scadenza")),
+    (
+        "Bacheca e documenti",
+        ("avviso_bacheca", "avviso_non_uscito", "documento_nuovo", "documento_in_scadenza"),
+    ),
     (
         "BuonaCaccia",
         (

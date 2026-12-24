@@ -52,7 +52,7 @@ def test_every_profile_can_log_in(tmp_path):
     assert iscrizione.partecipazione.persona == giulia
     assert iscrizione.liberatoria_da_firmare
     assert Pagamento.objects.count() == 1
-    assert Avviso.objects.count() == 2
+    assert Avviso.objects.count() == 3
     assert CodiceIscrizione.objects.get().codice == "CERCHIO2027"
     assert InAttesa.objects.get(token="attesa-di-prova").nome == "Pietro"
     # The strada of the scolta and the sentiero of the coccinella (manual, ragazzo part).

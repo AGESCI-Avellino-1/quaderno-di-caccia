@@ -446,6 +446,23 @@ def crea_attivita(email) -> None:
             "scade_il": uscita["inizio"][:10],
         },
     )
+    # One still to come out: only the capi see it (DEC-545).
+    capo_reparto(
+        "post",
+        "/avvisi",
+        {
+            "titolo": "Campo invernale: ultime notizie",
+            "testo": "<p>Tutto pronto per il campo. <strong>Da ricordare:</strong></p>"
+            "<ul><li>guanti e berretto</li><li>la scheda medica aggiornata</li></ul>",
+            "unita_id": reparto.pk,
+            "destinatari": "FAMIGLIE",
+            "scade_il": (date.today() + timedelta(days=20)).isoformat(),
+            "pubblica_il": datetime.combine(
+                date.today() + timedelta(days=3), time(18, 30), timezone.get_current_timezone()
+            ).isoformat(),
+            "invia_email": True,
+        },
+    )
     capogruppo(
         "post",
         "/avvisi",

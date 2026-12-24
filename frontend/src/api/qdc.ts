@@ -3767,19 +3767,28 @@ export interface PreferenzeEmail {
   avvisi: boolean
 }
 
-/** The notice board (DEC-03, DEC-218…DEC-220). */
+/** The notice board (DEC-03, DEC-218…DEC-220, DEC-545). */
 export type DestinatariAvviso = 'FAMIGLIE' | 'GENITORI' | 'RAGAZZI' | 'CAPI'
 
 export interface Avviso {
   id: number
   titolo: string
+  /** HTML cleaned by the server. */
   testo: string
+  /** The public link on Google Drive and the address of its player; empty: no video. */
+  video: string
+  video_riquadro: string
   unita_id: number | null
   dove: string
   destinatari: DestinatariAvviso
   destinatari_nome: string
   scade_il: string
-  pubblicato_il: string
+  /** Only the capi get what is not out yet. */
+  stato: 'BOZZA' | 'PIANIFICATO' | 'PUBBLICATO'
+  pubblicato_il: string | null
+  pubblica_il: string | null
+  /** Whether publishing it sends the email and the notification. */
+  invia_email: boolean
   autore: string
   email_inviata: boolean
   scaduto: boolean
@@ -3797,10 +3806,13 @@ export interface Bacheca {
 export interface AvvisoIn {
   titolo: string
   testo: string
+  video: string
   unita_id: number | null
   destinatari: DestinatariAvviso
   scade_il: string
-  invia_email?: boolean
+  invia_email: boolean
+  /** When to publish what is not out yet; null: it stays a draft. */
+  pubblica_il: string | null
 }
 
 export const allegatoAvviso = (id: number) => `/api/v1/allegati-avviso/${id}`
@@ -6013,8 +6025,21 @@ export const api = {
     richiesta<CartaClan>(`/api/v1/carta-clan/${id}`, { metodo: 'DELETE' }),
   bacheca: (scaduti = false) =>
     richiesta<Bacheca>(`/api/v1/avvisi${scaduti ? '?scaduti=true' : ''}`),
-  pubblicaAvviso: (dati: AvvisoIn) =>
-    richiesta<Avviso>('/api/v1/avvisi', { metodo: 'POST', corpo: dati }),
+  /** A draft, or a scheduled notice with `pubblica_il`. */
+  creaAvviso: (dati: AvvisoIn) =>
+    richiesta<Avviso>('/api/v1/avvisi', { metodo: 'POST', corpo: { ...dati, bozza: true } }),
+  pubblicaAvviso: (id: number) =>
+    richiesta<Avviso>(`/api/v1/avvisi/${id}/pubblica`, { metodo: 'POST' }),
+  anteprimaAvviso: (dati: { testo: string; video: string }) =>
+    richiesta<Pick<Avviso, 'testo' | 'video' | 'video_riquadro'>>('/api/v1/avvisi/anteprima', {
+      metodo: 'POST',
+      corpo: dati,
+    }),
+  caricaImmagineAvviso: (id: number, file: File) =>
+    richiesta<{ url: string }>(`/api/v1/avvisi/${id}/immagini`, {
+      metodo: 'POST',
+      corpo: conFile({}, file),
+    }),
   modificaAvviso: (id: number, dati: AvvisoIn) =>
     richiesta<Avviso>(`/api/v1/avvisi/${id}`, { metodo: 'PUT', corpo: dati }),
   togliAvviso: (id: number) => richiesta<null>(`/api/v1/avvisi/${id}`, { metodo: 'DELETE' }),

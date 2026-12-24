@@ -9,5 +9,8 @@ quando vale; quando scade sparisce.
 ![La bacheca sul computer](../img/genitore/bacheca-computer.png){.computer width="65%"}
 :::
 
-Alcuni avvisi arrivano anche per email, se chi li pubblica lo sceglie e se non hai
-disattivato queste email (vedi [Le mie email](email)).
+Un avviso può avere foto, allegati da aprire e un video: tocca **Guarda il video** per vederlo.
+Il video sta su Google Drive e si carica solo quando lo tocchi.
+
+Alcuni avvisi arrivano anche per email e con una notifica, se chi li pubblica lo sceglie e se non hai
+disattivato questi messaggi (vedi [Le mie email](email)).

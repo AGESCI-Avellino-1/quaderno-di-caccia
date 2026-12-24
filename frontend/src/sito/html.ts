@@ -21,7 +21,8 @@ const ATTRIBUTI: Record<string, Set<string>> = {
 // The paragraph styles of DEC-441, the only classes kept.
 const CLASSI = new Set(['qdc-risalto', 'qdc-nota'])
 const ALLINEAMENTO = /^\s*text-align\s*:\s*(left|center|right)\s*;?\s*$/i
-const IMMAGINI = '/api/v1/immagini/'
+// Each text has its own store: the server keeps only the right one's.
+const IMMAGINI = /^\/api\/v1\/immagini(-avviso)?\//
 
 /** The parts of `html` the server will drop, each once, as they would be written. */
 export function nonPermessi(html: string): string[] {
@@ -38,7 +39,7 @@ export function nonPermessi(html: string): string[] {
       if (!permessi?.has(name)) tolti.add(`${name}="…" in <${tag}>`)
       else if (name === 'style' && !ALLINEAMENTO.test(value)) tolti.add(`style="${value}"`)
       else if (name === 'class' && !CLASSI.has(value.trim())) tolti.add(`class="${value}"`)
-      else if (tag === 'img' && name === 'src' && !value.startsWith(IMMAGINI)) {
+      else if (tag === 'img' && name === 'src' && !IMMAGINI.test(value)) {
         tolti.add("un'immagine non caricata nell'app")
       }
     }

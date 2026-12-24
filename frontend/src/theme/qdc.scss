@@ -496,6 +496,26 @@ blockquote {
   margin: 1rem 0;
 }
 
+// The text of a notice (DEC-545): a photo never wider than the page.
+.qdc-testo-avviso {
+  overflow-wrap: anywhere;
+}
+
+.qdc-testo-avviso > :last-child {
+  margin-bottom: 0;
+}
+
+.qdc-testo-avviso img {
+  max-width: 100%;
+  height: auto;
+}
+
+.qdc-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
 .qdc-anteprima-email {
   min-height: 20rem;
   background-color: var(--bs-bg-body);

@@ -144,20 +144,25 @@ staging il 23/12, nella v2.23.0, in produzione dal 23/12):
   (maintainer, 23/12). Decisioni in DEC-544.
 
 **#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; valutata il 24/12; non si
-sviluppa finché il maintainer non dice di partire). Si può fare, senza librerie nuove. Oggi
+sviluppa finché il maintainer non dice di partire). Decisioni in DEC-545. Si può fare, senza librerie nuove. Oggi
 (DEC-218…DEC-220) l'avviso esce appena si preme «Pubblica» e gli allegati si aggiungono a email già partita.
 
 - **Bozza e anteprima (difficoltà media, è la base del resto):** su `Avviso` lo stato e il giorno di
   pubblicazione (oggi si usa `creato_il`); migrazione, gli avvisi esistenti restano pubblicati con la loro
-  data. `policy.avvisi_visibili` esclude bozze e pianificati **anche per i capi**, che oggi leggono tutto, e
-  protegge così anche gli allegati; test per ogni ruolo. L'anteprima usa lo stesso componente della bacheca.
+  data. Bozze e pianificati li vedono tutti i capi (con un'etichetta), mai famiglie e ragazzi/e:
+  `policy.avvisi_visibili` li esclude per loro, allegati e immagini compresi; test per ogni ruolo. Li
+  modificano chi li ha scritti e i capigruppo. L'anteprima usa lo stesso componente della bacheca.
 - **Pubblicazione pianificata (bassa, dopo la bozza):** la fa il servizio `posta`, che gira già in continuo:
   nessuna riga nuova nel crontab. Blocco sulla riga, perché email e notifica partano una volta sola;
   destinatari calcolati in quel momento; se chi l'ha scritto non può più pubblicare lì, non esce e lo si
   avvisa. Fino all'uscita si modifica o si annulla.
-- **Immagini (bassa):** gli allegati JPEG e PNG mostrati sotto il testo invece che come link, rimpiccioliti e
-  senza metadati. **Non** con le immagini dell'editor (`ImmagineEmail`): il loro indirizzo si apre senza
-  accesso e non è per le foto. Nell'email restano fuori, con il link alla bacheca.
+- **Immagini nel testo (media):** il testo diventa formattato, con `EditorTesto`, che mette già le immagini
+  nel punto scelto; gli avvisi esistenti si convertono. Nell'email le immagini sono incorporate con quello
+  che c'è (`EmailConImmagini`), ma `[Testo]` oggi accetta solo testo semplice. Archivio delle immagini a
+  parte, servito solo a chi legge l'avviso: quello dell'editor (`ImmagineEmail`) si apre senza accesso e
+  ci carica solo chi gestisce i modelli. Immagini ridotte e senza metadati, con un limite al peso totale
+  (la coda tiene una copia del messaggio per ogni destinatario) [da verificare: quanto]. Avviso sulla privacy a chi pubblica.
+- **Allegati:** restano link, come oggi, ma si aggiungono già nella bozza.
 - **Video (bassa):** un campo per il link di Google Drive; il server accetta solo quel formato e ne tiene
   il codice del file. Il riquadro si carica quando si tocca, così Google non riceve nulla prima. A chi pubblica
   solo un avviso: chi ha il link può vederlo anche fuori dal gruppo. Nell'email un link. Nessun'altra
@@ -165,8 +170,7 @@ sviluppa finché il maintainer non dice di partire). Si può fare, senza libreri
 - **Interruttore (bassa):** «Avvisa per email e con una notifica».
 - **Manuale:** pagina della bacheca del capo e del genitore, con le schermate della bacheca.
 
-Ordine proposto: prima bozza, pianificazione e interruttore; poi immagini e video. Da decidere con il
-maintainer: chi vede e modifica bozze e avvisi pianificati di un altro.
+Ordine: prima bozza, pianificazione e interruttore; poi immagini e video.
 
 Nessuna segnalazione di sicurezza aperta.
 

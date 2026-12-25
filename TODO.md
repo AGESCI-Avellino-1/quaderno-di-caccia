@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 24/12/2026 (ultima versione: v2.26.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 25/12/2026 (ultima versione: v2.26.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -18,6 +18,14 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VER |
 | [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | VER |
 | [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'unità diversa da quella dell'app | Funzione | Alto | Media | VER |
+| [#201](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/201) | Eventi: riepilogo delle quote pagate e da pagare, in PDF | Funzione | Basso | Bassa | VAL |
+
+**#201. Riepilogo delle quote di un evento in PDF** (maintainer, 25/12; valutata il 25/12). Sola lettura, nessuna
+migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi permessi, il PDF in
+`eventi/stampa.py` con `core.stampa.intestazione`, i dati da `Quota`, `RipartizionePagamento`, `Restituzione` e
+`segnalazioni.in_verifica`; il pulsante in `QuotaEvento.vue` e in `EventoBC.vue`. Test per ruolo e per ogni caso
+(rate, in parte, restituita, annullata, da verificare, coperta dal gruppo, BuonaCaccia), manuale, una schermata.
+Da decidere: le quote di persone non in anagrafica (DEC-461).
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza

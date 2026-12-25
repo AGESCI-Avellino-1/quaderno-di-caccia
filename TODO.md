@@ -25,7 +25,7 @@ migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi perme
 `eventi/stampa.py` con `core.stampa.intestazione`, i dati da `Quota`, `RipartizionePagamento`, `Restituzione` e
 `segnalazioni.in_verifica`; il pulsante in `QuotaEvento.vue` e in `EventoBC.vue`. Test per ruolo e per ogni caso
 (rate, in parte, restituita, annullata, da verificare, coperta dal gruppo, BuonaCaccia), manuale, una schermata.
-Da decidere: le quote di persone non in anagrafica (DEC-461).
+Decisione in DEC-550. Lo sviluppo parte quando lo dice il maintainer.
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza

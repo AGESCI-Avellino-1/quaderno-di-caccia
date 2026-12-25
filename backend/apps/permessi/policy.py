@@ -1831,6 +1831,15 @@ def puo_vedere_tabella_partecipanti(user, evento) -> bool:
     return e_capogruppo(user) or puo_gestire_evento(user, evento)
 
 
+def puo_stampare_quote_evento(user, evento) -> bool:
+    """The PDF of who paid the event's fee (DEC-550), names of people not in the registry
+    included: the capi who manage the event, whoever keeps the group's fees. Capi only (DEC-92),
+    not one waiting for BuonaStrada; BuonaCaccia events too, never meetings."""
+    if evento.tipo == "RIUNIONE" or not e_capo_censito(user):
+        return False
+    return puo_gestire_quote(user) or puo_gestire_evento(user, evento)
+
+
 def puo_segnalare_assenza(user, persona: Persona, evento) -> bool:
     """The family of a minor, the adult member (and their parents while they still
     see their activities, DEC-26); the event's managers on their behalf. On BuonaCaccia

@@ -7,6 +7,7 @@ import {
   eventoIcs,
   foglioPresenze,
   percorsoPresenze,
+  quoteEventoPdf,
   schedeSanitarieEventoPdf,
   type CapoBreve,
   type CapoStaff,
@@ -612,6 +613,11 @@ useGruppiPagina('evento', () => {
       </GruppoPagina>
       <GruppoPagina v-if="evento.livello === 'ESTERNO'" chiave="buonacaccia" titolo="BuonaCaccia">
         <EventoBC v-if="evento.livello === 'ESTERNO'" :evento="evento.id" @cambiato="carica" />
+        <p v-if="evento.puo_stampare_quote" class="mb-5">
+          <a :href="quoteEventoPdf(evento.id)" class="btn btn-sm btn-outline theme-primary">
+            Riepilogo delle quote in PDF
+          </a>
+        </p>
       </GruppoPagina>
       <template v-else>
         <GruppoPagina v-if="!riunione" chiave="quote" titolo="Quota e rendiconto">
@@ -623,6 +629,11 @@ useGruppiPagina('evento', () => {
             :in-famiglia="evento.mie.length > 0"
             @cambiata="carica"
           />
+          <p v-if="evento.puo_stampare_quote" class="mb-5">
+            <a :href="quoteEventoPdf(evento.id)" class="btn btn-sm btn-outline theme-primary">
+              Riepilogo delle quote in PDF
+            </a>
+          </p>
 
           <RendicontoEvento
             v-if="!riunione && (evento.puo_gestire || evento.partecipanti.length)"

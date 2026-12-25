@@ -3554,6 +3554,8 @@ export interface DettaglioEvento extends Evento {
   altri_capi?: CapoBreve[]
   /** The table of soci and capi with their fees. */
   puo_tabella?: boolean
+  /** The PDF of who paid the fee, when there is something to print (DEC-550). */
+  puo_stampare_quote?: boolean
 }
 
 export interface CapoBreve {
@@ -3950,6 +3952,8 @@ export interface AltaBreve {
 }
 
 export const percorsoPresenze = (evento: number) => `/api/v1/eventi/${evento}/presenze`
+/** Who paid the event's fee, when and how (DEC-550). */
+export const quoteEventoPdf = (evento: number) => `/api/v1/eventi/${evento}/quote.pdf`
 export const foglioPresenze = (evento: number) => `/api/v1/eventi/${evento}/foglio-presenze.pdf`
 
 // --- Events on BuonaCaccia (DEC-158…DEC-164) -----------------------------------------------

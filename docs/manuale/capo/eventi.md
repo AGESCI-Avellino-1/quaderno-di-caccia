@@ -176,6 +176,20 @@ le vedi senza casella: le segna lo staff della loro unità o il tesoriere.
 ![La quota di un evento sul computer](../img/capo/quota-evento-computer.png){.computer width="65%"}
 :::
 
+Per avere l'elenco su carta tocca **Riepilogo delle quote in PDF**: un foglio con l'intestazione del
+gruppo e, per ogni socio, la data e la modalità del pagamento, oppure «Non pagato». Con una quota a
+rate c'è una colonna per ogni rata. Gli importi non ci sono. Leggi anche:
+
+- **Pagato in parte**: manca ancora qualcosa.
+- **Non pagato, da verificare**: la famiglia ha segnalato il pagamento, o PayPal non l'ha ancora
+  confermato.
+- **Non dovuta**: la quota è stata portata a zero o coperta dal gruppo.
+
+Chi ha pagato senza essere in anagrafica è in fondo all'elenco. Il pulsante c'è anche negli eventi
+su BuonaCaccia, quando le famiglie pagano una quota al gruppo. Lo vedono i capi che gestiscono
+l'evento, i capigruppo e il tesoriere di gruppo: il foglio dice chi non ha pagato, quindi non darlo
+alle famiglie.
+
 Sotto c'è il **Rendiconto**: entrate e uscite dell'evento registrate in prima nota, le quote
 incassate e le agevolazioni; le quote di chi non è in anagrafica le aggiungono il tesoriere di
 gruppo e i capigruppo ([come](../gruppo/pagamenti.md#quote-di-chi-non-è-in-anagrafica)). Per un

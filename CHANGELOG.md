@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.27.0 — 25 dicembre 2026
+
+### Novità
+
+**Riepilogo delle quote di un evento in PDF**: nella pagina di ogni evento con una quota, anche su BuonaCaccia, i capi che lo gestiscono scaricano un foglio con l'intestazione del gruppo e, per ogni socio, la data e la modalità del pagamento, oppure «Non pagato». Con una quota a rate c'è una colonna per ogni rata. Chi ha pagato senza essere in anagrafica è in fondo allo stesso elenco.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.27.0
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.26.0 — 24 dicembre 2026
 
 ### Novità

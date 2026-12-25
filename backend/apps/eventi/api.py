@@ -19,7 +19,7 @@ from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, Squadriglia, Unita
 from apps.permessi import policy
 
-from . import avvisi, servizi, turni_gruppo
+from . import avvisi, riepilogo_quote, servizi, turni_gruppo
 from .models import (
     Cerchia,
     Evento,
@@ -555,6 +555,8 @@ class DettaglioOut(EventoOut):
     staff: list[CapoStaffOut] = []
     altri_capi: list[CapoOut] = []
     puo_tabella: bool = False
+    # The PDF of who paid, when there is something to print (DEC-550).
+    puo_stampare_quote: bool = False
     # The participants' medical forms (DEC-195).
     puo_stampare_schede: bool = False
     puo_non_invitare: bool
@@ -590,6 +592,8 @@ def _dettaglio(utente, evento: Evento) -> dict:
         "puo_presenze": puo_presenze,
         **(_staff(evento, puo_presenze) if policy.puo_vedere_partecipanti(utente, evento) else {}),
         "puo_tabella": policy.puo_vedere_tabella_partecipanti(utente, evento),
+        "puo_stampare_quote": policy.puo_stampare_quote_evento(utente, evento)
+        and riepilogo_quote.ha_quote(evento),
         "puo_stampare_schede": policy.puo_stampare_schede_evento(utente, evento),
         "puo_non_invitare": policy.puo_non_invitare(utente, evento),
         "puo_scegliere": evento.cerchia == Cerchia.SCELTI
@@ -1217,6 +1221,19 @@ def quote_evento(request, evento_id: int):
             }
         )
     return sorted(righe.values(), key=lambda r: r["persona"])
+
+
+@router.get("/eventi/{evento_id}/quote.pdf")
+def quote_evento_pdf(request, evento_id: int):
+    """Who paid, when and how, on the group's letterhead (DEC-550)."""
+    evento = _evento(request, evento_id)
+    if not policy.puo_stampare_quote_evento(request.auth, evento):
+        raise HttpError(403, "Il riepilogo delle quote lo scaricano i capi dell'evento.")
+    if not riepilogo_quote.ha_quote(evento):
+        raise HttpError(404, "L'evento non ha quote da riepilogare.")
+    risposta = HttpResponse(riepilogo_quote.pdf(evento), content_type="application/pdf")
+    risposta["Content-Disposition"] = f'attachment; filename="quote-evento-{evento.pk}.pdf"'
+    return risposta
 
 
 class RigaPagamentoIn(Schema):

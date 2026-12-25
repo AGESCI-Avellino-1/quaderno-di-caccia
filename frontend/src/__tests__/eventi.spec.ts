@@ -12,6 +12,9 @@ vi.mock('@/components/VerbaliCollegati.vue', () => ({ default: { render: () => n
 // The minutes have their own tests and their own answers.
 vi.mock('@/components/VerbaleRiunione.vue', () => ({ default: { template: '<div></div>' } }))
 
+// The BuonaCaccia part too: it asks the server for its own data.
+vi.mock('@/components/EventoBC.vue', () => ({ default: { render: () => null } }))
+
 function evento(campi: Partial<DettaglioEvento>): DettaglioEvento {
   return {
     id: 5,
@@ -48,6 +51,26 @@ function evento(campi: Partial<DettaglioEvento>): DettaglioEvento {
 afterEach(() => vi.unstubAllGlobals())
 
 describe('EventoView', () => {
+  it.each(['UNITA', 'ESTERNO'] as const)(
+    'offers the PDF of the fees only when the server says so (%s)',
+    async (livello) => {
+      for (const puo of [true, false]) {
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async (url: string) =>
+            String(url).endsWith('/eventi/5')
+              ? risposta(200, evento({ livello, puo_stampare_quote: puo }))
+              : risposta(404, { detail: 'Non trovato' }),
+          ),
+        )
+        const pagina = mount(EventoView, { props: { id: 5 } })
+        await flushPromises()
+        expect(pagina.find('a[href="/api/v1/eventi/5/quote.pdf"]').exists()).toBe(puo)
+        pagina.unmount()
+      }
+    },
+  )
+
   it('lets the family say their child will not take part, and shows a staff exclusion', async () => {
     const corpi: unknown[] = []
     vi.stubGlobal(

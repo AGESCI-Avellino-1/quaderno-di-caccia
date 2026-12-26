@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.29.0 — 26 dicembre 2026
+
+### Novità
+
+**Rimborso o credito per chi non partecipa più a un evento**: nelle quote della persona, **Se non partecipa più a un evento pagato** chiude in un solo passaggio le quote dell'evento, anche a rate. Si sceglie quanto rimborsare (dalla stessa cassa o da un'altra, anche con PayPal) e quanto lasciare come credito della famiglia; il resto lo trattiene il gruppo. Lo fanno i capigruppo e il tesoriere di gruppo; per gli eventi di unità anche lo staff, che può lasciare solo il credito.
+
+**Il credito si usa da solo**: paga le prossime quote della famiglia, anche dei fratelli, a partire da quella che scade prima, e non scade. La famiglia riceve un'email con la ricevuta e vede il credito rimasto in **Le mie quote**.
+
+**Prima nota**: sotto ogni cassa si vede quanto è a credito delle famiglie, e da lì si può rimborsare. I saldi non cambiano. Se il credito paga una quota di un'altra cassa, l'eventuale giroconto va registrato a mano.
+
+**Chi lascia il gruppo**: se non ha fratelli nel gruppo, l'app avvisa il tesoriere e i capigruppo che il credito va rimborsato. Finché resta aperto, la persona non si può archiviare.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.29.0
+```
+
+Nessuna modifica alle impostazioni. Il database si aggiorna da solo all'avvio.
+
+Provata con i test, anche su PostgreSQL. Il rimborso con PayPal è provato solo con un PayPal simulato. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.28.1 — 26 dicembre 2026
 
 ### Novità

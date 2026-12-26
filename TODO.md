@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 26/12/2026 (ultima versione: v2.28.1). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 26/12/2026 (ultima versione: v2.29.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -12,14 +12,14 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | Issue                                                                      | Titolo                                                                    | Tipo     | Impatto | Difficoltà | Status |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
-| [#204](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/204) | Quote: chi non partecipa più a un evento, rimborso o credito da usare sulle prossime quote | Funzione | Alto | Alta | WIP |
+| [#204](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/204) | Quote: chi non partecipa più a un evento, rimborso o credito da usare sulle prossime quote | Funzione | Alto | Alta | VER |
 
-**#204. Rimborso o credito per chi non partecipa più** (maintainer, 26/12; valutata il 26/12). Estende DEC-472. Modello
+**#204. Rimborso o credito per chi non partecipa più** (maintainer, 26/12; sviluppata il 26/12, nella v2.29.0, da verificare). Estende DEC-472. Modello
 `Credito` in `apps/quote` (da quale `RipartizionePagamento`, importo, motivo, chi) e i suoi usi, con migrazione,
 auditlog e diritti dell'interessato; `MetodoPagamento.CREDITO`, mai scelto a mano; coppie di `Movimento` a somma zero
 nella stessa cassa. Da toccare: `restituisci`, `imposta_importo`/`annulla_quota`, `annulla_pagamento` (l'uso di un credito lo
 rende), contestazioni PayPal, abbinamento con gli estratti conto (le coppie non sono righe della banca),
-ricevute, riepilogo delle quote, archiviazione, chiusura dell'anno. Decisioni in DEC-553 (26/12); non sviluppare senza l'ok.
+ricevute, riepilogo delle quote, archiviazione, chiusura dell'anno. Decisioni in DEC-553 (26/12).
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza

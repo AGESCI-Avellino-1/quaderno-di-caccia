@@ -28,6 +28,7 @@ migrazione: un endpoint accanto a `GET /censimento.xlsx`, le righe da `privacy/c
 singola, collegate e gruppo; manuale, una schermata. Proposta nella issue, da confermare.
 Deciso il 26/12: «Pagato, da verificare» al posto di «Non pagato, da verificare», anche nel PDF degli eventi (#201).
 Scheda medica con i dati cambiati dopo la firma: «Da rifirmare».
+Nei totali dei due PDF i pagamenti da verificare sono contati a parte.
 
 **#201. Riepilogo delle quote di un evento in PDF** (maintainer, 25/12; valutata il 25/12). Sola lettura, nessuna
 migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi permessi, il PDF in

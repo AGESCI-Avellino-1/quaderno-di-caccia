@@ -142,6 +142,120 @@ describe('QuotePersona', () => {
   })
 })
 
+// DEC-553: who paid an event and no longer takes part.
+describe('credits', () => {
+  const credito = {
+    id: 5,
+    persona_id: 1,
+    persona: 'Giulia Rossi',
+    importo: '50.00',
+    residuo: '30.00',
+    data: '2026-01-10',
+    motivo: 'Avviso per tempo',
+    quota: 'Quota Campo invernale',
+    ricevuta: '2026/7',
+    cassa: 'Conto',
+    da_rimborsare: true,
+    puo_rimborsare: true,
+  }
+  const rinuncia = {
+    evento_id: 9,
+    evento: 'Campo invernale',
+    pagato: '100.00',
+    su_paypal: '0.00',
+    partecipa: true,
+    buonacaccia: false,
+    anticipata: false,
+    puo_rimborsare: true,
+  }
+
+  async function apri(dati: Partial<DatiQuote>) {
+    const corpi: { url: string; corpo: unknown }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (opzioni?.method === 'POST') {
+          corpi.push({ url, corpo: JSON.parse(opzioni.body as string) })
+          return risposta(201, { ok: true })
+        }
+        if (url.includes('/pagamenti') || url.includes('/casse')) return risposta(200, [])
+        return risposta(200, { ...datiPersona, ...dati })
+      }),
+    )
+    const pannello = mount(QuotePersona, {
+      props: { id: 1 },
+      global: { stubs: { RouterLink: true } },
+    })
+    await flushPromises()
+    return { pannello, corpi }
+  }
+  const bottone = (p: Awaited<ReturnType<typeof apri>>['pannello'], testo: string) =>
+    p.findAll('button').find((b) => b.text() === testo)!
+
+  it('refunds a part, leaves a part as a credit and says what the group keeps', async () => {
+    const { pannello, corpi } = await apri({ rinunce: [rinuncia] })
+    await bottone(pannello, 'Rimborsa o lascia a credito').trigger('click')
+    expect((pannello.get('#rin-credito-9').element as HTMLInputElement).value).toBe('100.00')
+    await pannello.get('#rin-rimborso-9').setValue('30.10')
+    // More than what was paid.
+    expect(bottone(pannello, 'Conferma').attributes('disabled')).toBeDefined()
+    await pannello.get('#rin-credito-9').setValue('50')
+    expect(pannello.get('[data-trattenuto]').text()).toContain('19,90')
+    await pannello.get('#rin-motivo-9').setValue('Avviso per tempo')
+    await bottone(pannello, 'Conferma').trigger('submit')
+    await flushPromises()
+    expect(corpi[0]!.url).toContain('/quote/rinunce')
+    expect(corpi[0]!.corpo).toMatchObject({
+      persona_id: 1,
+      evento_id: 9,
+      rimborso: '30.10',
+      credito: '50.00',
+      cassa_id: null,
+      su_paypal: false,
+    })
+  })
+
+  it('lets the unit staff leave a credit only, and warns about BuonaCaccia', async () => {
+    const { pannello } = await apri({
+      rinunce: [{ ...rinuncia, puo_rimborsare: false, buonacaccia: true, anticipata: true }],
+    })
+    await bottone(pannello, 'Lascia a credito').trigger('click')
+    expect(pannello.find('#rin-rimborso-9').exists()).toBe(false)
+    expect(pannello.text()).toContain('il gruppo ha già pagato la quota')
+    expect(pannello.text()).toContain('non scrivere notizie sulla salute')
+  })
+
+  it('gives back what is left of a credit', async () => {
+    const { pannello, corpi } = await apri({ crediti: [credito] })
+    expect(pannello.text()).toContain('da rimborsare')
+    await bottone(pannello, 'Rimborsa').trigger('click')
+    await pannello.get('#cred-importo-5').setValue('20')
+    await pannello.get('#cred-importo-5').trigger('submit')
+    await flushPromises()
+    expect(corpi[0]).toMatchObject({
+      url: expect.stringContaining('/crediti/5/rimborsi'),
+      corpo: { importo: '20.00', motivo: 'Ha lasciato il gruppo', cassa_id: null },
+    })
+  })
+
+  it('shows the family its credit', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        risposta(200, {
+          quote: [],
+          pagamenti: [],
+          crediti: [{ ...credito, cassa: '', puo_rimborsare: false, da_rimborsare: false }],
+        }),
+      ),
+    )
+    const pagina = mount(MieQuoteView)
+    await flushPromises()
+    expect(pagina.get('[data-crediti]').text()).toContain('30,00')
+    expect(pagina.text()).toContain('lo usa da sola')
+  })
+})
+
 describe('MieQuoteView', () => {
   it('shows what is left to pay, the payment link and the receipts', async () => {
     vi.stubGlobal(

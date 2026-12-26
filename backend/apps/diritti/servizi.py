@@ -8,6 +8,7 @@ BuonaStrada stays with the national office.
 
 from auditlog.context import disable_auditlog
 from auditlog.models import LogEntry
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
@@ -36,7 +37,7 @@ from apps.iscrizioni.models import RichiestaIscrizione
 from apps.note.models import Nota, RegoleRapporto
 from apps.organizzazione.models import Incarico
 from apps.permessi.models import AccessoDatoSensibile
-from apps.quote.models import OrdinePayPal, Quota
+from apps.quote.models import Credito, OrdinePayPal, Quota
 from apps.sanitaria.models import AllegatoSanitario, InformazioniSanitarie, ReperibilitaEvento
 from apps.scoutshop.servizi import riunisci, stato_per_la_famiglia, valide
 from apps.tribu.models import Totem
@@ -310,6 +311,16 @@ def fascicolo(persona: Persona) -> dict:
                 "Annullata": bool(q.annullata_il),
             }
             for q in Quota.objects.filter(persona=persona).select_related("tipo", "agevolazione")
+        ],
+        "crediti": [
+            {
+                "Quota": c.restituzione.riga.quota.descrizione,
+                "Giorno": come_testo(c.restituzione.data),
+                "Importo": str(c.importo),
+                "Resta": str(c.residuo),
+                "Motivo": c.restituzione.motivo,
+            }
+            for c in persona.crediti.select_related("restituzione__riga__quota__tipo")
         ],
         "pagamenti_con_paypal": [
             {
@@ -671,6 +682,10 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
     esito = anteprima_cancellazione(persona)
     if conserva_nome:
         esito["anonimizza"] = True
+    if esito["anonimizza"] and Credito.objects.aperti().filter(persona=persona).exists():
+        raise ValidationError(
+            f"{persona} ha ancora un credito sulle quote: usalo o rimborsalo prima."
+        )
     with disable_auditlog():
         alla_cancellazione(persona)
         sanitarie = InformazioniSanitarie.objects.filter(persona=persona).first()
@@ -805,6 +820,14 @@ def _cancella_contabilita_e_presenze(persona: Persona) -> None:
     pagamenti = {r.pagamento_id for r in righe}
     # Money given back (DEC-472): the movement stays, without the link.
     restituzioni = list(Restituzione.objects.filter(riga__in=righe))
+    # Credits, all used up or handed back by now (DEC-553).
+    crediti = list(Credito.objects.filter(restituzione__in=restituzioni))
+    Movimento.objects.filter(credito__in=crediti).update(
+        credito=None, descrizione="Credito di una famiglia (dati archiviati)"
+    )
+    for credito in crediti:
+        _cancella_storico([credito, *credito.usi.all(), *credito.rimborsi.all()])
+        credito.delete()
     Movimento.objects.filter(restituzione__in=restituzioni).update(
         restituzione=None, descrizione="Quota restituita (dati archiviati)"
     )

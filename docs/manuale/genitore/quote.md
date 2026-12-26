@@ -84,6 +84,15 @@ gruppo.
 - **Agevolazioni:** se il gruppo copre una parte di una quota, vedi l'importo già ridotto.
   Chi non ha pagato lo sanno solo i capi e la tua famiglia.
 
+## Se tuo figlio non partecipa più a un evento già pagato
+
+Avvisa i capi prima che puoi. Il gruppo decide se restituirti la quota, tutta o in parte, oppure
+lasciarla come **credito**. Il credito lo vedi in alto, in **Credito della famiglia**: non devi
+fare niente, l'app lo usa da sola per le prossime quote, tue e degli altri figli, finché non
+finisce. Paghi solo il resto. Ogni volta ti arriva un'email con la ricevuta e quanto resta.
+
+Il credito non scade. Se la tua famiglia lascia il gruppo, il gruppo te lo rimborsa.
+
 ## Ricevute
 
 Ogni pagamento ha una ricevuta numerata. Tocca **Scarica** per avere il PDF. La ricevuta

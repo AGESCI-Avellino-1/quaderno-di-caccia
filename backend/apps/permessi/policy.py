@@ -1390,6 +1390,28 @@ def puo_restituire_quota(user, pagamento) -> bool:
     return not e_capo_in_attesa(user) and puo_gestire_quote(user)
 
 
+def puo_lasciare_credito(user, evento) -> bool:
+    """Who no longer takes part in an event (DEC-553): leave what they paid, or a part of it, as
+    a credit for the next fees. The capigruppo and the group treasurer; for a unit's event its
+    staff too, who never give money back (`puo_restituire_quota`)."""
+    if e_capo_in_attesa(user):
+        return False
+    if puo_gestire_quote(user):
+        return True
+    if evento.di_scelti:
+        unita = {evento.unita_cassa_id} - {None}
+    elif evento.livello in ("UNITA", "SQUADRIGLIA"):
+        unita = set(_unita_ids_evento(evento))
+    else:
+        return False
+    return bool(unita & _unita_servite(user))
+
+
+def puo_rimborsare_credito(user) -> bool:
+    """Money really goes out: as for a fee given back (DEC-472, DEC-553)."""
+    return not e_capo_in_attesa(user) and puo_gestire_quote(user)
+
+
 def puo_vedere_agevolazioni(user) -> bool:
     """The Co.Ca. decides and sees them; never an R/S treasurer (DEC-82, DEC-11). The
     family sees the amount on its own fees (serialised separately)."""
@@ -1572,6 +1594,11 @@ def da_avvisare_per_paypal() -> list[Persona]:
         .select_related("persona__utente")
     )
     return chi_puo((i.persona for i in incarichi), puo_gestire_quote)
+
+
+def da_avvisare_per_crediti() -> list[Persona]:
+    """A credit to hand back to who left the group (DEC-553): the same people."""
+    return da_avvisare_per_paypal()
 
 
 # --- Events and attendance (DEC-75, DEC-78) ---------------------------------------------------

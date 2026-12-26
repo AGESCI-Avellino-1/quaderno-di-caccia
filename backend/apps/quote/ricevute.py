@@ -31,7 +31,7 @@ from apps.core.pdfa import FONT, GRASSETTO, disegnabile, in_pdfa, registra_font
 from apps.core.stampa import decora_pagina, intestazione
 from apps.organizzazione.models import Gruppo, Incarico, RuoloIncarico
 
-from .models import Pagamento
+from .models import MetodoPagamento, Pagamento
 
 TESTO = ParagraphStyle("ricevuta", fontName=FONT, fontSize=10, leading=13)
 TITOLO = ParagraphStyle(
@@ -69,6 +69,24 @@ def totale(pagamento: Pagamento) -> Decimal:
     return pagamento.importo + costi_paypal(pagamento)
 
 
+def allegato(pagamento: Pagamento) -> tuple[str, bytes, str]:
+    """The receipt as an email's attachment."""
+    nome = f"ricevuta-{pagamento.numero.replace('/', '-')}.pdf"
+    return nome, pdf(pagamento), "application/pdf"
+
+
+def _credito(pagamento: Pagamento) -> str:
+    """No money came in: which receipt it comes from (DEC-553)."""
+    uso = getattr(pagamento, "uso_credito", None)
+    if uso is None:
+        return ""
+    origine = uso.credito.restituzione.riga.pagamento
+    return (
+        f"L'importo viene dal credito nato dalla ricevuta n. {origine.numero} del "
+        f"{origine.data:%d/%m/%Y}: non è un nuovo versamento."
+    )
+
+
 def pdf(pagamento: Pagamento) -> bytes:
     registra_font()
     gruppo = Gruppo.objects.first()
@@ -99,13 +117,16 @@ def pdf(pagamento: Pagamento) -> bytes:
                 TESTO,
             )
         )
+    chi, giorno = escape(disegnabile(pagamento.versato_da)), f"{pagamento.data:%d/%m/%Y}"
+    if pagamento.metodo == MetodoPagamento.CREDITO:
+        frase = f"Usati il {giorno}, dal credito di <b>{chi}</b>, <b>{_euro(pagamento.importo)}</b> per:"
+    else:
+        frase = (
+            f"Ricevuti da <b>{chi}</b> il {giorno}, {pagamento.get_metodo_display().lower()}, "
+            f"<b>{_euro(pagamento.importo + costi)}</b> per:"
+        )
     elementi += [
-        Paragraph(
-            f"Ricevuti da <b>{escape(disegnabile(pagamento.versato_da))}</b> il "
-            f"{pagamento.data.strftime('%d/%m/%Y')}, {pagamento.get_metodo_display().lower()}, "
-            f"<b>{_euro(pagamento.importo + costi)}</b> per:",
-            TESTO,
-        ),
+        Paragraph(frase, TESTO),
         Spacer(1, 4 * mm),
     ]
     righe = [["Partecipante" if pagamento.evento_id else "Socio", "Quota", "Importo"]]
@@ -159,6 +180,8 @@ def pdf(pagamento: Pagamento) -> bytes:
         Spacer(1, 8 * mm),
         Paragraph("Ricevuta non fiscale.", TESTO),
     ]
+    if credito := _credito(pagamento):
+        elementi.append(Paragraph(credito, TESTO))
     if pagamento.note:
         elementi.append(Paragraph(f"Note: {escape(disegnabile(pagamento.note))}", TESTO))
     nomi = capigruppo(pagamento)

@@ -386,12 +386,15 @@ def registra_pagamento(
     utente,
     note: str = "",
     cassa=None,
+    da_credito: bool = False,
 ) -> Pagamento:
     """Record a payment spread over fees of one family. The total is the sum of the
     lines: every euro received goes to a fee. The money enters the cash book by itself
     (`cassa`, or the default box for the method)."""
     if not righe:
         raise ValidationError("Scegli almeno una quota.")
+    if not da_credito:
+        _non_credito(metodo)
     controlla_anno_aperto(data)
     if not versato_da.strip():
         raise ValidationError("Indica chi ha pagato.")
@@ -442,6 +445,18 @@ def registra_pagamento(
     return pagamento
 
 
+def fuori_cassa(pagamento: Pagamento) -> str:
+    return (
+        f"I soldi della ricevuta n. {pagamento.numero} non sono in una cassa attiva: riporta il "
+        "pagamento in prima nota, oppure rimborsali."
+    )
+
+
+def _non_credito(metodo) -> None:
+    if metodo == MetodoPagamento.CREDITO:
+        raise ValidationError("Il credito di una famiglia si usa da solo, non si registra a mano.")
+
+
 def _nuova_ricevuta(data: date) -> tuple[int, int]:
     """The next receipt number of the payment's associative year (DEC-84); inside the
     caller's transaction, which keeps the counter locked."""
@@ -470,6 +485,7 @@ def registra_quota_esterna(
         raise ValidationError("Le quote di chi non è in anagrafica si aggiungono agli eventi.")
     if evento.annullato_il:
         raise ValidationError("L'evento è annullato.")
+    _non_credito(metodo)
     if not nome.strip():
         raise ValidationError("Scrivi nome e cognome di chi ha pagato.")
     if importo is None or importo <= ZERO:
@@ -597,10 +613,12 @@ def restituisci(
     motivo: str,
     utente,
     cassa=None,
+    a_credito: bool = False,
 ) -> Restituzione:
     """Give back to the family all or part of what a payment put on a fee (DEC-472): the
     fee is due again for the difference, the cash book has a negative income on the day,
-    the family gets an email. A cancelled payment has nothing to give back."""
+    the family gets an email. A cancelled payment has nothing to give back. `a_credito`: the
+    money stays in its box, called by `crediti` (DEC-553)."""
     from apps.cassa.servizi import cassa_della_restituzione, registra_restituzione
 
     pagamento = riga.pagamento
@@ -617,13 +635,16 @@ def restituisci(
     if data < pagamento.data:
         raise ValidationError("La restituzione non può essere prima del pagamento.")
     cassa = cassa or cassa_della_restituzione(pagamento)
+    if cassa is None and a_credito:
+        raise ValidationError(fuori_cassa(pagamento))
     if cassa is None:
         raise ValidationError("Scegli la cassa da cui escono i soldi.")
     restituzione = Restituzione.objects.create(
         riga=riga, importo=importo, data=data, motivo=motivo.strip()[:300], registrata_da=utente
     )
-    registra_restituzione(restituzione, cassa, utente)
-    transaction.on_commit(lambda: avvisa_restituzione(restituzione))
+    registra_restituzione(restituzione, cassa, utente, a_credito=a_credito)
+    if not a_credito:
+        transaction.on_commit(lambda: avvisa_restituzione(restituzione))
     return restituzione
 
 
@@ -650,29 +671,32 @@ def persone_del_pagamento(pagamento: Pagamento) -> QuerySet[Persona]:
 def destinatari_ricevuta(pagamento: Pagamento) -> list[str]:
     """Who gets the receipt (DEC-84): the parents with parental responsibility of a
     minor; an adult member, and their parents while still linked to the fees (DEC-26)."""
-    from apps.permessi.policy import genitori_vedono
-
     indirizzi: list[str] = []
     for persona in persone_del_pagamento(pagamento):
-        destinatari = []
-        if not persona.e_minorenne():
-            destinatari.append(persona)
-        if persona.e_minorenne() or genitori_vedono(persona, "quote"):
-            destinatari += [
-                t.tutore
-                for t in persona.tutori.select_related("tutore__utente").filter(
-                    responsabilita_genitoriale=True
-                )
-            ]
-        for chi in destinatari:
-            email = chi.email or (chi.utente.email if chi.utente else "")
-            if email and email not in indirizzi:
-                indirizzi.append(email)
-    return indirizzi
+        indirizzi += destinatari_della_persona(persona)
+    return list(dict.fromkeys(indirizzi))
+
+
+def destinatari_della_persona(persona: Persona) -> list[str]:
+    """Who is written to about one member's fees."""
+    from apps.permessi.policy import genitori_vedono
+
+    destinatari = []
+    if not persona.e_minorenne():
+        destinatari.append(persona)
+    if persona.e_minorenne() or genitori_vedono(persona, "quote"):
+        destinatari += [
+            t.tutore
+            for t in persona.tutori.select_related("tutore__utente").filter(
+                responsabilita_genitoriale=True
+            )
+        ]
+    indirizzi = (chi.email or (chi.utente.email if chi.utente else "") for chi in destinatari)
+    return list(dict.fromkeys(i for i in indirizzi if i))
 
 
 def invia_ricevuta(pagamento: Pagamento) -> bool:
-    from .ricevute import pdf, totale
+    from .ricevute import allegato, totale
 
     indirizzi = destinatari_ricevuta(pagamento)
     if not indirizzi:
@@ -686,13 +710,7 @@ def invia_ricevuta(pagamento: Pagamento) -> bool:
             "Data": pagamento.data.strftime("%d/%m/%Y"),
         },
         indirizzi,
-        allegati=(
-            (
-                f"ricevuta-{pagamento.numero.replace('/', '-')}.pdf",
-                pdf(pagamento),
-                "application/pdf",
-            ),
-        ),
+        allegati=(allegato(pagamento),),
     )
     pagamento.ricevuta_inviata_il = timezone.now()
     pagamento.save(update_fields=["ricevuta_inviata_il"])

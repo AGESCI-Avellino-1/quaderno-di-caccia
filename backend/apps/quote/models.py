@@ -23,7 +23,8 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
-from django.db.models import Q, Sum
+from django.db.models import F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 
 from apps.core.anno import AnnoAssociativo
 from apps.core.models import ModelloTracciato
@@ -339,6 +340,8 @@ class MetodoPagamento(models.TextChoices):
     # Credit or debit card, POS (DEC-462): collected in the bank account, like a transfer.
     CARTA = "CARTA", "Carta"
     ALTRO = "ALTRO", "Altro"
+    # A family's credit used on a fee (DEC-553): never chosen by hand, no new money.
+    CREDITO = "CREDITO", "Credito"
 
 
 class Pagamento(ModelloTracciato):
@@ -438,6 +441,94 @@ class Restituzione(ModelloTracciato):
 
     def __str__(self) -> str:
         return f"{self.importo} € restituiti su {self.riga.quota}"
+
+
+class CreditoQuerySet(models.QuerySet):
+    def aperti(self):
+        """With something still to use or to give back."""
+
+        def somma(modello, **filtri):
+            righe = modello.objects.filter(credito=OuterRef("pk"), **filtri)
+            totale = righe.order_by().values("credito").annotate(t=Sum("importo")).values("t")
+            return Coalesce(Subquery(totale), Value(ZERO), output_field=models.DecimalField())
+
+        return self.annotate(
+            speso=somma(UsoCredito, pagamento__annullato_il__isnull=True) + somma(RimborsoCredito)
+        ).filter(importo__gt=F("speso"))
+
+
+class Credito(ModelloTracciato):
+    """Money of an event's fee that the group owes the family and keeps for the next fees
+    (DEC-553), for who paid and can no longer take part. Born with the `Restituzione` that takes
+    it off the fee; it never expires. It is the member's, and of the family."""
+
+    restituzione = models.OneToOneField(
+        Restituzione, on_delete=models.PROTECT, related_name="credito"
+    )
+    persona = models.ForeignKey(
+        "anagrafica.Persona", on_delete=models.PROTECT, related_name="crediti"
+    )
+    importo = _euro(validators=[MinValueValidator(CENTESIMO)])
+    # Where the money lies: it did not move.
+    cassa = models.ForeignKey("cassa.Cassa", on_delete=models.PROTECT, related_name="crediti")
+    # Who left the group with it and nobody of the family in it: told once.
+    avvisato_il = models.DateField(null=True, blank=True)
+
+    objects = CreditoQuerySet.as_manager()
+
+    class Meta:
+        verbose_name = "credito di una famiglia"
+        verbose_name_plural = "crediti delle famiglie"
+        ordering = ["creato_il", "pk"]
+
+    def __str__(self) -> str:
+        return f"Credito di {self.importo} € di {self.persona}"
+
+    @property
+    def residuo(self) -> Decimal:
+        # A use whose payment was archived with its fee still counts.
+        usato = self.usi.filter(pagamento__annullato_il__isnull=True).aggregate(t=Sum("importo"))
+        reso = self.rimborsi.aggregate(t=Sum("importo"))
+        return self.importo - (usato["t"] or ZERO) - (reso["t"] or ZERO)
+
+
+class UsoCredito(ModelloTracciato):
+    """A part of a credit that paid some fees: its payment has the way CREDITO and its own
+    receipt. Cancelling the payment gives the credit back."""
+
+    credito = models.ForeignKey(Credito, on_delete=models.CASCADE, related_name="usi")
+    importo = _euro(validators=[MinValueValidator(CENTESIMO)])
+    pagamento = models.OneToOneField(
+        Pagamento, null=True, blank=True, on_delete=models.SET_NULL, related_name="uso_credito"
+    )
+
+    class Meta:
+        verbose_name = "uso di un credito"
+        verbose_name_plural = "usi dei crediti"
+        ordering = ["pk"]
+
+    def __str__(self) -> str:
+        return f"{self.importo} € usati"
+
+
+class RimborsoCredito(ModelloTracciato):
+    """A credit, or a part of it, handed back in money after all."""
+
+    credito = models.ForeignKey(Credito, on_delete=models.CASCADE, related_name="rimborsi")
+    importo = _euro(validators=[MinValueValidator(CENTESIMO)])
+    data = models.DateField()
+    motivo = models.CharField(max_length=300)
+    registrato_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "rimborso di un credito"
+        verbose_name_plural = "rimborsi dei crediti"
+        ordering = ["data", "pk"]
+
+    def __str__(self) -> str:
+        return f"{self.importo} € rimborsati"
 
 
 class ContatoreRicevute(models.Model):

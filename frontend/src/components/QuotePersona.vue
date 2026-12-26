@@ -16,6 +16,8 @@ import {
 } from '@/api/qdc'
 import CampoImporto from '@/components/CampoImporto.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import ElencoCrediti from '@/components/ElencoCrediti.vue'
+import RinunciaEvento from '@/components/RinunciaEvento.vue'
 import { useErrore } from '@/composables/useErrore'
 import { leggiConCache } from '@/offline/cache'
 import { scrivi } from '@/offline/outbox'
@@ -250,6 +252,12 @@ async function restituisci() {
   esito.value = inAttesa
     ? "Restituzione chiesta a PayPal: quando la conferma, l'app la registra e avvisa la famiglia."
     : "Quota restituita: la famiglia riceve un'email."
+  await carica(props.id)
+}
+
+// A credit born, used or given back (DEC-553): fees and payments change with it.
+async function fattoSuiCrediti(messaggio: string) {
+  esito.value = messaggio
   await carica(props.id)
 }
 
@@ -577,6 +585,18 @@ async function reinvia(id: number) {
           </button>
         </div>
       </form>
+    </template>
+
+    <RinunciaEvento
+      v-if="dati.rinunce?.length"
+      :persona="id"
+      :rinunce="dati.rinunce"
+      :casse="casse"
+      @fatto="fattoSuiCrediti"
+    />
+    <template v-if="dati.crediti?.length">
+      <h3 class="h6 mt-5">Crediti della famiglia</h3>
+      <ElencoCrediti :crediti="dati.crediti" :casse="casse" @fatto="fattoSuiCrediti" />
     </template>
 
     <template v-if="pagamenti.length">

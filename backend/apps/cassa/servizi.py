@@ -89,6 +89,7 @@ def registra(
     pagamento=None,
     evento=None,
     restituzione=None,
+    credito=None,
     rimborso_fornitore: bool = False,
 ) -> Movimento:
     _controlla_data(data)
@@ -122,6 +123,7 @@ def registra(
         pagamento=pagamento,
         evento=evento,
         restituzione=restituzione,
+        credito=credito,
         rimborso_fornitore=rimborso_fornitore,
         registrato_da=utente,
     )
@@ -145,6 +147,8 @@ def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
         raise ValidationError("Una rettifica si corregge con una nuova verifica di cassa.")
     if movimento.restituzione_id is not None:
         raise ValidationError("Una quota restituita non si storna: i soldi sono usciti davvero.")
+    if movimento.credito_id is not None and movimento.pagamento_id is None:
+        raise ValidationError("Il credito di una famiglia non si storna: si usa o si rimborsa.")
     if hasattr(movimento, "storno"):
         raise ValidationError("Il movimento è già stornato.")
     controlla_anno_aperto(movimento.data)  # DEC-45, DEC-466
@@ -161,6 +165,7 @@ def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
         cassa_destinazione=movimento.cassa_destinazione,
         pagamento=movimento.pagamento,
         evento=movimento.evento,
+        credito=movimento.credito,
         storno_di=movimento,
         motivo_storno=motivo.strip(),
         registrato_da=utente,
@@ -496,11 +501,22 @@ def cancella(movimento: Movimento, motivo: str, utente) -> None:
 # --- Changing what does not touch the accounts (DEC-493) -----------------------------------
 
 
+def _di_un_credito(movimento: Movimento) -> bool:
+    """One of the two lines, which cancel each other out, of a family's credit (DEC-553): they
+    stay together, in the box where the money is."""
+    if movimento.credito_id is not None:
+        return True
+    if movimento.pagamento_id is not None:
+        return movimento.pagamento.metodo == "CREDITO"
+    return movimento.restituzione_id is not None and hasattr(movimento.restituzione, "credito")
+
+
 def modificabile(movimento: Movimento) -> bool:
     """Incomes, outflows and transfers; not adjustments, reversals or reversed ones (those
-    are deleted, DEC-492)."""
+    are deleted, DEC-492), nor a family's credit (DEC-553)."""
     return (
         movimento.tipo != TipoMovimento.RETTIFICA
+        and not _di_un_credito(movimento)
         and movimento.storno_di_id is None
         and not hasattr(movimento, "storno")
     )
@@ -523,8 +539,8 @@ def modifica(
     movement on a line of the bank statement (the bank's date)."""
     if not modificabile(movimento):
         raise ValidationError(
-            "Rettifiche, storni e movimenti stornati non si modificano: un movimento stornato "
-            "per errore si cancella."
+            "Rettifiche, storni, movimenti stornati e crediti delle famiglie non si modificano: "
+            "un movimento stornato per errore si cancella."
         )
     if not motivo.strip():
         raise ValidationError("Indica il motivo della modifica.")
@@ -580,9 +596,10 @@ SPOSTABILI = (TipoMovimento.ENTRATA, TipoMovimento.USCITA)
 
 def spostabile(movimento: Movimento) -> bool:
     """Incomes and outflows, also recorded by hand; never transfers, adjustments,
-    reversals or reversed movements."""
+    reversals or reversed movements, nor a family's credit (DEC-553)."""
     return (
         movimento.tipo in SPOSTABILI
+        and not _di_un_credito(movimento)
         and movimento.storno_di_id is None
         and not hasattr(movimento, "storno")
     )
@@ -613,13 +630,19 @@ def _problemi_spostamento(movimento: Movimento, cassa: Cassa, unita) -> list[str
     nome = f"«{movimento.descrizione}» del {movimento.data.strftime('%d/%m/%Y')}"
     if not spostabile(movimento):
         return [
-            f"{nome}: si spostano solo entrate e uscite, non giroconti, rettifiche, storni "
-            "o movimenti stornati."
+            f"{nome}: si spostano solo entrate e uscite, non giroconti, rettifiche, storni, "
+            "movimenti stornati o crediti delle famiglie."
         ]
     if movimento.cassa_id == cassa.pk and (
         cassa.tipo == TipoCassa.CONTANTI or movimento.unita_id == getattr(unita, "pk", None)
     ):
         return [f"{nome} è già in «{cassa.nome}»."]
+    if (
+        movimento.pagamento_id
+        and movimento.pagamento.righe.filter(restituzioni__credito__isnull=False).exists()
+    ):
+        # The credit's lines stay with its money (DEC-553).
+        return [f"{nome}: una parte è un credito della famiglia, resta nella sua cassa."]
     problemi = []
     if movimento.data < cassa.data_saldo_iniziale:
         problemi.append(
@@ -668,6 +691,8 @@ def sposta(
         raise ValidationError("Scegli almeno un movimento.")
     if not cassa.attiva:
         raise ValidationError("La cassa non è più attiva.")
+    if metodo == "CREDITO":
+        raise ValidationError("Il credito di una famiglia non si sceglie come modo di pagamento.")
     movimenti = _insieme_al_pagamento(movimenti)
     nuove = {}
     problemi = []
@@ -697,20 +722,22 @@ def sposta(
     return movimenti
 
 
-def registra_restituzione(restituzione, cassa: Cassa, utente) -> Movimento:
+def registra_restituzione(
+    restituzione, cassa: Cassa, utente, *, a_credito: bool = False
+) -> Movimento:
     """The money given back (DEC-472): a negative amount in the income category of the fee,
     on the day it goes out, with the unit and the event of the fee's income."""
     quota = restituzione.riga.quota
     evento = quota.tipo.evento
     persona = quota.persona
+    cosa = "Quota lasciata a credito" if a_credito else "Quota restituita"
     return registra(
         cassa=cassa,
         tipo=TipoMovimento.ENTRATA,
         data=restituzione.data,
         importo=-restituzione.importo,
         descrizione=(
-            f"Quota restituita, ricevuta n. {restituzione.riga.pagamento.numero}: "
-            f"{restituzione.motivo}"
+            f"{cosa}, ricevuta n. {restituzione.riga.pagamento.numero}: " f"{restituzione.motivo}"
         )[:300],
         voce_id=voce_quota(quota.tipo.categoria, restituzione.data).id,
         unita=_unita_della_quota(evento, persona),
@@ -718,6 +745,92 @@ def registra_restituzione(restituzione, cassa: Cassa, utente) -> Movimento:
         restituzione=restituzione,
         utente=utente,
     )
+
+
+# --- A family's credit (DEC-553) ------------------------------------------------------------
+# The money stays where it is: when the credit is born and when it is used two lines cancel each
+# other out, so no balance changes and each event keeps only the fees that are its own.
+
+
+def _riga_credito(credito, importo: Decimal, *, cassa, data, descrizione, utente, pagamento=None):
+    quota = credito.restituzione.riga.quota
+    return registra(
+        cassa=cassa,
+        tipo=TipoMovimento.ENTRATA,
+        data=data,
+        importo=importo,
+        descrizione=descrizione[:300],
+        voce_id=voce_quota(quota.tipo.categoria, data).id,
+        # The same part of the group's accounts the fee was in (DEC-463).
+        unita=credito.restituzione.movimento.unita,
+        pagamento=pagamento,
+        credito=credito,
+        utente=utente,
+    )
+
+
+def _ricevuta_di(credito) -> str:
+    return f"ricevuta n. {credito.restituzione.riga.pagamento.numero}"
+
+
+def registra_credito(credito, utente) -> Movimento:
+    """The other half of the money taken off the fee."""
+    return _riga_credito(
+        credito,
+        credito.importo,
+        cassa=credito.cassa,
+        data=credito.restituzione.data,
+        descrizione=f"Credito di una famiglia, {_ricevuta_di(credito)}",
+        utente=utente,
+    )
+
+
+def registra_uso_credito(credito, pagamento, cassa: Cassa, utente) -> Movimento:
+    """The other half of the income of the fees it paid."""
+    return _riga_credito(
+        credito,
+        -pagamento.importo,
+        cassa=cassa,
+        data=pagamento.data,
+        descrizione=f"Credito usato, {_ricevuta_di(credito)}",
+        utente=utente,
+        pagamento=pagamento,
+    )
+
+
+def registra_rimborso_credito(rimborso, cassa: Cassa, utente) -> Movimento:
+    """Here the money really goes out, from any box."""
+    return _riga_credito(
+        rimborso.credito,
+        -rimborso.importo,
+        cassa=cassa,
+        data=rimborso.data,
+        descrizione=f"Credito rimborsato, {_ricevuta_di(rimborso.credito)}: {rimborso.motivo}",
+        utente=utente,
+    )
+
+
+def cassa_del_credito(credito) -> Cassa | None:
+    """Where its money lies today: the box it was born in or, once two units united their cash
+    and that one closed, the box they share (DEC-288)."""
+    cassa = credito.cassa
+    if cassa.attiva:
+        return cassa
+    if cassa.tipo != TipoCassa.CONTANTI:
+        return None
+    return Cassa.objects.filter(
+        attiva=True, tipo=TipoCassa.CONTANTI, unita_id__in=coppia(cassa.unita_id)
+    ).first()
+
+
+def crediti_per_cassa() -> dict[int, Decimal]:
+    """The families' money in each box, counted in its balance and still theirs."""
+    from apps.quote.models import Credito
+
+    totali: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    for credito in Credito.objects.aperti().select_related("cassa"):
+        totali[(cassa_del_credito(credito) or credito.cassa).pk] += credito.residuo
+    return totali
 
 
 def cassa_della_restituzione(pagamento) -> Cassa | None:

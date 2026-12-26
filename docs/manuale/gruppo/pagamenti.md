@@ -49,10 +49,59 @@ registralo di nuovo. La ricevuta resta con il suo numero, segnata come annullata
 entrate in prima nota si stornano da sole. Lo annullano il tesoriere di gruppo, i capigruppo
 e, finché la cassa non è stata verificata, chi l'ha registrato.
 
+## Chi non partecipa più a un evento già pagato
+
+Chi ha pagato e avvisa per tempo che non può più partecipare può riavere la quota, tutta o in
+parte, oppure lasciarla come **credito** per le prossime quote. Apri la persona e, tra le quote,
+cerca **Se non partecipa più a un evento pagato**:
+
+1. Tocca **Rimborsa o lascia a credito** accanto all'evento.
+2. Scrivi quanto è **Rimborsato alla famiglia** e quanto resta **A credito per le prossime
+   quote**: puoi usare anche tutti e due. Sotto **Resta al gruppo** vedi quello che il gruppo
+   trattiene.
+3. Se c'è un rimborso, scegli da dove esce: la cassa in cui è entrato il pagamento, un'altra
+   cassa (anche i contanti) o PayPal, se era stato pagato dall'app.
+4. Scrivi il motivo e tocca **Conferma**. La famiglia lo riceve per email: non scrivere notizie
+   sulla salute.
+
+:::{container} schermate
+![Rimborso e credito sul telefono](../img/gruppo/rinuncia-telefono.png){.telefono width="30%"}
+![Rimborso e credito sul computer](../img/gruppo/rinuncia-computer.png){.computer width="65%"}
+:::
+
+La persona risulta tra chi non partecipa e per l'evento non deve più niente, nemmeno le rate che
+mancavano. Se l'evento è su BuonaCaccia controlla prima se i soldi tornano al gruppo, e annulla
+l'iscrizione anche lì.
+
+Lo fanno il tesoriere di gruppo e i capigruppo. Per un evento di unità anche il suo staff, che può
+solo lasciare la somma a credito.
+
+## I crediti delle famiglie
+
+L'app usa il credito **da sola**, finché non finisce: paga le quote ancora da pagare, di
+qualunque tipo, dalla prima che scade, anche quelle dei fratelli. La famiglia paga solo il resto,
+e riceve un'email con la ricevuta, che dice da quale pagamento viene il credito. Il credito non
+scade e passa da un anno all'altro. Non si usa per le quote in verifica.
+
+In **Prima nota** vedi, sotto il saldo di ogni cassa, quanto è a credito delle famiglie, e l'elenco dei
+**Crediti delle famiglie**. I soldi restano nella cassa in cui erano: in prima nota ogni credito
+ha due righe che si annullano, quando nasce e quando si usa, così il saldo non cambia e il
+rendiconto dell'evento conta solo quello che il gruppo ha trattenuto. Se il credito è nei contanti
+di un'unità e paga una quota del gruppo, i soldi restano in quella cassa: se vuoi spostarli davvero,
+registra un giroconto.
+
+Per rendere un credito in denaro tocca **Rimborsa** accanto al credito, in **Prima nota** o tra le
+quote della persona, e scegli la cassa. Se chi ha un credito lascia il gruppo e nessun altro della
+famiglia ne fa parte, il credito è segnato **da rimborsare** e l'app avvisa il tesoriere di gruppo
+e i capigruppo. Finché non è rimborsato, la persona non si archivia.
+
+Se il credito ha pagato la quota sbagliata, annulla quel pagamento: il credito torna. Se la quota
+resta da pagare, l'app lo usa di nuovo la notte dopo: se non è dovuta, annullala subito.
+
 ## Restituire una quota
 
-Se il gruppo ridà dei soldi a una famiglia (per esempio un ragazzo che non va più al campo),
-nella ricevuta tocca **Restituisci** accanto alla quota, scrivi importo, data e motivo e, se
+Per chi non va più a un evento usa la sezione qui sopra. Se il gruppo ridà dei soldi per un altro
+motivo, e la quota resta dovuta, nella ricevuta tocca **Restituisci** accanto alla quota, scrivi importo, data e motivo e, se
 serve, la cassa da cui escono (di solito quella dell'incasso). La quota torna da pagare per
 quella parte, in prima nota l'incasso si riduce dal giorno della restituzione e la famiglia
 riceve un'email. Lo fanno il tesoriere di gruppo e i capigruppo.

@@ -412,6 +412,10 @@ def movimenti_registrati(riga: RigaBanca) -> list[dict]:
         )
         .exclude(pk__in=_gia_collegati(riga.cassa))
         .exclude(tipo=TipoMovimento.RETTIFICA)
+        # A family's credit born or used (DEC-553): no money moved. Refunded, it did.
+        .exclude(pagamento__metodo=MetodoPagamento.CREDITO)
+        .exclude(restituzione__credito__isnull=False)
+        .exclude(credito__isnull=False, importo__gt=0)
     )
     importi = {riga.importo, riga.lordo}
     proposte = []

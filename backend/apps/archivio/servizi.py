@@ -97,9 +97,13 @@ def da_archiviare(oggi: date | None = None):
         if not (oggi.month == 2 and oggi.day == 29)
         else oggi - timedelta(days=731)
     )
+    from apps.quote.models import Credito
+
     attivi = Appartenenza.objects.attive(oggi).values("persona_id")
     return (
         Persona.objects.exclude(pk__in=attivi)
+        # Money still theirs (DEC-553): handed back first.
+        .exclude(pk__in=Credito.objects.aperti().values("persona_id"))
         .exclude(archiviazioni__isnull=False)
         .exclude(tutele__minore__in=attivi)
         .annotate(uscita=Max("appartenenze__data_fine"))

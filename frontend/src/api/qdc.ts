@@ -2378,7 +2378,61 @@ export interface Quota {
   in_verifica?: boolean
 }
 
+/** What the group owes a family and keeps for its next fees (DEC-553). */
+export interface Credito {
+  id: number
+  persona_id: number
+  persona: string
+  importo: string
+  residuo: string
+  data: string
+  motivo: string
+  quota: string
+  ricevuta: string
+  /** Empty for who does not keep the group's fees. */
+  cassa: string
+  /** Left the group, and nobody of the family is in it. */
+  da_rimborsare: boolean
+  puo_rimborsare: boolean
+}
+
+/** An event the member paid for, to close if they no longer take part (DEC-553). */
+export interface RinunciaPossibile {
+  evento_id: number
+  evento: string
+  pagato: string
+  /** Of it, what was paid on PayPal inside the app. */
+  su_paypal: string
+  partecipa: boolean
+  buonacaccia: boolean
+  /** The group already paid it to BuonaCaccia. */
+  anticipata: boolean
+  /** The unit's staff may only leave a credit. */
+  puo_rimborsare: boolean
+}
+
+export interface RinunciaIn {
+  persona_id: number
+  evento_id: number
+  rimborso: string
+  credito: string
+  motivo: string
+  data?: string | null
+  cassa_id?: number | null
+  su_paypal?: boolean
+}
+
+export interface RimborsoCreditoIn {
+  importo: string
+  data: string
+  motivo: string
+  cassa_id?: number | null
+}
+
 export interface QuotePersona {
+  /** Missing in a device copy saved before DEC-553. */
+  crediti?: Credito[]
+  rinunce?: RinunciaPossibile[]
   quote: Quota[]
   /** Open fees of the rest of the family, to record one payment over several. */
   famiglia: Quota[]
@@ -2537,6 +2591,8 @@ export interface ModiPagamento {
 }
 
 export interface MieQuote {
+  /** Missing in a device copy saved before DEC-553. */
+  crediti?: Credito[]
   quote: Quota[]
   pagamenti: Pagamento[]
   /** Missing in a device copy saved before DEC-253. */
@@ -2799,6 +2855,8 @@ export interface Cassa extends CassaIn {
   saldo: string | null
   puo_registrare: boolean
   senza_giustificativo: number
+  /** Of the balance, what is still the families': their credits (DEC-553). */
+  crediti?: string | null
   /** With movements the initial balance is corrected only with a reason (DEC-491). */
   ha_movimenti?: boolean
 }
@@ -6296,6 +6354,11 @@ export const api = {
       metodo: 'POST',
       corpo: dati,
     }),
+  rinuncia: (dati: RinunciaIn) =>
+    richiesta<{ ok: boolean }>('/api/v1/quote/rinunce', { metodo: 'POST', corpo: dati }),
+  crediti: () => richiesta<Credito[]>('/api/v1/crediti'),
+  rimborsaCredito: (id: number, dati: RimborsoCreditoIn) =>
+    richiesta<Credito>(`/api/v1/crediti/${id}/rimborsi`, { metodo: 'POST', corpo: dati }),
   censimenti: (anno: number) => richiesta<Censimenti>(`/api/v1/censimenti?anno=${anno}`),
   versaCensimenti: (dati: { livello: string; importo: string; data: string; cassa_id: number }) =>
     richiesta<Censimenti>('/api/v1/censimenti/versamenti', { metodo: 'POST', corpo: dati }),

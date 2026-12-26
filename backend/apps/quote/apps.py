@@ -8,7 +8,9 @@ class QuoteConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
-        from . import models
+        from . import crediti, models
+
+        crediti.collega_segnali()
 
         auditlog.register(models.TipoQuota)
         auditlog.register(models.Quota)
@@ -17,6 +19,9 @@ class QuoteConfig(AppConfig):
         auditlog.register(models.Pagamento)
         auditlog.register(models.RipartizionePagamento)
         auditlog.register(models.Restituzione)
+        auditlog.register(models.Credito)
+        auditlog.register(models.UsoCredito)
+        auditlog.register(models.RimborsoCredito)
         auditlog.register(models.SegnalazionePagamento)
         # Never the secret, not even encrypted (DEC-533).
         auditlog.register(models.CollegamentoPayPal, exclude_fields=["segreto"])

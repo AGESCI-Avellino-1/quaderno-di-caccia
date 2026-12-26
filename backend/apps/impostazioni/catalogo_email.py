@@ -498,6 +498,67 @@ _TIPI = [
         ),
     ),
     TipoEmail(
+        "credito_nato",
+        "Credito per le prossime quote",
+        "Alla famiglia di chi non partecipa più a un evento già pagato, quando il gruppo tiene "
+        "da parte tutta o parte della quota.",
+        "Un credito per le prossime quote",
+        "<p>Ciao,</p><p>[Nome] non partecipa più e di «[Quota]» restano [Importo] come credito: "
+        "l'app li usa da sola per le prossime quote della famiglia, finché non finiscono. Il "
+        "credito non scade.</p><p>Motivo: [Motivo].</p><p>Lo trovi nell'app, alla pagina "
+        "Quote:<br>[Link]</p>",
+        (
+            Segnaposto("Importo", "quanto resta a credito", "50,00 €", True),
+            NOME,
+            Segnaposto("Quota", "la quota pagata", "Quota Campo estivo", True),
+            Segnaposto("Motivo", "perché", "Avviso dato per tempo"),
+            _link("la pagina delle quote"),
+        ),
+    ),
+    TipoEmail(
+        "credito_usato",
+        "Credito usato per una quota",
+        "Alla famiglia, quando il suo credito paga una quota, con la ricevuta in allegato.",
+        "Il tuo credito ha pagato una quota",
+        "<p>Ciao,</p><p>[Importo] del tuo credito sono stati usati per:<br>[Quote]</p><p>Del "
+        "credito restano [Resta]. In allegato la ricevuta n. [Numero]: non è un nuovo "
+        "versamento.</p>",
+        (
+            Segnaposto("Importo", "quanto è stato usato", "35,00 €", True),
+            Segnaposto(
+                "Quote", "le quote pagate, una per riga", "- Giulia: Quota di gruppo, 35,00 €", True
+            ),
+            Segnaposto("Resta", "quanto resta del credito", "15,00 €", True),
+            Segnaposto("Numero", "il numero della ricevuta", "2026-27/015"),
+        ),
+    ),
+    TipoEmail(
+        "credito_rimborsato",
+        "Credito rimborsato",
+        "Alla famiglia, quando il gruppo rende in denaro un credito o una sua parte.",
+        "Credito rimborsato",
+        "<p>Ciao,</p><p>il gruppo ti restituisce [Importo] del credito di [Nome]. Motivo: "
+        "[Motivo].</p>",
+        (
+            Segnaposto("Importo", "l'importo reso", "20,00 €", True),
+            NOME,
+            Segnaposto("Motivo", "perché", "Ha lasciato il gruppo"),
+        ),
+    ),
+    TipoEmail(
+        "credito_da_rimborsare",
+        "Credito da rimborsare a chi ha lasciato il gruppo",
+        "Al tesoriere di gruppo e ai capigruppo, quando chi ha un credito lascia il gruppo e "
+        "nessun altro della famiglia ne fa parte.",
+        "Crediti da rimborsare",
+        "<p>Ciao,</p><p>queste persone hanno lasciato il gruppo e hanno ancora un credito da "
+        "rimborsare:<br>[Elenco]</p><p>Li trovi nella pagina Prima nota:<br>[Link]</p>",
+        (
+            _elenco("i crediti, uno per riga", "- Giulia Rossi: 50,00 €"),
+            _link("la pagina Prima nota"),
+        ),
+    ),
+    TipoEmail(
         "promemoria_quote",
         "Quote in scadenza",
         "Alle famiglie, una settimana prima della scadenza delle quote non pagate.",
@@ -1211,6 +1272,10 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "ricevuta",
             "quota_restituita",
+            "credito_nato",
+            "credito_usato",
+            "credito_rimborsato",
+            "credito_da_rimborsare",
             "promemoria_quote",
             "pagamento_non_confermato",
             "paypal_rifiutato",

@@ -18,11 +18,12 @@ from apps.core.chiusura import anno_chiuso
 from apps.organizzazione.models import Gruppo, Unita
 from apps.permessi import policy
 
-from . import modi_pagamento, pagamenti_paypal, ricevute, segnalazioni, servizi
+from . import crediti, modi_pagamento, pagamenti_paypal, ricevute, segnalazioni, servizi
 from .models import (
     RIMBORSI_IN_ATTESA,
     Agevolazione,
     CategoriaQuota,
+    Credito,
     Destinatari,
     LegameConiugale,
     MetodoPagamento,
@@ -252,7 +253,83 @@ def _persona_quote(request, persona_id: int) -> Persona:
     return persona
 
 
+class CreditoOut(Schema):
+    """What the group owes a family and keeps for its next fees (DEC-553)."""
+
+    id: int
+    persona_id: int
+    persona: str
+    importo: Decimal
+    residuo: Decimal
+    data: date
+    motivo: str
+    quota: str
+    ricevuta: str
+    cassa: str = ""  # for who keeps the cash
+    # Left the group, and nobody of the family is in it.
+    da_rimborsare: bool = False
+    puo_rimborsare: bool = False
+
+
+def _credito_out(user, credito: Credito) -> dict:
+    riga = credito.restituzione.riga
+    puo_rimborsare = policy.puo_rimborsare_credito(user)
+    return {
+        "id": credito.pk,
+        "persona_id": credito.persona_id,
+        "persona": f"{credito.persona.nome} {credito.persona.cognome}",
+        "importo": credito.importo,
+        "residuo": credito.residuo,
+        "data": credito.restituzione.data,
+        "motivo": credito.restituzione.motivo,
+        "quota": riga.quota.descrizione,
+        "ricevuta": riga.pagamento.numero,
+        "cassa": credito.cassa.nome if puo_rimborsare else "",
+        "da_rimborsare": crediti.da_rimborsare(credito),
+        "puo_rimborsare": puo_rimborsare,
+    }
+
+
+def _crediti_visibili(user, persone) -> list[dict]:
+    """Of a brother or sister too, only to who may see their fees."""
+    return [
+        _credito_out(user, c)
+        for c in crediti.della_famiglia(persone)
+        if policy.puo_vedere_quote(user, c.persona)
+    ]
+
+
+class RinunciaPossibile(Schema):
+    """An event the member paid for, to close if they no longer take part (DEC-553)."""
+
+    evento_id: int
+    evento: str
+    pagato: Decimal
+    # What of it was paid on PayPal inside the app, and may go back there.
+    su_paypal: Decimal
+    partecipa: bool
+    buonacaccia: bool
+    anticipata: bool
+    puo_rimborsare: bool
+
+
+def _rinunce(user, persona: Persona) -> list[dict]:
+    puo_rimborsare = policy.puo_rimborsare_credito(user)
+    return [
+        {
+            **e,
+            "evento_id": e["evento"].pk,
+            "evento": e["evento"].titolo,
+            "puo_rimborsare": puo_rimborsare,
+        }
+        for e in crediti.eventi_pagati(persona)
+        if policy.puo_lasciare_credito(user, e["evento"])
+    ]
+
+
 class QuotePersonaOut(Schema):
+    crediti: list[CreditoOut] = []
+    rinunce: list[RinunciaPossibile] = []
     quote: list[QuotaOut]
     famiglia: list[QuotaOut]  # open fees of the family, for one payment over several
     puo_registrare: bool
@@ -294,6 +371,8 @@ def quote_persona(request, persona_id: int, anno: int | None = None):
     da_verificare = segnalazioni.in_verifica(sue + famiglia)
     famiglia = [{**_quota_out(utente, q), "in_verifica": q.pk in da_verificare} for q in famiglia]
     return {
+        "crediti": _crediti_visibili(utente, [persona]),
+        "rinunce": _rinunce(utente, persona) if policy.e_capo(utente) else [],
         "quote": [{**_quota_out(utente, q), "in_verifica": q.pk in da_verificare} for q in sue],
         "famiglia": famiglia,
         "puo_registrare": puo_registrare,
@@ -750,6 +829,100 @@ def restituisci(request, pagamento_id: int, dati: RestituzioneIn):
     return Status(201, _pagamento_out(pagamento, request.auth))
 
 
+# --- Who no longer takes part, and the credits (DEC-553) ------------------------------------
+
+
+class RinunciaIn(Schema):
+    persona_id: int
+    evento_id: int
+    rimborso: Decimal = Decimal("0")
+    credito: Decimal = Decimal("0")
+    motivo: str
+    # Of the refund: the day, the box it leaves (default the payment's), or PayPal.
+    data: date | None = None
+    cassa_id: int | None = None
+    su_paypal: bool = False
+
+
+class Fatto(Schema):
+    ok: bool = True
+
+
+def _cassa_attiva(cassa_id: int | None):
+    from apps.cassa.models import Cassa
+
+    return None if cassa_id is None else get_object_or_404(Cassa, pk=cassa_id, attiva=True)
+
+
+@router.post("/quote/rinunce", response={201: Fatto})
+def rinuncia(request, dati: RinunciaIn):
+    """The member no longer takes part in an event already paid: how much is given back, how
+    much stays as a credit; the group keeps the rest. Online only."""
+    persona = _persona_quote(request, dati.persona_id)
+    evento = get_object_or_404(policy.eventi_visibili(request.auth), pk=dati.evento_id)
+    if not policy.puo_lasciare_credito(request.auth, evento):
+        raise HttpError(
+            403,
+            "Lo decidono i capigruppo e il tesoriere di gruppo; per un evento di unità anche il "
+            "suo staff.",
+        )
+    if dati.rimborso and not policy.puo_rimborsare_credito(request.auth):
+        raise HttpError(
+            403,
+            "I rimborsi li fanno i capigruppo e il tesoriere di gruppo: tu puoi lasciare la somma "
+            "a credito.",
+        )
+    _o_errore(
+        crediti.rinuncia,
+        evento,
+        persona,
+        rimborso=dati.rimborso,
+        credito=dati.credito,
+        motivo=dati.motivo,
+        data=dati.data or timezone.localdate(),
+        utente=request.auth,
+        cassa=_cassa_attiva(dati.cassa_id),
+        su_paypal=dati.su_paypal,
+    )
+    return Status(201, {"ok": True})
+
+
+@router.get("/crediti", response=list[CreditoOut])
+def crediti_aperti(request):
+    """Every open credit, for who keeps the group's fees."""
+    if not policy.puo_rimborsare_credito(request.auth):
+        raise HttpError(403, "I crediti li vedono i capigruppo e il tesoriere di gruppo.")
+    aperti = Credito.objects.aperti().select_related(
+        "persona", "cassa", "restituzione__riga__pagamento", "restituzione__riga__quota__tipo"
+    )
+    return [_credito_out(request.auth, c) for c in aperti]
+
+
+class RimborsoCreditoIn(Schema):
+    importo: Decimal
+    data: date
+    motivo: str
+    # The box the money leaves; default the one the credit is in.
+    cassa_id: int | None = None
+
+
+@router.post("/crediti/{credito_id}/rimborsi", response={201: CreditoOut})
+def rimborsa_credito(request, credito_id: int, dati: RimborsoCreditoIn):
+    if not policy.puo_rimborsare_credito(request.auth):
+        raise HttpError(403, "I crediti li rimborsano i capigruppo e il tesoriere di gruppo.")
+    credito = get_object_or_404(Credito, pk=credito_id)
+    _o_errore(
+        crediti.rimborsa,
+        credito,
+        importo=dati.importo,
+        data=dati.data,
+        motivo=dati.motivo,
+        utente=request.auth,
+        cassa=_cassa_attiva(dati.cassa_id),
+    )
+    return Status(201, _credito_out(request.auth, credito))
+
+
 # --- The family's page (DEC-16, DEC-92) ----------------------------------------------------
 
 
@@ -801,6 +974,7 @@ class ModiPagamentoOut(Schema):
 
 
 class MieQuoteOut(Schema):
+    crediti: list[CreditoOut] = []
     quote: list[QuotaOut]
     pagamenti: list[PagamentoOut] = []
     modi_pagamento: ModiPagamentoOut = ModiPagamentoOut()
@@ -834,6 +1008,7 @@ def mie_quote(request, anno: int | None = None):
         quote__in=quote, stato=StatoSegnalazione.IN_VERIFICA
     ).distinct()
     return {
+        "crediti": _crediti_visibili(utente, persone),
         "quote": [{**_quota_out(utente, q), "in_verifica": q.pk in da_verificare} for q in quote],
         "segnalazioni": [_segnalazione_out(s, utente) for s in sospese],
         "pagamenti": [_pagamento_out(p, request.auth) for p in pagamenti],

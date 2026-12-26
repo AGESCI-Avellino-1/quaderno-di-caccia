@@ -37,6 +37,7 @@ from .models import (
     RIMBORSI_IN_ATTESA,
     AmbientePayPal,
     CollegamentoPayPal,
+    Credito,
     EventoPayPal,
     MetodoPagamento,
     OrdinePayPal,
@@ -607,6 +608,17 @@ def _restituito_tutto(ordine: OrdinePayPal, motivo: str, perche: str) -> None:
         if ordine.pagamento_id is None:
             return
         pagamento = ordine.pagamento
+        # Money kept as a credit of the family (DEC-553), and now gone from PayPal.
+        crediti = Credito.objects.filter(restituzione__riga__pagamento=pagamento)
+        if crediti:
+            rimasti = sum((c.residuo for c in crediti), ZERO)
+            avviso = (
+                f"{perche} Una parte di questo pagamento era diventata un credito della "
+                f"famiglia: ne restano {euro(rimasti)}. Se i soldi le sono tornati, registra il "
+                "rimborso del credito dalla scheda della persona, dal conto PayPal. "
+                + _quote_del_pagamento(ordine)
+            )
+            transaction.on_commit(lambda: avvisa_gestori(ordine, avviso))
         righe = [r for r in pagamento.righe.all() if r.restituibile > 0]
         if not righe or pagamento.annullato_il:
             return

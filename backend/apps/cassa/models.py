@@ -157,6 +157,15 @@ class Movimento(ModelloTracciato):
         on_delete=models.PROTECT,
         related_name="movimento",
     )
+    # A family's credit (DEC-553): positive when the money is set aside for it, negative when it
+    # pays a fee or is handed back. In the category of the fee, of no event.
+    credito = models.ForeignKey(
+        "quote.Credito",
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="movimenti",
+    )
     # Money a supplier gave back for what it did not deliver: a negative outflow in the
     # purchase's own category, so the purchase costs less (the ScoutShop, DEC-502).
     rimborso_fornitore = models.BooleanField(default=False)
@@ -192,6 +201,7 @@ class Movimento(ModelloTracciato):
             and self.importo < 0
             and not storno
             and self.restituzione_id is None
+            and self.credito_id is None
             and self.tipo != TipoMovimento.RETTIFICA
             and not (self.rimborso_fornitore and self.tipo == TipoMovimento.USCITA)
             # PayPal's extra given back with the whole payment (DEC-538).

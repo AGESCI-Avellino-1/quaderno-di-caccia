@@ -1331,6 +1331,37 @@ const SCENE: Scena[] = [
     mostra: 'Pagamento ricevuto',
   },
   {
+    // Who no longer takes part (DEC-553): the paid event only in the server's answer.
+    nome: 'gruppo/rinuncia',
+    chi: 'tesoriera',
+    percorso: '/soci',
+    prepara: async (pagina) => {
+      await pagina.route('**/api/v1/persone/*/quote', async (rotta) => {
+        const risposta = await rotta.fetch()
+        const dati = await risposta.json()
+        dati.rinunce = [
+          {
+            evento_id: 1,
+            evento: 'Campo invernale',
+            pagato: '60.00',
+            su_paypal: '0.00',
+            partecipa: true,
+            buonacaccia: false,
+            anticipata: false,
+            puo_rimborsare: true,
+          },
+        ]
+        await rotta.fulfill({ response: risposta, json: dati })
+      })
+      await apri('Rossi Giulia')(pagina)
+      await pagina.getByRole('button', { name: 'Rimborsa o lascia a credito' }).click()
+      await pagina.getByLabel('Rimborsato alla famiglia').fill('20')
+      await pagina.getByLabel('A credito per le prossime quote').fill('30')
+      await pagina.getByLabel('Motivo').fill('Ha avvisato per tempo')
+    },
+    mostra: 'Se non partecipa più a un evento pagato',
+  },
+  {
     nome: 'gruppo/da-verificare',
     chi: 'tesoriera',
     percorso: '/pagamenti-da-verificare',

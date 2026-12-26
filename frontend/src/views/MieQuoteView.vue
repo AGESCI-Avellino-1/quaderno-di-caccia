@@ -44,6 +44,9 @@ const perPersona = computed(() => {
 const aperte = computed(() =>
   (dati.value?.quote ?? []).filter((q) => Number(q.residuo) > 0 && !q.in_verifica),
 )
+// The family's credits (DEC-553): the app uses them by itself.
+const crediti = computed(() => dati.value?.crediti ?? [])
+const totaleCrediti = computed(() => crediti.value.reduce((s, c) => s + Number(c.residuo), 0))
 const daPagare = computed(() => aperte.value.reduce((somma, q) => somma + Number(q.residuo), 0))
 const segnalazioni = computed(() => dati.value?.segnalazioni ?? [])
 
@@ -124,6 +127,19 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
     </div>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
     <template v-if="dati">
+      <div v-if="crediti.length" class="card card-body mb-5" data-crediti>
+        <span
+          >Credito della famiglia: <strong>{{ euro(totaleCrediti) }}</strong></span
+        >
+        <p class="small fg-2 mb-1">
+          L'app lo usa da sola per le prossime quote, finché non finisce. Non scade.
+        </p>
+        <ul class="list-unstyled small mb-0">
+          <li v-for="c in crediti" :key="c.id">
+            {{ euro(c.residuo) }} · {{ c.persona }}, da «{{ c.quota }}» ({{ data(c.data) }})
+          </li>
+        </ul>
+      </div>
       <p v-if="!dati.quote.length && !inCorso" class="fg-2">Nessuna quota per quest'anno.</p>
       <div v-else class="card card-body mb-5">
         <div class="d-flex flex-wrap align-items-center gap-3">

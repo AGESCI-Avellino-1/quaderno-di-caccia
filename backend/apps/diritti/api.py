@@ -1,6 +1,7 @@
 from datetime import date
 
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
@@ -157,5 +158,9 @@ def cancella(request, persona_id: int, dati: Conferma):
         raise HttpError(400, "Per confermare scrivi il cognome della persona.")
     if persona.utente_id == request.auth.pk:
         raise HttpError(400, "Non puoi cancellare il tuo account da qui.")
-    registra_accessi(request, [persona], Categoria.FASCICOLO, Azione.CANCELLAZIONE)
-    return servizi.cancella(persona)
+    try:
+        with transaction.atomic():
+            registra_accessi(request, [persona], Categoria.FASCICOLO, Azione.CANCELLAZIONE)
+            return servizi.cancella(persona)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore

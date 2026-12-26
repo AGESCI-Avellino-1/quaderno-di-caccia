@@ -106,10 +106,14 @@ class CassaOut(Schema):
     saldo: Decimal | None  # hidden from an R/S treasurer on the shared bank account
     puo_registrare: bool
     senza_giustificativo: int
+    # Of the balance, what is still the families': their credits (DEC-553).
+    crediti: Decimal | None = None
 
 
-def _cassa_out(user, cassa: Cassa) -> dict:
+def _cassa_out(user, cassa: Cassa, crediti: dict | None = None) -> dict:
     tutto = policy.unita_cassa_visibili(user) is None
+    if crediti is None:
+        crediti = servizi.crediti_per_cassa()
     return {
         "id": cassa.pk,
         "nome": cassa.nome,
@@ -120,6 +124,7 @@ def _cassa_out(user, cassa: Cassa) -> dict:
         "attiva": cassa.attiva,
         "ha_movimenti": cassa.movimenti.exists() or cassa.giroconti_ricevuti.exists(),
         "saldo": cassa.saldo() if tutto or cassa.unita_id else None,
+        "crediti": crediti.get(cassa.pk, Decimal("0")) if tutto or cassa.unita_id else None,
         "puo_registrare": policy.puo_registrare_in_cassa(user, cassa),
         "senza_giustificativo": sum(
             1
@@ -140,7 +145,8 @@ def _casse_visibili(user):
 @router.get("/casse", response=list[CassaOut])
 def casse(request):
     _guardia(request)
-    return [_cassa_out(request.auth, c) for c in _casse_visibili(request.auth)]
+    crediti = servizi.crediti_per_cassa()
+    return [_cassa_out(request.auth, c, crediti) for c in _casse_visibili(request.auth)]
 
 
 def _salva_cassa(request, cassa: Cassa, dati: CassaIn) -> dict:

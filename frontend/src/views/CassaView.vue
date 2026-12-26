@@ -13,6 +13,7 @@ import {
   type Cassa,
   type Evento,
   type CassaIn,
+  type Credito,
   type MetodoPagamento,
   type Pagamento,
   type SoldiPerUnita,
@@ -26,6 +27,7 @@ import {
 import CampoImporto from '@/components/CampoImporto.vue'
 import CensimentiDaVersare from '@/components/CensimentiDaVersare.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import ElencoCrediti from '@/components/ElencoCrediti.vue'
 import RendicontoCompleto from '@/components/RendicontoCompleto.vue'
 import SpeseCapi from '@/components/SpeseCapi.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -143,8 +145,26 @@ const unitaAssegnabili = computed(() =>
   righeSoldi.value.filter((r) => r.unita_ids.length).map((r) => r.unita_ids[0]!),
 )
 
+// The families' credits (DEC-553), for who keeps the group's fees; online only.
+const crediti = ref<Credito[]>([])
+const totaleCrediti = computed(() => crediti.value.reduce((s, c) => s + Number(c.residuo), 0))
+const creditiDaRimborsare = computed(() => crediti.value.filter((c) => c.da_rimborsare).length)
+async function caricaCrediti() {
+  if (!gestisce.value) return
+  try {
+    crediti.value = await api.crediti()
+  } catch {
+    crediti.value = []
+  }
+}
+async function creditoRimborsato(messaggio: string) {
+  esito.value = messaggio
+  await Promise.all([caricaCasse(), caricaMovimenti()])
+}
+
 async function caricaCasse() {
   void caricaSoldi()
+  void caricaCrediti()
   const letto = await esegui(() => leggiConCache('casse', () => api.casse()))
   if (!letto) return
   casse.value = letto.dati
@@ -789,6 +809,9 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
               c.tipo === 'CONTANTI' ? etichettaUnita(c.unita_id) : nomeTipo(c.tipo)
             }}</span>
             <span v-if="c.saldo !== null">Saldo {{ euro(c.saldo) }}</span>
+            <span v-if="Number(c.crediti)" class="small fg-2"
+              >di cui {{ euro(c.crediti!) }} a credito delle famiglie</span
+            >
             <span v-if="c.senza_giustificativo" class="badge theme-warning align-self-start">
               {{
                 c.senza_giustificativo === 1
@@ -800,6 +823,24 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
           </button>
         </div>
       </div>
+
+      <details v-if="crediti.length" class="card card-body mb-5" :open="creditiDaRimborsare > 0">
+        <summary>
+          Crediti delle famiglie: <strong>{{ euro(totaleCrediti) }}</strong>
+          <span v-if="creditiDaRimborsare" class="badge theme-warning ms-1"
+            >{{ creditiDaRimborsare }} da rimborsare</span
+          >
+        </summary>
+        <p class="small fg-2 mt-3">
+          Soldi di quote già pagate, lasciati per le prossime: sono nei saldi, ma restano delle
+          famiglie. L'app li usa da sola.
+        </p>
+        <ElencoCrediti
+          :crediti="crediti"
+          :casse="casse.filter((c) => c.puo_registrare && c.attiva)"
+          @fatto="creditoRimborsato"
+        />
+      </details>
 
       <template v-if="cassa">
         <p v-if="rigaDellaCassa" class="small mb-3">

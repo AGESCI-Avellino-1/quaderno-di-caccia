@@ -103,8 +103,9 @@ Anche senza rete:
 ![Le presenze sul computer](../img/capo/presenze-computer.png){.computer width="65%"}
 :::
 
-Se preferisci la carta, tocca **Foglio da stampare**: segni una X e poi riporti le presenze
-nell'app. Le presenze le segnano lo staff delle unità coinvolte e, per le riunioni di
+Se preferisci la carta, tocca **Foglio da stampare**: un PDF su carta intestata del gruppo, dove
+le presenze già segnate nell'app hanno la X e le altre caselle sono vuote. Segni una X a mano e poi
+riporti le presenze nell'app. Le presenze le segnano lo staff delle unità coinvolte e, per le riunioni di
 squadriglia, il capo squadriglia. Il dettaglio resta per due anni; poi restano i totali di
 ogni anno.
 

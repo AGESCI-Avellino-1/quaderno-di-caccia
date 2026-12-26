@@ -283,6 +283,32 @@ def test_api_presenze(uscita, staff, ragazza, csq, rover):
     assert foglio.status_code == 200 and foglio.content.startswith(b"%PDF")
 
 
+def test_foglio_presenze_con_i_segni_dell_app(uscita, staff, ragazza, csq):
+    """DEC-554: an X under what is already marked, blank for the others; who the staff did
+    not invite is not there."""
+    from apps.eventi.stampa import foglio, righe
+
+    def di(persona):
+        nome = f"{persona.cognome} {persona.nome}"
+        return next((r[1:] for r in righe(uscita) if r[0].startswith(nome)), None)
+
+    assert di(ragazza) == di(csq) == ["", "", ""]
+    segni = {csq.pk: StatoPresenza.GIUSTIFICATO}
+    servizi.segna_presenze(uscita, segni, staff.utente)
+    assert di(csq) == ["", "", "X"] and di(ragazza) == ["", "", ""]
+    servizi.segna_presenze(uscita, {csq.pk: StatoPresenza.PRESENTE}, staff.utente)
+    assert di(csq) == ["X", "", ""]
+    servizi.segna_presenze(uscita, {csq.pk: StatoPresenza.ASSENTE}, staff.utente)
+    assert di(csq) == ["", "X", ""]
+    uscita.partecipazioni.filter(persona=ragazza).update(stato=StatoPartecipazione.NON_PARTECIPA)
+    assert any("ha detto che non partecipa" in r[0] for r in righe(uscita))
+    uscita.partecipazioni.filter(persona=ragazza).update(stato=StatoPartecipazione.NON_INVITATO)
+    assert di(ragazza) is None
+    # Characters the font lacks and markup in the title never stop the print.
+    uscita.titolo, uscita.luogo = "Campo <b> & 🔥", ""
+    assert foglio(uscita).startswith(b"%PDF")
+
+
 def test_api_annulla(uscita, staff, genitore):
     url = f"/api/v1/eventi/{uscita.pk}/annulla"
     assert _post(genitore, url, {"motivo": "Pioggia"}).status_code == 403

@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.29.1 — 26 dicembre 2026
+
+### Novità
+
+**Foglio presenze da stampare**: le presenze già segnate nell'app escono con la X nella loro colonna; prima le caselle erano sempre vuote. Chi non è ancora segnato resta da compilare a mano. Il foglio, per eventi e riunioni, è ora su carta intestata del gruppo.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.29.1
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.29.0 — 26 dicembre 2026
 
 ### Novità

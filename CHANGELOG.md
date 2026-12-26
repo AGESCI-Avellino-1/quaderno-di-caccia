@@ -5,6 +5,26 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.28.0 — 26 dicembre 2026
+
+### Novità
+
+**Riepilogo dei censimenti in PDF**: nella pagina **Censimento** si scarica un foglio con l'intestazione del gruppo e, per ogni socio, la quota di censimento, la quota di gruppo, la scheda privacy, la scheda medica (solo a che punto è, mai i dati sanitari) e se ha l'account. I capigruppo e il delegato censimenti lo scaricano per un'unità, per due unità collegate o per tutto il gruppo, capi compresi; lo staff per le sue unità.
+
+**Quote di un evento in PDF**: un pagamento segnalato dalla famiglia e ancora da controllare è «Pagato, da verificare» e nei totali è contato a parte, non più tra quelli da pagare.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.28.0
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.27.0 — 25 dicembre 2026
 
 ### Novità

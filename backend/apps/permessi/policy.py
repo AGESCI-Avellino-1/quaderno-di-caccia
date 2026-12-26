@@ -396,6 +396,15 @@ def unita_censimento(user) -> set[int] | None:
     return _unita_servite(user)
 
 
+def puo_scaricare_riepilogo_censimento(user, unita: list[Unita] | None) -> bool:
+    """The summary of the census in PDF (DEC-551): the whole group (None) for who manages the
+    census, a unit also for the staff that serves it, who reads those rows already."""
+    leggibili = unita_censimento(user)
+    if leggibili is None:
+        return True
+    return bool(unita) and {u.pk for u in unita} <= leggibili
+
+
 def puo_importare(user) -> bool:
     """BuonaStrada import: a capogruppo, the technical administrator (DEC-27), the census
     delegate (DEC-458)."""

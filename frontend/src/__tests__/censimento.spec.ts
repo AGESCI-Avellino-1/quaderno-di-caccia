@@ -35,6 +35,11 @@ describe('Censimento', () => {
     const dati: Censimento = {
       anno: '2026/27',
       puo_modificare: true,
+      riepiloghi: [
+        { nome: 'Tutto il gruppo', unita: null, collegata: false },
+        { nome: 'Reparto Antares (N1)', unita: 7, collegata: false },
+        { nome: 'Reparto Antares (N1) e Reparto Orione (N2)', unita: 7, collegata: true },
+      ],
       righe: [
         riga({}),
         riga({
@@ -66,7 +71,14 @@ describe('Censimento', () => {
     expect(pagina.findAll('a[download]').map((a) => a.attributes('href'))).toEqual([
       '/api/v1/censimento.xlsx',
       '/api/v1/censimento-buonastrada.xlsx',
+      '/api/v1/censimento.pdf',
     ])
+    // DEC-551: the summary in PDF, of the group, a unit or two linked ones.
+    const pdf = () => pagina.get('[data-riepilogo] a').attributes('href')
+    await pagina.get('#censimento-riepilogo').setValue(1)
+    expect(pdf()).toBe('/api/v1/censimento.pdf?unita=7')
+    await pagina.get('#censimento-riepilogo').setValue(2)
+    expect(pdf()).toBe('/api/v1/censimento.pdf?unita=7&collegata=true')
     await pagina.get('#modo-1').setValue('DIGITALE')
     expect(pagina.find('a[download]').exists()).toBe(false)
     await pagina.get('#completata-1').setValue(true)
@@ -97,6 +109,7 @@ describe('Censimento', () => {
     vi.spyOn(api, 'censimento').mockResolvedValue({
       anno: '2026/27',
       puo_modificare: false,
+      riepiloghi: [{ nome: 'Reparto Antares (N1)', unita: 7, collegata: false }],
       righe: [
         riga({
           modo: 'CARTACEA',
@@ -131,7 +144,10 @@ describe('Censimento', () => {
     expect((pagina.get('#modo-1').element as HTMLSelectElement).disabled).toBe(true)
     expect((pagina.get('#caricato-1').element as HTMLInputElement).disabled).toBe(true)
     expect(pagina.findAll('button').some((b) => b.text().startsWith('Salva'))).toBe(false)
-    expect(pagina.find('a[download]').exists()).toBe(false)
+    // Not the Excel files, only its unit's PDF (DEC-551).
+    expect(pagina.findAll('a[download]').map((a) => a.attributes('href'))).toEqual([
+      '/api/v1/censimento.pdf?unita=7',
+    ])
     expect(pagina.find('[data-verifica-modulo]').exists()).toBe(true)
     expect(pagina.find('[data-verifica-scheda]').exists()).toBe(true)
   })

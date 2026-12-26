@@ -1329,10 +1329,19 @@ export interface RigaCensimento {
   da_completare: boolean
 }
 
+/** No unit: the whole group; `collegata`: with the unit linked to it (DEC-551). */
+export interface RiepilogoCensimento {
+  nome: string
+  unita: number | null
+  collegata: boolean
+}
+
 export interface Censimento {
   anno: string
   /** False for a staff, who reads its units' rows only (DEC-516). */
   puo_modificare: boolean
+  /** The summaries in PDF this user may download (DEC-551). */
+  riepiloghi: RiepilogoCensimento[]
   righe: RigaCensimento[]
 }
 
@@ -4798,6 +4807,10 @@ export const fileLiberatoriaFirmata = (iscrizione: number) => bc(iscrizione, '/l
 export const fileFotoBC = (iscrizione: number) => bc(iscrizione, '/foto')
 /** The whole group's census in Excel, for the Comunità Capi (DEC-536). */
 export const FILE_CENSIMENTO = '/api/v1/censimento.xlsx'
+/** Fees, forms and account of each member in PDF, by unit or for the group (DEC-551). */
+export const censimentoPdf = ({ unita, collegata }: RiepilogoCensimento) =>
+  '/api/v1/censimento.pdf' +
+  (unita === null ? '' : `?unita=${unita}${collegata ? '&collegata=true' : ''}`)
 export const FILE_PER_BUONASTRADA = '/api/v1/censimento-buonastrada.xlsx'
 export const fileFormazione = (anno: number) => `/api/v1/buonacaccia/formazione.xlsx?anno=${anno}`
 

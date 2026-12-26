@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import {
   api,
+  censimentoPdf,
   FILE_CENSIMENTO,
   FILE_PER_BUONASTRADA,
   type Censimento,
@@ -21,6 +22,7 @@ import { useErrore } from '@/composables/useErrore'
 // (DEC-516). On top, what this capo has to check, with the way into the documents checked one
 // after the other. The Excel file of the whole group goes to the Comunità Capi (DEC-536).
 // Who has completed it also goes in a file with their data, to enter on BuonaStrada (DEC-548).
+// The summary in PDF, by unit or for the whole group, is also for the staffs (DEC-551).
 // Online only.
 const { errore, inCorso, esegui } = useErrore()
 const dati = ref<Censimento | null>(null)
@@ -28,6 +30,8 @@ const modifiche = reactive<Record<number, ModificaCensimento>>({})
 const unitaScelta = ref('')
 const soloDaCompletare = ref(false)
 const esito = ref('')
+const riepilogo = ref(0)
+const riepilogoScelto = computed(() => dati.value?.riepiloghi[riepilogo.value])
 
 function mostra(nuovi: Censimento) {
   dati.value = nuovi
@@ -194,6 +198,35 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
           <strong>Dati per BuonaStrada</strong> ha i dati di chi ha completato il censimento e dei
           genitori, con in evidenza quelli cambiati dall'ultima importazione. Contiene dati
           personali: è solo per chi li inserisce su BuonaStrada.
+        </p>
+      </div>
+      <div v-if="riepilogoScelto" class="mb-3" data-riepilogo>
+        <div class="d-flex flex-wrap align-items-end gap-3">
+          <div>
+            <label class="form-label small" for="censimento-riepilogo">Riepilogo in PDF</label>
+            <select
+              id="censimento-riepilogo"
+              v-model.number="riepilogo"
+              class="form-control form-control-sm"
+            >
+              <option v-for="(r, n) in dati.riepiloghi" :key="n" :value="n">{{ r.nome }}</option>
+            </select>
+          </div>
+          <span v-if="daSalvare.length" class="small fg-2">Salva per scaricare il PDF</span>
+          <a
+            v-else
+            :href="censimentoPdf(riepilogoScelto)"
+            class="btn btn-sm btn-outline theme-primary"
+            download
+            ><Icona nome="download" /> Scarica in PDF</a
+          >
+        </div>
+        <p class="small fg-2 mt-1">
+          Per ogni socio: quota di censimento e di gruppo, scheda privacy, scheda medica (mai i dati
+          sanitari) e account.
+          <template v-if="dati.puo_modificare"
+            >I capi ci sono solo nel riepilogo di tutto il gruppo.</template
+          >
         </p>
       </div>
       <p v-if="!righe.length" class="fg-2">Nessun socio da mostrare.</p>

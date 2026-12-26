@@ -21,7 +21,8 @@ from apps.organizzazione.models import Gruppo
 from .models import Evento
 
 NON_PAGATO = "Non pagato"
-DA_VERIFICARE = "Non pagato, da verificare"
+# The family says it is paid, or PayPal is about to: only the check is left (DEC-551).
+DA_VERIFICARE = "Pagato, da verificare"
 IN_PARTE = "Pagato in parte"
 NON_DOVUTA = "Non dovuta"
 # More instalments than these and the page is turned.
@@ -41,6 +42,7 @@ class Casella:
     nota: str = ""
     pagata: bool = False
     da_pagare: bool = False
+    da_verificare: bool = False
 
 
 @dataclass
@@ -86,7 +88,7 @@ def _casella(quota, in_verifica: bool) -> Casella:
             nota = f"{IN_PARTE}, il resto da verificare" if in_verifica else IN_PARTE
         else:
             nota = DA_VERIFICARE if in_verifica else NON_PAGATO
-        return Casella(versamenti, nota, da_pagare=True)
+        return Casella(versamenti, nota, da_pagare=not in_verifica, da_verificare=in_verifica)
     if not versamenti:
         return Casella(nota=NON_DOVUTA)
     return Casella(versamenti, pagata=True)
@@ -147,9 +149,11 @@ def _conteggio(dati: Riepilogo) -> list[str]:
 
     def frase(n: int) -> str:
         caselle = [r.caselle[n] for r in soci if r.caselle[n]]
+        da_verificare = sum(c.da_verificare for c in caselle)
         return (
             f"hanno pagato {sum(c.pagata for c in caselle)}, "
-            f"da pagare {sum(c.da_pagare for c in caselle)}"
+            + (f"da verificare {da_verificare}, " if da_verificare else "")
+            + f"da pagare {sum(c.da_pagare for c in caselle)}"
         )
 
     testi = [f"{nome}: {frase(n)}." for n, nome in enumerate(dati.rate or ["Soci"]) if soci]

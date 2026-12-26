@@ -197,10 +197,13 @@ def riga(persona: Persona, unita: str, capo: bool, anno: int) -> dict:
 
 def tabella(solo_unita: set[int] | None = None) -> dict:
     """Every member, or a staff's units only, read only (DEC-516)."""
+    from . import riepilogo
+
     anno = AnnoAssociativo.corrente()
     return {
         "anno": anno.etichetta,
         "puo_modificare": solo_unita is None,
+        "riepiloghi": riepilogo.scelte(solo_unita),
         "righe": [riga(p, u, c, anno.anno_fine) for p, u, c in membri(solo_unita)],
     }
 

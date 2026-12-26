@@ -6,12 +6,14 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.text import slugify
 from ninja import File, Router, Schema
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja.responses import Status
 
 from apps.anagrafica.models import Persona
+from apps.organizzazione.models import Unita
 from apps.permessi import policy
 from apps.permessi.models import Azione, Categoria, registra_accessi
 
@@ -379,10 +381,19 @@ class RigaCensimento(Schema):
     da_completare: bool
 
 
+class RiepilogoCensimento(Schema):
+    """A summary in PDF the user may download (DEC-551); no unit = the whole group."""
+
+    nome: str
+    unita: int | None = None
+    collegata: bool = False
+
+
 class CensimentoOut(Schema):
     anno: str
     # False for a staff, who reads its units' rows only (DEC-516).
     puo_modificare: bool = True
+    riepiloghi: list[RiepilogoCensimento] = []
     righe: list[RigaCensimento]
 
 
@@ -426,6 +437,29 @@ def scarica_censimento(request):
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
     risposta["Content-Disposition"] = f'attachment; filename="censimento-{oggi.isoformat()}.xlsx"'
+    return risposta
+
+
+@router.get("/censimento.pdf")
+def scarica_riepilogo_censimento(request, unita: int | None = None, collegata: bool = False):
+    """Fees, forms and account of each member (DEC-551): the ragazzi of a unit, with the linked
+    one if asked, or the whole group with the capi. Never stored."""
+    from . import riepilogo
+
+    scelte = None
+    if unita is not None:
+        scelta = get_object_or_404(Unita.objects.select_related("collegata_a"), pk=unita)
+        scelte = riepilogo.con_collegata(scelta) if collegata else [scelta]
+    if not policy.puo_scaricare_riepilogo_censimento(request.auth, scelte):
+        raise HttpError(
+            403,
+            "Il riepilogo di un'unità lo scarica il suo staff; quello del gruppo i capigruppo e "
+            "il delegato censimenti.",
+        )
+    risposta = HttpResponse(riepilogo.pdf(scelte), content_type="application/pdf")
+    di_chi = "-".join(slugify(str(u)) for u in scelte) if scelte else "gruppo"
+    nome = f"censimento-{di_chi}-{timezone.localdate().isoformat()}.pdf"
+    risposta["Content-Disposition"] = f'attachment; filename="{nome}"'
     return risposta
 
 

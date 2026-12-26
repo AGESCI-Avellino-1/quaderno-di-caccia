@@ -191,7 +191,9 @@ def test_segnalato_dalla_famiglia_da_verificare(capo, ragazza, genitore, uscita)
     _fissa(capo, uscita, "")
     sua = Quota.objects.get(persona=ragazza)
     segnalazioni.segnala(genitore.utente, MetodoPagamento.BONIFICO, [sua], OGGI)
-    assert _righe(uscita)[_nome(ragazza)] == [([], "Non pagato, da verificare")]
+    assert _righe(uscita)[_nome(ragazza)] == [([], "Pagato, da verificare")]
+    # Neither paid nor to pay.
+    assert _conteggio(riepilogo(uscita)) == ["Soci: hanno pagato 0, da verificare 1, da pagare 1."]
 
 
 def _esterna(chi, evento, nome="Anna Esterna"):

@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 26/12/2026 (ultima versione: v2.27.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 26/12/2026 (ultima versione: v2.28.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -19,16 +19,13 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | VER |
 | [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'unità diversa da quella dell'app | Funzione | Alto | Media | VER |
 | [#201](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/201) | Eventi: riepilogo delle quote pagate e da pagare, in PDF | Funzione | Basso | Bassa | VER |
-| [#203](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/203) | Censimento: riepilogo in PDF per unità o per gruppo, con quote, privacy, scheda medica e account | Funzione | Medio | Bassa | VAL |
+| [#203](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/203) | Censimento: riepilogo in PDF per unità o per gruppo, con quote, privacy, scheda medica e account | Funzione | Medio | Bassa | VER |
 
 **#203. Riepilogo dei censimenti in PDF** (maintainer, 26/12; valutata il 26/12). Sola lettura, nessuna
 migrazione: un endpoint accanto a `GET /censimento.xlsx`, le righe da `privacy/censimento.py` (`membri`,
 `_quota`, `_ha_account`) più la quota di gruppo, il PDF con `core.stampa.intestazione` come
 `eventi/riepilogo_quote.py`; i permessi da `policy.unita_censimento`. Test per ruolo, per ogni stato e per unità
-singola, collegate e gruppo; manuale, una schermata. Proposta nella issue, da confermare.
-Deciso il 26/12: «Pagato, da verificare» al posto di «Non pagato, da verificare», anche nel PDF degli eventi (#201).
-Scheda medica con i dati cambiati dopo la firma: «Da rifirmare».
-Nei totali dei due PDF i pagamenti da verificare sono contati a parte.
+singola, collegate e gruppo; manuale, una schermata. Decisione in DEC-551. Sviluppata il 26/12, nella v2.28.0.
 
 **#201. Riepilogo delle quote di un evento in PDF** (maintainer, 25/12; valutata il 25/12). Sola lettura, nessuna
 migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi permessi, il PDF in

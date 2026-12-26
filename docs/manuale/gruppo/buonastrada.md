@@ -140,6 +140,25 @@ su «caricare la privacy su BuonaStrada». Nel **Riepilogo** vedi quanti sono pe
 Nel file non ci sono importi, contatti, codici né niente sulla scheda medica. Ci sono però i nomi
 di tutti, anche delle altre unità: mandalo solo ai capi.
 
+### Il riepilogo in PDF
+
+Per avere la situazione su carta, scegli in **Riepilogo in PDF** un'unità, le due unità collegate
+insieme o **Tutto il gruppo**, poi tocca **Scarica in PDF**. Il foglio ha l'intestazione del gruppo
+e una riga per socio; in fondo ci sono i totali.
+
+- **Quota censimento** e **Quota di gruppo:** «Pagato», «Pagato in parte» o «Non pagato». «Pagato,
+  da verificare» vuol dire che la famiglia ha segnalato il pagamento, o che PayPal non l'ha ancora
+  confermato. «Non dovuta»: portata a zero o coperta dal gruppo. Un trattino: non è stata emessa.
+- **Scheda privacy:** «Confermata» se è a posto, «Compilata» se il modulo è caricato e da
+  verificare, «Non compilata» se manca o è stato rifiutato.
+- **Scheda medica:** «Confermata» se la firma è registrata, «Da rifirmare» se i dati sono cambiati
+  dopo la firma, «Compilata» se è nell'app ma non ancora firmata, «Non compilata» se non c'è. Mai i
+  dati sanitari.
+- **Account:** per un maggiorenne il suo, per un minorenne quello di almeno un genitore.
+
+I capi ci sono solo nel riepilogo di tutto il gruppo, che scaricano i capigruppo e il delegato
+censimenti. Lo staff scarica quello delle sue unità.
+
 ### I dati da inserire su BuonaStrada
 
 I capigruppo e il delegato censimenti toccano **Dati per BuonaStrada** e scaricano un secondo file

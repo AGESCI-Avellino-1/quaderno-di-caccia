@@ -181,8 +181,8 @@ gruppo e, per ogni socio, la data e la modalità del pagamento, oppure «Non pag
 rate c'è una colonna per ogni rata. Gli importi non ci sono. Leggi anche:
 
 - **Pagato in parte**: manca ancora qualcosa.
-- **Non pagato, da verificare**: la famiglia ha segnalato il pagamento, o PayPal non l'ha ancora
-  confermato.
+- **Pagato, da verificare**: la famiglia ha segnalato il pagamento, o PayPal non l'ha ancora
+  confermato. Nei totali in fondo è contato a parte.
 - **Non dovuta**: la quota è stata portata a zero o coperta dal gruppo.
 
 Chi ha pagato senza essere in anagrafica è in fondo all'elenco. Il pulsante c'è anche negli eventi

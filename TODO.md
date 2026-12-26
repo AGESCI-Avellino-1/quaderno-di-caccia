@@ -19,7 +19,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 auditlog e diritti dell'interessato; `MetodoPagamento.CREDITO`, mai scelto a mano; coppie di `Movimento` a somma zero
 nella stessa cassa. Da toccare: `restituisci`, `imposta_importo`/`annulla_quota`, `annulla_pagamento` (l'uso di un credito lo
 rende), contestazioni PayPal, abbinamento con gli estratti conto (le coppie non sono righe della banca),
-ricevute, riepilogo delle quote, archiviazione, chiusura dell'anno. Proposta e punti da decidere nella issue.
+ricevute, riepilogo delle quote, archiviazione, chiusura dell'anno. Decisioni in DEC-553 (26/12); non sviluppare senza l'ok.
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza

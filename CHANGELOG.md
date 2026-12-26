@@ -5,6 +5,26 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.28.1 — 26 dicembre 2026
+
+### Novità
+
+**Riepilogo del censimento per la Comunità Capi**: in **Riepilogo in PDF**, nella pagina **Censimento**, i capigruppo e il delegato censimenti possono scegliere anche la sola Comunità Capi, con i capi in elenco.
+
+**Nomi dei file**: il PDF delle quote e il foglio delle presenze prendono il nome dal titolo dell'evento, per esempio `quote-campo-invernale.pdf`. Per le riunioni c'è anche il giorno.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.28.1
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.28.0 — 26 dicembre 2026
 
 ### Novità

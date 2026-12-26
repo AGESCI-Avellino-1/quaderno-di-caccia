@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 26/12/2026 (ultima versione: v2.28.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 26/12/2026 (ultima versione: v2.28.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -26,7 +26,7 @@ migrazione: un endpoint accanto a `GET /censimento.xlsx`, le righe da `privacy/c
 `_quota`, `_ha_account`) più la quota di gruppo, il PDF con `core.stampa.intestazione` come
 `eventi/riepilogo_quote.py`; i permessi da `policy.unita_censimento`. Test per ruolo, per ogni stato e per unità
 singola, collegate e gruppo; manuale, una schermata. Decisione in DEC-551. Sviluppata il 26/12, nella v2.28.0.
-Il riepilogo della sola Comunità Capi (DEC-552, 26/12) è sviluppato, da pubblicare con la prossima versione.
+Il riepilogo della sola Comunità Capi (DEC-552, 26/12) è nella v2.28.1.
 
 **#201. Riepilogo delle quote di un evento in PDF** (maintainer, 25/12; valutata il 25/12). Sola lettura, nessuna
 migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi permessi, il PDF in
@@ -34,8 +34,7 @@ migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi perme
 `segnalazioni.in_verifica`; il pulsante in `QuotaEvento.vue` e in `EventoBC.vue`. Test per ruolo e per ogni caso
 (rate, in parte, restituita, annullata, da verificare, coperta dal gruppo, BuonaCaccia), manuale, una schermata.
 Decisione in DEC-550. Sviluppata il 25/12, nella v2.27.0.
-Il nome dei file dal titolo dell'evento, quote e presenze (DEC-552, 26/12), è sviluppato, da pubblicare con la
-prossima versione.
+Il nome dei file dal titolo dell'evento, quote e presenze (DEC-552, 26/12), è nella v2.28.1.
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza

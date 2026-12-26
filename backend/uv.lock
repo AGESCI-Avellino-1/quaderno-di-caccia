@@ -1690,7 +1690,7 @@ wheels = [
 
 [[package]]
 name = "qdc-backend"
-version = "2.28.0"
+version = "2.28.1"
 source = { virtual = "." }
 dependencies = [
     { name = "anthropic" },

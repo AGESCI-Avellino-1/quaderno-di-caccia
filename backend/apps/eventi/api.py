@@ -8,6 +8,7 @@ from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from django.utils.text import slugify
 from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.responses import Status
@@ -178,6 +179,15 @@ class EventoOut(Schema):
     unita_cassa_id: int | None = None
     cassa: str = ""
     cassa_modificabile: bool = False
+
+
+def _nome_file(cosa: str, evento: Evento) -> str:
+    """A download is named after the event's title (DEC-552); the meetings of a series share
+    theirs, so they have the day too."""
+    parti = [cosa, slugify(evento.titolo)[:80].strip("-") or str(evento.pk)]
+    if evento.tipo == TipoEvento.RIUNIONE:
+        parti.append(timezone.localdate(evento.inizio).isoformat())
+    return "-".join(parti) + ".pdf"
 
 
 def _mie(user, evento: Evento) -> list[dict]:
@@ -755,7 +765,7 @@ def foglio_presenze(request, evento_id: int):
         raise HttpError(403, "Le presenze le segnano i capi.")
     servizi.allinea_partecipanti(evento)
     risposta = HttpResponse(foglio(evento), content_type="application/pdf")
-    risposta["Content-Disposition"] = f'attachment; filename="presenze-{evento.pk}.pdf"'
+    risposta["Content-Disposition"] = f'attachment; filename="{_nome_file("presenze", evento)}"'
     return risposta
 
 
@@ -1232,7 +1242,7 @@ def quote_evento_pdf(request, evento_id: int):
     if not riepilogo_quote.ha_quote(evento):
         raise HttpError(404, "L'evento non ha quote da riepilogare.")
     risposta = HttpResponse(riepilogo_quote.pdf(evento), content_type="application/pdf")
-    risposta["Content-Disposition"] = f'attachment; filename="quote-evento-{evento.pk}.pdf"'
+    risposta["Content-Disposition"] = f'attachment; filename="{_nome_file("quote", evento)}"'
     return risposta
 
 

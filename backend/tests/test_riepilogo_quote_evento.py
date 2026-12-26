@@ -303,3 +303,24 @@ def test_chi_lo_scarica(capo, capogruppo, gruppo, coca, ragazza, csq, genitore, 
 def test_mai_per_le_riunioni(capogruppo, uscita):
     uscita.tipo = TipoEvento.RIUNIONE
     assert not policy.puo_stampare_quote_evento(capogruppo.utente, uscita)
+
+
+def test_i_file_hanno_il_titolo_dell_evento(capo, ragazza, uscita):
+    """DEC-552: not the event's number; a meeting has its day too."""
+
+    def nome(cosa):
+        risposta = _client(capo).get(f"/api/v1/eventi/{uscita.pk}/{cosa}.pdf")
+        assert risposta.status_code == 200, risposta.content
+        return risposta["Content-Disposition"]
+
+    _fissa(capo, uscita, "")
+    Evento.objects.filter(pk=uscita.pk).update(titolo="Campo Invernale: è già qui!")
+    assert nome("quote") == 'attachment; filename="quote-campo-invernale-e-gia-qui.pdf"'
+    assert (
+        nome("foglio-presenze") == 'attachment; filename="presenze-campo-invernale-e-gia-qui.pdf"'
+    )
+    Evento.objects.filter(pk=uscita.pk).update(titolo="🔥")
+    assert nome("quote") == f'attachment; filename="quote-{uscita.pk}.pdf"'
+    Evento.objects.filter(pk=uscita.pk).update(titolo="Riunione", tipo=TipoEvento.RIUNIONE)
+    giorno = timezone.localdate(uscita.inizio).isoformat()
+    assert nome("foglio-presenze") == f'attachment; filename="presenze-riunione-{giorno}.pdf"'

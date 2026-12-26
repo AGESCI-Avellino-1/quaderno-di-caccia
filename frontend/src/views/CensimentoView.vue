@@ -225,7 +225,8 @@ const dataBreve = (iso: string) => iso.split('-').reverse().join('/')
           Per ogni socio: quota di censimento e di gruppo, scheda privacy, scheda medica (mai i dati
           sanitari) e account.
           <template v-if="dati.puo_modificare"
-            >I capi ci sono solo nel riepilogo di tutto il gruppo.</template
+            >I capi ci sono nel riepilogo di tutto il gruppo e in quello della Comunità
+            Capi.</template
           >
         </p>
       </div>

@@ -36,6 +36,7 @@ CONFERMATA = "Confermata"
 DA_RIFIRMARE = "Da rifirmare"
 COMPILATA = "Compilata"
 NON_COMPILATA = "Non compilata"
+COMUNITA_CAPI = "Comunità Capi"
 
 COLONNE = ("Nome", "Quota censimento", "Quota di gruppo", "Scheda privacy", "Scheda medica")
 MARGINE = 18 * mm
@@ -71,13 +72,14 @@ class Sezione:
 
 def scelte(solo_unita: set[int] | None) -> list[dict]:
     """The PDFs a user may download (`policy.unita_censimento`): each unit, the two linked
-    ones together, and the whole group for who manages the census."""
+    ones together, and for who manages the census the whole group and the capi (DEC-552)."""
     unita = Unita.objects.filter(attiva=True).exclude(tipo=TipoUnita.COMUNITA_CAPI)
     if solo_unita is not None:
         unita = unita.filter(pk__in=solo_unita)
     voci = []
     if solo_unita is None:
         voci.append({"nome": "Tutto il gruppo", "unita": None, "collegata": False})
+        voci.append({"nome": COMUNITA_CAPI, "unita": None, "collegata": False, "capi": True})
     unita = sorted(unita.select_related("collegata_a"), key=str)
     voci += [{"nome": str(u), "unita": u.pk, "collegata": False} for u in unita]
     coppie = set()
@@ -147,14 +149,17 @@ def _riga(persona: Persona, anno: int) -> Riga:
     )
 
 
-def sezioni(unita: list[Unita] | None) -> list[Sezione]:
+def sezioni(unita: list[Unita] | None, solo_capi: bool = False) -> list[Sezione]:
     """A list for each unit, by name. `unita` None: the whole group, everyone once, the capi
-    at the end; otherwise the ragazzi of those units only."""
+    at the end; otherwise the ragazzi of those units only. `solo_capi`: the capi
+    alone."""
     anno = AnnoAssociativo.corrente().anno_fine
     attive = list(
         Appartenenza.objects.attive().select_related("persona__utente", "unita").order_by("pk")
     )
     capi = {a.persona_id: a.persona for a in attive if a.ruolo == RuoloAppartenenza.CAPO}
+    if solo_capi:
+        attive = []
     scelte_pk = None if unita is None else {u.pk for u in unita}
     per_unita: dict[str, dict[int, Persona]] = {str(u): {} for u in unita or []}
     messi: set[int] = set()
@@ -171,7 +176,7 @@ def sezioni(unita: list[Unita] | None) -> list[Sezione]:
 
     elenco = [Sezione(nome, righe(p.values())) for nome, p in sorted(per_unita.items())]
     if unita is None and capi:
-        elenco.append(Sezione("Comunità Capi", righe(capi.values())))
+        elenco.append(Sezione(COMUNITA_CAPI, righe(capi.values())))
     return elenco
 
 
@@ -241,12 +246,12 @@ def _tabella(righe: list[Riga], larghezza: float) -> Table:
     return tabella
 
 
-def pdf(unita: list[Unita] | None) -> bytes:
+def pdf(unita: list[Unita] | None, solo_capi: bool = False) -> bytes:
     registra_font()
     gruppo = Gruppo.objects.first()
     larghezza = A4[0] - 2 * MARGINE
     titolo = f"Censimento {AnnoAssociativo.corrente().etichetta}"
-    elenco = sezioni(unita)
+    elenco = sezioni(unita, solo_capi)
     elementi = [
         intestazione(gruppo, larghezza, font=FONT, filtro=disegnabile),
         Spacer(1, 6 * mm),

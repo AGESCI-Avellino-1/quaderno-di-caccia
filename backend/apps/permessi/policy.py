@@ -397,8 +397,9 @@ def unita_censimento(user) -> set[int] | None:
 
 
 def puo_scaricare_riepilogo_censimento(user, unita: list[Unita] | None) -> bool:
-    """The summary of the census in PDF (DEC-551): the whole group (None) for who manages the
-    census, a unit also for the staff that serves it, who reads those rows already."""
+    """The summary of the census in PDF (DEC-551): the whole group (None), or its capi alone
+    (DEC-552), for who manages the census; a unit also for the staff that serves it, who reads those rows already.
+    """
     leggibili = unita_censimento(user)
     if leggibili is None:
         return True

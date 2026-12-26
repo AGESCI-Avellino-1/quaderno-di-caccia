@@ -387,6 +387,8 @@ class RiepilogoCensimento(Schema):
     nome: str
     unita: int | None = None
     collegata: bool = False
+    # The Comunità Capi alone (DEC-552).
+    capi: bool = False
 
 
 class CensimentoOut(Schema):
@@ -441,23 +443,29 @@ def scarica_censimento(request):
 
 
 @router.get("/censimento.pdf")
-def scarica_riepilogo_censimento(request, unita: int | None = None, collegata: bool = False):
+def scarica_riepilogo_censimento(
+    request, unita: int | None = None, collegata: bool = False, capi: bool = False
+):
     """Fees, forms and account of each member (DEC-551): the ragazzi of a unit, with the linked
-    one if asked, or the whole group with the capi. Never stored."""
+    one if asked, the whole group with the capi, or the capi alone (DEC-552). Never stored."""
     from . import riepilogo
 
     scelte = None
+    if unita is not None and capi:
+        raise HttpError(400, "Scegli un'unità oppure la Comunità Capi.")
     if unita is not None:
         scelta = get_object_or_404(Unita.objects.select_related("collegata_a"), pk=unita)
         scelte = riepilogo.con_collegata(scelta) if collegata else [scelta]
     if not policy.puo_scaricare_riepilogo_censimento(request.auth, scelte):
         raise HttpError(
             403,
-            "Il riepilogo di un'unità lo scarica il suo staff; quello del gruppo i capigruppo e "
-            "il delegato censimenti.",
+            "Il riepilogo di un'unità lo scarica il suo staff; quello del gruppo e dei capi i "
+            "capigruppo e il delegato censimenti.",
         )
-    risposta = HttpResponse(riepilogo.pdf(scelte), content_type="application/pdf")
+    risposta = HttpResponse(riepilogo.pdf(scelte, solo_capi=capi), content_type="application/pdf")
     di_chi = "-".join(slugify(str(u)) for u in scelte) if scelte else "gruppo"
+    if capi:
+        di_chi = "comunita-capi"
     nome = f"censimento-{di_chi}-{timezone.localdate().isoformat()}.pdf"
     risposta["Content-Disposition"] = f'attachment; filename="{nome}"'
     return risposta

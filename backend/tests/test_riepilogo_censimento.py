@@ -118,8 +118,9 @@ def test_lo_staff_di_unita_collegate(capo, capogruppo, reparto, altro_reparto):
     assert _client(capo).get(f"{URL}?unita={reparto.pk}&collegata=true").status_code == 200
     # The group's PDF only for who manages the census; the Co.Ca. is not a unit to choose.
     scelte = _client(capogruppo).get("/api/v1/censimento").json()["riepiloghi"]
-    assert scelte[0] == {"nome": "Tutto il gruppo", "unita": None, "collegata": False}
-    assert len(scelte) == 4
+    gruppo = {"nome": "Tutto il gruppo", "unita": None, "collegata": False, "capi": False}
+    assert scelte[:2] == [gruppo, gruppo | {"nome": "Comunità Capi", "capi": True}]
+    assert len(scelte) == 5
 
 
 def test_i_capi_solo_nel_gruppo(capo, capogruppo, ragazza, csq, reparto, altro_reparto):
@@ -252,3 +253,19 @@ def test_il_pdf_si_apre(capogruppo, ragazza, reparto, altro_reparto):
     # A unit with nobody in it still opens.
     Appartenenza.objects.filter(unita=altro_reparto).delete()
     assert riepilogo.pdf([altro_reparto])
+
+
+def test_solo_la_comunita_capi(
+    capo, capogruppo, delegato, csq, ragazza, genitore, estraneo, reparto
+):
+    """DEC-552: the capi alone, for who downloads the whole group's."""
+    suoi = sorted([_nome(capo), _nome(capogruppo), _nome(delegato)])
+    assert _nomi(riepilogo.sezioni(None, solo_capi=True)) == {"Comunità Capi": suoi}
+    for chi in (capogruppo, delegato):
+        risposta = _client(chi).get(f"{URL}?capi=true")
+        assert risposta.status_code == 200
+        assert "censimento-comunita-capi-" in risposta["Content-Disposition"]
+    for chi in (capo, csq, ragazza, genitore, estraneo):
+        assert _client(chi).get(f"{URL}?capi=true").status_code == 403
+    # A staff may not reach the capi through its unit.
+    assert _client(capo).get(f"{URL}?unita={reparto.pk}&capi=true").status_code == 400

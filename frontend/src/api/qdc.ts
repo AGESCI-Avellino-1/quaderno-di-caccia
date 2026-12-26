@@ -1334,6 +1334,8 @@ export interface RiepilogoCensimento {
   nome: string
   unita: number | null
   collegata: boolean
+  /** The Comunità Capi alone (DEC-552). */
+  capi: boolean
 }
 
 export interface Censimento {
@@ -4808,9 +4810,13 @@ export const fileFotoBC = (iscrizione: number) => bc(iscrizione, '/foto')
 /** The whole group's census in Excel, for the Comunità Capi (DEC-536). */
 export const FILE_CENSIMENTO = '/api/v1/censimento.xlsx'
 /** Fees, forms and account of each member in PDF, by unit or for the group (DEC-551). */
-export const censimentoPdf = ({ unita, collegata }: RiepilogoCensimento) =>
+export const censimentoPdf = ({ unita, collegata, capi }: RiepilogoCensimento) =>
   '/api/v1/censimento.pdf' +
-  (unita === null ? '' : `?unita=${unita}${collegata ? '&collegata=true' : ''}`)
+  (unita === null
+    ? capi
+      ? '?capi=true'
+      : ''
+    : `?unita=${unita}${collegata ? '&collegata=true' : ''}`)
 export const FILE_PER_BUONASTRADA = '/api/v1/censimento-buonastrada.xlsx'
 export const fileFormazione = (anno: number) => `/api/v1/buonacaccia/formazione.xlsx?anno=${anno}`
 

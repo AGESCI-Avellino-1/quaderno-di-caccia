@@ -36,9 +36,15 @@ describe('Censimento', () => {
       anno: '2026/27',
       puo_modificare: true,
       riepiloghi: [
-        { nome: 'Tutto il gruppo', unita: null, collegata: false },
-        { nome: 'Reparto Antares (N1)', unita: 7, collegata: false },
-        { nome: 'Reparto Antares (N1) e Reparto Orione (N2)', unita: 7, collegata: true },
+        { nome: 'Tutto il gruppo', unita: null, collegata: false, capi: false },
+        { nome: 'Reparto Antares (N1)', unita: 7, collegata: false, capi: false },
+        {
+          nome: 'Reparto Antares (N1) e Reparto Orione (N2)',
+          unita: 7,
+          collegata: true,
+          capi: false,
+        },
+        { nome: 'Comunità Capi', unita: null, collegata: false, capi: true },
       ],
       righe: [
         riga({}),
@@ -79,6 +85,8 @@ describe('Censimento', () => {
     expect(pdf()).toBe('/api/v1/censimento.pdf?unita=7')
     await pagina.get('#censimento-riepilogo').setValue(2)
     expect(pdf()).toBe('/api/v1/censimento.pdf?unita=7&collegata=true')
+    await pagina.get('#censimento-riepilogo').setValue(3)
+    expect(pdf()).toBe('/api/v1/censimento.pdf?capi=true')
     await pagina.get('#modo-1').setValue('DIGITALE')
     expect(pagina.find('a[download]').exists()).toBe(false)
     await pagina.get('#completata-1').setValue(true)
@@ -109,7 +117,7 @@ describe('Censimento', () => {
     vi.spyOn(api, 'censimento').mockResolvedValue({
       anno: '2026/27',
       puo_modificare: false,
-      riepiloghi: [{ nome: 'Reparto Antares (N1)', unita: 7, collegata: false }],
+      riepiloghi: [{ nome: 'Reparto Antares (N1)', unita: 7, collegata: false, capi: false }],
       righe: [
         riga({
           modo: 'CARTACEA',

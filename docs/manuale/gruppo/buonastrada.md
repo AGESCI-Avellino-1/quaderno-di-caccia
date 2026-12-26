@@ -143,7 +143,7 @@ di tutti, anche delle altre unità: mandalo solo ai capi.
 ### Il riepilogo in PDF
 
 Per avere la situazione su carta, scegli in **Riepilogo in PDF** un'unità, le due unità collegate
-insieme o **Tutto il gruppo**, poi tocca **Scarica in PDF**. Il foglio ha l'intestazione del gruppo
+insieme, la **Comunità Capi** o **Tutto il gruppo**, poi tocca **Scarica in PDF**. Il foglio ha l'intestazione del gruppo
 e una riga per socio; in fondo ci sono i totali.
 
 - **Quota censimento** e **Quota di gruppo:** «Pagato», «Pagato in parte» o «Non pagato». «Pagato,
@@ -156,8 +156,8 @@ e una riga per socio; in fondo ci sono i totali.
   dati sanitari.
 - **Account:** per un maggiorenne il suo, per un minorenne quello di almeno un genitore.
 
-I capi ci sono solo nel riepilogo di tutto il gruppo, che scaricano i capigruppo e il delegato
-censimenti. Lo staff scarica quello delle sue unità.
+I capi ci sono nel riepilogo di tutto il gruppo e in quello della Comunità Capi, che scaricano solo
+i capigruppo e il delegato censimenti. Lo staff scarica quello delle sue unità.
 
 ### I dati da inserire su BuonaStrada
 

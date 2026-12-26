@@ -84,7 +84,7 @@ Read the root `CLAUDE.md` first.
 
 ## Tests
 
-- `uv run pytest` (SQLite in memory); CI runs on PostgreSQL 18 via `DATABASE_URL`.
+- `uv run pytest` (SQLite in memory; `-n auto --dist worksteal` runs it on every core); CI runs on PostgreSQL 18 via `DATABASE_URL`.
 - Ages are relative: build birthdates with `nato_anni_fa(n)`; never hard-code a year
   (tests broke once when a "13-year-old" turned 14).
 - `crea_persona(nome, cognome, login="x@…")` creates a Persona with a user; the

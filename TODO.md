@@ -13,28 +13,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#165](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/165) | Crescere protetti: adempimenti annuali dei capi (D5.3)                    | Funzione | Medio   | Media      | VAL    |
-| [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi | Funzione | Basso   | Bassa      | VER    |
-| [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel | Funzione | Medio | Alta | VER |
-| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza con anteprima, pubblicazione pianificata, immagini e video nell'avviso | Funzione | Medio | Media | VER |
-| [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada, con i dati cambiati in evidenza | Funzione | Alto | Media | VER |
-| [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'unità diversa da quella dell'app | Funzione | Alto | Media | VER |
-| [#201](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/201) | Eventi: riepilogo delle quote pagate e da pagare, in PDF | Funzione | Basso | Bassa | VER |
-| [#203](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/203) | Censimento: riepilogo in PDF per unità o per gruppo, con quote, privacy, scheda medica e account | Funzione | Medio | Bassa | VER |
-
-**#203. Riepilogo dei censimenti in PDF** (maintainer, 26/12; valutata il 26/12). Sola lettura, nessuna
-migrazione: un endpoint accanto a `GET /censimento.xlsx`, le righe da `privacy/censimento.py` (`membri`,
-`_quota`, `_ha_account`) più la quota di gruppo, il PDF con `core.stampa.intestazione` come
-`eventi/riepilogo_quote.py`; i permessi da `policy.unita_censimento`. Test per ruolo, per ogni stato e per unità
-singola, collegate e gruppo; manuale, una schermata. Decisione in DEC-551. Sviluppata il 26/12, nella v2.28.0.
-Il riepilogo della sola Comunità Capi (DEC-552, 26/12) è nella v2.28.1.
-
-**#201. Riepilogo delle quote di un evento in PDF** (maintainer, 25/12; valutata il 25/12). Sola lettura, nessuna
-migrazione: un endpoint accanto a `GET /eventi/{id}/quote`, con gli stessi permessi, il PDF in
-`eventi/stampa.py` con `core.stampa.intestazione`, i dati da `Quota`, `RipartizionePagamento`, `Restituzione` e
-`segnalazioni.in_verifica`; il pulsante in `QuotaEvento.vue` e in `EventoBC.vue`. Test per ruolo e per ogni caso
-(rate, in parte, restituita, annullata, da verificare, coperta dal gruppo, BuonaCaccia), manuale, una schermata.
-Decisione in DEC-550. Sviluppata il 25/12, nella v2.27.0.
-Il nome dei file dal titolo dell'evento, quote e presenze (DEC-552, 26/12), è nella v2.28.1.
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -102,129 +80,6 @@ sul conto Business (prima sandbox, poi reale) e una prova reale con pochi euro, 
 
 Circa cinque o sei giorni: due per backend e test, uno e mezzo per webhook, rimborsi e contestazioni,
 uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandbox.
-
-**#190. File Excel dei censimenti** (maintainer, 21/12; nella v2.20.0, in produzione dal
-21/12, in attesa della verifica del maintainer). Decisione in DEC-536. In **BuonaStrada** → **Censimento**, capigruppo e delegato
-censimenti hanno **Scarica in Excel** (`GET /censimento.xlsx`, `privacy/esportazione.py`); con
-modifiche non salvate il pulsante compare dopo il salvataggio. Un pagamento già segnalato dalla
-famiglia sta in «Manca dal gruppo», perché lo deve verificare il gruppo.
-Aggiunta del 23/12 (DEC-541), nella v2.22.0, in produzione dal 23/12: righe colorate secondo lo stato
-(completato, iniziato, non iniziato, senza account), colonna «Stato», conteggi e legenda nel Riepilogo.
-Corretta il 23/12 (DEC-542), nella v2.22.1, in produzione dal 23/12: chi è solo da caricare su BuonaStrada è «Completato»,
-con il conteggio nel Riepilogo.
-
-**#192. Deposito dello ScoutShop** (maintainer, 23/12; valutata il 23/12, sviluppata il
-23/12, provata dal maintainer su staging il 23/12), nella v2.23.0, in produzione dal 23/12. Decisioni in DEC-543. Si può fare: estende la scorta degli articoli del
-gruppo (DEC-506, `MovimentoScorta`), che oggi è una sola, senza taglie e solo per quegli articoli.
-
-- **Modello (migrazione):** `MovimentoScorta` con unità (vuota = gruppo) e taglia; i movimenti di oggi
-  restano al gruppo. Su `RichiestaShop` da quale deposito si serve, e se è un ordine per il deposito.
-  Disponibili = pezzi in deposito meno quelli prenotati dalle richieste confermate; blocco sulle
-  righe, perché due staff non prenotino lo stesso pezzo.
-- **Conferma** (anche di più richieste insieme, DEC-534): la proposta per ogni articolo, da cambiare. Chi
-  è servito dal deposito resta fuori da ordini, elenco e totale da ordinare; si consegna da
-  «Confermata», come gli articoli del gruppo. Annullare libera i pezzi. Una richiesta mancante allo
-  ScoutShop (DEC-502) si può servire dal deposito.
-- **Famiglie:** non vedono mai il deposito, per loro è un normale ordine allo ScoutShop. L'API non lo dice
-  nelle loro risposte (non basta nasconderlo nella pagina); stessi stati, email e notifiche di oggi, con
-  «Pronta per il ritiro» anche per chi è servito dal deposito. Test su pagina, email e quota.
-  Eccezione: gli articoli del gruppo (`del_gruppo`), per cui vedono che sono in deposito. Una richiesta
-  divisa per loro resta una sola, con «consegnati 3 di 5» se la consegna è in due volte.
-- **Ordine per il deposito:** nella richiesta dell'unità (DEC-497) la scelta «da tenere in deposito»;
-  si ordina con le altre e alla consegna i pezzi entrano nel deposito.
-- **Prima nota:** l'uscita c'è già stata con l'ordine per il deposito, la consegna non ne fa un'altra;
-  la quota della famiglia resta com'è oggi.
-- **Excel:** un foglio per categoria, una riga per articolo e taglia, un file per deposito; al
-  caricamento l'anteprima delle differenze, poi la conferma. Cella vuota = non cambia, zero = finiti;
-  ogni differenza è un movimento con il motivo. Se dopo lo scaricamento il deposito è cambiato, l'anteprima lo segnala.
-- **Pagina «Deposito»** nel menu ScoutShop: scelta del deposito, quantità e prenotati, correzione con il motivo, spostamenti, Excel.
-- **Permessi:** nuove funzioni in `policy.py`, con i test per ogni ruolo; mai famiglie e ragazzi/e.
-- **Attenzione a:** articoli tolti dal sito ma ancora in deposito (devono restare visibili e
-  consegnabili), taglie rinominate dal sito, unità archiviate con pezzi in deposito.
-- **Unità collegate** (DEC-279): un deposito solo per entrambe (maintainer, 23/12). Da prevedere cosa
-  succede quando due unità si collegano o si scollegano e hanno già pezzi in deposito.
-
-Decisi con il maintainer il 23/12 (DEC-543) chi usa il deposito (tutti i capi fanno tutto, senza
-distinzione per i capigruppo), la richiesta divisa se i pezzi non
-bastano, il prezzo di oggi, la soglia per articolo e deposito (anche nell'Excel) e la pagina a parte.
-
-Aggiunte chieste dal maintainer il 23/12, dopo la prova su staging (sviluppate e provate su
-staging il 23/12, nella v2.23.0, in produzione dal 23/12):
-
-- **Numero delle richieste da confermare** nel menu, come per i pagamenti da verificare: le richieste
-  «Inviata» delle unità di chi gestisce (`policy.unita_shop`), contate nel profilo; il numero sta su
-  «Richieste da gestire» e, a menu chiuso, su ScoutShop. Impatto medio, difficoltà bassa.
-- **«Pronta per il ritiro» per più richieste insieme:** caselle, «Tutte» e «Nessuna» anche in
-  «Confermate, dal deposito» e «Ordinate»; tutte o nessuna; una sola email e una sola notifica per
-  famiglia, con tutti gli articoli di tutti i figli, come alla conferma (DEC-534). Oggi ne parte una
-  per ogni richiesta. Impatto medio, difficoltà media.
-- **«Consegnata» per più richieste insieme:** stesse caselle, anche in «Pronte per il ritiro». Alla
-  consegna una nuova email, una sola per famiglia, con gli articoli e la quota se si paga alla consegna
-  (maintainer, 23/12). Decisioni in DEC-544.
-
-**#197. File Excel per BuonaStrada** (maintainer, 24/12; sviluppata il 24/12, DEC-548, nella v2.26.0).
-
-- `CensimentoSocio.inserito_su_buonastrada` (migrazione), interruttore nella tabella; sì da solo con
-  `Persona.censito_nel` dell'anno.
-- `GET /censimento-buonastrada.xlsx` (`policy.puo_gestire_censimento`, `registra_accessi` con
-  ESPORTAZIONE): solo chi ha stato `COMPLETATO`, fogli «Soci» e «Dati cambiati».
-- Dati cambiati: confronto tra la scheda di oggi (socio e genitori) e il file dell'ultima
-  `ImportazioneBuonaStrada` applicata, riletto con `leggi_ricerca_soci` e con gli stessi valori che
-  scrive l'importazione; non dalle `CorrezioneAnagrafica`. Chi non è in quel file è segnato come nuovo.
-- Email dell'account nella scheda con `correggi_campo` in `accounts.adapters.collega_invito`, in
-  `accounts.gestione` (cambio email) e in `senza_email.email_confermata`; migrazione dei dati per gli
-  account che ci sono già. Mai un indirizzo interno, né un'email già di un'altra persona.
-- Test per ogni ruolo, manuale (capogruppo) e schermata della pagina «Censimento».
-
-**#198. Censito in un'altra unità** (maintainer, 24/12; sviluppata il 24/12, DEC-549, nella v2.26.0). Da fare prima
-della prossima importazione, o in quella scegliere a mano «App» per la differenza.
-
-- Modello `EccezioneUnita` in `anagrafica` (persona, unità di censimento, motivo, anno, chi e quando,
-  chiusa il; una aperta per persona), con auditlog e nei diritti dell'interessato.
-- `policy.puo_gestire_eccezione_unita`: capigruppo e delegato censimenti; la leggono, senza
-  cambiarla, tutti i capi del gruppo, i genitori della persona e la persona stessa; mai gli altri
-  genitori e soci (nei test: altro genitore, altro ragazzo/a, CSQ, estraneo). Test per ogni ruolo.
-- `importazione.servizi._appartenenza`: con l'eccezione aperta e la stessa unità, nessuna differenza;
-  chiusura da sola se le unità coincidono; una riga attiva (N, R, I) di un anno dopo con ancora
-  l'unità dell'eccezione torna differenza, e se vince l'app l'eccezione vale per il nuovo anno. Da
-  controllare anche gli export con più anni (`_periodo_passato`: niente doppio periodo nel percorso).
-- Scheda della persona, manuale (capogruppo, BuonaStrada); unità di censimento nel file di #197.
-
-**#195. Bacheca: bozza, pianificazione, immagini e video** (maintainer, 24/12; valutata e
-sviluppo avviato il 24/12). Decisioni in DEC-545. Si può fare, senza librerie nuove. Oggi
-(DEC-218…DEC-220) l'avviso esce appena si preme «Pubblica» e gli allegati si aggiungono a email già partita.
-
-- **Bozza e anteprima (difficoltà media, è la base del resto):** su `Avviso` lo stato e il giorno di
-  pubblicazione (oggi si usa `creato_il`); migrazione, gli avvisi esistenti restano pubblicati con la loro
-  data. Bozze e pianificati li vedono tutti i capi (con un'etichetta), mai famiglie e ragazzi/e:
-  `policy.avvisi_visibili` li esclude per loro, allegati e immagini compresi; test per ogni ruolo. Li
-  modificano chi li ha scritti e i capigruppo. L'anteprima usa lo stesso componente della bacheca.
-- **Pubblicazione pianificata (bassa, dopo la bozza):** la fa il servizio `posta`, che gira già in continuo:
-  nessuna riga nuova nel crontab. Blocco sulla riga, perché email e notifica partano una volta sola;
-  destinatari calcolati in quel momento; se chi l'ha scritto non può più pubblicare lì, non esce e lo si
-  avvisa. Fino all'uscita si modifica o si annulla.
-- **Immagini nel testo (media):** il testo diventa formattato, con `EditorTesto`, che mette già le immagini
-  nel punto scelto; gli avvisi esistenti si convertono. Nell'email le immagini sono incorporate con quello
-  che c'è (`EmailConImmagini`), ma `[Testo]` oggi accetta solo testo semplice. Archivio delle immagini a
-  parte, servito solo a chi legge l'avviso: quello dell'editor (`ImmagineEmail`) si apre senza accesso e
-  ci carica solo chi gestisce i modelli. Immagini ridotte e senza metadati, con un limite al peso totale
-  (5 MB per avviso, maintainer 24/12: la coda tiene una copia per ogni destinatario). Avviso sulla privacy a chi pubblica.
-- **Allegati:** restano link, come oggi, ma si aggiungono già nella bozza.
-- **Video (bassa):** un campo per il link di Google Drive; il server accetta solo quel formato e ne tiene
-  il codice del file. Il riquadro si carica quando si tocca, così Google non riceve nulla prima. A chi pubblica
-  solo un avviso: chi ha il link può vederlo anche fuori dal gruppo. Nell'email un link. Nessun'altra
-  gestione dei video per ora (maintainer, 24/12). Da provare sull'app installata su iPhone e Android.
-- **Interruttore (bassa):** «Avvisa per email e con una notifica».
-- **Manuale:** pagina della bacheca del capo e del genitore, con le schermate della bacheca.
-
-Sviluppata tutta il 24/12, nella v2.24.0, in produzione dal 24/12. Se un avviso pianificato non esce, l'autore riceve
-l'email «Avviso pianificato non uscito», che parte sempre. Il servizio `posta` ora monta anche il volume `media`
-(`compose.prod.yml`), per le foto nelle email. Provata nel browser con foto e riquadro del video, e sulla
-migrazione in PostgreSQL. Restano da provare: un video vero, l'app installata su iPhone e Android, un'email
-vera con le foto e un avviso pianificato con il servizio `posta` in funzione.
-
-Nella v2.24.1 (DEC-546, 24/12): un avviso per due unità collegate insieme e unità chiuse fuori dall'elenco.
-Da provare: un avviso per i due reparti. Nella v2.25.0 (DEC-547, 24/12): destinatari «Tutti, capi compresi».
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -339,6 +194,13 @@ Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'a
 
 | Issue                                                                      | Titolo                                                                                                                                                                                                                                            | Release                                                                                                                                                                          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#203](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/203) | Riepilogo dei censimenti in PDF, per unità, gruppo o Comunità Capi (DEC-551, DEC-552) | [v2.28.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.0), [v2.28.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.1) |
+| [#201](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/201) | Riepilogo delle quote di un evento in PDF (DEC-550, DEC-552) | [v2.27.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.27.0), [v2.28.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.0), [v2.28.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.1) |
+| [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'altra unità (DEC-549) | [v2.26.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.26.0) |
+| [#197](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/197) | Censimento: file Excel dei completati da inserire su BuonaStrada (DEC-548) | [v2.26.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.26.0) |
+| [#195](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/195) | Bacheca: bozza, pubblicazione pianificata, immagini e video, unità collegate, «Tutti, capi compresi» (DEC-545…DEC-547) | [v2.24.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.24.0), [v2.24.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.24.1), [v2.25.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.25.0) |
+| [#192](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/192) | ScoutShop: deposito per gli articoli del catalogo, con ordini e Excel (DEC-543, DEC-544) | [v2.23.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.23.0) |
+| [#190](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/190) | Censimento: file Excel con lo stato di tutti i soci, per la Comunità Capi (DEC-536, DEC-541, DEC-542) | [v2.20.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.20.0), [v2.22.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.22.0), [v2.22.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.22.1) |
 | [#187](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/187) | Mandare a una persona il link per la nuova password (DEC-535)                                                                                                                                                                                     | [v2.19.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.19.0)                                                                                          |
 | [#185](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/185) | ScoutShop: confermare più richieste insieme, una email e una quota sola (DEC-534)                                                                                                                                                                 | [v2.18.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.18.0)                                                                                          |
 | [#181](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/181) | Età dei ragazzi/e nei prossimi 5 anni, colorate per branca (DEC-532)                                                                                                                                                                              | [v2.17.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.17.0)                                                                                          |

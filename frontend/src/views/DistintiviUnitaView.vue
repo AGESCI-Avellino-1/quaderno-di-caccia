@@ -136,11 +136,7 @@ const elenchi = computed(() =>
         Li consegna lo staff dell'unità: tu puoi solo guardarli.
       </p>
       <div class="d-flex flex-wrap align-items-center gap-3 mb-5">
-        <a
-          v-if="dati.puo_gestire"
-          :href="pdf"
-          class="btn btn-sm btn-solid theme-primary"
-          download
+        <a v-if="dati.puo_gestire" :href="pdf" class="btn btn-sm btn-solid theme-primary" download
           >Scarica PDF</a
         >
         <button

@@ -13,7 +13,6 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#204](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/204) | Quote: chi non partecipa più a un evento, rimborso o credito da usare sulle prossime quote | Funzione | Alto | Alta | VER |
-| [#205](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/205) | Foglio presenze da stampare: presenze già segnate e carta intestata | Errore | Medio | Bassa | VER |
 
 **#204. Rimborso o credito per chi non partecipa più** (maintainer, 26/12; sviluppata il 26/12, nella v2.29.0, da verificare). Estende DEC-472. Modello
 `Credito` in `apps/quote` (da quale `RipartizionePagamento`, importo, motivo, chi) e i suoi usi, con migrazione,
@@ -21,9 +20,6 @@ auditlog e diritti dell'interessato; `MetodoPagamento.CREDITO`, mai scelto a man
 nella stessa cassa. Da toccare: `restituisci`, `imposta_importo`/`annulla_quota`, `annulla_pagamento` (l'uso di un credito lo
 rende), contestazioni PayPal, abbinamento con gli estratti conto (le coppie non sono righe della banca),
 ricevute, riepilogo delle quote, archiviazione, chiusura dell'anno. Decisioni in DEC-553 (26/12).
-
-**#205. Foglio presenze da stampare** (maintainer, 26/12; nella v2.29.1, da verificare). Usciva sempre vuoto: ora ha la X
-per le presenze già segnate ed è su carta intestata. Decisione in DEC-554.
 
 **#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
 (eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
@@ -205,6 +201,7 @@ Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'a
 
 | Issue                                                                      | Titolo                                                                                                                                                                                                                                            | Release                                                                                                                                                                          |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#205](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/205) | Foglio presenze da stampare: presenze già segnate e carta intestata (DEC-554) | [v2.29.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.29.1) |
 | [#203](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/203) | Riepilogo dei censimenti in PDF, per unità, gruppo o Comunità Capi (DEC-551, DEC-552) | [v2.28.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.0), [v2.28.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.1) |
 | [#201](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/201) | Riepilogo delle quote di un evento in PDF (DEC-550, DEC-552) | [v2.27.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.27.0), [v2.28.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.0), [v2.28.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.1) |
 | [#198](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/198) | Importazione: eccezione per chi su BuonaStrada è censito in un'altra unità (DEC-549) | [v2.26.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.26.0) |

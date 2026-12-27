@@ -19,7 +19,7 @@ from apps.organizzazione.models import Branca, TipoUnita, Unita
 from apps.organizzazione.servizi import simboli_reparto
 from apps.permessi import policy
 
-from . import servizi
+from . import distintivi, servizi
 from .models import (
     AllegatoPP,
     CartaClan,
@@ -95,6 +95,8 @@ class TappaOut(Schema):
     in_corso: bool
     distintivo: DataOut | None
     nota_rettifica: str
+    # The badge's image, empty without one (DEC-557); so in the schemas below.
+    immagine: str = ""
 
 
 class RevisioneOut(Schema):
@@ -200,6 +202,7 @@ class PeriodoOut(Schema):
     # How the period began: the passage, with the summary for the new capi (spec §7).
     passaggio: PassaggioRiassunto | None
     promessa: DataOut | None
+    immagine_promessa: str = ""
     tappe: list[TappaOut]
     # R/S only (DEC-67).
     firma_carta: DataOut | None = None
@@ -231,6 +234,7 @@ class CompetenzaOut(Schema):
     # Inserted by the E/G or their CSQ, waiting for the reparto staff (DEC-524).
     da_confermare: bool = False
     proposta_da: str = ""
+    immagine: str = ""
 
 
 class PostoOut(Schema):
@@ -273,7 +277,7 @@ class SchedaOut(Schema):
     tipi_conclusione: list[dict]
 
 
-def _tappa_out(t: Tappa) -> dict:
+def _tappa_out(t: Tappa, immagine: str = "") -> dict:
     distintivo = getattr(t, "distintivo", None)
     return {
         "id": t.pk,
@@ -286,6 +290,7 @@ def _tappa_out(t: Tappa) -> dict:
         "in_corso": t.data_fine is None and t.periodo.data_fine is None,
         "distintivo": _d(distintivo.data, distintivo.precisione) if distintivo else None,
         "nota_rettifica": t.nota_rettifica,
+        "immagine": immagine,
     }
 
 
@@ -318,7 +323,7 @@ def _percorso_out(o) -> dict:
     }
 
 
-def _competenza_out(c: PercorsoCompetenza) -> dict:
+def _competenza_out(c: PercorsoCompetenza, immagini: dict[str, str] | None = None) -> dict:
     return {
         "id": c.pk,
         "tipo": c.tipo,
@@ -341,6 +346,7 @@ def _competenza_out(c: PercorsoCompetenza) -> dict:
         "allegati": _allegati(c) if c.periodo_id else [],
         "da_confermare": c.da_confermare,
         "proposta_da": _proposta_da(c) if c.da_confermare else "",
+        "immagine": (immagini or {}).get(distintivi.chiave_competenza(c.tipo, c.codice), ""),
     }
 
 
@@ -418,6 +424,8 @@ def _scheda(user, persona: Persona) -> dict:
         mete = mete.filter(riservata=False)
     visibili = {m.pk for m in mete}
     vede_riservato = policy.vede_riservato_punto_strada(user, persona)
+    immagini = distintivi.immagini()
+    ambiente_lc = distintivi.ambiente_lc(persona)
     impegni = (
         Impegno.objects.filter(periodo__persona=persona)
         .select_related("stagione")
@@ -439,7 +447,16 @@ def _scheda(user, persona: Persona) -> dict:
                 "promessa": (
                     _d(p.promessa.data, p.promessa.precisione) if hasattr(p, "promessa") else None
                 ),
-                "tappe": [_tappa_out(t) for t in p.tappe.all()],
+                "immagine_promessa": immagini.get(
+                    distintivi.chiave_promessa(p.branca, ambiente_lc), ""
+                ),
+                "tappe": [
+                    _tappa_out(
+                        t,
+                        immagini.get(distintivi.chiave_tappa(p.branca, t.fase, ambiente_lc), ""),
+                    )
+                    for t in p.tappe.all()
+                ],
                 "firma_carta": (
                     _d(p.firma_carta.data, p.firma_carta.precisione)
                     if hasattr(p, "firma_carta")
@@ -472,7 +489,7 @@ def _scheda(user, persona: Persona) -> dict:
             for i in impegni
         ],
         "competenze": [
-            _competenza_out(c)
+            _competenza_out(c, immagini)
             for c in PercorsoCompetenza.objects.filter(periodo__persona=persona).prefetch_related(
                 "collegati"
             )
@@ -1039,6 +1056,7 @@ def sentiero_unita(request, unita_id: int):
 class VoceOut(Schema):
     codice: str
     nome: str
+    immagine: str = ""
 
 
 class CataloghiOut(Schema):
@@ -1053,8 +1071,18 @@ def cataloghi(request):
     """The current items (withdrawn ones are only kept in history, DEC-63)."""
     from .catalogo import voci
 
+    immagini = distintivi.immagini()
+
     def attive(tipo):
-        return [{"codice": v.codice, "nome": v.nome} for v in voci(tipo) if not v.ritirata]
+        return [
+            {
+                "codice": v.codice,
+                "nome": v.nome,
+                "immagine": immagini.get(distintivi.chiave_competenza(tipo, v.codice), ""),
+            }
+            for v in voci(tipo)
+            if not v.ritirata
+        ]
 
     return {
         "specialita": attive(TipoCompetenza.SPECIALITA),

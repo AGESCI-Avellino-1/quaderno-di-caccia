@@ -178,6 +178,8 @@ class ImpostazioniOut(ImpostazioniSitoIO):
     # The ages of the branches for the table of the next years (DEC-532).
     eta_massime: dict[str, int] = {}
     puo_modificare_eta_branche: bool = False
+    # The images of the badges of the Progressione (DEC-557).
+    puo_aggiornare_immagini: bool = False
     # The features the group may switch off (DEC-421): for who may switch them.
     funzioni: list[FunzioneOut] = []
 
@@ -215,6 +217,7 @@ def _impostazioni(request) -> dict:
         **_tutela(request, imp),
         **_auguri(request, imp),
         **_eta_branche(request, imp),
+        "puo_aggiornare_immagini": policy.puo_aggiornare_immagini_progressione(request.auth),
         "funzioni": _funzioni(request),
     }
 

@@ -10,6 +10,7 @@ import {
   type DataParziale,
 } from '@/api/qdc'
 import AllegatiPP from '@/components/AllegatiPP.vue'
+import ImmagineDistintivo from '@/components/ImmagineDistintivo.vue'
 import InputDataParziale from '@/components/InputDataParziale.vue'
 import { useErrore } from '@/composables/useErrore'
 import { scrivi } from '@/offline/outbox'
@@ -109,8 +110,13 @@ async function distintivo() {
 
 <template>
   <li class="list-group-item">
-    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
-      <div class="flex-grow-1">
+    <div class="d-flex align-items-start gap-3">
+      <ImmagineDistintivo
+        :immagine="voce.immagine"
+        :guidone="voce.tipo === 'SPECIALITA_SQ'"
+        :attenuata="voce.da_confermare || voce.stato !== 'RICONOSCIUTO'"
+      />
+      <div class="flex-grow-1 testo">
         <strong>{{ voce.nome }}</strong>
         <span class="small fg-2"> · {{ voce.tipo_nome }}</span>
         <div class="small fg-2">
@@ -394,3 +400,10 @@ async function distintivo() {
     />
   </li>
 </template>
+
+<style scoped>
+.testo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+</style>

@@ -19,11 +19,12 @@ import {
 import CompetenzaEG from '@/components/CompetenzaEG.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import GrigliaDistintivi from '@/components/GrigliaDistintivi.vue'
+import ImmagineDistintivo from '@/components/ImmagineDistintivo.vue'
 import InputDataParziale from '@/components/InputDataParziale.vue'
 import Passi from '@/components/Passi.vue'
 import PercorsoEG from '@/components/PercorsoEG.vue'
 import PuntiStrada from '@/components/PuntiStrada.vue'
-import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useGruppiPagina } from '@/composables/useGruppiPagina'
 import { useNomePersona } from '@/composables/useNomePagina'
@@ -270,9 +271,24 @@ const vociCatalogo = computed(() =>
       ? cataloghi.value?.specialita_lc
       : cataloghi.value?.specialita,
 )
-// A computed, not a map in the template: a new list at every keystroke would empty the field.
-const opzioniCatalogo = computed(() =>
-  (vociCatalogo.value ?? []).map((v) => ({ id: v.codice, nome: v.nome })),
+// What the grid says of the ones already conquered or on the way (DEC-557).
+const statiCatalogo = computed(() => {
+  const stati: Record<string, string> = {}
+  for (const c of scheda.value?.competenze ?? []) {
+    if (c.stato === 'INTERROTTO' || stati[c.codice] === 'Conquistata') continue
+    stati[c.codice] = c.da_confermare
+      ? 'Da confermare'
+      : c.stato === 'RICONOSCIUTO'
+        ? 'Conquistata'
+        : 'In corso'
+  }
+  return stati
+})
+// One path at a time for the same item: it can still be recorded as conquered in the past.
+const aperte = computed(() =>
+  (scheda.value?.competenze ?? [])
+    .filter((c) => !['RICONOSCIUTO', 'INTERROTTO'].includes(c.stato))
+    .map((c) => c.codice),
 )
 const specialitaCollegabili = computed(() =>
   (scheda.value?.competenze ?? [])
@@ -280,10 +296,22 @@ const specialitaCollegabili = computed(() =>
     .map((c) => ({ id: c.id, testo: `${c.nome} (${c.stato_nome.toLowerCase()})` })),
 )
 
+// Everybody may look at all of them, to get ideas for the next one (DEC-557).
+const sfoglia = ref(false)
+async function guardaTutte() {
+  sfoglia.value = !sfoglia.value
+  if (sfoglia.value) await caricaCataloghi()
+}
+
 async function apriCompetenza() {
+  sfoglia.value = false
   nuovaCompetenza.aperta = true
   nuovaCompetenza.tipo = lc.value ? 'SPECIALITA_LC' : 'SPECIALITA'
   nuovaCompetenza.codice = null
+  await caricaCataloghi()
+}
+
+async function caricaCataloghi() {
   if (!cataloghi.value) {
     cataloghi.value =
       (await esegui(async () => (await leggiConCache('cataloghi-pp', api.cataloghiPP)).dati)) ??
@@ -454,6 +482,11 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
               </template>
             </div>
           </div>
+          <ImmagineDistintivo
+            v-if="periodo.promessa && periodo.immagine_promessa"
+            :immagine="periodo.immagine_promessa"
+            class="mb-1"
+          />
           <p class="small mb-3">
             {{
               rs ? 'Nella strada' : lc ? (giungla ? 'Nella pista' : 'Nel sentiero') : 'Nel sentiero'
@@ -498,6 +531,14 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
             "
           >
             <template #default="{ passo: { tappa: t } }">
+              <!-- The badge: E/G from the start of the tappa, L/C once recognised (DEC-557). -->
+              <ImmagineDistintivo
+                v-if="t.immagine"
+                class="float-start me-3"
+                :immagine="t.immagine"
+                :attenuata="lc && !t.completata"
+                :misura="t.in_corso ? 'grande' : 'media'"
+              />
               <strong>{{ t.fase_nome }}</strong>
               <span v-if="lc && !t.completata && momento(t.fase).cammino" class="small">
                 · {{ momento(t.fase).cammino }} per diventare {{ momento(t.fase).traguardo }}
@@ -1077,6 +1118,33 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
               >
                 Aggiungi
               </button>
+              <button
+                v-if="!nuovaCompetenza.aperta"
+                type="button"
+                class="btn btn-sm btn-link"
+                :aria-expanded="sfoglia"
+                @click="guardaTutte"
+              >
+                {{ sfoglia ? 'Chiudi l’elenco' : 'Guardale tutte' }}
+              </button>
+            </div>
+            <div v-if="sfoglia && cataloghi" class="card card-body mb-3">
+              <GrigliaDistintivi
+                id="sfoglia-specialita"
+                sola-lettura
+                etichetta="Specialità"
+                :voci="lc ? cataloghi.specialita_lc : cataloghi.specialita"
+                :stati="statiCatalogo"
+              />
+              <GrigliaDistintivi
+                v-if="!lc"
+                id="sfoglia-brevetti"
+                class="mt-5"
+                sola-lettura
+                etichetta="Brevetti di competenza"
+                :voci="cataloghi.brevetti"
+                :stati="statiCatalogo"
+              />
             </div>
             <form
               v-if="nuovaCompetenza.aperta"
@@ -1099,19 +1167,16 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                     <option value="BREVETTO">Brevetto di competenza</option>
                   </select>
                 </div>
-                <div class="flex-grow-1">
-                  <label class="form-label small" for="nc-voce">Quale</label>
-                  <SceltaDaElenco
-                    id="nc-voce"
-                    v-model="nuovaCompetenza.codice"
-                    :opzioni="opzioniCatalogo"
-                    richiesto
-                    segnaposto="Scrivi il nome…"
-                    avviso="Scegli dall'elenco."
-                    nessuno="Nessuna voce con questo nome."
-                  />
-                </div>
               </div>
+              <GrigliaDistintivi
+                id="nc-voce"
+                v-model="nuovaCompetenza.codice"
+                class="mb-3"
+                etichetta="Quale"
+                :voci="vociCatalogo ?? []"
+                :stati="statiCatalogo"
+                :bloccate="nuovaCompetenza.passata ? [] : aperte"
+              />
               <div class="form-field mb-3">
                 <input
                   id="nc-passata"
@@ -1154,7 +1219,7 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 <button
                   type="submit"
                   class="btn btn-sm btn-solid theme-primary"
-                  :disabled="inCorso"
+                  :disabled="inCorso || !nuovaCompetenza.codice"
                 >
                   Salva
                 </button>

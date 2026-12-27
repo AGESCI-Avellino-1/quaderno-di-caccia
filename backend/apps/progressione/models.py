@@ -749,3 +749,55 @@ class AllegatoPP(ModelloTracciato):
     @property
     def voce(self):
         return self.obiettivo or self.impegno or self.competenza
+
+
+# --- Images of the badges (DEC-557) ----------------------------------------------------------
+
+
+class DistintivoPP(ModelloTracciato):
+    """The badge of an item of the Progressione on the ScoutShop's site and its image, kept
+    only in the group's media (DEC-557). `chiave` is `distintivi.chiavi`; `codice_sito` also
+    finds the item in the stocks (DEC-556)."""
+
+    chiave = models.CharField(max_length=40, unique=True)
+    codice_sito = models.PositiveIntegerField(null=True, blank=True)
+    nome_sito = models.CharField(max_length=200, blank=True)
+    # Chosen by who updated, not found by its name: the next updates keep it.
+    scelto_a_mano = models.BooleanField(default=False)
+    immagine = models.FileField(upload_to="distintivi/", blank=True)
+    # The image on the site the file comes from: a different one there is a new image.
+    origine = models.URLField(max_length=500, blank=True)
+
+    class Meta:
+        verbose_name = "distintivo della Progressione"
+        verbose_name_plural = "distintivi della Progressione"
+        ordering = ["chiave"]
+
+    def __str__(self) -> str:
+        return self.chiave
+
+
+class LetturaDistintivi(models.Model):
+    """A reading of the badges on the site, in the background: previewed, completed by hand
+    and applied (DEC-557). Applying downloads the images, in the background too."""
+
+    avviata_il = models.DateTimeField(auto_now_add=True)
+    avviata_da = _utente()
+    finita_il = models.DateTimeField(null=True, blank=True)
+    errore = models.CharField(max_length=300, blank=True)
+    letti = models.JSONField(default=list, blank=True)
+    # The download, once applied.
+    applicazione_il = models.DateTimeField(null=True, blank=True)
+    da_scaricare = models.PositiveIntegerField(default=0)
+    scaricate = models.PositiveIntegerField(default=0)
+    # Names of the badges whose image could not be downloaded: the old one stays.
+    non_scaricate = models.JSONField(default=list, blank=True)
+    applicata_il = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "lettura dei distintivi dello ScoutShop"
+        verbose_name_plural = "letture dei distintivi dello ScoutShop"
+        ordering = ["-avviata_il"]
+
+    def __str__(self) -> str:
+        return f"Lettura dei distintivi del {self.avviata_il:%d/%m/%Y %H:%M}"

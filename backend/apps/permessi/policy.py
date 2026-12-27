@@ -2645,6 +2645,12 @@ def puo_modificare_impostazioni(user) -> bool:
     return e_capogruppo(user) or e_amministratore(user)
 
 
+def puo_aggiornare_immagini_progressione(user) -> bool:
+    """The images of the badges from the ScoutShop's site (DEC-557): the capigruppo and the
+    technical administrator, by hand from the settings."""
+    return e_capogruppo(user) or e_amministratore(user)
+
+
 def puo_modificare_eta_branche(user) -> bool:
     """The ages of the branches for the table of the next years (DEC-532): the capigruppo
     and the technical administrator."""

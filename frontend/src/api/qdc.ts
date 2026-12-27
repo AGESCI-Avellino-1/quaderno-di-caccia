@@ -418,6 +418,8 @@ export interface Impostazioni extends ImpostazioniSito {
   /** The ages up to which one is in each branch (DEC-532): LC, EG, RS. */
   eta_massime?: Record<string, number>
   puo_modificare_eta_branche?: boolean
+  /** The images of the badges of the Progressione (DEC-557). */
+  puo_aggiornare_immagini?: boolean
   /** The features the group may switch off (DEC-421): for who may switch them. */
   funzioni?: FunzioneFacoltativa[]
 }
@@ -4333,6 +4335,8 @@ export interface TappaSentiero {
   in_corso: boolean
   distintivo: DataParziale | null
   nota_rettifica: string
+  /** The badge's image, empty without one (DEC-557). */
+  immagine?: string
 }
 
 export interface RevisionePercorso {
@@ -4616,6 +4620,7 @@ export interface PeriodoBranca {
     sintesi: string
   } | null
   promessa: DataParziale | null
+  immagine_promessa?: string
   tappe: TappaSentiero[]
   // R/S only (DEC-67).
   firma_carta: DataParziale | null
@@ -4702,6 +4707,7 @@ export interface Competenza {
   /** Inserted by the E/G or their CSQ, waiting for the reparto staff (DEC-524). */
   da_confermare: boolean
   proposta_da: string
+  immagine?: string
 }
 
 export interface PostoAzione {
@@ -4720,6 +4726,47 @@ export interface PostoAzione {
 export interface VoceCatalogo {
   codice: string
   nome: string
+  immagine?: string
+}
+
+/** The images of the badges, read from the ScoutShop's site (DEC-557). */
+export interface DistintivoSito {
+  codice_sito: number
+  nome: string
+  immagini: { origine: string; piccola: string }[]
+}
+export interface VoceImmagine {
+  chiave: string
+  gruppo: string
+  nome: string
+  stato: 'nuova' | 'cambiata' | 'uguale' | 'resta' | 'manca'
+  codice_sito: number | null
+  nome_sito: string
+  origine: string
+  a_mano: boolean
+  attuale: string
+}
+export interface ImmaginiPP {
+  con_immagine: number
+  totale: number
+  lettura: {
+    id: number
+    avviata_il: string
+    finita: boolean
+    errore: string
+    in_applicazione: boolean
+    da_scaricare: number
+    scaricate: number
+    non_scaricate: string[]
+    applicata: boolean
+    voci: VoceImmagine[]
+    distintivi: DistintivoSito[]
+  } | null
+}
+export interface SceltaImmagine {
+  chiave: string
+  codice_sito: number | null
+  origine: string
 }
 
 export interface CataloghiPP {
@@ -6856,6 +6903,14 @@ export const api = {
       corpo: dati,
     }),
   sentieroUnita: (unita: number) => richiesta<SentieroUnita>(`/api/v1/unita/${unita}/progressione`),
+  immaginiPP: () => richiesta<ImmaginiPP>('/api/v1/progressione/distintivi/lettura'),
+  leggiImmaginiPP: () =>
+    richiesta<ImmaginiPP>('/api/v1/progressione/distintivi/lettura', { metodo: 'POST' }),
+  applicaImmaginiPP: (id: number, scelte: SceltaImmagine[], tutte: boolean) =>
+    richiesta<ImmaginiPP>(`/api/v1/progressione/distintivi/lettura/${id}/applica`, {
+      metodo: 'POST',
+      corpo: { scelte, tutte },
+    }),
   cataloghiPP: () => richiesta<CataloghiPP>('/api/v1/progressione/cataloghi'),
   nuovaCompetenza: (
     persona: number,

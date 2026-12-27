@@ -8,6 +8,7 @@ import EtaBranche from '@/components/EtaBranche.vue'
 import DestinatariEmail from '@/components/DestinatariEmail.vue'
 import FunzioniFacoltative from '@/components/FunzioniFacoltative.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
+import ImmaginiProgressione from '@/components/ImmaginiProgressione.vue'
 import IntestazioneGruppo from '@/components/IntestazioneGruppo.vue'
 import LocalitaGruppo from '@/components/LocalitaGruppo.vue'
 import ManutenzioneSito from '@/components/ManutenzioneSito.vue'
@@ -79,7 +80,8 @@ const GRUPPI = {
     d.puo_modificare_intestazione ||
     d.puo_modificare_pagamenti ||
     !!d.puo_collegare_paypal ||
-    !!d.puo_modificare_eta_branche,
+    !!d.puo_modificare_eta_branche ||
+    !!d.puo_aggiornare_immagini,
   testi: (d: Impostazioni) =>
     !!(
       d.puo_modificare_scheda ||
@@ -323,6 +325,7 @@ useGruppiPagina('impostazioni', () =>
             :impostazioni="dati"
             @aggiornate="dati = $event"
           />
+          <ImmaginiProgressione v-if="dati.puo_aggiornare_immagini" />
         </GruppoPagina>
         <GruppoPagina v-if="mostra('testi')" chiave="testi" titolo="Testi">
           <TestiSchedaSanitaria

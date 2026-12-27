@@ -124,6 +124,13 @@ export default defineConfig(async ({ command }) => ({
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'qdc-animali', expiration: { maxEntries: 150 } },
           },
+          {
+            // The badges of the Progressione (DEC-557): once seen, also without the network.
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin && url.pathname.startsWith('/api/v1/progressione/immagini/'),
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'qdc-distintivi', expiration: { maxEntries: 300 } },
+          },
         ],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: DJANGO_PATHS.map((p) => new RegExp(`^${p}`)),

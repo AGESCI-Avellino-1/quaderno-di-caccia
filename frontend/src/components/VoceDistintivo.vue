@@ -54,7 +54,11 @@ const inizio = computed(() => {
 function apri() {
   aperta.value = aperta.value === 'consegna' ? '' : 'consegna'
   modo.value = liberi.value ? 'DEPOSITO' : 'A_MANO'
-  quando.value = { data: new Date().toLocaleDateString('sv'), precisione: 'GIORNO' }
+  // The day of the conquest, or today for the badge that arrives after a symbolic delivery.
+  quando.value =
+    props.voce.conquistato?.data && !props.voce.simbolica
+      ? { ...props.voce.conquistato }
+      : { data: new Date().toLocaleDateString('sv'), precisione: 'GIORNO' }
 }
 
 async function invia(azione: () => Promise<SchedaProgressione>, esito: string) {

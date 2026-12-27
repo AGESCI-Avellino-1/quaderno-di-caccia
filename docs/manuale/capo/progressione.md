@@ -99,6 +99,9 @@ Puoi cambiare anche dopo, con **Lo sa già** e **Non lo sa ancora**.
 - **Consegna simbolica**: solo se in deposito non c'è. Il ragazzo/a lo sa, e il distintivo resta tra
   quelli da ricevere. Quando arriva fai la consegna vera: restano scritte tutte e due le date.
 
+Come data l'app propone quella della conquista (per una tappa, il giorno in cui è iniziata):
+cambiala se il distintivo l'hai dato un altro giorno. Dopo una consegna simbolica propone oggi.
+
 Se hai sbagliato, **Annulla la consegna**: il pezzo torna nel deposito da cui era uscito.
 
 **Aggiungere a mano.** Con **Aggiungi un distintivo** scegli chi e che cosa: la conquista viene

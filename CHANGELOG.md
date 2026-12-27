@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.30.1 — 27 dicembre 2026
+
+### Novità
+
+**Distintivi da consegnare**: come data della consegna l'app propone quella della conquista, invece di oggi. Si può sempre cambiare. Dopo una consegna simbolica propone ancora oggi.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.30.1
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.30.0 — 27 dicembre 2026
 
 ### Novità

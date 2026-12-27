@@ -174,6 +174,23 @@ describe('consegna di un distintivo', () => {
     expect(consegna.mock.calls[0]![1]).toBe('SIMBOLICA')
   })
 
+  it('propone la data della conquista, oggi dopo una consegna simbolica', async () => {
+    const consegna = vi.spyOn(api, 'consegnaDistintivo').mockResolvedValue({} as SchedaProgressione)
+    const conquistato = { data: '2025-01-01', precisione: 'ANNO' as const }
+    const simbolica = { data: '2025-03-02', precisione: 'GIORNO' as const }
+    for (const altro of [{}, { simbolica }]) {
+      const pagina = montaVoce({ conquistato, ...altro })
+      await premi(pagina, 'Consegna…')
+      await pagina.find('form').trigger('submit')
+      await flushPromises()
+    }
+    expect(consegna.mock.calls[0]![2]).toEqual(conquistato)
+    expect(consegna.mock.calls[1]![2]).toEqual({
+      data: new Date().toLocaleDateString('sv'),
+      precisione: 'GIORNO',
+    })
+  })
+
   it('l’annullamento chiede conferma e dice dove torna il pezzo', async () => {
     const annulla = vi.spyOn(api, 'annullaConsegna').mockResolvedValue({} as SchedaProgressione)
     const pagina = montaVoce({

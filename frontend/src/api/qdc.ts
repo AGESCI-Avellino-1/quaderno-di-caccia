@@ -185,10 +185,83 @@ export interface Profilo {
   scoutshop_da_confermare?: number
   /** The stocks of its items: every capo (DEC-543). */
   scoutshop_deposito?: boolean
+  /** The mailing lists as Google Groups (DEC-558): who manages them. */
+  gruppi_google?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
   cerimonie?: boolean
   /** The «Verbali» page (DEC-460): who reads at least one set of minutes. */
   verbali?: boolean
+}
+
+/** The mailing lists as Google Groups (DEC-558). */
+export interface ListaGoogle {
+  id: number | null
+  tipo: 'STAFF' | 'GENITORI' | 'SOCI' | 'COCA' | 'TUTTI_GENITORI'
+  nome: string
+  scelta: boolean
+  indirizzo: string
+  collegata: boolean
+  aggiornata_il: string | null
+  problema: string
+  da_riconfermare: boolean
+  membri: number
+  senza_indirizzo: number
+  rifiutati: number
+}
+export interface PrefissoGoogle {
+  id: number | null
+  ambito: 'UNITA' | 'COPPIA' | 'COCA' | 'GENITORI'
+  unita_id: number | null
+  nome: string
+  prefisso: string
+  superato: boolean
+  liste: ListaGoogle[]
+}
+export interface GruppiGoogle {
+  configurato: boolean
+  dominio: string
+  proprietario: string
+  in_corso: boolean
+  prefissi: PrefissoGoogle[]
+}
+export interface AnteprimaLista {
+  indirizzo: string
+  nome: string
+  esiste: boolean
+  entrano: { nomi: string[]; indirizzo: string; gestore: boolean }[]
+  escono: { indirizzo: string; nomi: string[]; gruppo: boolean }[]
+  restano: { nomi: string[]; indirizzo: string; gestore: boolean }[]
+  senza_indirizzo: string[]
+  usciti: string[]
+}
+export interface PersonaListe {
+  persona_id: number
+  nome: string
+  chi: string[]
+  indirizzo: string
+  origine: '' | 'APP' | 'PERSONA' | 'ASSISTENZA'
+  indirizzo_app: string
+  riceve: boolean
+  modificata_da: string
+  modificata_il: string | null
+  liste: {
+    id: number
+    nome: string
+    indirizzo: string
+    stato: 'DA_CONFERMARE' | 'DENTRO' | 'IN_ARRIVO' | 'USCITO' | 'RIFIUTATO' | 'SENZA_INDIRIZZO'
+    da_google: boolean
+    puo_uscire: boolean
+  }[]
+}
+export interface MieListe extends PersonaListe {
+  puo_buonastrada: boolean
+}
+export interface ListaGoogleUnita {
+  nome: string
+  indirizzo: string
+  attiva: boolean
+  senza_indirizzo: string[]
+  rifiutati: string[]
 }
 
 /** Someone on the waiting list, as the family writes it (DEC-256). */
@@ -5068,6 +5141,54 @@ export const api = {
       metodo: 'PUT',
       corpo: { attiva },
     }),
+  gruppiGoogle: () => richiesta<GruppiGoogle>('/api/v1/gruppi-google'),
+  configuraGruppiGoogle: (dominio: string, proprietario: string) =>
+    richiesta<GruppiGoogle>('/api/v1/gruppi-google/configurazione', {
+      metodo: 'PUT',
+      corpo: { dominio, proprietario },
+    }),
+  controllaGruppiGoogle: () =>
+    richiesta<{ ok: boolean; messaggio: string }>('/api/v1/gruppi-google/controlla', {
+      metodo: 'POST',
+    }),
+  salvaPrefissoGoogle: (dati: {
+    ambito: string
+    unita_id: number | null
+    prefisso: string
+    liste: string[]
+  }) => richiesta<GruppiGoogle>('/api/v1/gruppi-google/prefissi', { metodo: 'PUT', corpo: dati }),
+  togliPrefissoGoogle: (id: number) =>
+    richiesta<GruppiGoogle>(`/api/v1/gruppi-google/prefissi/${id}`, { metodo: 'DELETE' }),
+  anteprimaListaGoogle: (id: number) =>
+    richiesta<AnteprimaLista>(`/api/v1/gruppi-google/liste/${id}/anteprima`),
+  confermaListaGoogle: (id: number, escono: string[]) =>
+    richiesta<GruppiGoogle>(`/api/v1/gruppi-google/liste/${id}/conferma`, {
+      metodo: 'POST',
+      corpo: { escono },
+    }),
+  personeGruppiGoogle: () => richiesta<PersonaListe[]>('/api/v1/gruppi-google/persone'),
+  scriviIndirizzoGoogle: (persona: number, indirizzo: string) =>
+    richiesta<PersonaListe>(`/api/v1/gruppi-google/persone/${persona}`, {
+      metodo: 'PUT',
+      corpo: { indirizzo },
+    }),
+  rimettiInLista: (persona: number, lista: number) =>
+    richiesta<PersonaListe>(`/api/v1/gruppi-google/persone/${persona}/liste/${lista}/rimetti`, {
+      metodo: 'POST',
+      corpo: { richiesto: true },
+    }),
+  mieListe: () => richiesta<MieListe>('/api/v1/io/gruppi-google'),
+  scegliMieListe: (indirizzo: string, riceve: boolean) =>
+    richiesta<MieListe>('/api/v1/io/gruppi-google', {
+      metodo: 'PUT',
+      corpo: { indirizzo, riceve },
+    }),
+  indirizzoListeInBuonaStrada: () =>
+    richiesta<MieListe>('/api/v1/io/gruppi-google/buonastrada', { metodo: 'POST' }),
+  esciORientraLista: (lista: number, azione: 'esci' | 'rientra') =>
+    richiesta<MieListe>(`/api/v1/io/gruppi-google/${lista}/${azione}`, { metodo: 'POST' }),
+  gruppiGoogleUnita: (unita: number) =>
+    richiesta<ListaGoogleUnita[]>(`/api/v1/unita/${unita}/gruppi-google`),
   babboNatale: () => richiesta<BabboNatale>('/api/v1/babbo-natale'),
   creaScambio: (dati: ScambioIn) =>
     richiesta<ScambioRegali>('/api/v1/babbo-natale/scambi', { metodo: 'POST', corpo: dati }),

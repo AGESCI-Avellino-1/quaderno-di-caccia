@@ -24,6 +24,7 @@ import ElencoIncarichi from '@/components/ElencoIncarichi.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
 import ImmagineAnimale from '@/components/ImmagineAnimale.vue'
 import ModuloUnita from '@/components/ModuloUnita.vue'
+import MailingListUnita from '@/components/MailingListUnita.vue'
 import SimboliSocio from '@/components/SimboliSocio.vue'
 import SestiglieUnita from '@/components/SestiglieUnita.vue'
 import TurniUnita from '@/components/TurniUnita.vue'
@@ -727,6 +728,11 @@ useGruppiPagina('unita', () =>
           />
         </section>
         <!-- The unit's numbers into the phone's contacts (DEC-302): the list, ready to choose. -->
+        <MailingListUnita
+          v-if="sessione.capo && sessione.profilo?.funzioni?.includes('gruppi_google')"
+          :unita="unita.id"
+        />
+
         <section v-if="rubrica.disponibile.value && sessione.capo" class="card card-body mb-5">
           <h2 class="h5">Numeri nella rubrica del telefono</h2>
           <p class="small fg-2">

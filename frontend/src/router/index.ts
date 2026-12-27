@@ -656,6 +656,17 @@ const router = createRouter({
       component: () => import('@/views/AggiornamentiView.vue'),
     },
     {
+      // The mailing lists as Google Groups (DEC-558).
+      path: '/mailing-list',
+      name: 'mailing-list',
+      component: () => import('@/views/MailingListView.vue'),
+    },
+    {
+      path: '/mailing-list/persone',
+      name: 'mailing-list-persone',
+      component: () => import('@/views/MailingListPersoneView.vue'),
+    },
+    {
       // Every account, for the technical administrator (DEC-313).
       path: '/amministrazione/account',
       name: 'account',

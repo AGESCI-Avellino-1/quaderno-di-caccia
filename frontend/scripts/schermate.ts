@@ -181,6 +181,30 @@ for email, ip, browser, n in [
     )
 `
 
+// The mailing lists (DEC-558), switched on only for their scenes: nothing goes to Google.
+const MAILING_LIST = (attiva: boolean) => `
+from django.utils import timezone
+from apps.gruppi_google import membri, servizi
+from apps.gruppi_google.models import Lista, MembroLista, Prefisso
+from apps.impostazioni import funzioni
+from apps.organizzazione.models import Unita
+funzioni.imposta(funzioni.GRUPPI_GOOGLE, ${attiva ? 'True' : 'False'})
+Prefisso.objects.all().delete()
+if ${attiva ? 'True' : 'False'}:
+    servizi.configura("esempio.it", "direzione@esempio.it")
+    servizi.imposta("COCA", None, "coca", ["COCA"])
+    servizi.imposta("GENITORI", None, "genitori", ["TUTTI_GENITORI"])
+    reparto = Unita.objects.get(nome="Antares")
+    servizi.imposta("UNITA", reparto, "reparto", ["STAFF", "GENITORI"])
+    adesso = timezone.now()
+    for lista in Lista.objects.exclude(tipo="TUTTI_GENITORI"):
+        Lista.objects.filter(pk=lista.pk).update(collegata_il=adesso, aggiornata_il=adesso)
+        for a in membri.previsti(lista).attesi.values():
+            MembroLista.objects.create(
+                lista=lista, persona=a.posti[0].persona, indirizzo=a.indirizzo, ruolo=a.ruolo
+            )
+`
+
 const SCENE: Scena[] = [
   { nome: 'comune/accesso', percorso: '/accesso' },
   {
@@ -1317,6 +1341,29 @@ const SCENE: Scena[] = [
     mostra: 'Pagamenti',
   },
   {
+    nome: 'gruppo/mailing-list',
+    chi: 'capogruppo',
+    percorso: '/mailing-list',
+    prima: () => django(MAILING_LIST(true)),
+    dopo: () => django(MAILING_LIST(false)),
+    intera: true,
+  },
+  {
+    nome: 'gruppo/mailing-list-persone',
+    chi: 'capogruppo',
+    percorso: '/mailing-list/persone',
+    prima: () => django(MAILING_LIST(true)),
+    dopo: () => django(MAILING_LIST(false)),
+  },
+  {
+    nome: 'genitore/mailing-list',
+    chi: 'genitore',
+    percorso: '/email',
+    prima: () => django(MAILING_LIST(true)),
+    dopo: () => django(MAILING_LIST(false)),
+    mostra: 'Le mailing list',
+  },
+  {
     nome: 'gruppo/impostazioni-paypal',
     chi: 'tesoriera',
     percorso: '/impostazioni',
@@ -1679,6 +1726,8 @@ const ENV_DJANGO = {
   QDC_FRONTEND_URL: APP,
   // As in production (DEC-311): the emails to many wait; nobody sends them here.
   QDC_EMAIL_IN_CODA: 'true',
+  // Never used: the mailing list pages only look whether it is there.
+  QDC_GRUPPI_CREDENZIALI: '/nessuna/gruppi.json',
   // As in an installation: secrets can be stored, no warning in the settings' pages.
   QDC_CHIAVE_SEGRETI: 'solo-per-le-schermate-del-manuale',
 }

@@ -96,6 +96,7 @@ def test_chi_accende_e_spegne(capogruppo, capo, ragazza):
         funzioni.SCOUTSHOP,
         funzioni.IA_ESTRATTO,
         funzioni.AUTOISCRIZIONE,
+        funzioni.GRUPPI_GOOGLE,
     ]
     assert not any(f["attiva"] for f in impostazioni["funzioni"])
     for chi in (capo, ragazza):

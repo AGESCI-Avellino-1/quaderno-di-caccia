@@ -33,6 +33,7 @@ from apps.buonacaccia.models import IscrizioneBuonaCaccia, QuotaFormazione
 from apps.core.anno import AnnoAssociativo
 from apps.dispositivi.models import Dispositivo
 from apps.fascicolo.models import Formazione, ProgettoCapo, ServizioPassato
+from apps.gruppi_google.models import MembroLista, SceltaPersona, Uscita
 from apps.iscrizioni.models import RichiestaIscrizione
 from apps.note.models import Nota, RegoleRapporto
 from apps.organizzazione.models import Incarico
@@ -71,6 +72,21 @@ def _telefono(persona: Persona) -> str:
     if not numero:
         return ""
     return f"{numero} (di {genitore.nome} {genitore.cognome})" if genitore else numero
+
+
+def _mailing_list(persona: Persona) -> dict | None:
+    """The address used in the Google groups and where it is (DEC-558)."""
+    scelta = SceltaPersona.objects.filter(persona=persona).first()
+    dentro = MembroLista.objects.filter(persona=persona, rifiutato=False).select_related("lista")
+    uscite = Uscita.objects.filter(persona=persona).select_related("lista")
+    if scelta is None and not dentro and not uscite:
+        return None
+    return {
+        "Indirizzo scelto": (scelta.indirizzo if scelta else "") or "Quello dell'app",
+        "Riceve le email": "Sì" if scelta is None or scelta.riceve else "No",
+        "Mailing list": ", ".join(f"{r.lista.indirizzo} ({r.indirizzo})" for r in dentro),
+        "Uscita da": ", ".join(u.lista.indirizzo for u in uscite),
+    }
 
 
 def fascicolo(persona: Persona) -> dict:
@@ -344,6 +360,7 @@ def fascicolo(persona: Persona) -> dict:
             # One split between the stock and the order is one for the family (DEC-543).
             for parti in riunisci(persona.richieste_shop.order_by("-creato_il", "pk"))
         ],
+        "mailing_list": _mailing_list(persona),
         "email_scelte": (
             {
                 "Eventi": p.eventi,
@@ -755,6 +772,8 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             _cancella_storico(oggetti)
             for oggetto in oggetti:
                 oggetto.delete()
+        # Their address leaves the Google groups at the next update (DEC-558).
+        MembroLista.objects.filter(persona=persona).update(persona=None)
         reperibilita = list(ReperibilitaEvento.objects.filter(persona=persona))
         _cancella_storico(reperibilita)
         for r in reperibilita:
@@ -766,6 +785,8 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             VisibilitaGenitori,
             PreferenzeEmail,
             Invito,
+            SceltaPersona,
+            Uscita,
         ):
             oggetti = list(modello.objects.filter(persona=persona))
             _cancella_storico(oggetti)

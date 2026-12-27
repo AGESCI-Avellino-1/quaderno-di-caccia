@@ -29,8 +29,12 @@ def configurato() -> bool:
 
 
 def _credenziali() -> dict:
+    return leggi_credenziali(settings.QDC_DRIVE_CREDENZIALI)
+
+
+def leggi_credenziali(percorso: str) -> dict:
     try:
-        return json.loads(Path(settings.QDC_DRIVE_CREDENZIALI).read_text())
+        return json.loads(Path(percorso).read_text())
     except (OSError, ValueError) as errore:
         raise ErroreDrive(
             "Le credenziali del Drive non si leggono: avvisa chi ha installato l'app."
@@ -38,12 +42,17 @@ def _credenziali() -> dict:
 
 
 def _token() -> str:
-    chiave = _credenziali()
+    return token_di(_credenziali(), AMBITO)
+
+
+def token_di(chiave: dict, ambito: str) -> str:
+    """A token of the service account for these permissions: the Drive's, or the mailing
+    lists' (DEC-558)."""
     adesso = int(time.time())
     asserzione = jwt.encode(
         {
             "iss": chiave["client_email"],
-            "scope": AMBITO,
+            "scope": ambito,
             "aud": URL_TOKEN,
             "iat": adesso,
             "exp": adesso + 600,

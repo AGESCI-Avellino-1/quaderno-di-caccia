@@ -103,6 +103,8 @@ export const PAGINE: Record<string, Pagina> = {
   dispositivi: { titolo: 'Password e sicurezza' },
   modifiche: { titolo: 'Modifiche da inviare' },
   impostazioni: { titolo: 'Impostazioni' },
+  'mailing-list': { titolo: 'Mailing list' },
+  'mailing-list-persone': { titolo: 'Indirizzi delle persone', sopra: 'mailing-list' },
   account: { titolo: 'Account' },
   aggiornamenti: { titolo: 'Aggiornamenti' },
   riunioni: { titolo: 'Riunioni' },

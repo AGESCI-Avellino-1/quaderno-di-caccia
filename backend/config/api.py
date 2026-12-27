@@ -26,6 +26,7 @@ from apps.eventi.api import router as eventi_router
 from apps.eventi.api_riunioni import router as riunioni_router
 from apps.eventi.api_turni import router as turni_router
 from apps.fascicolo.api import router as fascicolo_router
+from apps.gruppi_google.api import router as gruppi_google_router
 from apps.impersonazione.api import router as impersonazione_router
 from apps.importazione.api import router as importazione_router
 from apps.impostazioni.api import router as impostazioni_router
@@ -93,6 +94,7 @@ api.add_router("/", verbali_router)
 api.add_router("/", banca_router)
 api.add_router("/", babbonatale_router)
 api.add_router("/", scoutshop_router)
+api.add_router("/", gruppi_google_router)
 api.add_router("/", scoutshop_deposito_router)
 api.add_router("/", cerimonie_router)
 api.add_router("/", impostazioni_router)

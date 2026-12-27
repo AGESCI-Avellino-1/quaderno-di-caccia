@@ -511,6 +511,12 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/diritti',
           descrizione: 'Accesso, copia e cancellazione dei dati',
         },
+        p.gruppi_google && {
+          nome: 'Mailing list',
+          icona: 'envelope-at',
+          to: '/mailing-list',
+          descrizione: 'I gruppi Google di staff, genitori, R/S e Comunità capi',
+        },
         // For all who read the list, the ragazzi of the reparto too (DEC-350, DEC-383).
         p.vede_animali && {
           nome: 'Animali di squadriglia',

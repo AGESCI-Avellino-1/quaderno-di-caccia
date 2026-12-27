@@ -20,6 +20,7 @@ CERIMONIE = "cerimonie"
 SCOUTSHOP = "scoutshop"
 IA_ESTRATTO = "ia_estratto"
 AUTOISCRIZIONE = "autoiscrizione"
+GRUPPI_GOOGLE = "gruppi_google"
 
 
 @dataclass(frozen=True)
@@ -90,6 +91,17 @@ _FUNZIONI += (
         "genitori lo hanno autorizzato per iscritto. Lo staff dell'unità o un capogruppo lo "
         "segna nella scheda del ragazzo/a con «Autoiscrizione»; l'autorizzazione firmata la "
         "conserva il gruppo.",
+    ),
+)
+# DEC-558
+_FUNZIONI += (
+    Funzione(
+        GRUPPI_GOOGLE,
+        "Mailing list con i gruppi Google",
+        "Per chi ha Google Workspace: l'app crea e tiene aggiornati i gruppi Google di staff, "
+        "genitori, R/S e Comunità capi, per scrivere a tutti con un solo indirizzo e per "
+        "condividere le cartelle di foto e video. Gli indirizzi email dei membri vanno a "
+        "Google. Spenta, i gruppi restano su Google ma l'app non li aggiorna più.",
     ),
 )
 FUNZIONI: dict[str, Funzione] = {f.chiave: f for f in _FUNZIONI}

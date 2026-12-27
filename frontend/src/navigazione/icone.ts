@@ -33,6 +33,7 @@ import collection from 'bootstrap-icons/icons/collection.svg?raw'
 import compass from 'bootstrap-icons/icons/compass.svg?raw'
 import creditCard from 'bootstrap-icons/icons/credit-card.svg?raw'
 import diagram3 from 'bootstrap-icons/icons/diagram-3.svg?raw'
+import envelopeAt from 'bootstrap-icons/icons/envelope-at.svg?raw'
 import envelopeOpen from 'bootstrap-icons/icons/envelope-open.svg?raw'
 import envelopePaper from 'bootstrap-icons/icons/envelope-paper.svg?raw'
 import eyeSlash from 'bootstrap-icons/icons/eye-slash.svg?raw'
@@ -143,6 +144,7 @@ export const ICONE = {
   download: download,
   fire: fire,
   gift: gift,
+  'envelope-at': envelopeAt,
   'envelope-open': envelopeOpen,
   'envelope-paper': envelopePaper,
   eye: eye,

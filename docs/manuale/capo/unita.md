@@ -245,6 +245,20 @@ Chi lascia il reparto esce da solo dall'Alta Squadriglia. Se nel libro delle
 [cerimonie e tradizioni](../cerimonie) c'è la cerimonia d'ingresso, chi viene segnato tra chi
 l'ha vissuta entra quel giorno, e chi entra da qui compare da solo tra chi l'ha vissuta.
 
+## Mailing list
+
+Se il gruppo usa le [mailing list](../gruppo/mailing-list), nella pagina dell'unità, in **Staff e
+incarichi**, il riquadro **Mailing list** ti dà gli indirizzi a cui scrivere: staff, genitori e, in
+R/S, rover e scolte. Scrivi dalla tua email, quella con cui sei nel gruppo: il messaggio arriva a
+tutti. Sotto ogni indirizzo c'è chi non la riceve perché nella scheda manca l'email.
+
+A genitori e R/S scrivete solo voi dello staff e i capigruppo; chi risponde scrive a chi ha mandato
+il messaggio, non a tutti.
+
+**Foto e video**: crea una cartella su Google Drive e condividila con l'indirizzo della mailing
+list. La apre chi è nel gruppo in quel momento: chi arriva la trova, chi esce non la vede più.
+Caricare foto e video si fa su Google, non nell'app.
+
 ## Età per la lista d'attesa
 
 Ogni unità ha un'età minima e una massima (al 30 aprile), che la lista d'attesa usa per

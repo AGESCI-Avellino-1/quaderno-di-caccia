@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "apps.attesa",
     "apps.tribu",
     "apps.babbonatale",
+    "apps.gruppi_google",
     "apps.scoutshop",
     "apps.cerimonie",
     "apps.aggiornamenti",
@@ -279,6 +280,8 @@ QDC_BANNER_INSTALLAZIONE_GIORNI = env.int("QDC_BANNER_INSTALLAZIONE_GIORNI", def
 # account's JSON key and the id of the folder. Empty: archiving is not available.
 QDC_DRIVE_CREDENZIALI = env("QDC_DRIVE_CREDENZIALI", default="")
 QDC_DRIVE_CARTELLA = env("QDC_DRIVE_CARTELLA", default="")
+# Mailing lists as Google Groups (DEC-558): empty, the Drive's service account.
+QDC_GRUPPI_CREDENZIALI = env("QDC_GRUPPI_CREDENZIALI", default="")
 # Key of the fingerprint of an archived person's codice fiscale (DEC-217), used only for
 # that: set once and never changed, or who comes back is no longer recognised. Empty:
 # archiving is not available.

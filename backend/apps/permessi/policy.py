@@ -1027,6 +1027,18 @@ def puo_gestire_account(user) -> bool:
     return e_amministratore(user)
 
 
+def puo_gestire_gruppi_google(user) -> bool:
+    """The mailing lists (DEC-558): prefixes, which groups, everyone's address, also written
+    in their place. Capigruppo and the technical administrator."""
+    return e_capogruppo(user) or e_amministratore(user)
+
+
+def puo_vedere_gruppi_google(user, unita: Unita) -> bool:
+    """The addresses of a unit's lists, to write to them, and who has no email: its staff and
+    who manages them (DEC-558)."""
+    return puo_gestire_gruppi_google(user) or e_staff(user, unita)
+
+
 def puo_revocare_dispositivi_altrui(user) -> bool:
     """Capigruppo (DEC-23, DEC-97) and the technical administrator, who manages
     accounts (DEC-12)."""

@@ -29,6 +29,7 @@ BLOCCATE = [
     (None, re.compile(r"^/api/v1/calendario(/rigenera)?$")),  # the secret feed address
     ("scrittura", re.compile(r"^/api/v1/persone/\d+/visibilita-genitori$")),  # DEC-26
     ("scrittura", re.compile(r"^/api/v1/io/email$")),  # DEC-157
+    ("scrittura", re.compile(r"^/api/v1/io/gruppi-google")),  # DEC-558
     ("scrittura", re.compile(r"^/api/v1/io/telefono$")),  # one's own choice (DEC-301)
     ("scrittura", re.compile(r"^/api/v1/io/email-propria$")),  # one's own address (DEC-530)
     ("scrittura", re.compile(r"^/api/v1/persone/\d+/nuova-password$")),  # DEC-535

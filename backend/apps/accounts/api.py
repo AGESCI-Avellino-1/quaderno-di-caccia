@@ -156,6 +156,8 @@ class Profilo(Schema):
     scoutshop_da_confermare: int = 0
     # The stocks of its items (DEC-543): every capo.
     scoutshop_deposito: bool = False
+    # The mailing lists as Google Groups (DEC-558): who manages them.
+    gruppi_google: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
     cerimonie: bool = False
     # The «Verbali» page (DEC-460): who reads at least one set of minutes.
@@ -296,6 +298,8 @@ def _funzioni(user) -> dict:
             _scoutshop_da_confermare(user) if funzioni.SCOUTSHOP in attive else 0
         ),
         "scoutshop_deposito": funzioni.SCOUTSHOP in attive and policy.puo_usare_deposito_shop(user),
+        "gruppi_google": funzioni.GRUPPI_GOOGLE in attive
+        and policy.puo_gestire_gruppi_google(user),
         "cerimonie": funzioni.CERIMONIE in attive
         and (policy.puo_scrivere_voci(user) or policy.voci_visibili(user).exists()),
     }

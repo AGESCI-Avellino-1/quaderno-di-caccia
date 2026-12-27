@@ -39,6 +39,7 @@ organizzazione
 privacy
 fine-anno
 impostazioni
+mailing-list
 assemblea
 peg
 criteri-ammissione

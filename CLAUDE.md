@@ -535,6 +535,9 @@ implements them:
   and traditions (`apps/cerimonie`, DEC-437, built: entries, who writes, readers added by hand or
   by conditions, the register of who lived each, attachments, the texts offline, the totem
   ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order; DEC-534: several confirmed at once, one fee per person shared by its requests; DEC-543: the stocks, `deposito.py`, below, `RichiestaShop.quota` a foreign key, recalculated by `servizi._ricalcola_quota`).
+- Mailing lists as Google Groups (DEC-558, `apps/gruppi_google`): managed by the capigruppo and the
+  technical administrator (`policy.puo_gestire_gruppi_google`); the app decides who is in, nobody is
+  added by hand; details in `backend/CLAUDE.md`.
 - The ScoutShop stocks (DEC-543, `scoutshop/deposito.py`, `api_deposito.py`): one of the group
   (`unita` None) and one per unit, linked units sharing theirs (`deposito_di`); the sum of
   `MovimentoScorta` by item and size, less what confirmed requests book. A request may be split in

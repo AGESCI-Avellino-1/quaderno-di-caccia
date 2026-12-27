@@ -44,6 +44,14 @@ Puoi aggiungere la tua rilettura:
 ![La rilettura del Punto della Strada sul computer](../img/ragazzo/rilettura-computer.png){.computer width="65%"}
 :::
 
+## La mailing list del clan
+
+Se il gruppo usa le mailing list, puoi essere in quella dei rover e delle scolte della tua unità:
+ricevi le email dello staff e apri le cartelle di foto e video condivise. In **Privacy e
+preferenze** (nel menu del profilo), sotto **Le mailing list**, puoi usare un'altra email, restare
+solo per foto e video o uscire. È spiegato passo per passo in [Le mie
+email](../genitore/email.md#le-mailing-list).
+
 ## La Carta di clan
 
 In **La mia Strada** tocca **Leggi la Carta di clan**: vedi la versione in vigore e quelle

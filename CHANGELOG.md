@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.31.1 — 27 dicembre 2026
+
+### Novità
+
+**Distintivi da consegnare**: nell'app installata sul Mac **Scarica PDF** apriva una finestra bianca, anche se il file arrivava nei Download. Ora scarica il file senza aprire finestre.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.31.1
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, non su un Mac. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.31.0 — 27 dicembre 2026
 
 ### Novità

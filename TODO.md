@@ -171,6 +171,12 @@ barra fissa in fondo con «Modifiche non salvate» e «Salva le presenze»; doma
 testo più chiaro sotto «Aggiungi un capo». «Aggiungi» non salva da solo: con un solo capo segnato, tabella dei partecipanti e
 budget conterebbero solo quello (`servizi.staff_presente`).
 
+**iPhone: la pagina resta ingrandita dopo aver scritto in un campo** (maintainer, 27/12, con un video; status VAL, non
+sviluppare prima del suo ok). iOS ingrandisce la pagina quando si tocca un campo con il testo sotto i 16 px e poi non torna
+indietro: i campi piccoli (`form-control-sm`, 14 px) sono 592 in 141 file, quindi succede quasi ovunque. `useFinestraVisibile`
+non interviene perché lascia stare le pagine ingrandite (DEC-370). Proposta: in `theme/qdc.scss` testo di almeno 16 px in tutti
+i campi sui dispositivi touch, senza bloccare l'ingrandimento con due dita. Da provare su un iPhone vero.
+
 ### Da verificare sul server (senza issue)
 
 Immagine `web`/`posta` (529 MB, 02/12): da guadagnare poco, le traduzioni di Django e delle librerie in

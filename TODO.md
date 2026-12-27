@@ -162,6 +162,15 @@ Già coerenti con la policy: i dati sanitari e le regole sul rapporto con il min
 con il registro degli accessi (DEC-12, DEC-43, DEC-101, DEC-199); le deroghe di squadriglia
 riservate (DEC-131…DEC-133); la protezione dei dati sul telefono (DEC-97).
 
+### In attesa del maintainer (senza issue)
+
+**Eventi: presenze non salvate perse uscendo dalla pagina** (maintainer, 27/12; se ne riparla dopo il campo, dal 30/12;
+status VAL, non sviluppare prima del suo ok). In `EventoView.vue` «Aggiungi» (un capo) e i segni restano sullo schermo finché
+non si tocca «Salva le presenze», in cima ai Partecipanti, lontano dallo Staff: chi esce perde tutto senza avviso. Proposta:
+barra fissa in fondo con «Modifiche non salvate» e «Salva le presenze»; domanda all'uscita (salva, esci senza salvare, resta);
+testo più chiaro sotto «Aggiungi un capo». «Aggiungi» non salva da solo: con un solo capo segnato, tabella dei partecipanti e
+budget conterebbero solo quello (`servizi.staff_presente`).
+
 ### Da verificare sul server (senza issue)
 
 Immagine `web`/`posta` (529 MB, 02/12): da guadagnare poco, le traduzioni di Django e delle librerie in

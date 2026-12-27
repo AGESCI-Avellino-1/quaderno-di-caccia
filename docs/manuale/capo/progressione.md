@@ -8,7 +8,7 @@ Promessa, verifiche, specialità. Tutti i capi la leggono.
 Nella Home, in **Progressione personale**, tocca **Progressione** sotto la tua unità (il nome
 dell'unità apre invece la sua pagina, con staff e squadriglie). Vedi tutti i ragazzi/e, in
 ordine di cognome, con la tappa (o il momento, o il passo) in cui sono e cosa c'è da fare:
-**Promessa da registrare**, **distintivo da consegnare**, quante cose sono **da verificare**
+**Promessa da registrare**, quanti **distintivi da consegnare**, quante cose sono **da verificare**
 e **da concordare**. Tocca un nome per aprire la sua pagina.
 
 :::{container} schermate
@@ -34,7 +34,7 @@ guardarle, ma le modifiche spettano al loro staff, quindi i pulsanti per cambiar
 **Le date.** Ogni data si può scrivere come giorno, solo mese o solo anno, quando non la sai
 precisa (per esempio per ricostruire la storia di chi c'era già).
 
-**La Promessa.** Tocca **Registra la Promessa** e scrivi la data. Se hai sbagliato, **Correggi
+**La Promessa.** Tocca **Registra la Promessa** e scrivi la data (**Il ragazzo o la ragazza lo sa già** è già spuntato). Se hai sbagliato, **Correggi
 la data della Promessa** chiede il motivo, che resta nella storia.
 
 **Correggere una data.** Se hai sbagliato una data di una tappa (o di un momento, o di un
@@ -65,6 +65,50 @@ di prima resta).
 **Allegati.** Con **Allega una foto o un PDF** tu o il ragazzo/a aggiungete qualcosa a un
 impegno, una meta, una specialità.
 
+**Immagini.** Tappe, momenti, Promessa, specialità e brevetti hanno l'immagine del distintivo, se
+il gruppo le ha caricate ([Impostazioni](../gruppo/impostazioni)): a colori quelli conquistati,
+sbiadita quella dei percorsi in corso.
+
+(distintivi-da-consegnare)=
+## Distintivi da consegnare
+
+Nella pagina della Progressione dell'unità tocca **Distintivi da consegnare**. Gli elenchi si
+formano da soli dalla Progressione di ognuno:
+
+- **Non ancora comunicati**: li avete decisi voi, il ragazzo/a non lo sa ancora. Li vedono solo i
+  capi: non il ragazzo/a, i genitori o il capo squadriglia, neanche nella sua Progressione.
+- **Comunicati, da ricevere**: il ragazzo/a sa di averlo conquistato, ma non ha ancora il
+  distintivo. Li vedono anche lui o lei, i genitori e il capo squadriglia.
+
+:::{container} schermate
+![I distintivi da consegnare sul telefono](../img/capo/distintivi-telefono.png){.telefono width="30%"}
+![I distintivi da consegnare sul computer](../img/capo/distintivi-computer.png){.computer width="65%"}
+:::
+
+Quando riconosci una tappa, una specialità o un brevetto, la conquista parte dai **non ancora
+comunicati**. Se il ragazzo/a era presente o lo sa, spunta **Il ragazzo o la ragazza lo sa già**.
+Puoi cambiare anche dopo, con **Lo sa già** e **Non lo sa ancora**.
+
+**Consegnare.** Tocca **Consegna…** e scegli:
+
+- **Dal deposito**: c'è se il distintivo è nel deposito dell'unità o del gruppo (accanto a ogni
+  voce vedi quanti ce ne sono, con gli [ordini allo ScoutShop](../scoutshop) accesi). Si scala un
+  pezzo, prima da quello dell'unità; non crea quote né spese, perché è già stato pagato;
+- **L'abbiamo noi, o è stato consegnato in passato**: il deposito non cambia. Usalo anche per
+  segnare le consegne degli anni scorsi, con la data che ricordi;
+- **Consegna simbolica**: solo se in deposito non c'è. Il ragazzo/a lo sa, e il distintivo resta tra
+  quelli da ricevere. Quando arriva fai la consegna vera: restano scritte tutte e due le date.
+
+Se hai sbagliato, **Annulla la consegna**: il pezzo torna nel deposito da cui era uscito.
+
+**Aggiungere a mano.** Con **Aggiungi un distintivo** scegli chi e che cosa: la conquista viene
+scritta anche nella sua Progressione.
+
+Consegna e conferma lo staff dell'unità del ragazzo/a; gli altri capi vedono gli elenchi senza
+cambiarli. Nessuno riceve email o notifiche. Le stesse cose si fanno dalla Progressione del
+ragazzo/a, in **Distintivi da ricevere**. Le Promesse registrate prima di questa funzione
+risultano già consegnate; le specialità di squadriglia non hanno un distintivo ma un guidone verde.
+
 ## Esploratori e guide
 
 :::{container} schermate
@@ -73,18 +117,17 @@ impegno, una meta, una specialità.
 :::
 
 - **Riconosci la tappa (Consiglio della Legge)**: scrivi il giorno del Consiglio; dallo
-  stesso giorno inizia la tappa successiva.
-- **Distintivo consegnato**: segna il giorno della consegna.
+  stesso giorno inizia la tappa successiva, con il suo [distintivo](distintivi-da-consegnare).
 - **Entrato più grande: colloca in un'altra tappa**: per chi entra in reparto più grande,
   dopo la Promessa, con la motivazione.
 - **Mete**: il ragazzo/a può segnarne una come **riservata**: la vedono lui o lei, i genitori e i
   capi, mai il capo squadriglia.
-- **Specialità e brevetti**: tocca **Aggiungi**, scrivi parte del nome e scegli dall'elenco che
-  si restringe, poi scrivi la carta (anche dopo) e il maestro (anche un adulto esterno). Quando è
-  pronto, **Conquistata (Consiglio della Legge)** con il giorno della conquista; poi
-  **Distintivo consegnato**. Per ricostruire la storia spunta **Già conquistata in passato**.
+- **Specialità e brevetti**: tocca **Aggiungi**, cerca per nome e tocca quella giusta nella
+  griglia, poi scrivi la carta (anche dopo) e il maestro (anche un adulto esterno). Quando è
+  pronto, **Conquistata (Consiglio della Legge)** con il giorno della conquista. Per ricostruire la storia spunta **Già conquistata in passato**.
 - **Da confermare**: specialità e brevetti li aggiungono anche il ragazzo/a e il suo capo
-  squadriglia. Non contano finché non tocchi **Conferma**; con **Scarta** e poi **Sì, scarta** li togli, con la carta e gli allegati. Nella pagina
+  squadriglia; quelli segnalati dal capo squadriglia il ragazzo/a non li vede finché non li
+  confermi. Non contano finché non tocchi **Conferma**; con **Scarta** e poi **Sì, scarta** li togli, con la carta e gli allegati. Nella pagina
   **Sentiero del reparto** vedi chi ne ha da confermare.
 - **Anni chiusi**: la Progressione si corregge sempre, anche con le date di un anno chiuso,
   senza farlo riaprire.

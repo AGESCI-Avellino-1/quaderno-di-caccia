@@ -2174,6 +2174,24 @@ def puo_proporre_competenza(user, persona: Persona) -> bool:
     return _csq_di(user, persona)
 
 
+def vede_distintivi_da_comunicare(user) -> bool:
+    """What the staff decided and the ragazzo does not know yet (DEC-556): the capi, never the
+    ragazzo, the parents or the CSQ."""
+    return e_capo_censito(user)
+
+
+def puo_segnalare_distintivi(user, persona: Persona) -> bool:
+    """The CSQ, not the VCSQ, reports the specialità and brevetti conquered by the others of
+    the patrol; the ragazzo reads them once the staff confirms (DEC-556)."""
+    return _livello_personale(user, persona) == LivelloAccesso.NESSUNO and _csq_di(user, persona)
+
+
+def puo_vedere_consegne_unita(user, unita: Unita) -> bool:
+    """The badges to hand over in a unit (DEC-556): every capo, as the Progressione. Handing
+    over and confirming is of the ragazzo's staff (`puo_gestire_progressione`)."""
+    return e_capo_censito(user) and unita.tipo != TipoUnita.COMUNITA_CAPI
+
+
 def puo_proporre_verifica(user, persona: Persona) -> bool:
     """Ask for a validation: the ragazzo, their CSQ (DEC-13, DEC-61), the staff."""
     if puo_proporre_percorsi(user, persona):

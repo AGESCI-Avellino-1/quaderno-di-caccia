@@ -2,9 +2,17 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { api, type ImmaginiPP, type VoceImmagine } from '@/api/qdc'
+import {
+  api,
+  type DistintivoPP,
+  type ImmaginiPP,
+  type SchedaProgressione,
+  type VoceImmagine,
+} from '@/api/qdc'
+import AggiungiConquista from '@/components/AggiungiConquista.vue'
 import GrigliaDistintivi from '@/components/GrigliaDistintivi.vue'
 import ImmaginiProgressione from '@/components/ImmaginiProgressione.vue'
+import VoceDistintivo from '@/components/VoceDistintivo.vue'
 
 const VOCI = [
   { codice: 'A', nome: 'Allevatore', immagine: '/api/v1/progressione/immagini/a.webp' },
@@ -109,5 +117,101 @@ describe('immagini della Progressione nelle impostazioni', () => {
       false,
     )
     expect(pagina.text()).toContain('Immagini aggiornate: 2 scaricate.')
+  })
+})
+
+const daConsegnare: DistintivoPP = {
+  tipo: 'COMPETENZA',
+  id: 9,
+  persona_id: 3,
+  persona: 'Prova Lia',
+  gruppo: 'Specialità',
+  nome: 'Cuoco',
+  immagine: '',
+  conquistato: { data: '2026-12-01', precisione: 'GIORNO' },
+  da_comunicare: true,
+  simbolica: null,
+  consegnato: null,
+  disponibili: { unita: 0, gruppo: 2 },
+  dal_deposito: '',
+}
+const montaVoce = (voce: Partial<DistintivoPP>, gestisce = true) =>
+  mount(VoceDistintivo, { props: { voce: { ...daConsegnare, ...voce }, gestisce } })
+const premi = async (pagina: ReturnType<typeof montaVoce>, testo: string) => {
+  await pagina
+    .findAll('button')
+    .find((b) => b.text().startsWith(testo))!
+    .trigger('click')
+  await flushPromises()
+}
+
+describe('consegna di un distintivo', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+  afterEach(() => vi.restoreAllMocks())
+
+  it('se è in deposito si scala da lì e la consegna simbolica non si propone', async () => {
+    const scheda = { persona_id: 3 } as SchedaProgressione
+    const consegna = vi.spyOn(api, 'consegnaDistintivo').mockResolvedValue(scheda)
+    const pagina = montaVoce({})
+    expect(pagina.text()).toContain('Disponibile: 2 in quello del gruppo')
+    expect(pagina.text()).toContain('Non comunicato')
+    await premi(pagina, 'Consegna…')
+    expect(pagina.text()).not.toContain('Consegna simbolica')
+    await pagina.find('form').trigger('submit')
+    await flushPromises()
+    expect(consegna.mock.calls[0]![1]).toBe('DEPOSITO')
+    expect(pagina.emitted('cambiata')![0]).toEqual([scheda, 'Consegna del distintivo registrata.'])
+  })
+
+  it('se non c’è la può fare simbolica', async () => {
+    const consegna = vi.spyOn(api, 'consegnaDistintivo').mockResolvedValue({} as SchedaProgressione)
+    const pagina = montaVoce({ disponibili: { unita: 0, gruppo: 0 } })
+    expect(pagina.text()).toContain('Non è in deposito')
+    await premi(pagina, 'Consegna…')
+    await pagina.find('input[value="SIMBOLICA"]').setValue()
+    await pagina.find('form').trigger('submit')
+    await flushPromises()
+    expect(consegna.mock.calls[0]![1]).toBe('SIMBOLICA')
+  })
+
+  it('l’annullamento chiede conferma e dice dove torna il pezzo', async () => {
+    const annulla = vi.spyOn(api, 'annullaConsegna').mockResolvedValue({} as SchedaProgressione)
+    const pagina = montaVoce({
+      da_comunicare: false,
+      consegnato: { data: '2026-12-20', precisione: 'GIORNO' },
+      disponibili: null,
+      dal_deposito: 'Reparto Prova (G1)',
+    })
+    await premi(pagina, 'Annulla la consegna')
+    expect(annulla).not.toHaveBeenCalled()
+    expect(pagina.text()).toContain('torna nel deposito: Reparto Prova (G1)')
+    await premi(pagina, 'Sì, annulla')
+    expect(annulla).toHaveBeenCalledOnce()
+  })
+
+  it('chi legge soltanto non ha pulsanti', () => {
+    const pagina = montaVoce({ da_comunicare: false, disponibili: null }, false)
+    expect(pagina.findAll('button')).toHaveLength(0)
+    expect(pagina.text()).not.toContain('deposito')
+  })
+})
+
+describe('conquista segnalata dal capo squadriglia', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+  afterEach(() => vi.restoreAllMocks())
+
+  it('propone solo specialità e brevetti, senza dire chi lo sa', async () => {
+    vi.spyOn(api, 'progressione').mockResolvedValue({
+      persona_id: 3,
+      periodi: [{ id: 1, attivo: true, promessa: null, tappe: [] }],
+      competenze: [],
+    } as unknown as SchedaProgressione)
+    const pagina = mount(AggiungiConquista, {
+      props: { id: 's', branca: 'EG', segnala: true, ragazzi: [{ id: 3, nome: 'Lia Prova' }] },
+    })
+    const cose = pagina.findAll('#s-cosa option').map((o) => o.text())
+    expect(cose).toEqual(['—', 'Specialità', 'Brevetto di competenza'])
+    expect(pagina.text()).not.toContain('lo sa già')
+    expect(pagina.find('button[type="submit"]').attributes('disabled')).toBeDefined()
   })
 })

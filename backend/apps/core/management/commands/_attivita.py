@@ -22,6 +22,7 @@ from apps.core.anno import AnnoAssociativo
 from apps.core.codice_fiscale import calcola
 from apps.iscrizioni.models import CodiceIscrizione
 from apps.organizzazione.models import TipoUnita, Unita
+from apps.progressione.models import Promessa
 
 # Fixed, so that the manual can show the page it opens.
 CODICE_ISCRIZIONE = "CERCHIO2027"
@@ -478,16 +479,23 @@ def crea_attivita(email) -> None:
     inizio = {"data": date(anno.anno_fine - 2, 10, 15).isoformat(), "precisione": "MESE"}
     scheda = capo_reparto("post", f"/persone/{giulia}/progressione/sentiero", inizio)
     tappa = scheda["periodi"][-1]["tappe"][0]["id"]
+    capo_reparto("post", f"/distintivi/TAPPA/{tappa}/consegna", {**inizio, "modo": "A_MANO"})
     capo_reparto(
         "post",
         f"/progressione/tappe/{tappa}/riconosci",
-        {"data": date(anno.anno_fine - 1, 5, 20).isoformat(), "precisione": "GIORNO"},
+        {"data": date(anno.anno_fine - 1, 5, 20).isoformat(), "comunicato": True},
     )
     periodo = scheda["periodi"][-1]["id"]
     capo_reparto(
         "post",
         f"/progressione/periodi/{periodo}/promessa",
-        {"data": date(anno.anno_fine - 1, 3, 8).isoformat(), "precisione": "GIORNO"},
+        {"data": date(anno.anno_fine - 1, 3, 8).isoformat(), "comunicato": True},
+    )
+    promessa = Promessa.objects.get(periodo_id=periodo)
+    capo_reparto(
+        "post",
+        f"/distintivi/PROMESSA/{promessa.pk}/consegna",
+        {"data": promessa.data.isoformat(), "modo": "A_MANO"},
     )
     scheda = capo_reparto(
         "post",
@@ -525,6 +533,16 @@ def crea_attivita(email) -> None:
         },
     )
     capo_reparto("post", f"/competenze/{scheda['competenze'][-1]['id']}/avvia", {})
+    # One she does not know of yet: only the capi see it (DEC-556).
+    capo_reparto(
+        "post",
+        f"/persone/{giulia}/progressione/competenze",
+        {
+            "tipo": "SPECIALITA",
+            "codice": "EGSP023",  # Cuoco
+            "conquistata": {"data": (date.today() - timedelta(days=3)).isoformat()},
+        },
+    )
 
     # A registration code for the cerchio (DEC-120).
     codice = capo_cerchio(
@@ -670,7 +688,7 @@ def crea_attivita(email) -> None:
     capo_clan(
         "post",
         f"/progressione/periodi/{periodo}/promessa",
-        {"data": date(anno.anno_fine - 2, 12, 8).isoformat()},
+        {"data": date(anno.anno_fine - 2, 12, 8).isoformat(), "comunicato": True},
     )
     capo_clan("post", f"/progressione/periodi/{periodo}/carta", {"data": inizio_anno.isoformat()})
     scheda = capo_clan(
@@ -733,7 +751,7 @@ def crea_attivita(email) -> None:
     capo_cerchio(
         "post",
         f"/progressione/periodi/{periodo}/promessa",
-        {"data": date(anno.anno_fine - 1, 2, 22).isoformat()},
+        {"data": date(anno.anno_fine - 1, 2, 22).isoformat(), "comunicato": True},
     )
     scheda = capo_cerchio(
         "post",

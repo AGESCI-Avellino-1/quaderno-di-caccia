@@ -54,6 +54,8 @@ watch(
             >Imprese e specialità di squadriglia</RouterLink
           >
         </template>
+        ·
+        <RouterLink :to="`/unita/${props.id}/distintivi`">Distintivi da consegnare</RouterLink>
       </p>
       <StagioniLC v-if="dati.branca === 'LC'" :unita="props.id" />
       <p v-if="!dati.ragazzi.length" class="small">Nessun ragazzo nell'unità.</p>
@@ -75,7 +77,14 @@ watch(
             </div>
             <div v-if="r.sentiero_aperto" class="small d-flex flex-wrap gap-3">
               <span v-if="!r.promessa">Promessa da registrare</span>
-              <span v-if="!r.distintivo && dati.branca === 'EG'">distintivo da consegnare</span>
+              <!-- DEC-556 -->
+              <span v-if="r.distintivi">
+                {{
+                  r.distintivi === 1
+                    ? '1 distintivo da consegnare'
+                    : `${r.distintivi} distintivi da consegnare`
+                }}
+              </span>
               <span v-if="r.impegni_da_verificare" class="badge theme-warning">
                 {{ r.impegni_da_verificare }} da verificare
               </span>

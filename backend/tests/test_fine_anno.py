@@ -96,6 +96,7 @@ def test_chiudere_e_riaprire_un_anno(capo, capogruppo, banca):
 
 def test_l_anno_chiuso_non_blocca_la_progressione(capo, capogruppo, ragazza, reparto):
     """DEC-523: dates of a closed year are recorded and corrected without reopening it."""
+    from apps.progressione import consegne
     from apps.progressione import servizi as pp
     from apps.progressione.models import Tappa
 
@@ -110,9 +111,14 @@ def test_l_anno_chiuso_non_blocca_la_progressione(capo, capogruppo, ragazza, rep
     promessa.refresh_from_db()
     assert promessa.data == PASSATO.inizio + timedelta(days=6)
     scoperta = Tappa.objects.get(periodo=periodo, fase="SCOPERTA")
-    pp.consegna_distintivo(
-        scoperta, pp.DataParziale.giorno(PASSATO.inizio + timedelta(days=9)), capo.utente
+    consegne.consegna(
+        consegne.trova("TAPPA", scoperta.pk),
+        consegne.Modo.A_MANO,
+        pp.DataParziale.giorno(PASSATO.inizio + timedelta(days=9)),
+        capo.utente,
     )
+    scoperta = Tappa.objects.get(pk=scoperta.pk)
+    assert scoperta.distintivo.data == PASSATO.inizio + timedelta(days=9)
 
 
 def test_promemoria_dal_primo_novembre():

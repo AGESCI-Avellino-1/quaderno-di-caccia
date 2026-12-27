@@ -1,5 +1,6 @@
 """Progressione Personale (see models). Who may do what: apps.permessi.policy."""
 
+from collections import Counter
 from datetime import date, datetime
 
 from django.core.exceptions import ValidationError
@@ -18,8 +19,9 @@ from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, TipoUnita, Unita
 from apps.organizzazione.servizi import simboli_reparto
 from apps.permessi import policy
+from apps.scoutshop import deposito
 
-from . import distintivi, servizi
+from . import consegne, distintivi, servizi, visibilita
 from .models import (
     AllegatoPP,
     CartaClan,
@@ -97,6 +99,10 @@ class TappaOut(Schema):
     nota_rettifica: str
     # The badge's image, empty without one (DEC-557); so in the schemas below.
     immagine: str = ""
+    # For the capi only: the ragazzo does not know yet (DEC-556).
+    da_comunicare: bool = False
+    # Handed over only as a sign: the badge is still to come.
+    simbolica: DataOut | None = None
 
 
 class RevisioneOut(Schema):
@@ -203,6 +209,7 @@ class PeriodoOut(Schema):
     passaggio: PassaggioRiassunto | None
     promessa: DataOut | None
     immagine_promessa: str = ""
+    promessa_da_comunicare: bool = False
     tappe: list[TappaOut]
     # R/S only (DEC-67).
     firma_carta: DataOut | None = None
@@ -235,6 +242,8 @@ class CompetenzaOut(Schema):
     da_confermare: bool = False
     proposta_da: str = ""
     immagine: str = ""
+    da_comunicare: bool = False
+    simbolica: DataOut | None = None
 
 
 class PostoOut(Schema):
@@ -248,6 +257,32 @@ class PostoOut(Schema):
     impegno_id: int | None
     verificato_il: date | None
     sede_nome: str
+
+
+class DisponibiliOut(Schema):
+    unita: int
+    gruppo: int
+
+
+class DistintivoOut(Schema):
+    """A badge conquered (DEC-556): to tell, to receive or received."""
+
+    tipo: str  # TAPPA, COMPETENZA or PROMESSA
+    id: int
+    persona_id: int
+    persona: str
+    gruppo: str
+    nome: str
+    immagine: str
+    conquistato: DataOut | None
+    da_comunicare: bool
+    simbolica: DataOut | None
+    consegnato: DataOut | None
+    # The free pieces, for the capi only: the families are not told of the stocks (DEC-543).
+    # None also when the ScoutShop orders are switched off.
+    disponibili: DisponibiliOut | None = None
+    # The stock the piece came from.
+    dal_deposito: str = ""
 
 
 class SchedaOut(Schema):
@@ -273,11 +308,14 @@ class SchedaOut(Schema):
     puo_proporre_verifica: bool
     # Specialità and brevetti E/G inserted to be confirmed by the staff (DEC-524).
     puo_proporre_competenza: bool = False
+    # The CSQ, for the others of the patrol: what they report the ragazzo sees once confirmed.
+    segnala: bool = False
+    distintivi: list[DistintivoOut] = []
     sedi: list[dict]
     tipi_conclusione: list[dict]
 
 
-def _tappa_out(t: Tappa, immagine: str = "") -> dict:
+def _tappa_out(t: Tappa, immagine: str = "", ancora_in_corso: bool = False) -> dict:
     distintivo = getattr(t, "distintivo", None)
     return {
         "id": t.pk,
@@ -286,11 +324,14 @@ def _tappa_out(t: Tappa, immagine: str = "") -> dict:
         "inizio": _d(t.data_inizio, t.precisione_inizio),
         "collocamento": t.collocamento,
         "motivazione": t.motivazione,
-        "completata": _d(t.completata_il, t.precisione_completata),
-        "in_corso": t.data_fine is None and t.periodo.data_fine is None,
+        # Recognised and not told (DEC-556): as before, for who does not know.
+        "completata": (None if ancora_in_corso else _d(t.completata_il, t.precisione_completata)),
+        "in_corso": (ancora_in_corso or t.data_fine is None) and t.periodo.data_fine is None,
         "distintivo": _d(distintivo.data, distintivo.precisione) if distintivo else None,
         "nota_rettifica": t.nota_rettifica,
         "immagine": immagine,
+        "da_comunicare": t.da_comunicare and not ancora_in_corso,
+        "simbolica": _d(t.simbolica_il, t.precisione_simbolica),
     }
 
 
@@ -345,9 +386,66 @@ def _competenza_out(c: PercorsoCompetenza, immagini: dict[str, str] | None = Non
         "motivo_interruzione": c.motivo_interruzione,
         "allegati": _allegati(c) if c.periodo_id else [],
         "da_confermare": c.da_confermare,
+        "da_comunicare": c.da_comunicare,
+        "simbolica": _d(c.simbolica_il, c.precisione_simbolica),
         "proposta_da": _proposta_da(c) if c.da_confermare else "",
         "immagine": (immagini or {}).get(distintivi.chiave_competenza(c.tipo, c.codice), ""),
     }
+
+
+def _competenza_vista(c: PercorsoCompetenza, immagini: dict[str, str], user) -> dict:
+    """As `_competenza_out`; conquered and not told, for who does not know it is still to
+    verify (DEC-556)."""
+    uscita = _competenza_out(c, immagini)
+    if visibilita.ancora_da_verificare(c, user):
+        stato = StatoCompetenza.DA_VERIFICARE
+        uscita |= {
+            "stato": stato,
+            "stato_nome": stato.label,
+            "riconosciuto": None,
+            "da_comunicare": False,
+        }
+    return uscita
+
+
+def _distintivo_out(
+    v: consegne.Voce,
+    immagini: dict[str, str],
+    depositi: consegne.Depositi | None = None,
+    unita: Unita | None = None,
+) -> dict:
+    movimento = v.oggetto.movimento_distintivo if depositi is not None else None
+    disponibili = (
+        depositi.disponibili(v.chiave, unita)
+        if depositi is not None and depositi.attivi and not v.consegnato
+        else None
+    )
+    return {
+        "tipo": v.tipo,
+        "id": v.oggetto.pk,
+        "persona_id": v.persona.pk,
+        "persona": f"{v.persona.cognome} {v.persona.nome}",
+        "gruppo": v.gruppo,
+        "nome": v.nome,
+        "immagine": immagini.get(v.chiave, ""),
+        "conquistato": _d(*v.conquistato) if v.conquistato else None,
+        "da_comunicare": v.oggetto.da_comunicare,
+        "simbolica": _d(*v.simbolica) if v.simbolica else None,
+        "consegnato": _d(*v.consegnato) if v.consegnato else None,
+        "disponibili": (
+            {"unita": disponibili.unita, "gruppo": disponibili.gruppo} if disponibili else None
+        ),
+        "dal_deposito": deposito.nome_deposito(movimento.unita) if movimento else "",
+    }
+
+
+def _distintivi(user, persona: Persona, immagini: dict[str, str]) -> list[dict]:
+    voci = consegne.voci_di([persona.pk])
+    if not policy.vede_distintivi_da_comunicare(user):
+        return [_distintivo_out(v, immagini) for v in voci if not v.oggetto.da_comunicare]
+    depositi = consegne.Depositi([v.chiave for v in voci if not v.consegnato])
+    unita = consegne.unita_di(persona)
+    return [_distintivo_out(v, immagini, depositi, unita) for v in voci]
 
 
 def _proposta_da(c: PercorsoCompetenza) -> str:
@@ -426,6 +524,18 @@ def _scheda(user, persona: Persona) -> dict:
     vede_riservato = policy.vede_riservato_punto_strada(user, persona)
     immagini = distintivi.immagini()
     ambiente_lc = distintivi.ambiente_lc(persona)
+    # What the staff has not told yet does not exist for the others (DEC-556).
+    tutto = policy.vede_distintivi_da_comunicare(user)
+    tappe = {p.pk: visibilita.tappe_viste(p.branca, list(p.tappe.all()), tutto) for p in periodi}
+    promesse = {p.pk: visibilita.promessa_vista(p, tutto) for p in periodi}
+    competenze = [
+        c
+        for c in PercorsoCompetenza.objects.filter(periodo__persona=persona).prefetch_related(
+            "collegati"
+        )
+        if not visibilita.nascosta(c, user, persona)
+    ]
+    competenze_viste = {c.pk for c in competenze}
     impegni = (
         Impegno.objects.filter(periodo__persona=persona)
         .select_related("stagione")
@@ -445,8 +555,9 @@ def _scheda(user, persona: Persona) -> dict:
                 "attivo": p.data_fine is None,
                 "passaggio": _passaggio_di(p),
                 "promessa": (
-                    _d(p.promessa.data, p.promessa.precisione) if hasattr(p, "promessa") else None
+                    _d(promesse[p.pk].data, promesse[p.pk].precisione) if promesse[p.pk] else None
                 ),
+                "promessa_da_comunicare": bool(promesse[p.pk] and promesse[p.pk].da_comunicare),
                 "immagine_promessa": immagini.get(
                     distintivi.chiave_promessa(p.branca, ambiente_lc), ""
                 ),
@@ -454,8 +565,9 @@ def _scheda(user, persona: Persona) -> dict:
                     _tappa_out(
                         t,
                         immagini.get(distintivi.chiave_tappa(p.branca, t.fase, ambiente_lc), ""),
+                        t.pk in tappe[p.pk][1],
                     )
-                    for t in p.tappe.all()
+                    for t in tappe[p.pk][0]
                 ],
                 "firma_carta": (
                     _d(p.firma_carta.data, p.firma_carta.precisione)
@@ -489,11 +601,11 @@ def _scheda(user, persona: Persona) -> dict:
             for i in impegni
         ],
         "competenze": [
-            _competenza_out(c, immagini)
-            for c in PercorsoCompetenza.objects.filter(periodo__persona=persona).prefetch_related(
-                "collegati"
-            )
+            _competenza_vista(c, immagini, user)
+            | {"collegati": [a.pk for a in c.collegati.all() if a.pk in competenze_viste]}
+            for c in competenze
         ],
+        "distintivi": _distintivi(user, persona, immagini),
         "posti_azione": [
             _posto_out(p)
             for p in PostoAzione.objects.filter(persona=persona).select_related(
@@ -520,6 +632,7 @@ def _scheda(user, persona: Persona) -> dict:
         "puo_proporre": policy.puo_proporre_percorsi(user, persona),
         "puo_proporre_verifica": policy.puo_proporre_verifica(user, persona),
         "puo_proporre_competenza": _propone_competenza(user, persona),
+        "segnala": policy.puo_segnalare_distintivi(user, persona),
         "sedi": [{"valore": v, "etichetta": e} for v, e in SedeVerifica.choices],
         "tipi_conclusione": [{"valore": v, "etichetta": e} for v, e in TipoConclusione.choices],
         "ambiente": ambiente(persona),
@@ -593,10 +706,21 @@ def _periodo(request, periodo_id: int) -> PeriodoBranca:
     return periodo
 
 
+class ComunicatoIn(DataIn):
+    # The ragazzo already knows; otherwise it stays among the badges to tell (DEC-556).
+    comunicato: bool = False
+
+
 @router.post("/progressione/periodi/{periodo_id}/promessa", response=SchedaOut)
-def promessa(request, periodo_id: int, dati: DataIn):
+def promessa(request, periodo_id: int, dati: ComunicatoIn):
     periodo = _periodo(request, periodo_id)
-    _esegui(servizi.registra_promessa, periodo, _quando(dati), request.auth)
+    _esegui(
+        servizi.registra_promessa,
+        periodo,
+        _quando(dati),
+        request.auth,
+        da_comunicare=not dati.comunicato,
+    )
     return _scheda(request.auth, periodo.persona)
 
 
@@ -618,7 +742,7 @@ def _tappa(request, tappa_id: int) -> Tappa:
     return tappa
 
 
-class RiconoscimentoIn(DataIn):
+class RiconoscimentoIn(ComunicatoIn):
     # L/C: history of who was already there, without the conquests recorded (V05).
     storico: bool = False
 
@@ -628,11 +752,18 @@ def riconosci(request, tappa_id: int, dati: RiconoscimentoIn):
     """Recognised in the Consiglio della Legge (L/C: by the staff, after a conquest):
     the next tappa or momento starts."""
     tappa = _tappa(request, tappa_id)
-    _esegui(servizi.riconosci_tappa, tappa, _quando(dati), request.auth, storico=dati.storico)
+    _esegui(
+        servizi.riconosci_tappa,
+        tappa,
+        _quando(dati),
+        request.auth,
+        storico=dati.storico,
+        da_comunicare=not dati.comunicato,
+    )
     return _scheda(request.auth, tappa.periodo.persona)
 
 
-class CollocamentoIn(DataIn):
+class CollocamentoIn(ComunicatoIn):
     fase: Fase
     motivazione: str
 
@@ -640,14 +771,15 @@ class CollocamentoIn(DataIn):
 @router.post("/progressione/tappe/{tappa_id}/colloca", response=SchedaOut)
 def colloca(request, tappa_id: int, dati: CollocamentoIn):
     tappa = _tappa(request, tappa_id)
-    _esegui(servizi.colloca, tappa, dati.fase, _quando(dati), dati.motivazione, request.auth)
-    return _scheda(request.auth, tappa.periodo.persona)
-
-
-@router.post("/progressione/tappe/{tappa_id}/distintivo", response=SchedaOut)
-def distintivo(request, tappa_id: int, dati: DataIn):
-    tappa = _tappa(request, tappa_id)
-    _esegui(servizi.consegna_distintivo, tappa, _quando(dati), request.auth)
+    _esegui(
+        servizi.colloca,
+        tappa,
+        dati.fase,
+        _quando(dati),
+        dati.motivazione,
+        request.auth,
+        da_comunicare=not dati.comunicato,
+    )
     return _scheda(request.auth, tappa.periodo.persona)
 
 
@@ -950,6 +1082,8 @@ class RagazzoSentiero(Schema):
     brevetto: str | None
     # Specialità and brevetti inserted by the E/G or their CSQ, to confirm (DEC-524).
     da_confermare: int = 0
+    # Badges to hand over, told or not (DEC-556).
+    distintivi: int = 0
 
 
 class SentieroUnita(Schema):
@@ -990,6 +1124,9 @@ def sentiero_unita(request, unita_id: int):
         .values("persona_id")
     ).order_by("cognome", "nome")
     righe = []
+    da_consegnare = Counter(
+        v.persona.pk for v in consegne.voci_di([p.pk for p in persone]) if not v.consegnato
+    )
     for persona in persone:
         periodo = servizi.periodo_attivo(persona)
         tappa = periodo.tappa_attuale() if periodo else None
@@ -1026,6 +1163,7 @@ def sentiero_unita(request, unita_id: int):
                     else 0
                 ),
                 "brevetto": _brevetto(periodo),
+                "distintivi": da_consegnare[persona.pk],
                 "da_confermare": (
                     PercorsoCompetenza.objects.filter(periodo=periodo, da_confermare=True).count()
                     if periodo
@@ -1102,6 +1240,8 @@ class CompetenzaIn(Schema):
     maestro: str = ""
     # Already conquered in a past year: recorded directly (spec §18.4).
     conquistata: DataIn | None = None
+    # The staff only: the ragazzo already knows (DEC-556).
+    comunicato: bool = False
 
 
 @router.post("/persone/{persona_id}/progressione/competenze", response={201: SchedaOut})
@@ -1127,6 +1267,12 @@ def nuova_competenza(request, persona_id: int, dati: CompetenzaIn):
         maestro=dati.maestro,
         storico=_quando(dati.conquistata) if dati.conquistata else None,
         da_confermare=not gestisce,
+        # Reported by the CSQ, or conquered and not told by the staff (DEC-556).
+        da_comunicare=(
+            dati.conquistata is not None and not dati.comunicato
+            if gestisce
+            else policy.puo_segnalare_distintivi(request.auth, persona)
+        ),
     )
     return Status(201, _scheda(request.auth, persona))
 
@@ -1138,7 +1284,9 @@ def _competenza(request, competenza_id: int) -> PercorsoCompetenza:
         pk=competenza_id,
     )
     if percorso.periodo_id:
-        _persona(request, percorso.periodo.persona_id)
+        persona = _persona(request, percorso.periodo.persona_id)
+        if visibilita.nascosta(percorso, request.auth, persona):
+            raise HttpError(404, "Non trovato.")
     elif not policy.e_capo_censito(request.auth):
         raise HttpError(404, "Non trovato.")
     return percorso
@@ -1193,6 +1341,8 @@ def modifica_competenza(request, competenza_id: int, dati: CompetenzaModificaIn)
 class PassoCompetenzaIn(Schema):
     il: date | None = None
     motivo: str = ""
+    # «riconosci» only: the ragazzo already knows (DEC-556).
+    comunicato: bool = False
 
 
 @router.post("/competenze/{competenza_id}/conferma", response=SchedaOut | dict)
@@ -1214,14 +1364,6 @@ def scarta_competenza(request, competenza_id: int):
     return _dopo_competenza(request, percorso)
 
 
-@router.post("/competenze/{competenza_id}/distintivo", response=SchedaOut | dict)
-def distintivo_competenza(request, competenza_id: int, dati: DataIn):
-    percorso = _competenza(request, competenza_id)
-    _gestore_competenza(request, percorso)
-    _esegui(servizi.consegna_distintivo_competenza, percorso, _quando(dati))
-    return _dopo_competenza(request, percorso)
-
-
 @router.post("/competenze/{competenza_id}/{azione}", response=SchedaOut | dict)
 def passo_competenza(request, competenza_id: int, azione: str, dati: PassoCompetenzaIn):
     """Spec §17.4. Asking for the verification of a personal path: the ragazzo and their
@@ -1232,10 +1374,19 @@ def passo_competenza(request, competenza_id: int, azione: str, dati: PassoCompet
             raise HttpError(
                 403, "La verifica la propongono il ragazzo/a, il capo squadriglia o lo staff."
             )
+        if visibilita.ancora_da_verificare(percorso, request.auth):
+            # They still see it to verify, as already asked: an answer must not say more.
+            return _dopo_competenza(request, percorso)
     else:
         _gestore_competenza(request, percorso)
     _esegui(
-        servizi.passo_competenza, percorso, azione, request.auth, il=dati.il, motivo=dati.motivo
+        servizi.passo_competenza,
+        percorso,
+        azione,
+        request.auth,
+        il=dati.il,
+        motivo=dati.motivo,
+        da_comunicare=azione == "riconosci" and not dati.comunicato,
     )
     return _dopo_competenza(request, percorso)
 

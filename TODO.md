@@ -13,11 +13,11 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#204](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/204) | Quote: chi non partecipa più a un evento, rimborso o credito da usare sulle prossime quote | Funzione | Alto | Alta | VER |
-| [#206](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/206) | Prima nota: cambiare la cassa da «Modifica…» | Funzione | Basso | Bassa | WIP |
-| [#207](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/207) | Progressione Personale: distintivi da consegnare, con i depositi | Funzione | Alto | Alta | WIP |
-| [#208](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/208) | Progressione Personale: immagini di specialità, brevetti e tappe | Funzione | Medio | Media | WIP |
+| [#206](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/206) | Prima nota: cambiare la cassa da «Modifica…» | Funzione | Basso | Bassa | VER |
+| [#207](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/207) | Progressione Personale: distintivi da consegnare, con i depositi | Funzione | Alto | Alta | VER |
+| [#208](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/208) | Progressione Personale: immagini di specialità, brevetti e tappe | Funzione | Medio | Media | VER |
 
-**#207. Distintivi da consegnare** (maintainer, 27/12; in sviluppo dal 27/12). Decisione in DEC-556.
+**#207. Distintivi da consegnare** (maintainer, 27/12; sviluppata il 27/12, non ancora rilasciata). Decisione in DEC-556.
 Lo stato «non ancora comunicato» su `PercorsoCompetenza`, `Tappa` e `Promessa`, nascosto da `policy.py` in `_scheda`,
 `fascicolo`, `diritti` e ovunque si leggano le conquiste; oggi il ragazzo vede subito anche quelle «da confermare»
 (DEC-524), quindi le segnalazioni del CSQ vanno nascoste fino alla conferma. Consegna simbolica con la sua data; consegna reale
@@ -25,7 +25,7 @@ con un `MovimentoScorta` (pezzi prenotati esclusi, `deposito.deposito_di`). Abbi
 ScoutShop: lo stesso della #208; le specialità di squadriglia restano fuori (guidone verde). Alla partenza 22 voci senza consegna (14 tappe E/G, 7 specialità, 1 brevetto), da
 poter segnare già consegnate senza scalare. Tutte le scelte confermate dal maintainer il 27/12.
 
-**#208. Immagini nella Progressione** (maintainer, 27/12; in sviluppo dal 27/12). Decisione in DEC-557.
+**#208. Immagini nella Progressione** (maintainer, 27/12; sviluppata il 27/12, non ancora rilasciata). Decisione in DEC-557.
 Provato il 27/12: la categoria «Distintivi AGESCI» dell'API ha 169 prodotti, tutti con immagine; 126 voci su 129 si abbinano per
 nome, le altre con un alias: «Lavoratore/ce in cuoio» = «Lavoratore in cuoio», «Animatore sportivo» = «Animazione sportiva»,
 «Meteorologo» = «Metereologo» (refuso del sito). Nome intero, non solo contenuto: «Guida» non è «Guida Marina». Ridotte a
@@ -33,7 +33,7 @@ nome, le altre con un alias: «Lavoratore/ce in cuoio» = «Lavoratore in cuoio�
 articolo, immagine, scelto a mano) comune alla #207, da fare per prima; file nei media, cache sul telefono come gli animali di
 squadriglia. Funziona anche con «Ordini ScoutShop» spento. Pagine: `SentieroView.vue`, `CompetenzaEG.vue`, Impostazioni.
 
-**#206. Cassa da «Modifica…»** (maintainer, 27/12; in sviluppo dal 27/12). Decisione in DEC-555.
+**#206. Cassa da «Modifica…»** (maintainer, 27/12; sviluppata il 27/12, non ancora rilasciata). Decisione in DEC-555.
 `cassa.servizi.modifica` riusa i controlli di `_problemi_spostamento`; campo in più in `ModificaIn` e in `CassaView.vue`.
 
 **#204. Rimborso o credito per chi non partecipa più** (maintainer, 26/12; sviluppata il 26/12, nella v2.29.0, da verificare). Estende DEC-472. Modello

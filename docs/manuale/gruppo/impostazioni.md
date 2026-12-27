@@ -213,6 +213,21 @@ dal link personale** ([il link personale](../capo/persone)): accesa, lo staff de
 capogruppo può segnare nella scheda di un ragazzo/a sotto i 14 anni l'**Autoiscrizione**, se i
 genitori l'hanno autorizzata per iscritto (l'autorizzazione firmata la conserva il gruppo).
 
+## Immagini della Progressione
+
+Le immagini di tappe, momenti, Promessa, specialità e brevetti che si vedono nella
+[Progressione Personale](../capo/progressione) vengono dal sito dello ScoutShop Campania e restano sul
+server del gruppo. Le aggiornano i capigruppo e l'amministratore tecnico, quando serve (la prima
+volta dopo l'installazione, poi se cambia qualche distintivo):
+
+1. In **Immagini della Progressione** (gruppo **Gruppo**) tocca **Aggiorna dallo ScoutShop**.
+2. Controlla l'anteprima: per ogni voce c'è il distintivo trovato. Se uno manca o è sbagliato,
+   scegli tu quello giusto: la scelta resta anche per le volte dopo.
+3. Tocca **Applica**: le immagini si scaricano anche se lasci la pagina.
+
+L'abbinamento serve anche a sapere quanti distintivi ci sono in deposito. Senza immagini la
+Progressione funziona lo stesso.
+
 ## Servizio di intelligenza artificiale
 
 Serve all'**IA per l'estratto conto** ([estratto conto](estratto-conto)): per il file di una

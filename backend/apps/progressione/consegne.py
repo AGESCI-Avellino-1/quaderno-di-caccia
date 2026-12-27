@@ -1,0 +1,379 @@
+"""The badges to hand over (DEC-556), generated from the Progressione: tappe, specialità,
+brevetti and the Promessa conquered and without a delivery.
+
+- `da_comunicare`: decided by the staff, the ragazzo does not know (see `visibilita`);
+- told but not received, or received only symbolically because the badge was not there.
+
+A real delivery takes the piece from the unit's stock first, then from the group's, without a
+fee nor a cash movement: it was paid when it was bought. The staff may also have it outside the
+count, or have handed it over in the past: then the stock is not touched. Symbolic only when no
+stock has it. Both dates stay; a delivery recorded by mistake is undone and the piece goes back."""
+
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.db.models import TextChoices
+
+from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
+from apps.core.date_parziali import DataParziale
+from apps.impostazioni import funzioni
+from apps.organizzazione.models import Branca, Unita
+from apps.scoutshop import deposito
+from apps.scoutshop.models import ArticoloShop, MovimentoScorta
+
+from . import distintivi
+from .models import (
+    ConsegnaDistintivo,
+    DistintivoPP,
+    Fase,
+    PercorsoCompetenza,
+    Promessa,
+    StatoCompetenza,
+    Tappa,
+    TipoCompetenza,
+)
+
+Oggetto = Tappa | PercorsoCompetenza | Promessa
+CON_DISTINTIVO = (
+    TipoCompetenza.SPECIALITA,
+    TipoCompetenza.BREVETTO,
+    TipoCompetenza.SPECIALITA_LC,
+)
+
+
+class Modo(TextChoices):
+    DEPOSITO = "DEPOSITO", "Dal deposito"
+    # The staff has it though no stock counts it, or it was handed over in the past.
+    A_MANO = "A_MANO", "Senza toccare il deposito"
+    SIMBOLICA = "SIMBOLICA", "Simbolica"
+
+
+@dataclass
+class Voce:
+    """One badge of one person."""
+
+    tipo: str  # TAPPA, COMPETENZA or PROMESSA
+    oggetto: Oggetto
+    persona: Persona
+    gruppo: str
+    nome: str
+    chiave: str
+    conquistato: tuple | None
+    consegnato: tuple | None
+
+    @property
+    def simbolica(self) -> tuple | None:
+        o = self.oggetto
+        return (o.simbolica_il, o.precisione_simbolica) if o.simbolica_il else None
+
+
+# --- From the Progressione --------------------------------------------------------------------
+
+
+def _voce_tappa(t: Tappa, ambiente: str | None) -> Voce:
+    lc = t.periodo.branca == Branca.LC
+    chiave = distintivi.chiave_tappa(t.periodo.branca, t.fase, ambiente)
+    nomi = {c.chiave: c.nome for c in distintivi.ALTRE}
+    consegna = getattr(t, "distintivo", None)
+    return Voce(
+        "TAPPA",
+        t,
+        t.periodo.persona,
+        "Momento" if lc else "Tappa",
+        nomi.get(chiave) or t.get_fase_display(),
+        chiave,
+        (
+            (t.completata_il, t.precisione_completata)
+            if lc
+            else (t.data_inizio, t.precisione_inizio)
+        ),
+        (consegna.data, consegna.precisione) if consegna else None,
+    )
+
+
+def _voce_competenza(c: PercorsoCompetenza) -> Voce:
+    return Voce(
+        "COMPETENZA",
+        c,
+        c.periodo.persona,
+        c.get_tipo_display(),
+        c.nome,
+        distintivi.chiave_competenza(c.tipo, c.codice),
+        (c.riconosciuto_il, c.precisione_riconosciuto) if c.riconosciuto_il else None,
+        (c.distintivo_il, c.precisione_distintivo) if c.distintivo_il else None,
+    )
+
+
+def _voce_promessa(p: Promessa, ambiente: str | None) -> Voce:
+    return Voce(
+        "PROMESSA",
+        p,
+        p.periodo.persona,
+        "Promessa",
+        "Promessa",
+        distintivi.chiave_promessa(p.periodo.branca, ambiente),
+        (p.data, p.precisione),
+        (p.distintivo_il, p.precisione_distintivo) if p.distintivo_il else None,
+    )
+
+
+def voci_di(persone: Iterable[int]) -> list[Voce]:
+    """Every badge conquered by these people, handed over or not, the oldest first. Not the
+    R/S passi nor the patrols' specialità, which have none; not the Promesse registered before
+    the badges were followed, which count as handed over."""
+    ids = list(persone)
+    ambienti: dict[int, str | None] = {}
+
+    def ambiente(o: Tappa | Promessa) -> str | None:
+        if o.periodo.branca != Branca.LC:
+            return None
+        persona = o.periodo.persona
+        if persona.pk not in ambienti:
+            ambienti[persona.pk] = distintivi.ambiente_lc(persona)
+        return ambienti[persona.pk]
+
+    tappe = Tappa.objects.filter(
+        periodo__persona_id__in=ids, periodo__branca__in=[Branca.EG, Branca.LC]
+    ).select_related("periodo__persona", "distintivo")
+    competenze = PercorsoCompetenza.objects.filter(
+        periodo__persona_id__in=ids,
+        stato=StatoCompetenza.RICONOSCIUTO,
+        da_confermare=False,
+        tipo__in=CON_DISTINTIVO,
+    ).select_related("periodo__persona")
+    promesse = Promessa.objects.filter(
+        periodo__persona_id__in=ids, distintivo_pregresso=False
+    ).select_related("periodo__persona")
+    voci = [
+        *(_voce_promessa(p, ambiente(p)) for p in promesse),
+        *(
+            _voce_tappa(t, ambiente(t))
+            for t in tappe
+            if t.periodo.branca == Branca.EG or t.completata_il
+        ),
+        *(_voce_competenza(c) for c in competenze),
+    ]
+    return sorted(voci, key=lambda v: (v.conquistato is None, v.conquistato and v.conquistato[0]))
+
+
+def trova(tipo: str, oggetto_id: int) -> Voce | None:
+    """The badge of that object, if it has one."""
+    modello = {"TAPPA": Tappa, "COMPETENZA": PercorsoCompetenza, "PROMESSA": Promessa}.get(tipo)
+    if modello is None:
+        return None
+    oggetto = modello.objects.filter(pk=oggetto_id).select_related("periodo").first()
+    if oggetto is None or oggetto.periodo_id is None:
+        return None
+    return next(
+        (v for v in voci_di([oggetto.periodo.persona_id]) if v.oggetto == oggetto),
+        None,
+    )
+
+
+# --- The stocks ---------------------------------------------------------------------------------
+
+
+def unita_di(persona: Persona) -> Unita | None:
+    """The unit the ragazzo is in: its stock comes first."""
+    appartenenza = (
+        Appartenenza.objects.attive()
+        .filter(persona=persona, ruolo=RuoloAppartenenza.RAGAZZO)
+        .select_related("unita__collegata_a")
+        .first()
+    )
+    return appartenenza.unita if appartenenza else None
+
+
+@dataclass
+class Disponibili:
+    unita: int = 0
+    gruppo: int = 0
+
+    @property
+    def totale(self) -> int:
+        return self.unita + self.gruppo
+
+
+@dataclass
+class Depositi:
+    """The free pieces of each badge, booked ones left out; nothing when the ScoutShop orders
+    are switched off. The item is found by its code on the site (`DistintivoPP`), by its name
+    until the images have been loaded."""
+
+    chiavi: Iterable[str]
+    attivi: bool = field(init=False)
+    articoli: dict[str, ArticoloShop] = field(init=False, default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.attivi = funzioni.SCOUTSHOP in funzioni.attive()
+        chiavi = {c for c in self.chiavi if c}
+        if not self.attivi or not chiavi:
+            return
+        codici = dict(
+            DistintivoPP.objects.filter(chiave__in=chiavi, codice_sito__isnull=False).values_list(
+                "chiave", "codice_sito"
+            )
+        )
+        articoli = list(ArticoloShop.objects.all())
+        per_codice = {a.codice_sito: a for a in articoli if a.codice_sito}
+        for chiave in chiavi:
+            if (codice := codici.get(chiave)) and (articolo := per_codice.get(codice)):
+                self.articoli[chiave] = articolo
+        senza = chiavi - codici.keys()
+        if senza:
+            per_nome = distintivi.per_nome({"nome": a.nome, "articolo": a} for a in articoli)
+            for c in distintivi.chiavi():
+                if c.chiave in senza and (trovato := distintivi.trovato(c, per_nome)):
+                    self.articoli[c.chiave] = trovato["articolo"]
+        self.rileggi()
+
+    def rileggi(self) -> None:
+        self.conti = deposito.Conti([a.pk for a in self.articoli.values()])
+
+    def _taglie(self, articolo: ArticoloShop) -> list[str]:
+        return sorted(
+            {t for a, t, _ in self.conti.pezzi if a == articolo.pk}, key=lambda t: (t != "", t)
+        )
+
+    def _in(self, articolo: ArticoloShop, unita: Unita | None) -> int:
+        return sum(self.conti.disponibili(articolo.pk, t, unita) for t in self._taglie(articolo))
+
+    def disponibili(self, chiave: str, unita: Unita | None) -> Disponibili:
+        articolo = self.articoli.get(chiave)
+        if articolo is None:
+            return Disponibili()
+        della_unita = deposito.deposito_di(unita)
+        return Disponibili(
+            unita=self._in(articolo, della_unita) if della_unita else 0,
+            gruppo=self._in(articolo, None),
+        )
+
+    def prendi(self, chiave: str, unita: Unita | None, utente) -> MovimentoScorta | None:
+        """One piece out, the unit's stock first; None if there is no free one."""
+        articolo = self.articoli.get(chiave)
+        if articolo is None:
+            return None
+        deposito.blocca([articolo.pk])
+        self.rileggi()
+        della_unita = deposito.deposito_di(unita)
+        for da in ([della_unita] if della_unita else []) + [None]:
+            for taglia in self._taglie(articolo):
+                if self.conti.disponibili(articolo.pk, taglia, da):
+                    return MovimentoScorta.objects.create(
+                        articolo=articolo,
+                        taglia=taglia,
+                        unita=da,
+                        quantita=-1,
+                        motivo="Consegna di un distintivo",
+                        registrato_da=utente,
+                    )
+        return None
+
+
+# --- Delivering ---------------------------------------------------------------------------------
+
+
+def _bloccato(voce: Voce) -> Voce:
+    """The same badge as it is now, locked: two capi never hand it over twice."""
+    type(voce.oggetto).objects.select_for_update().get(pk=voce.oggetto.pk)
+    attuale = trova(voce.tipo, voce.oggetto.pk)
+    if attuale is None:
+        raise ValidationError("Questo distintivo non c'è più: ricarica la pagina.")
+    return attuale
+
+
+@transaction.atomic
+def consegna(voce: Voce, modo: str, quando: DataParziale, utente) -> None:
+    voce = _bloccato(voce)
+    if voce.consegnato:
+        raise ValidationError("Il distintivo è già consegnato.")
+    if quando.valore is None:
+        raise ValidationError("Indica almeno l'anno della consegna.")
+    oggetto = voce.oggetto
+    movimento = None
+    if modo != Modo.A_MANO:
+        depositi = Depositi([voce.chiave])
+        unita = unita_di(voce.persona)
+        if modo == Modo.DEPOSITO:
+            movimento = depositi.prendi(voce.chiave, unita, utente)
+            if movimento is None:
+                raise ValidationError(
+                    "In deposito non ce ne sono più di liberi: ricarica la pagina e scegli di nuovo."
+                )
+        elif oggetto.simbolica_il:
+            raise ValidationError("La consegna simbolica è già registrata.")
+        elif depositi.disponibili(voce.chiave, unita).totale:
+            raise ValidationError(
+                "Il distintivo è in deposito: la consegna simbolica serve solo quando non c'è."
+            )
+    if not oggetto.simbolica_il:
+        oggetto.era_da_comunicare = oggetto.da_comunicare
+    oggetto.da_comunicare = False
+    if modo == Modo.SIMBOLICA:
+        oggetto.simbolica_il, oggetto.precisione_simbolica = quando.valore, quando.precisione
+        oggetto.save()
+        return
+    oggetto.movimento_distintivo = movimento
+    if isinstance(oggetto, Tappa):
+        ConsegnaDistintivo.objects.create(
+            tappa=oggetto,
+            data=quando.valore,
+            precisione=quando.precisione,
+            registrata_da=utente,
+        )
+    else:
+        oggetto.distintivo_il = quando.valore
+        oggetto.precisione_distintivo = quando.precisione
+    oggetto.save()
+
+
+@transaction.atomic
+def annulla(voce: Voce, utente) -> None:
+    """The last delivery, recorded by mistake: the real one first, the piece back in the stock
+    it came from; then the symbolic one. The ragazzo knows what they knew before."""
+    voce = _bloccato(voce)
+    oggetto = voce.oggetto
+    if voce.consegnato:
+        movimento = oggetto.movimento_distintivo
+        if movimento is not None:
+            deposito.blocca([movimento.articolo_id])
+            MovimentoScorta.objects.create(
+                articolo=movimento.articolo,
+                taglia=movimento.taglia,
+                unita=movimento.unita,
+                quantita=-movimento.quantita,
+                motivo="Consegna di un distintivo annullata",
+                registrato_da=utente,
+            )
+            oggetto.movimento_distintivo = None
+        if isinstance(oggetto, Tappa):
+            oggetto.distintivo.delete()
+        else:
+            oggetto.distintivo_il = None
+    elif oggetto.simbolica_il:
+        oggetto.simbolica_il = None
+    else:
+        raise ValidationError("Non c'è nessuna consegna da annullare.")
+    if not oggetto.simbolica_il:
+        oggetto.da_comunicare = oggetto.era_da_comunicare
+        oggetto.era_da_comunicare = False
+    oggetto.save()
+
+
+@transaction.atomic
+def comunica(voce: Voce, saputo: bool) -> None:
+    """The ragazzo has been told, or that was marked by mistake."""
+    voce = _bloccato(voce)
+    if voce.consegnato or voce.simbolica:
+        raise ValidationError("È già stato consegnato: il ragazzo/a lo sa.")
+    if not saputo and voce.tipo == "TAPPA" and prima_tappa(voce.oggetto):
+        raise ValidationError("La prima tappa del sentiero si vede da subito.")
+    voce.oggetto.da_comunicare = not saputo
+    voce.oggetto.save()
+
+
+def prima_tappa(tappa: Tappa) -> bool:
+    """The one the sentiero E/G opens with: there is nothing before it to show instead."""
+    return tappa.periodo.branca == Branca.EG and tappa.fase == Fase.SCOPERTA

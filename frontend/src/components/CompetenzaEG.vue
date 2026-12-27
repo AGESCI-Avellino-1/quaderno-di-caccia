@@ -7,17 +7,16 @@ import {
   quandoParziale,
   type AzioneCompetenza,
   type Competenza,
-  type DataParziale,
 } from '@/api/qdc'
 import AllegatiPP from '@/components/AllegatiPP.vue'
 import ImmagineDistintivo from '@/components/ImmagineDistintivo.vue'
-import InputDataParziale from '@/components/InputDataParziale.vue'
+import LoSaGia from '@/components/LoSaGia.vue'
 import { useErrore } from '@/composables/useErrore'
 import { scrivi } from '@/offline/outbox'
 
 // A specialità, a brevetto or a specialità di squadriglia (DEC-62…DEC-64): the carta, the
 // maestro (a name, never an account), the steps up to the conquest in the Consiglio della
-// Legge and the badge. A brevetto shows the conditions of art. 38 (V09) and links the
+// Legge; the badge is in `VoceDistintivo` (DEC-556). A brevetto shows the conditions of art. 38 (V09) and links the
 // specialità judged suitable; a patrol's path links the members' specialità born from it.
 // Steps go through the offline queue (DEC-95).
 const props = defineProps<{
@@ -35,7 +34,7 @@ const emit = defineEmits<{ cambiata: [inCoda: boolean] }>()
 const { errore, inCorso, esegui } = useErrore()
 const oggi = () => new Date().toLocaleDateString('sv')
 
-const aperta = ref<'' | 'modifica' | 'interrompi' | 'distintivo' | 'riconosci' | 'scarta'>('')
+const aperta = ref<'' | 'modifica' | 'interrompi' | 'riconosci' | 'scarta'>('')
 // The day of the conquest, not the day it is recorded (DEC-190).
 const conquistata = ref(oggi())
 const modulo = reactive({
@@ -45,7 +44,8 @@ const modulo = reactive({
   collegati: [...props.voce.collegati],
   motivo: '',
 })
-const consegna = ref<DataParziale>({ data: oggi(), precisione: 'GIORNO' })
+// The ragazzo already knows; otherwise only the capi see the conquest (DEC-556).
+const saputo = ref(false)
 
 const collegabile = computed(() => props.voce.tipo !== 'SPECIALITA')
 const nomiCollegati = computed(() =>
@@ -62,7 +62,7 @@ const COLORI: Record<string, string> = {
   INTERROTTO: 'theme-secondary',
 }
 
-async function passo(azione: AzioneCompetenza, corpo: Record<string, string> = {}) {
+async function passo(azione: AzioneCompetenza, corpo: Record<string, string | boolean> = {}) {
   const esito = await esegui(() =>
     scrivi({
       metodo: 'POST',
@@ -99,13 +99,6 @@ async function conferma() {
 async function scarta() {
   if (await esegui(() => api.scartaCompetenza(props.voce.id))) emit('cambiata', false)
 }
-
-async function distintivo() {
-  if (await esegui(() => api.distintivoCompetenza(props.voce.id, consegna.value))) {
-    aperta.value = ''
-    emit('cambiata', false)
-  }
-}
 </script>
 
 <template>
@@ -128,6 +121,9 @@ async function distintivo() {
           <template v-if="voce.distintivo">
             Distintivo consegnato {{ quandoParziale(voce.distintivo) }}.
           </template>
+          <template v-if="voce.simbolica">
+            Consegna simbolica {{ quandoParziale(voce.simbolica) }}.
+          </template>
           <template v-if="voce.interrotto_il">
             Interrotto: {{ voce.motivo_interruzione }}.
           </template>
@@ -145,10 +141,15 @@ async function distintivo() {
       </div>
       <span v-if="voce.da_confermare" class="badge theme-warning">Da confermare</span>
       <span v-else class="badge" :class="COLORI[voce.stato]">{{ voce.stato_nome }}</span>
+      <span v-if="voce.da_comunicare && !voce.da_confermare" class="badge theme-warning"
+        >Non comunicata</span
+      >
     </div>
     <p v-if="voce.da_confermare" class="small fg-2 mb-0 mt-1">
       Inserita<template v-if="voce.proposta_da"> da {{ voce.proposta_da }}</template
-      >: conta quando la conferma lo staff del reparto.
+      >: conta quando la conferma lo staff del reparto<template v-if="voce.da_comunicare"
+        >, e solo allora la vede chi l'ha conquistata</template
+      >.
     </p>
     <div v-if="errore" class="alert theme-danger small mt-1" role="alert">{{ errore }}</div>
 
@@ -194,7 +195,7 @@ async function distintivo() {
           <button
             type="button"
             class="btn btn-sm btn-solid theme-success"
-            @click="((conquistata = oggi()), (aperta = 'riconosci'))"
+            @click="((conquistata = oggi()), (saputo = false), (aperta = 'riconosci'))"
           >
             {{
               voce.tipo === 'SPECIALITA_SQ' || voce.tipo === 'SPECIALITA_LC'
@@ -211,14 +212,6 @@ async function distintivo() {
             Non ancora: prosegue
           </button>
         </template>
-        <button
-          v-if="voce.stato === 'RICONOSCIUTO' && !voce.distintivo"
-          type="button"
-          class="btn btn-sm btn-outline theme-primary"
-          @click="aperta = 'distintivo'"
-        >
-          Distintivo consegnato
-        </button>
       </template>
       <button
         v-if="voce.stato === 'IN_CORSO' && proponeVerifica"
@@ -338,7 +331,7 @@ async function distintivo() {
     <form
       v-if="aperta === 'riconosci'"
       class="d-flex flex-wrap align-items-end gap-3 mt-1"
-      @submit.prevent="passo('riconosci', { il: conquistata })"
+      @submit.prevent="passo('riconosci', { il: conquistata, comunicato: saputo })"
     >
       <div>
         <label class="form-label small" :for="`conq-${voce.id}`">Conquistata il</label>
@@ -351,6 +344,7 @@ async function distintivo() {
           required
         />
       </div>
+      <LoSaGia v-if="voce.tipo !== 'SPECIALITA_SQ'" :id="`saputo-${voce.id}`" v-model="saputo" />
       <button type="submit" class="btn btn-sm btn-solid theme-success" :disabled="inCorso">
         Registra
       </button>
@@ -375,20 +369,6 @@ async function distintivo() {
       </button>
     </form>
 
-    <form
-      v-if="aperta === 'distintivo'"
-      class="d-flex flex-wrap align-items-end gap-3 mt-1"
-      @submit.prevent="distintivo"
-    >
-      <InputDataParziale
-        :id="`dist-c-${voce.id}`"
-        v-model="consegna"
-        etichetta="Consegna del distintivo"
-      />
-      <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
-        Registra
-      </button>
-    </form>
     <AllegatiPP
       v-if="voce.tipo !== 'SPECIALITA_SQ'"
       tipo="competenze"

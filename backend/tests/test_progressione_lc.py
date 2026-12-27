@@ -242,15 +242,19 @@ def test_il_momento_si_riconosce_dopo_una_conquista(akela, lupetto, pista, stagi
     assert risposta.status_code == 400 and "preda" in risposta.json()["detail"]
     # The badge only after the recognition (V05).
     assert (
-        _post(akela, f"/api/v1/progressione/tappe/{tappa.pk}/distintivo", _giorno()).status_code
-        == 400
+        _post(
+            akela, f"/api/v1/distintivi/TAPPA/{tappa.pk}/consegna", _giorno() | {"modo": "A_MANO"}
+        ).status_code
+        == 404
     )
     _conquista(akela, _preda(akela, lupetto, stagione))
     assert _post(akela, url, _giorno()).status_code == 200
     tappa.refresh_from_db()
     assert tappa.completata_il == OGGI and tappa.sede_completamento == ""
     assert (
-        _post(akela, f"/api/v1/progressione/tappe/{tappa.pk}/distintivo", _giorno()).status_code
+        _post(
+            akela, f"/api/v1/distintivi/TAPPA/{tappa.pk}/consegna", _giorno() | {"modo": "A_MANO"}
+        ).status_code
         == 200
     )
 

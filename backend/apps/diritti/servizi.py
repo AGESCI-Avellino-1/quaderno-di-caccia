@@ -445,8 +445,15 @@ def _quando(data, precisione=None) -> str:
 
 def _progressione(persona: Persona) -> dict:
     """The Progressione Personale, private mete and the private part of the Punti della
-    Strada included: it is all about the person."""
-    from apps.progressione.models import PassaggioPersona, PeriodoBranca, PostoAzione
+    Strada included: it is all about the person. Not what the staff has decided and not told
+    yet (DEC-556): as the ragazzo reads it."""
+    from apps.progressione import visibilita
+    from apps.progressione.models import (
+        PassaggioPersona,
+        PeriodoBranca,
+        PostoAzione,
+        StatoCompetenza,
+    )
 
     periodi = list(
         PeriodoBranca.objects.filter(persona=persona).prefetch_related(
@@ -455,15 +462,18 @@ def _progressione(persona: Persona) -> dict:
     )
     percorso = []
     for periodo in periodi:
+        promessa = visibilita.promessa_vista(periodo, False)
+        tappe, ancora_in_corso = visibilita.tappe_viste(
+            periodo.branca, list(periodo.tappe.all()), False
+        )
         voce = {
             "Branca": periodo.get_branca_display(),
             "Dal": _quando(periodo.data_inizio, periodo.precisione_inizio),
             "Al": _quando(periodo.data_fine),
             "Come si è chiuso": periodo.motivo_fine,
-            "Promessa": (
-                _quando(periodo.promessa.data, periodo.promessa.precisione)
-                if hasattr(periodo, "promessa")
-                else ""
+            "Promessa": (_quando(promessa.data, promessa.precisione) if promessa else ""),
+            "Distintivo della Promessa": (
+                _quando(promessa.distintivo_il, promessa.precisione_distintivo) if promessa else ""
             ),
             "Firma della Carta di clan": (
                 _quando(periodo.firma_carta.data, periodo.firma_carta.precisione)
@@ -480,10 +490,20 @@ def _progressione(persona: Persona) -> dict:
                 f"{t.get_fase_display()} dal {_quando(t.data_inizio, t.precisione_inizio)}"
                 + (
                     f", riconosciuta {_quando(t.completata_il, t.precisione_completata)}"
-                    if t.completata_il
+                    if t.completata_il and t.pk not in ancora_in_corso
                     else ""
                 )
-                for t in periodo.tappe.all()
+                + (
+                    f", distintivo {_quando(t.distintivo.data, t.distintivo.precisione)}"
+                    if hasattr(t, "distintivo")
+                    else ""
+                )
+                + (
+                    f", consegna simbolica {_quando(t.simbolica_il, t.precisione_simbolica)}"
+                    if t.simbolica_il
+                    else ""
+                )
+                for t in tappe
             ),
         }
         percorso.append(voce)
@@ -517,15 +537,24 @@ def _progressione(persona: Persona) -> dict:
             {
                 "Tipo": c.get_tipo_display(),
                 "Nome": c.nome,
-                "Stato": c.get_stato_display(),
+                "Stato": (
+                    StatoCompetenza.DA_VERIFICARE.label
+                    if c.da_comunicare
+                    else c.get_stato_display()
+                ),
                 "Carta": c.carta,
                 "Maestro": c.maestro,
-                "Conquistata": _quando(c.riconosciuto_il, c.precisione_riconosciuto),
+                "Conquistata": (
+                    "" if c.da_comunicare else _quando(c.riconosciuto_il, c.precisione_riconosciuto)
+                ),
+                "Consegna simbolica": _quando(c.simbolica_il, c.precisione_simbolica),
                 "Distintivo": _quando(c.distintivo_il, c.precisione_distintivo),
                 "Confermata dallo staff": "no" if c.da_confermare else "sì",
             }
             for periodo in periodi
             for c in periodo.competenze.all()
+            # Recorded directly, or reported by the CSQ: nothing the ragazzo knows of.
+            if not (c.da_comunicare and (c.storico or c.da_confermare))
         ],
         "posti_d_azione": [
             {

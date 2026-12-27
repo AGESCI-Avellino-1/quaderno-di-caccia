@@ -22,7 +22,6 @@ from .models import (
     ORDINE_FASI,
     CartaClan,
     Conclusione,
-    ConsegnaDistintivo,
     Fase,
     FirmaCarta,
     Impegno,
@@ -142,7 +141,9 @@ def _non_prima(quando: DataParziale, dopo: date, cosa: str) -> None:
         raise ValidationError(f"La data non può precedere {cosa}.")
 
 
-def registra_promessa(periodo: PeriodoBranca, quando: DataParziale, utente) -> Promessa:
+def registra_promessa(
+    periodo: PeriodoBranca, quando: DataParziale, utente, *, da_comunicare: bool = False
+) -> Promessa:
     esistente = Promessa.objects.filter(periodo=periodo).first()
     if esistente is not None:
         if (esistente.data, esistente.precisione) == (quando.valore, quando.precisione):
@@ -152,7 +153,11 @@ def registra_promessa(periodo: PeriodoBranca, quando: DataParziale, utente) -> P
         raise ValidationError("Indica almeno l'anno della Promessa.")
     _non_prima(quando, periodo.data_inizio, "l'ingresso nel sentiero")
     return Promessa.objects.create(
-        periodo=periodo, data=quando.valore, precisione=quando.precisione, registrata_da=utente
+        periodo=periodo,
+        data=quando.valore,
+        precisione=quando.precisione,
+        registrata_da=utente,
+        da_comunicare=da_comunicare,
     )
 
 
@@ -165,13 +170,22 @@ def _conquista_nel_momento(tappa: Tappa) -> bool:
 
 
 @transaction.atomic
-def riconosci_tappa(tappa: Tappa, quando: DataParziale, utente, *, storico: bool = False) -> Tappa:
+def riconosci_tappa(
+    tappa: Tappa,
+    quando: DataParziale,
+    utente,
+    *,
+    storico: bool = False,
+    da_comunicare: bool = False,
+) -> Tappa:
     """The Consiglio della Legge recognises the tappa: the next one starts the same day;
     after Responsabilità the sentiero goes on until the passaggio (V16). L/C: the staff
     recognises the momento after at least one preda or volo conquered in it (DEC-183);
     `storico` records the history of who was already there without it (V05). Not for
     R/S: the passi move with the Carta di clan and the confronto on the Partenza. In an
-    L/C unit of four years the last year goes on in Responsabilità (spec §13)."""
+    L/C unit of four years the last year goes on in Responsabilità (spec §13).
+    `da_comunicare`: the ragazzo does not know yet (DEC-556); it stays with the badge, of the
+    tappa that begins (E/G) or of the momento recognised (L/C)."""
     branca = tappa.periodo.branca
     if branca == Branca.RS:
         raise ValidationError("I passi R/S non si riconoscono nel Consiglio della Legge.")
@@ -195,6 +209,8 @@ def riconosci_tappa(tappa: Tappa, quando: DataParziale, utente, *, storico: bool
     tappa.precisione_completata = quando.precisione
     tappa.sede_completamento = SedeVerifica.CONSIGLIO_LEGGE if branca == Branca.EG else ""
     tappa.completata_da = utente
+    if branca == Branca.LC:
+        tappa.da_comunicare = da_comunicare
     indice = ORDINE_FASI.index(Fase(tappa.fase))
     if indice == len(ORDINE_FASI) - 1:
         tappa.save()
@@ -207,11 +223,20 @@ def riconosci_tappa(tappa: Tappa, quando: DataParziale, utente, *, storico: bool
         data_inizio=quando.valore,
         precisione_inizio=quando.precisione,
         registrata_da=utente,
+        da_comunicare=da_comunicare and branca == Branca.EG,
     )
 
 
 @transaction.atomic
-def colloca(tappa: Tappa, fase: str, quando: DataParziale, motivazione: str, utente) -> Tappa:
+def colloca(
+    tappa: Tappa,
+    fase: str,
+    quando: DataParziale,
+    motivazione: str,
+    utente,
+    *,
+    da_comunicare: bool = False,
+) -> Tappa:
     """A later entrant, after the Scoperta and the Promessa, is placed in the tappa
     suited to them, without inventing the ones in between (spec §17.6; E/G art. 41)."""
     if tappa.fase != Fase.SCOPERTA or tappa.data_fine is not None:
@@ -237,25 +262,8 @@ def colloca(tappa: Tappa, fase: str, quando: DataParziale, motivazione: str, ute
         collocamento=True,
         motivazione=motivazione.strip()[:300],
         registrata_da=utente,
-    )
-
-
-def consegna_distintivo(tappa: Tappa, quando: DataParziale, utente) -> ConsegnaDistintivo:
-    """The badge, with its own date: E/G at the start of the tappa (V06); L/C right
-    after the momento is recognised, never before (L/C art. 38, V05)."""
-    if tappa.periodo.branca == Branca.LC and tappa.completata_il is None:
-        raise ValidationError("In L/C il distintivo si consegna dopo il riconoscimento.")
-    if tappa.periodo.branca == Branca.RS:
-        raise ValidationError("In R/S i passi non hanno distintivo.")
-    esistente = ConsegnaDistintivo.objects.filter(tappa=tappa).first()
-    if esistente is not None:
-        if (esistente.data, esistente.precisione) == (quando.valore, quando.precisione):
-            return esistente
-        raise ValidationError("Il distintivo di questa tappa è già consegnato.")
-    if quando.valore is None:
-        raise ValidationError("Indica almeno l'anno della consegna.")
-    return ConsegnaDistintivo.objects.create(
-        tappa=tappa, data=quando.valore, precisione=quando.precisione, registrata_da=utente
+        # In L/C the badge comes with the recognition, not here.
+        da_comunicare=da_comunicare and tappa.periodo.branca == Branca.EG,
     )
 
 
@@ -433,11 +441,13 @@ def nuova_competenza(
     maestro: str = "",
     storico: DataParziale | None = None,
     da_confermare: bool = False,
+    da_comunicare: bool = False,
 ) -> PercorsoCompetenza:
     """A path is started from a current catalog item. `storico`: a specialità or a
     brevetto already conquered in the past, recorded directly with the precision known
     (spec §18.4: importing does not walk through every state). `da_confermare`: inserted
-    by the E/G or their CSQ, a specialità or a brevetto E/G only (DEC-524)."""
+    by the E/G or their CSQ, a specialità or a brevetto E/G only (DEC-524).
+    `da_comunicare`: hidden from the ragazzo (DEC-556), conquered or reported by the CSQ."""
     from .catalogo import voce
 
     trovata = voce(tipo, codice)
@@ -455,9 +465,11 @@ def nuova_competenza(
                 if branca == Branca.LC
                 else "Serve un sentiero E/G aperto."
             )
-        doppio = PercorsoCompetenza.objects.filter(
-            periodo=periodo, codice=codice, stato__in=APERTI_COMPETENZA
-        )
+        aperto = Q(stato__in=APERTI_COMPETENZA)
+        if da_confermare:
+            # Conquered and not told: the ragazzo still sees it open (DEC-556).
+            aperto |= Q(stato=StatoCompetenza.RICONOSCIUTO, da_comunicare=True, storico=False)
+        doppio = PercorsoCompetenza.objects.filter(aperto, periodo=periodo, codice=codice)
         if doppio.exists() and storico is None:
             raise ValidationError("C'è già un percorso aperto per questa voce.")
     percorso = PercorsoCompetenza(
@@ -471,6 +483,7 @@ def nuova_competenza(
         maestro=maestro.strip(),
         creato_da=utente,
         da_confermare=da_confermare,
+        da_comunicare=da_comunicare,
     )
     if da_confermare and tipo not in (TipoCompetenza.SPECIALITA, TipoCompetenza.BREVETTO):
         raise ValidationError("Si possono proporre solo specialità e brevetti E/G.")
@@ -514,6 +527,7 @@ def passo_competenza(
     *,
     il: date | None = None,
     motivo: str = "",
+    da_comunicare: bool = False,
 ) -> PercorsoCompetenza:
     """Spec §17.4. A personal specialità or brevetto E/G is recognised in the Consiglio
     della Legge (art. 36, art. 38; DEC-172); a specialità L/C after the tests agreed
@@ -537,6 +551,8 @@ def passo_competenza(
         percorso.riconosciuto_il = il
         percorso.precisione_riconosciuto = PrecisioneData.GIORNO
         percorso.riconosciuto_da = utente
+        # The patrol's specialità has no badge and nothing to hide (DEC-556).
+        percorso.da_comunicare = da_comunicare and percorso.periodo_id is not None
         if percorso.periodo_id and percorso.tipo != TipoCompetenza.SPECIALITA_LC:
             percorso.sede = SedeVerifica.CONSIGLIO_LEGGE
     elif azione == "interrompi":
@@ -559,6 +575,8 @@ def conferma_competenza(percorso: PercorsoCompetenza) -> PercorsoCompetenza:
     on it counts like the ones the staff records. Already confirmed: done."""
     if percorso.da_confermare:
         percorso.da_confermare = False
+        # Reported by the CSQ: from now on the ragazzo sees it (DEC-556).
+        percorso.da_comunicare = False
         percorso.save()
     return percorso
 
@@ -573,18 +591,6 @@ def scarta_competenza(percorso: PercorsoCompetenza) -> None:
 def _non_confermata(percorso: PercorsoCompetenza) -> None:
     if not percorso.da_confermare:
         raise ValidationError("È già confermata: lo staff la può interrompere.")
-
-
-def consegna_distintivo_competenza(percorso: PercorsoCompetenza, quando: DataParziale) -> None:
-    """The badge of a conquered specialità or brevetto, with its own date."""
-    _confermata(percorso)
-    if percorso.stato != StatoCompetenza.RICONOSCIUTO:
-        raise ValidationError("Il distintivo si consegna dopo la conquista.")
-    if quando.valore is None:
-        raise ValidationError("Indica almeno l'anno della consegna.")
-    percorso.distintivo_il = quando.valore
-    percorso.precisione_distintivo = quando.precisione
-    percorso.save()
 
 
 def collega_competenze(percorso: PercorsoCompetenza, altri: list[PercorsoCompetenza]) -> None:

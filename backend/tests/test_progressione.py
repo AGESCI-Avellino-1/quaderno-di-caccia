@@ -102,7 +102,9 @@ def test_il_distintivo_non_completa_la_tappa(capo, ragazza):
     competenza = _tappa_in_corso(scheda)
     assert competenza["fase"] == "COMPETENZA" and competenza["inizio"]["data"]
     scheda = _post(
-        capo, f"/api/v1/progressione/tappe/{competenza['id']}/distintivo", _giorno(90)
+        capo,
+        f"/api/v1/distintivi/TAPPA/{competenza['id']}/consegna",
+        _giorno(90) | {"modo": "A_MANO"},
     ).json()
     competenza = _tappa_in_corso(scheda)
     assert competenza["distintivo"] and competenza["completata"] is None

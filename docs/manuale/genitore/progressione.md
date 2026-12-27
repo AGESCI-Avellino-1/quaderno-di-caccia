@@ -11,7 +11,9 @@ Per esploratori e guide vedi:
 - le **tappe** (Scoperta, Competenza, Responsabilità), con le date in cui il Consiglio
   della Legge le ha riconosciute, e la Promessa;
 - le **mete** e gli **impegni** concordati con i capi, e a che punto sono;
-- le **specialità** e i **brevetti**.
+- le **specialità** e i **brevetti**;
+- i **distintivi da ricevere**: conquistati ma non ancora consegnati, o consegnati solo in modo
+  simbolico perché il distintivo non era ancora arrivato.
 
 :::{container} schermate
 ![Il sentiero di Giulia sul telefono](../img/genitore/sentiero-telefono.png){.telefono width="30%"}

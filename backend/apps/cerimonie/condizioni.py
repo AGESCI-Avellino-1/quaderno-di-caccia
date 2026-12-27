@@ -29,8 +29,6 @@ Capo sestiglia and pattuglie R/S are not recorded by the app: they are left out 
 from collections import defaultdict
 from collections.abc import Iterable
 
-from django.db.models import Q
-
 from apps.anagrafica.models import Appartenenza, AppartenenzaSquadriglia, RuoloAppartenenza
 from apps.organizzazione.models import (
     BRANCA_DEL_TIPO,
@@ -311,6 +309,7 @@ def _di_progressione(ids, segni) -> None:
         Tappa,
         TipoConclusione,
     )
+    from apps.progressione.visibilita import tappe_viste
 
     passaggi = PassaggioPersona.objects.filter(
         persona_id__in=ids,
@@ -323,14 +322,21 @@ def _di_progressione(ids, segni) -> None:
         da, a = BRANCA_DEL_TIPO.get(da), BRANCA_DEL_TIPO.get(a)
         if da and a and da != a:
             segni[persona].add(f"passaggio:{da}>{a}")
-    for persona in Promessa.objects.filter(periodo__persona_id__in=ids).values_list(
-        "periodo__persona_id", flat=True
-    ):
+    # Not what the staff has not told yet (DEC-556): a page opening would tell it.
+    for persona in Promessa.objects.filter(
+        periodo__persona_id__in=ids, da_comunicare=False
+    ).values_list("periodo__persona_id", flat=True):
         segni[persona].add("promessa")
     fasi = [f.value for f in _fasi()]
-    for persona, branca, fase in Tappa.objects.filter(Q(periodo__persona_id__in=ids)).values_list(
-        "periodo__persona_id", "periodo__branca", "fase"
-    ):
+    tappe = defaultdict(list)
+    for t in Tappa.objects.filter(periodo__persona_id__in=ids).select_related("periodo"):
+        tappe[t.periodo].append(t)
+    raggiunte = [
+        (periodo.persona_id, periodo.branca, t.fase)
+        for periodo, di_periodo in tappe.items()
+        for t in tappe_viste(periodo.branca, di_periodo, False)[0]
+    ]
+    for persona, branca, fase in raggiunte:
         # Reached: that phase and every one before it (maintainer, 27/11).
         for prima in fasi[: fasi.index(fase) + 1]:
             segni[persona].add(f"tappa:{branca}:{prima}")

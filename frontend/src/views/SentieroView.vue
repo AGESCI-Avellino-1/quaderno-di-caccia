@@ -22,9 +22,12 @@ import CopiaLocale from '@/components/CopiaLocale.vue'
 import GrigliaDistintivi from '@/components/GrigliaDistintivi.vue'
 import ImmagineDistintivo from '@/components/ImmagineDistintivo.vue'
 import InputDataParziale from '@/components/InputDataParziale.vue'
+import LoSaGia from '@/components/LoSaGia.vue'
 import Passi from '@/components/Passi.vue'
 import PercorsoEG from '@/components/PercorsoEG.vue'
 import PuntiStrada from '@/components/PuntiStrada.vue'
+import SezioneApribile from '@/components/SezioneApribile.vue'
+import VoceDistintivo from '@/components/VoceDistintivo.vue'
 import { useErrore } from '@/composables/useErrore'
 import { useGruppiPagina } from '@/composables/useGruppiPagina'
 import { useNomePersona } from '@/composables/useNomePagina'
@@ -113,11 +116,14 @@ function momento(fase: string) {
   if (bosco.value) return { cammino: volo, traguardo: coccinella }
   return { cammino: '', traguardo: `${lupo} o ${coccinella}` }
 }
-// L/C: the badge follows the recognition (V05), so it belongs to the last recognised one.
-const daConsegnare = computed(
-  () =>
-    [...(periodo.value?.tappe ?? [])].reverse().find((t) => t.completata && !t.distintivo) ?? null,
-)
+// The badges (DEC-556): to tell or to receive for everybody who may see them, the ones received
+// for the staff too, who may undo a delivery.
+const daRicevere = computed(() => (scheda.value?.distintivi ?? []).filter((d) => !d.consegnato))
+const ricevuti = computed(() => (scheda.value?.distintivi ?? []).filter((d) => d.consegnato))
+function consegnaFatta(dati: SchedaProgressione, messaggio: string) {
+  scheda.value = dati
+  esito.value = messaggio
+}
 const storico = ref(false)
 const rs = computed(() => periodo.value?.branca === 'RS')
 const strumenti = computed(() => eg.value || rs.value || lc.value)
@@ -159,7 +165,6 @@ const apertura = ref<
   | 'sentiero'
   | 'promessa'
   | 'riconosci'
-  | 'distintivo'
   | 'colloca'
   | 'rettifica'
   | 'rettifica-tappa'
@@ -168,6 +173,8 @@ const apertura = ref<
   | 'responsabilita'
   | 'conclusione'
 >('')
+// The ragazzo already knows what the staff records (DEC-556); the Promessa they made themselves.
+const saputo = ref(false)
 const conclusione = reactive({ tipo: '' as TipoConclusione | '', nota: '' })
 const quando = ref<DataParziale>(dataOggi())
 const collocamento = reactive({ fase: 'COMPETENZA' as FaseProgressione, motivazione: '' })
@@ -202,12 +209,13 @@ const correggiTappa = () =>
 function apri(cosa: typeof apertura.value) {
   apertura.value = apertura.value === cosa ? '' : cosa
   quando.value = dataOggi()
+  saputo.value = cosa === 'promessa'
 }
 
 const apriSentiero = () =>
   online(() => api.apriSentiero(props.id, quando.value), 'Percorso aperto: inizia la Scoperta.')
 const promessa = () =>
-  online(() => api.promessa(periodo.value!.id, quando.value), 'Promessa registrata.')
+  online(() => api.promessa(periodo.value!.id, quando.value, saputo.value), 'Promessa registrata.')
 const correggiPromessa = () =>
   online(
     () => api.rettificaPromessa(periodo.value!.id, quando.value, rettifica.motivo),
@@ -237,18 +245,16 @@ const concludi = () =>
   )
 const riconosci = (t: TappaSentiero) =>
   online(
-    () => api.riconosciTappa(t.id, quando.value, lc.value && storico.value),
+    () => api.riconosciTappa(t.id, quando.value, lc.value && storico.value, saputo.value),
     lc.value
       ? `Riconosciuto: ${momento(t.fase).traguardo}.`
       : t.fase === 'RESPONSABILITA'
         ? 'Responsabilità conclusa: il sentiero continua fino al passaggio.'
         : 'Tappa riconosciuta: inizia la successiva.',
   )
-const distintivo = (t: TappaSentiero) =>
-  online(() => api.distintivoTappa(t.id, quando.value), 'Consegna del distintivo registrata.')
 const colloca = (t: TappaSentiero) =>
   online(
-    () => api.collocaTappa(t.id, { ...quando.value, ...collocamento }),
+    () => api.collocaTappa(t.id, { ...quando.value, ...collocamento, comunicato: saputo.value }),
     'Collocato nella tappa.',
   )
 
@@ -262,6 +268,7 @@ const nuovaCompetenza = reactive({
   carta: '',
   maestro: '',
   passata: false,
+  saputo: false,
   quando: dataOggi(),
 })
 const vociCatalogo = computed(() =>
@@ -325,6 +332,7 @@ async function salvaCompetenza() {
       api.nuovaCompetenza(props.id, {
         tipo: nuovaCompetenza.tipo,
         codice: nuovaCompetenza.codice ?? '',
+        comunicato: nuovaCompetenza.saputo,
         carta: nuovaCompetenza.carta,
         maestro: nuovaCompetenza.maestro,
         conquistata: nuovaCompetenza.passata ? nuovaCompetenza.quando : null,
@@ -338,6 +346,7 @@ async function salvaCompetenza() {
       carta: '',
       maestro: '',
       passata: false,
+      saputo: false,
     })
 }
 
@@ -397,7 +406,14 @@ async function salvaNuova() {
 
 // The page in groups (DEC-426): the tappe (passi, momenti) first; a group whose parts all hide
 // themselves does not show.
-useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'precedenti'])
+useGruppiPagina('sentiero', () => [
+  'tappe',
+  'mete',
+  'specialita',
+  'distintivi',
+  'altro',
+  'precedenti',
+])
 </script>
 
 <template>
@@ -494,7 +510,10 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
             dal
             {{ testoDataParziale(periodo.inizio) }}.
             <template v-if="periodo.promessa"
-              >Promessa: {{ testoDataParziale(periodo.promessa) }}.</template
+              >Promessa: {{ testoDataParziale(periodo.promessa) }}.
+              <span v-if="periodo.promessa_da_comunicare" class="badge theme-warning"
+                >Non comunicata</span
+              ></template
             >
             <template v-else-if="promessaPrima"
               >Promessa: {{ testoDataParziale(promessaPrima) }}, in una branca precedente.</template
@@ -540,6 +559,7 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 :misura="t.in_corso ? 'grande' : 'media'"
               />
               <strong>{{ t.fase_nome }}</strong>
+              <span v-if="t.da_comunicare" class="badge theme-warning ms-1">Non comunicata</span>
               <span v-if="lc && !t.completata && momento(t.fase).cammino" class="small">
                 · {{ momento(t.fase).cammino }} per diventare {{ momento(t.fase).traguardo }}
               </span>
@@ -548,6 +568,9 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 <template v-if="t.collocamento"> (collocamento: {{ t.motivazione }})</template>
                 <template v-if="t.distintivo">
                   · distintivo consegnato {{ quandoParziale(t.distintivo) }}</template
+                >
+                <template v-else-if="t.simbolica">
+                  · consegna simbolica {{ quandoParziale(t.simbolica) }}</template
                 >
                 <template v-else-if="t.in_corso && periodo.branca === 'EG'">
                   · distintivo non ancora consegnato</template
@@ -641,14 +664,6 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
               @click="apri('riconosci')"
             >
               Riconosci: {{ momento(tappa.fase).traguardo }}
-            </button>
-            <button
-              v-if="daConsegnare"
-              type="button"
-              class="btn btn-sm btn-outline theme-primary"
-              @click="apri('distintivo')"
-            >
-              Distintivo consegnato
             </button>
             <button
               v-if="tappa.fase === 'SCOPERTA' && periodo.promessa"
@@ -792,14 +807,6 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
               Correggi la data della Promessa
             </button>
             <button
-              v-if="!tappa.distintivo"
-              type="button"
-              class="btn btn-sm btn-outline theme-primary"
-              @click="apri('distintivo')"
-            >
-              Distintivo consegnato
-            </button>
-            <button
               v-if="!tappa.completata"
               type="button"
               class="btn btn-sm btn-outline theme-success"
@@ -823,6 +830,7 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
             @submit.prevent="promessa"
           >
             <InputDataParziale id="promessa" v-model="quando" etichetta="Data della Promessa" />
+            <LoSaGia id="promessa-saputo" v-model="saputo" />
             <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
               Registra
             </button>
@@ -851,24 +859,6 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
             </button>
           </form>
           <form
-            v-if="apertura === 'distintivo' && tappa"
-            class="d-flex flex-wrap align-items-end gap-3 mt-3"
-            @submit.prevent="distintivo(lc && daConsegnare ? daConsegnare : tappa)"
-          >
-            <InputDataParziale
-              id="distintivo"
-              v-model="quando"
-              :etichetta="
-                lc && daConsegnare
-                  ? `Consegna del distintivo: ${momento(daConsegnare.fase).traguardo}`
-                  : `Consegna del distintivo della ${tappa.fase_nome}`
-              "
-            />
-            <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
-              Registra
-            </button>
-          </form>
-          <form
             v-if="apertura === 'riconosci' && tappa"
             class="d-flex flex-wrap align-items-end gap-3 mt-3"
             @submit.prevent="riconosci(tappa)"
@@ -884,6 +874,11 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 Storia di chi c'era già: le prede e i voli di allora non sono registrati
               </label>
             </div>
+            <LoSaGia
+              v-if="lc || tappa.fase !== 'RESPONSABILITA'"
+              id="riconosci-saputo"
+              v-model="saputo"
+            />
             <button type="submit" class="btn btn-sm btn-solid theme-success" :disabled="inCorso">
               Riconosci
             </button>
@@ -920,6 +915,7 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 required
               />
             </div>
+            <LoSaGia v-if="eg" id="colloca-saputo" v-model="saputo" />
             <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
               Colloca
             </button>
@@ -1152,7 +1148,10 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
               @submit.prevent="salvaCompetenza"
             >
               <p v-if="!scheda.puo_gestire" class="small fg-2">
-                La specialità o il brevetto conta quando lo conferma lo staff del reparto.
+                La specialità o il brevetto conta quando lo conferma lo staff del reparto<template
+                  v-if="scheda.segnala"
+                  >, e solo allora lo vede anche {{ scheda.persona }}</template
+                >.
               </p>
               <div class="d-flex flex-wrap gap-3 mb-3">
                 <div v-if="!lc">
@@ -1193,6 +1192,12 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
                 id="nc-quando"
                 v-model="nuovaCompetenza.quando"
                 etichetta="Conquistata il"
+                class="mb-3"
+              />
+              <LoSaGia
+                v-if="nuovaCompetenza.passata && scheda.puo_gestire"
+                id="nc-saputo"
+                v-model="nuovaCompetenza.saputo"
                 class="mb-3"
               />
               <template v-else>
@@ -1277,6 +1282,47 @@ useGruppiPagina('sentiero', () => ['tappe', 'mete', 'specialita', 'altro', 'prec
           </section>
         </GruppoPagina>
       </template>
+      <GruppoPagina
+        v-if="daRicevere.length || (scheda.puo_gestire && ricevuti.length)"
+        chiave="distintivi"
+        :titolo="
+          daRicevere.length
+            ? `Distintivi da ricevere (${daRicevere.length})`
+            : 'Distintivi ricevuti'
+        "
+      >
+        <section class="mb-5">
+          <template v-if="daRicevere.length">
+            <h2 class="h5">Distintivi da ricevere</h2>
+            <p class="small fg-2">
+              Conquistati ma non ancora consegnati, o consegnati solo in modo simbolico.
+            </p>
+            <ul class="list-group mb-3">
+              <VoceDistintivo
+                v-for="d in daRicevere"
+                :key="`${d.tipo}-${d.id}`"
+                :voce="d"
+                :gestisce="scheda.puo_gestire"
+                @cambiata="consegnaFatta"
+              />
+            </ul>
+          </template>
+          <SezioneApribile
+            v-if="scheda.puo_gestire && ricevuti.length"
+            :titolo="`Già consegnati (${ricevuti.length})`"
+          >
+            <ul class="list-group">
+              <VoceDistintivo
+                v-for="d in ricevuti"
+                :key="`${d.tipo}-${d.id}`"
+                :voce="d"
+                gestisce
+                @cambiata="consegnaFatta"
+              />
+            </ul>
+          </SezioneApribile>
+        </section>
+      </GruppoPagina>
       <GruppoPagina v-if="passati.length" chiave="precedenti" titolo="Percorsi precedenti">
         <section v-if="passati.length" class="mb-5">
           <h2 class="h5">Percorsi precedenti</h2>

@@ -4337,6 +4337,9 @@ export interface TappaSentiero {
   nota_rettifica: string
   /** The badge's image, empty without one (DEC-557). */
   immagine?: string
+  /** For the capi only: the ragazzo does not know yet (DEC-556). */
+  da_comunicare?: boolean
+  simbolica?: DataParziale | null
 }
 
 export interface RevisionePercorso {
@@ -4621,6 +4624,7 @@ export interface PeriodoBranca {
   } | null
   promessa: DataParziale | null
   immagine_promessa?: string
+  promessa_da_comunicare?: boolean
   tappe: TappaSentiero[]
   // R/S only (DEC-67).
   firma_carta: DataParziale | null
@@ -4708,6 +4712,8 @@ export interface Competenza {
   da_confermare: boolean
   proposta_da: string
   immagine?: string
+  da_comunicare?: boolean
+  simbolica?: DataParziale | null
 }
 
 export interface PostoAzione {
@@ -4815,6 +4821,41 @@ export interface ImpreseReparto {
   sedi: Scelta[]
 }
 
+/** A badge conquered (DEC-556): to tell, to receive or received. */
+export interface DistintivoPP {
+  tipo: 'TAPPA' | 'COMPETENZA' | 'PROMESSA'
+  id: number
+  persona_id: number
+  persona: string
+  gruppo: string
+  nome: string
+  immagine: string
+  conquistato: DataParziale | null
+  da_comunicare: boolean
+  simbolica: DataParziale | null
+  consegnato: DataParziale | null
+  /** The free pieces of the stocks: for the capi, when the ScoutShop orders are on. */
+  disponibili: { unita: number; gruppo: number } | null
+  dal_deposito: string
+}
+export type ModoConsegna = 'DEPOSITO' | 'A_MANO' | 'SIMBOLICA'
+export interface DistintiviUnita {
+  unita: string
+  branca: string
+  puo_gestire: boolean
+  con_deposito: boolean
+  ragazzi: { id: number; nome: string }[]
+  comunicati: DistintivoPP[]
+  da_comunicare: DistintivoPP[]
+  consegnati: DistintivoPP[]
+}
+export interface DistintiviSquadriglia {
+  squadriglia_id: number
+  squadriglia: string
+  ragazzi: { id: number; nome: string }[]
+  distintivi: DistintivoPP[]
+}
+
 export interface SchedaProgressione {
   persona_id: number
   persona: string
@@ -4829,6 +4870,9 @@ export interface SchedaProgressione {
   puo_proporre_verifica: boolean
   /** The E/G or their CSQ: specialità and brevetti for the staff to confirm (DEC-524). */
   puo_proporre_competenza: boolean
+  /** The CSQ, for the others of the patrol (DEC-556). */
+  segnala?: boolean
+  distintivi?: DistintivoPP[]
   sedi: Scelta[]
   tipi_conclusione: Scelta[]
   // L/C (DEC-66, DEC-184, DEC-185).
@@ -4855,6 +4899,8 @@ export interface RagazzoSentiero {
   specialita: number
   brevetto: string | null
   da_confermare: number
+  /** Badges to hand over, told or not (DEC-556). */
+  distintivi?: number
 }
 
 export interface SentieroUnita {
@@ -6794,10 +6840,10 @@ export const api = {
       metodo: 'POST',
       corpo: quando,
     }),
-  promessa: (periodo: number, quando: DataParziale) =>
+  promessa: (periodo: number, quando: DataParziale, comunicato: boolean) =>
     richiesta<SchedaProgressione>(`/api/v1/progressione/periodi/${periodo}/promessa`, {
       metodo: 'POST',
-      corpo: quando,
+      corpo: { ...quando, comunicato },
     }),
   rettificaPromessa: (periodo: number, quando: DataParziale, motivo: string) =>
     richiesta<SchedaProgressione>(`/api/v1/progressione/periodi/${periodo}/promessa`, {
@@ -6841,10 +6887,10 @@ export const api = {
     }),
   modificaPuntoStrada: (id: number, dati: PuntoStradaIn) =>
     richiesta<SchedaProgressione>(`/api/v1/punti-strada/${id}`, { metodo: 'PUT', corpo: dati }),
-  riconosciTappa: (tappa: number, quando: DataParziale, storico = false) =>
+  riconosciTappa: (tappa: number, quando: DataParziale, storico: boolean, comunicato: boolean) =>
     richiesta<SchedaProgressione>(`/api/v1/progressione/tappe/${tappa}/riconosci`, {
       metodo: 'POST',
-      corpo: { ...quando, storico },
+      corpo: { ...quando, storico, comunicato },
     }),
   stagioni: (unita: number) => richiesta<StagioniUnita>(`/api/v1/unita/${unita}/stagioni`),
   nuovaStagione: (unita: number, dati: StagioneIn) =>
@@ -6858,16 +6904,31 @@ export const api = {
     }),
   collocaTappa: (
     tappa: number,
-    dati: DataParziale & { fase: FaseProgressione; motivazione: string },
+    dati: DataParziale & { fase: FaseProgressione; motivazione: string; comunicato: boolean },
   ) =>
     richiesta<SchedaProgressione>(`/api/v1/progressione/tappe/${tappa}/colloca`, {
       metodo: 'POST',
       corpo: dati,
     }),
-  distintivoTappa: (tappa: number, quando: DataParziale) =>
-    richiesta<SchedaProgressione>(`/api/v1/progressione/tappe/${tappa}/distintivo`, {
+  distintiviUnita: (unita: number) =>
+    richiesta<DistintiviUnita>(`/api/v1/unita/${unita}/distintivi`),
+  distintiviSquadriglia: () =>
+    richiesta<DistintiviSquadriglia[]>('/api/v1/squadriglie-guidate/distintivi'),
+  consegnaDistintivo: (
+    { tipo, id }: Pick<DistintivoPP, 'tipo' | 'id'>,
+    modo: ModoConsegna,
+    quando: DataParziale,
+  ) =>
+    richiesta<SchedaProgressione>(`/api/v1/distintivi/${tipo}/${id}/consegna`, {
       metodo: 'POST',
-      corpo: quando,
+      corpo: { ...quando, modo },
+    }),
+  annullaConsegna: ({ tipo, id }: Pick<DistintivoPP, 'tipo' | 'id'>) =>
+    richiesta<SchedaProgressione>(`/api/v1/distintivi/${tipo}/${id}/annulla`, { metodo: 'POST' }),
+  comunicaDistintivo: ({ tipo, id }: Pick<DistintivoPP, 'tipo' | 'id'>, comunicato: boolean) =>
+    richiesta<SchedaProgressione>(`/api/v1/distintivi/${tipo}/${id}/comunica`, {
+      metodo: 'POST',
+      corpo: { comunicato },
     }),
   rettificaTappa: (
     tappa: number,
@@ -6920,6 +6981,7 @@ export const api = {
       carta: string
       maestro: string
       conquistata: DataParziale | null
+      comunicato: boolean
     },
   ) =>
     richiesta<SchedaProgressione>(`/api/v1/persone/${persona}/progressione/competenze`, {
@@ -6934,8 +6996,6 @@ export const api = {
     richiesta<SchedaProgressione>(`/api/v1/competenze/${id}/conferma`, { metodo: 'POST' }),
   scartaCompetenza: (id: number) =>
     richiesta<SchedaProgressione>(`/api/v1/competenze/${id}/scarta`, { metodo: 'POST' }),
-  distintivoCompetenza: (id: number, quando: DataParziale) =>
-    richiesta<unknown>(`/api/v1/competenze/${id}/distintivo`, { metodo: 'POST', corpo: quando }),
   impreseReparto: (unita: number) => richiesta<ImpreseReparto>(`/api/v1/unita/${unita}/imprese`),
   nuovaImpresa: (
     unita: number,

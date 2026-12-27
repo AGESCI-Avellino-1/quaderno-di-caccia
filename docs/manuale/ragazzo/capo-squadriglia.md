@@ -39,6 +39,14 @@ squadriglia**, in **Riunioni di squadriglia**, puoi delegare uno squadrigliere a
 lui le riunioni (per esempio quando sei assente): scegli chi in **Delega a** e tocca
 **Delega**. Le presenze invece le segni tu.
 
+## I distintivi da ricevere
+
+In **La mia squadriglia**, **Distintivi da ricevere** elenca quelli che gli squadriglieri hanno già
+conquistato ma non hanno ancora ricevuto. Se manca una specialità o un brevetto che qualcuno ha
+conquistato, tocca **Segnala una conquista**, scegli chi e quale, poi **Segnala allo staff**. Entra
+nella sua Progressione, e lui o lei la vede, solo quando lo staff la conferma. Il vice non ha questa
+parte.
+
 ## L'animale della squadriglia
 
 In cima alla pagina trovi l'immagine dell'animale della squadriglia e i suoi colori, con i loro

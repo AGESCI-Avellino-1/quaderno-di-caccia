@@ -7,6 +7,7 @@ Nella Home tocca **Il mio Sentiero**. Trovi:
 - le **mete** (il cambiamento che vuoi raggiungere) e gli **impegni** (le cose concrete che
   farai), ognuno con il suo stato;
 - le **specialità** e i **brevetti**, con la carta e il maestro;
+- i **distintivi da ricevere**: quelli conquistati che i capi non ti hanno ancora dato;
 - i **posti d'azione** che hai avuto nelle imprese.
 
 :::{container} schermate
@@ -37,8 +38,8 @@ La meta resta una **Bozza** finché non ne parli con i capi: quando siete d'acco
 ## Aggiungere una specialità o un brevetto
 
 1. In **Specialità e brevetti** tocca **Aggiungi**.
-2. Scegli **Specialità** o **Brevetto di competenza**, scrivi parte del nome e scegli
-   dall'elenco.
+2. Scegli **Specialità** o **Brevetto di competenza**, poi cerca per nome e tocca quella che
+   vuoi nella griglia.
 3. Scrivi la carta, cioè gli impegni per conquistarla, e il maestro (anche un adulto esterno).
    Se l'hai già conquistata negli anni passati, spunta **Già conquistata in passato** e scrivi
    quando.
@@ -48,6 +49,9 @@ La meta resta una **Bozza** finché non ne parli con i capi: quando siete d'acco
 ![Una nuova specialità sul telefono](../img/ragazzo/nuova-specialita-telefono.png){.telefono width="30%"}
 ![Una nuova specialità sul computer](../img/ragazzo/nuova-specialita-computer.png){.computer width="65%"}
 :::
+
+Non sai ancora quale scegliere? Con **Guardale tutte** vedi tutte le specialità e i brevetti: quelli
+che hai già, quelli in corso e quelli da provare.
 
 Resta **Da confermare** finché non la conferma lo staff del reparto: fino ad allora puoi
 cambiare la carta con **Carta e maestro** o toglierla con **Togli** e poi **Sì, togli**.

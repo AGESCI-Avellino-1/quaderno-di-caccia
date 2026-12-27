@@ -66,6 +66,29 @@ def _utente() -> models.ForeignKey:
     )
 
 
+class ConDistintivo(models.Model):
+    """What has a badge to hand over (DEC-556, `consegne`). `da_comunicare`: decided by the
+    staff and not told yet, hidden from the ragazzo, the parents and the CSQ (`visibilita`)."""
+
+    da_comunicare = models.BooleanField(default=False)
+    # As it was before the first delivery, for undoing it.
+    era_da_comunicare = models.BooleanField(default=False)
+    # Handed over only as a sign, the badge was not there: the real one still to come.
+    simbolica_il = _data(null=True, blank=True)
+    precisione_simbolica = _precisione()
+    # The piece that left the stock; None when no stock was touched.
+    movimento_distintivo = models.ForeignKey(
+        "scoutshop.MovimentoScorta",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
+
+    class Meta:
+        abstract = True
+
+
 class PeriodoBranca(ModelloTracciato):
     """The time a person spends in a branch (spec §8.1): opened by the staff,
     closed by a passaggio or an exit. One open period per person."""
@@ -101,7 +124,7 @@ class PeriodoBranca(ModelloTracciato):
         return self.tappe.filter(data_fine__isnull=True).first()
 
 
-class Tappa(ModelloTracciato):
+class Tappa(ConDistintivo, ModelloTracciato):
     """A phase period: a tappa E/G (spec §8.1 "periodo di progressione"). It starts
     with its date; its conclusion is recognised in the Consiglio della Legge
     (`completata_il`); it ends (`data_fine`, exclusive) when the next one starts or the
@@ -139,7 +162,7 @@ class Tappa(ModelloTracciato):
         return f"{self.get_fase_display()} di {self.periodo.persona}"
 
 
-class Promessa(ModelloTracciato):
+class Promessa(ConDistintivo, ModelloTracciato):
     """An event with a date, inside the Scoperta (V02); never withdrawn (V20): only a
     traced correction of a recording mistake."""
 
@@ -148,6 +171,10 @@ class Promessa(ModelloTracciato):
     precisione = _precisione()
     registrata_da = _utente()
     nota_rettifica = models.CharField(max_length=300, blank=True)
+    distintivo_il = _data(null=True, blank=True)
+    precisione_distintivo = _precisione()
+    # Registered before the badges were followed: counts as handed over (DEC-556).
+    distintivo_pregresso = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "Promessa"
@@ -317,7 +344,7 @@ class StatoCompetenza(models.TextChoices):
     INTERROTTO = "INTERROTTO", "Interrotto"
 
 
-class PercorsoCompetenza(ModelloTracciato):
+class PercorsoCompetenza(ConDistintivo, ModelloTracciato):
     """The way to a specialità or a brevetto of one E/G, or to a specialità of a whole
     patrol (DEC-64, V19: the patrol is the holder, its members get nothing by it). It
     keeps the catalog's code, name and version as they were (DEC-63)."""
@@ -364,7 +391,8 @@ class PercorsoCompetenza(ModelloTracciato):
     motivo_interruzione = models.CharField(max_length=300, blank=True)
     creato_da = _utente()
     # Inserted by the E/G or their CSQ: it counts only once the reparto staff confirms it
-    # (DEC-524).
+    # (DEC-524). Reported by the CSQ it is also `da_comunicare`: the ragazzo sees it only
+    # once confirmed (DEC-556).
     da_confermare = models.BooleanField(default=False)
 
     class Meta:

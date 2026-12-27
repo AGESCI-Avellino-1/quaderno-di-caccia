@@ -77,7 +77,9 @@ def test_specialita_con_carta_maestro_e_conquista(capo, csq, sentiero):
     assert PercorsoCompetenza.objects.get().sede == "CONSIGLIO_LEGGE"
     # The badge, with its own date.
     scheda = _post(
-        capo, f"{url}/distintivo", {"data": OGGI.isoformat(), "precisione": "GIORNO"}
+        capo,
+        f"/api/v1/distintivi/COMPETENZA/{voce['id']}/consegna",
+        {"data": OGGI.isoformat(), "modo": "A_MANO"},
     ).json()
     assert scheda["competenze"][0]["distintivo"]
     # Twice the same step: one effect.
@@ -126,8 +128,8 @@ def test_ragazza_e_csq_propongono_lo_staff_conferma(capo, csq, estraneo, sentier
         ).status_code
         == 200
     )
-    # Only the staff confirms.
-    assert _post(ragazza, f"/api/v1/competenze/{storica['id']}/conferma").status_code == 403
+    # Only the staff confirms; the ragazza does not even see what her CSQ reported (DEC-556).
+    assert _post(ragazza, f"/api/v1/competenze/{storica['id']}/conferma").status_code == 404
     assert _post(csq, f"/api/v1/competenze/{storica['id']}/conferma").status_code == 403
     scheda = _post(capo, f"/api/v1/competenze/{storica['id']}/conferma").json()
     assert not next(c for c in scheda["competenze"] if c["id"] == storica["id"])["da_confermare"]

@@ -66,6 +66,7 @@ def _testo_presenze(riga: dict) -> str:
 def _progressione(user, persona: Persona, dal: date, al: date) -> list[dict]:
     """What happened in the period: phases, Promessa, Carta, verified impegni and mete,
     conquered specialità and brevetti, posti d'azione, Punti della Strada, conclusion."""
+    from apps.progressione import visibilita
     from apps.progressione.models import (
         Impegno,
         Obiettivo,
@@ -77,6 +78,8 @@ def _progressione(user, persona: Persona, dal: date, al: date) -> list[dict]:
     )
 
     dentro = Q(data_inizio__lte=al) & (Q(data_fine__isnull=True) | Q(data_fine__gte=dal))
+    # What the staff has not told yet is only for the capi (DEC-556).
+    tutto = policy.vede_distintivi_da_comunicare(user)
     voci = []
     for periodo in PeriodoBranca.objects.filter(dentro, persona=persona):
         voci.append(
@@ -90,12 +93,16 @@ def _progressione(user, persona: Persona, dal: date, al: date) -> list[dict]:
                 ),
             )
         )
-        if hasattr(periodo, "promessa") and dal <= periodo.promessa.data <= al:
-            voci.append(("Promessa", _g(periodo.promessa.data)))
+        promessa = visibilita.promessa_vista(periodo, tutto)
+        if promessa and dal <= promessa.data <= al:
+            voci.append(("Promessa", _g(promessa.data)))
         if hasattr(periodo, "firma_carta") and dal <= periodo.firma_carta.data <= al:
             voci.append(("Carta di clan firmata", _g(periodo.firma_carta.data)))
-        for t in periodo.tappe.all():
-            if t.completata_il and dal <= t.completata_il <= al:
+        tappe, ancora_in_corso = visibilita.tappe_viste(
+            periodo.branca, list(periodo.tappe.all()), tutto
+        )
+        for t in tappe:
+            if t.completata_il and t.pk not in ancora_in_corso and dal <= t.completata_il <= al:
                 voci.append((t.get_fase_display(), f"riconosciuta il {_g(t.completata_il)}"))
             elif dal <= t.data_inizio <= al:
                 voci.append((t.get_fase_display(), f"iniziata il {_g(t.data_inizio)}"))
@@ -112,6 +119,7 @@ def _progressione(user, persona: Persona, dal: date, al: date) -> list[dict]:
         riconosciuto_il__range=(dal, al),
         # Not yet confirmed by the reparto staff: it does not count (DEC-524).
         da_confermare=False,
+        **({} if tutto else {"da_comunicare": False}),
     ):
         voci.append((c.get_tipo_display(), f"{c.nome}, conquistata il {_g(c.riconosciuto_il)}"))
     for p in PostoAzione.objects.filter(

@@ -69,6 +69,24 @@ def _d(valore) -> str | None:
     return valore.isoformat() if valore else None
 
 
+def _consegna(o) -> dict:
+    """Of the badge (DEC-556): what the new capi must know of its delivery. Not the piece of
+    the stock, which is of this group."""
+    return {
+        "da_comunicare": o.da_comunicare,
+        "simbolica_il": _d(o.simbolica_il),
+        "precisione_simbolica": o.precisione_simbolica,
+    }
+
+
+def _consegna_da(dati: dict) -> dict:
+    return {
+        "da_comunicare": bool(dati.get("da_comunicare", False)),
+        "simbolica_il": _g(dati.get("simbolica_il")),
+        "precisione_simbolica": dati.get("precisione_simbolica", "GIORNO"),
+    }
+
+
 def esporta(persona: Persona) -> dict:
     from apps.anagrafica import percorso as percorso_scout
     from apps.fascicolo import capi
@@ -89,7 +107,14 @@ def esporta(persona: Persona) -> dict:
                 "data_fine": _d(p.data_fine),
                 "motivo_fine": p.motivo_fine,
                 "promessa": (
-                    {"data": _d(p.promessa.data), "precisione": p.promessa.precisione}
+                    {
+                        "data": _d(p.promessa.data),
+                        "precisione": p.promessa.precisione,
+                        "distintivo_il": _d(p.promessa.distintivo_il),
+                        "precisione_distintivo": p.promessa.precisione_distintivo,
+                        "distintivo_pregresso": p.promessa.distintivo_pregresso,
+                        **_consegna(p.promessa),
+                    }
                     if hasattr(p, "promessa")
                     else None
                 ),
@@ -118,6 +143,7 @@ def esporta(persona: Persona) -> dict:
                         "completata_il": _d(t.completata_il),
                         "precisione_completata": t.precisione_completata,
                         "data_fine": _d(t.data_fine),
+                        **_consegna(t),
                         "distintivo": (
                             {"data": _d(t.distintivo.data), "precisione": t.distintivo.precisione}
                             if hasattr(t, "distintivo")
@@ -147,6 +173,7 @@ def esporta(persona: Persona) -> dict:
                         "distintivo_il": _d(c.distintivo_il),
                         "precisione_distintivo": c.precisione_distintivo,
                         "da_confermare": c.da_confermare,
+                        **_consegna(c),
                     }
                     for c in p.competenze.all()
                 ],
@@ -366,6 +393,11 @@ def importa(dati: dict, utente) -> dict:
                     data=_g(p["promessa"]["data"]),
                     precisione=p["promessa"]["precisione"],
                     registrata_da=utente,
+                    distintivo_il=_g(p["promessa"].get("distintivo_il")),
+                    precisione_distintivo=p["promessa"].get("precisione_distintivo", "GIORNO"),
+                    # A file made before the badges were followed (DEC-556).
+                    distintivo_pregresso=p["promessa"].get("distintivo_pregresso", True),
+                    **_consegna_da(p["promessa"]),
                 )
             if p.get("firma_carta"):
                 FirmaCarta.objects.create(
@@ -396,6 +428,7 @@ def importa(dati: dict, utente) -> dict:
                     precisione_completata=t.get("precisione_completata", "GIORNO"),
                     data_fine=_g(t.get("data_fine")) or (fine if periodo.data_fine else None),
                     registrata_da=utente,
+                    **_consegna_da(t),
                 )
                 if t.get("distintivo"):
                     ConsegnaDistintivo.objects.create(
@@ -441,6 +474,7 @@ def importa(dati: dict, utente) -> dict:
                     storico=True,
                     creato_da=utente,
                     da_confermare=c.get("da_confermare", False),
+                    **_consegna_da(c),
                 )
             for ps in p.get("punti_strada", []):
                 PuntoStrada.objects.create(

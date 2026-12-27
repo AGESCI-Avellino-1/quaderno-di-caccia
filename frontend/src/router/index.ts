@@ -522,6 +522,14 @@ const router = createRouter({
       meta: { richiede: 'capo' },
     },
     {
+      // The badges to hand over: capi (DEC-556).
+      path: '/unita/:id(\\d+)/distintivi',
+      name: 'distintivi-unita',
+      component: () => import('@/views/DistintiviUnitaView.vue'),
+      props: (rotta) => ({ id: Number(rotta.params.id) }),
+      meta: { richiede: 'capo' },
+    },
+    {
       // Imprese, posti d'azione, specialità di squadriglia: capi (DEC-64, DEC-65); also
       // the CSQ and the Consiglio d'impresa, for what they run (DEC-187, the API decides).
       path: '/unita/:id(\\d+)/imprese',

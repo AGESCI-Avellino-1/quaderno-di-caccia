@@ -17,6 +17,7 @@ import secrets
 import threading
 import time
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import timedelta
 from urllib.parse import urlsplit
@@ -251,20 +252,22 @@ def leggi(get=None) -> list[dict]:
     return letti
 
 
-def _per_nome(letti: list[dict]) -> dict[str, dict]:
+def per_nome(letti: Iterable[dict]) -> dict[str, dict]:
+    """By normalised name, for `trovato`."""
     uscita: dict[str, dict] = {}
     for prodotto in letti:
         uscita.setdefault(normale(prodotto["nome"]), prodotto)
     return uscita
 
 
-def _trovato(chiave: Chiave, per_nome: dict[str, dict]) -> dict | None:
+def trovato(chiave: Chiave, nomi: dict[str, dict]) -> dict | None:
+    """The item of the shop with the key's whole name."""
     tipo = chiave.chiave.split(":", 1)[0]
     if tipo not in PREFISSI:
-        return per_nome.get(chiave.sul_sito)
+        return nomi.get(chiave.sul_sito)
     for prefisso in PREFISSI[TipoCompetenza(tipo)]:
-        if trovato := per_nome.get(f"{prefisso} {chiave.sul_sito}"):
-            return trovato
+        if prodotto := nomi.get(f"{prefisso} {chiave.sul_sito}"):
+            return prodotto
     return None
 
 
@@ -293,7 +296,7 @@ def abbina(letti: list[dict], scelte: dict[str, tuple[int | None, str]]) -> list
     """`scelte`: by key, the badge's code and image chosen now by hand; None goes back to the
     name. Without a choice the one saved holds, as long as the site has that badge."""
     per_codice = {p["codice_sito"]: p for p in letti}
-    per_nome = _per_nome(letti)
+    nomi = per_nome(letti)
     salvati = {d.chiave: d for d in DistintivoPP.objects.all()}
     uscita = []
     for chiave in chiavi():
@@ -307,7 +310,7 @@ def abbina(letti: list[dict], scelte: dict[str, tuple[int | None, str]]) -> list
             prodotto, origine = per_codice.get(attuale.codice_sito), attuale.origine
             a_mano = prodotto is not None
         if prodotto is None:
-            prodotto, origine = _trovato(chiave, per_nome), ""
+            prodotto, origine = trovato(chiave, nomi), ""
         disponibili = [i["origine"] for i in prodotto["immagini"]] if prodotto else []
         if origine not in disponibili:
             origine = disponibili[0] if disponibili else ""

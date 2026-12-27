@@ -37,6 +37,7 @@ from apps.organizzazione.api_animali import router as animali_router
 from apps.organizzazione.api_riorganizzazione import router as riorganizzazione_router
 from apps.privacy.api import router as privacy_router
 from apps.progressione.api import router as progressione_router
+from apps.progressione.api_consegne import router as consegne_router
 from apps.progressione.api_distintivi import router as distintivi_router
 from apps.quote.api import router as quote_router
 from apps.quote.api_paypal import router as paypal_router
@@ -80,6 +81,7 @@ api.add_router("/", impersonazione_router)
 # Before progressione, whose `/progressione/{tipo}/{id}` would take its paths.
 api.add_router("/", distintivi_router)
 api.add_router("/", progressione_router)
+api.add_router("/", consegne_router)
 api.add_router("/", note_router)
 api.add_router("/", fascicolo_router)
 api.add_router("/", archivio_router)

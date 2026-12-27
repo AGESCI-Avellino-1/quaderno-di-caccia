@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.30.0 — 27 dicembre 2026
+
+### Novità
+
+**Mailing list con i gruppi Google** (funzione facoltativa, arriva spenta): per chi ha Google Workspace con un dominio suo. Un indirizzo solo per lo staff, per i genitori di un'unità, per i rover e le scolte, per la Comunità capi e per tutti i genitori; con lo stesso indirizzo si condividono le cartelle di foto e video su Google Drive. Per ogni unità si sceglie il prefisso e quali mailing list creare. Chi c'è lo decide l'app e segue unità, incarichi e famiglie. I gruppi che ci sono già si collegano: l'app mostra chi entra e chi esce e non cambia niente prima della conferma.
+
+**Le scelte di genitori e R/S**: in **Privacy e preferenze** ognuno può usare un'altra email solo per le mailing list, restare solo per foto e video o uscire. Capigruppo e amministratore tecnico vedono l'indirizzo di ognuno e, per assistenza, possono scriverne un altro.
+
+**Distintivi da consegnare**: due elenchi nascono da soli dalla Progressione Personale, quelli già comunicati ai ragazzi e quelli che per ora sa solo lo staff. La consegna scala il distintivo dal deposito, se c'è; se non c'è si può segnare come simbolica. Il capo squadriglia può segnalare le specialità e i brevetti della sua squadriglia: entrano nella Progressione quando lo staff conferma.
+
+**Immagini nella Progressione Personale**: specialità, brevetti, tappe, momenti e Promessa si vedono con la loro immagine, con una griglia per scegliere i prossimi. Le immagini si caricano una volta da **Impostazioni**, in **Immagini della Progressione**.
+
+**Prima nota**: la cassa di un movimento si cambia anche da **Modifica…**, insieme agli altri dati.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.30.0
+```
+
+Il database si aggiorna da solo all'avvio. Le altre modifiche servono solo a chi vuole le mailing list: attivare due API di Google e dare un ruolo all'account di servizio, e aggiungere al cron le due righe di `aggiorna_gruppi_google` che sono in `deploy/cron/qdc.crontab`. I passaggi sono nella guida di installazione, in **Mailing list con i gruppi Google**.
+
+Provata con i test, anche su PostgreSQL. Le chiamate a Google sono state provate con un gruppo di prova; l'aggiornamento completo dei gruppi solo con un Google simulato. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.29.1 — 26 dicembre 2026
 
 ### Novità

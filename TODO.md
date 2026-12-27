@@ -16,6 +16,18 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#206](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/206) | Prima nota: cambiare la cassa da «Modifica…» | Funzione | Basso | Bassa | VER |
 | [#207](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/207) | Progressione Personale: distintivi da consegnare, con i depositi | Funzione | Alto | Alta | VER |
 | [#208](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/208) | Progressione Personale: immagini di specialità, brevetti e tappe | Funzione | Medio | Media | VER |
+| [#209](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/209) | Mailing list di genitori, R/S, staff e Co.Ca. con i gruppi Google | Funzione | Alto | Alta | VAL |
+
+**#209. Mailing list con i gruppi Google** (maintainer, 27/12; solo valutata). Decisione in DEC-558.
+Provato il 27/12 dal server: basta l'account di servizio del Drive (stessa chiave), con le API Admin SDK e Groups Settings
+abilitate nel progetto e il ruolo «Groups Admin» del Workspace, senza delega a livello di dominio. Provati creazione, membri
+esterni, rimozione, impostazioni ed eliminazione; una cartella Drive condivisa con il gruppo segue i membri. Un gruppo nuovo
+nasce aperto (chiunque scrive, i membri vedono l'elenco): prima le impostazioni, poi i membri. Nell'elenco usare `domain`:
+`my_customer` non vale per un account di servizio. Dopo l'assegnazione il ruolo impiega un po'. Nuova app `apps/gruppi_google`
+(gruppo, membro atteso, seconda email, scelte), client HTTPS come `archivio/drive.py`, aggiornamento a ogni cambio di
+appartenenza, incarico, tutela o email e controllo notturno (cron), anteprima al collegamento, chi esce da Google riconosciuto dal
+confronto con i membri messi dall'app. Anche export e cancellazione (`diritti`), archiviazione, uscita, manuale, guida
+all'installazione. In `coca@` ci sono tre gruppi annidati, da sostituire con le persone.
 
 **#207. Distintivi da consegnare** (maintainer, 27/12; sviluppata il 27/12, non ancora rilasciata). Decisione in DEC-556.
 Lo stato «non ancora comunicato» su `PercorsoCompetenza`, `Tappa` e `Promessa`, nascosto da `policy.py` in `_scheda`,

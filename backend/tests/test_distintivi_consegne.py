@@ -467,3 +467,65 @@ def test_cancellazione(capo, ragazza, articolo, reparto):
     cancella(ragazza)
     assert not PercorsoCompetenza.objects.exists() and not ConsegnaDistintivo.objects.exists()
     assert _pezzi(articolo, reparto) == 0  # the stock keeps its count, without names
+
+
+# --- The staff's units together, and on paper (DEC-559) -------------------------------------------
+
+
+def _testo_pdf(risposta) -> str:
+    import io
+    import re
+
+    import pikepdf
+
+    assert risposta.status_code == 200, risposta.content
+    with pikepdf.open(io.BytesIO(risposta.content)) as pdf:
+        flussi = [p.Contents.read_bytes().decode("latin-1") for p in pdf.pages]
+    pezzi = re.findall(r"\(((?:\\.|[^\\)])*)\) Tj", "\n".join(flussi))
+    return re.sub(r"\\(.)", r"\1", " ".join(pezzi))
+
+
+def test_le_unita_dello_staff_insieme_e_il_pdf(
+    capo, csq, ragazza, genitore, estraneo, reparto, gruppo, articolo
+):
+    altro = Unita.objects.create(
+        gruppo=gruppo, nome="Reparto Due", tipo=TipoUnita.REPARTO, collegata_a=reparto
+    )
+    reparto.collegata_a = altro
+    reparto.save()
+    luca = crea_persona("Luca", "Abete", data_nascita=nato_anni_fa(13))
+    Appartenenza.objects.create(
+        persona=luca, unita=altro, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=INIZIO_ANNO
+    )
+    periodo = PeriodoBranca.objects.create(persona=luca, branca="EG", data_inizio=INIZIO_ANNO)
+    Tappa.objects.create(periodo=periodo, fase="SCOPERTA", data_inizio=INIZIO_ANNO)
+    Promessa.objects.create(periodo=periodo, data=OGGI, da_comunicare=True)
+    pagina = _ok(_chiama(capo, "get", "/distintivi-da-consegnare"))
+    assert [u["unita_id"] for u in pagina] == [reparto.pk, altro.pk]
+    assert all(u["puo_gestire"] for u in pagina)
+    totale = sum(len(u["comunicati"]) + len(u["da_comunicare"]) for u in pagina)
+    assert _ok(_chiama(capo, "get", "/io"))["distintivi_da_consegnare"] == totale >= 2
+
+    testo = _testo_pdf(_chiama(capo, "get", "/distintivi-da-consegnare.pdf"))
+    assert testo.index("Promesse (1)") < testo.index("Tappe (")
+    assert "Abete Luca" in testo and "non ancora comunicato" in testo
+    assert "Da preparare" in testo and "In deposito" in testo
+    una = _testo_pdf(_chiama(capo, "get", f"/distintivi-da-consegnare.pdf?unita={reparto.pk}"))
+    assert "Abete" not in una
+
+    altro_capo = crea_capo("Ivo", "Altro", "ivo@example.invalid")
+    for chi in (altro_capo, csq, ragazza, genitore, estraneo):
+        assert policy.unita_distintivi_da_consegnare(chi.utente) == []
+        assert _ok(_chiama(chi, "get", "/distintivi-da-consegnare")) == []
+        assert _chiama(chi, "get", "/distintivi-da-consegnare.pdf").status_code == 403
+        assert _ok(_chiama(chi, "get", "/io"))["distintivi_da_consegnare"] is None
+
+
+def test_il_distintivo_della_tappa_nell_elenco_dell_unita(capo, ragazza, reparto):
+    url = f"/unita/{reparto.pk}/progressione"
+    assert _ok(_chiama(capo, "get", url))["ragazzi"][0]["immagine"] == ""
+    fase = Tappa.objects.get(periodo__persona=ragazza, completata_il__isnull=True).fase
+    DistintivoPP.objects.update_or_create(
+        chiave=f"TAPPA:EG:{fase}", defaults={"immagine": "distintivi/prova.png"}
+    )
+    assert _ok(_chiama(capo, "get", url))["ragazzi"][0]["immagine"].endswith("/prova.png")

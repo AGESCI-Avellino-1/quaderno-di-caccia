@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.31.0 — 27 dicembre 2026
+
+### Novità
+
+**Distintivi da consegnare più in vista**: per chi è in staff è la prima voce di **Progressione personale**, nella Home e nel menu, con il numero di quelli che mancano. Le unità collegate, o le più unità in cui si è in staff, stanno nella stessa pagina: si guardano insieme o una alla volta.
+
+**Il foglio da stampare**: lo staff scarica il PDF dei distintivi da consegnare, con i pezzi da preparare, quanti ce ne sono in deposito e chi li deve ricevere, con una casella da spuntare. Prima le Promesse, poi le tappe, poi specialità e brevetti. Quelli non ancora comunicati ai ragazzi sono segnati.
+
+**Progressione dell'unità**: accanto a ogni nome c'è il distintivo della tappa o del momento in cui si trova, se le immagini sono state caricate.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.31.0
+```
+
+Nessuna modifica alle impostazioni né al database.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.30.1 — 27 dicembre 2026
 
 ### Novità

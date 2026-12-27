@@ -3,6 +3,7 @@ the deliveries. The rules are in `consegne` and `visibilita`."""
 
 from datetime import date, timedelta
 
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
 from ninja.errors import HttpError
@@ -11,7 +12,7 @@ from apps.anagrafica.models import Appartenenza, AppartenenzaSquadriglia, RuoloA
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
 
-from . import consegne, distintivi
+from . import consegne, distintivi, stampa_consegne
 from .api import (
     DataIn,
     DistintivoOut,
@@ -36,6 +37,7 @@ class RagazzoBreve(Schema):
 
 
 class ConsegneUnitaOut(Schema):
+    unita_id: int
     unita: str
     branca: str
     puo_gestire: bool
@@ -52,6 +54,10 @@ def distintivi_unita(request, unita_id: int):
     unita = get_object_or_404(Unita.objects.select_related("collegata_a"), pk=unita_id)
     if not policy.puo_vedere_consegne_unita(request.auth, unita):
         raise HttpError(403, "I distintivi da consegnare dell'unità li vedono i capi.")
+    return _consegne_unita(request.auth, unita)
+
+
+def _consegne_unita(user, unita: Unita) -> dict:
     persone = [
         a.persona
         for a in Appartenenza.objects.attive()
@@ -71,15 +77,45 @@ def distintivi_unita(request, unita_id: int):
 
     dal = date.today() - RECENTI
     return {
+        "unita_id": unita.pk,
         "unita": str(unita),
         "branca": unita.branca,
-        "puo_gestire": policy.puo_gestire_reparto_progressione(request.auth, unita),
+        "puo_gestire": policy.puo_gestire_reparto_progressione(user, unita),
         "con_deposito": depositi.attivi,
         "ragazzi": [{"id": p.pk, "nome": f"{p.cognome} {p.nome}"} for p in persone],
         "comunicati": uscita(v for v in voci if not v.consegnato and not v.oggetto.da_comunicare),
         "da_comunicare": uscita(v for v in voci if v.oggetto.da_comunicare),
         "consegnati": uscita(v for v in voci if v.consegnato and v.consegnato[0] >= dal),
     }
+
+
+# --- The staff's own units together (DEC-559) ------------------------------------------------
+
+
+@router.get("/distintivi-da-consegnare", response=list[ConsegneUnitaOut])
+def distintivi_miei(request):
+    """The units served and those linked to them, one after the other."""
+    return [
+        _consegne_unita(request.auth, u)
+        for u in policy.unita_distintivi_da_consegnare(request.auth)
+    ]
+
+
+@router.get("/distintivi-da-consegnare.pdf")
+def distintivi_pdf(request, unita: int | None = None):
+    """The sheet for one of the staff's units, or for all of them; never stored. The badges the
+    ragazzi do not know of are in it too, marked: for the staff only."""
+    unita_scelte = [
+        u
+        for u in policy.unita_distintivi_da_consegnare(request.auth)
+        if unita is None or u.pk == unita
+    ]
+    if not unita_scelte:
+        raise HttpError(403, "Il foglio dei distintivi lo scarica lo staff dell'unità.")
+    risposta = HttpResponse(stampa_consegne.pdf(unita_scelte), content_type="application/pdf")
+    risposta["Content-Disposition"] = 'attachment; filename="distintivi-da-consegnare.pdf"'
+    risposta["Cache-Control"] = "no-store"
+    return risposta
 
 
 class ConsegneSquadrigliaOut(Schema):

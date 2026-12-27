@@ -522,6 +522,13 @@ const router = createRouter({
       meta: { richiede: 'capo' },
     },
     {
+      // The badges to hand over in all the units the capo serves (DEC-559).
+      path: '/distintivi',
+      name: 'distintivi',
+      component: () => import('@/views/DistintiviUnitaView.vue'),
+      meta: { richiede: 'capo' },
+    },
+    {
       // The badges to hand over: capi (DEC-556).
       path: '/unita/:id(\\d+)/distintivi',
       name: 'distintivi-unita',

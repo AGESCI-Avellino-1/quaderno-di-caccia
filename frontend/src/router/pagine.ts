@@ -37,6 +37,7 @@ export const PAGINE: Record<string, Pagina> = {
   'unita-dettaglio': { titolo: 'Unità', sopra: 'unita', soloCapi: true },
   'carta-clan': { titolo: 'Carta di clan', sopra: 'unita-dettaglio' },
   'sentiero-unita': { titolo: "Progressione dell'unità", sopra: 'unita-dettaglio' },
+  distintivi: { titolo: 'Distintivi da consegnare' },
   'distintivi-unita': { titolo: 'Distintivi da consegnare', sopra: 'sentiero-unita' },
   imprese: { titolo: 'Imprese', sopra: 'unita-dettaglio' },
   riorganizzazione: { titolo: 'Riorganizzazione delle squadriglie', sopra: 'unita-dettaglio' },

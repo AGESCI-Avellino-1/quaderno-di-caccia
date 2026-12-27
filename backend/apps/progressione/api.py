@@ -1084,6 +1084,8 @@ class RagazzoSentiero(Schema):
     da_confermare: int = 0
     # Badges to hand over, told or not (DEC-556).
     distintivi: int = 0
+    # The badge of the tappa or momento they are in, if its image was loaded (DEC-559).
+    immagine: str = ""
 
 
 class SentieroUnita(Schema):
@@ -1127,6 +1129,10 @@ def sentiero_unita(request, unita_id: int):
     da_consegnare = Counter(
         v.persona.pk for v in consegne.voci_di([p.pk for p in persone]) if not v.consegnato
     )
+    immagini = distintivi.immagini()
+    ambiente = None
+    if unita.branca == Branca.LC and (primo := persone.first()):
+        ambiente = distintivi.ambiente_lc(primo)
     for persona in persone:
         periodo = servizi.periodo_attivo(persona)
         tappa = periodo.tappa_attuale() if periodo else None
@@ -1164,6 +1170,11 @@ def sentiero_unita(request, unita_id: int):
                 ),
                 "brevetto": _brevetto(periodo),
                 "distintivi": da_consegnare[persona.pk],
+                "immagine": (
+                    immagini.get(distintivi.chiave_tappa(periodo.branca, tappa.fase, ambiente), "")
+                    if tappa
+                    else ""
+                ),
                 "da_confermare": (
                     PercorsoCompetenza.objects.filter(periodo=periodo, da_confermare=True).count()
                     if periodo

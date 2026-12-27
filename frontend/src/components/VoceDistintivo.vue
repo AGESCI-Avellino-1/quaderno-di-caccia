@@ -22,6 +22,8 @@ const props = defineProps<{
   gestisce?: boolean
   /** On the pages of a unit or a patrol: whose it is, with the link to the Progressione. */
   conPersona?: boolean
+  /** Whose unit it is, when several are listed together. */
+  unita?: string
 }>()
 const emit = defineEmits<{ cambiata: [SchedaProgressione, string] }>()
 const { errore, inCorso, esegui } = useErrore()
@@ -95,11 +97,8 @@ const comunica = (comunicato: boolean) =>
     <div class="d-flex align-items-start gap-3">
       <ImmagineDistintivo :immagine="voce.immagine" :attenuata="!voce.consegnato" />
       <div class="flex-grow-1 testo">
-        <RouterLink
-          v-if="conPersona"
-          :to="`/persone/${voce.persona_id}/sentiero`"
-          class="d-block"
-          >{{ voce.persona }}</RouterLink
+        <RouterLink v-if="conPersona" :to="`/persone/${voce.persona_id}/sentiero`" class="d-block"
+          >{{ voce.persona }}<span v-if="unita" class="small fg-2"> · {{ unita }}</span></RouterLink
         >
         <strong>{{ voce.nome }}</strong>
         <span v-if="voce.gruppo !== voce.nome" class="small fg-2"> · {{ voce.gruppo }}</span>

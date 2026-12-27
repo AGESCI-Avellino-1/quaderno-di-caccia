@@ -1034,12 +1034,7 @@ const SCENE: Scena[] = [
   {
     nome: 'capo/distintivi',
     chi: 'capoReparto',
-    percorso: '/unita',
-    prepara: async (pagina) => {
-      await apri('Antares')(pagina)
-      await apri('Progressione Personale')(pagina)
-      await apri('Distintivi da consegnare')(pagina)
-    },
+    percorso: '/distintivi',
     intera: true,
   },
   {

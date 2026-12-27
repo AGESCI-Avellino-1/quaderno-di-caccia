@@ -156,6 +156,8 @@ class Profilo(Schema):
     scoutshop_da_confermare: int = 0
     # The stocks of its items (DEC-543): every capo.
     scoutshop_deposito: bool = False
+    # Badges to hand over in the units served (DEC-559); None: serves none.
+    distintivi_da_consegnare: int | None = None
     # The mailing lists as Google Groups (DEC-558): who manages them.
     gruppi_google: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
@@ -238,6 +240,7 @@ def profilo(request):
             {"id": u.id, "nome": str(u), "tipo": u.tipo, "branca": u.branca.value}
             for u in policy.altre_unita_progressione(user)
         ],
+        "distintivi_da_consegnare": _distintivi_da_consegnare(user),
         "ambiente": ambiente(persona) if persona is not None else None,
         "pagamenti_da_verificare": _pagamenti_da_verificare(user),
         "documenti_da_verificare": _documenti_da_verificare(user),
@@ -365,6 +368,13 @@ def _pagamenti_da_verificare(user) -> int:
         stato=StatoSegnalazione.IN_VERIFICA
     ).prefetch_related("quote__persona")
     return sum(1 for s in in_attesa if policy.puo_verificare_segnalazione(user, s))
+
+
+def _distintivi_da_consegnare(user) -> int | None:
+    from apps.progressione import consegne
+
+    unita = policy.unita_distintivi_da_consegnare(user)
+    return consegne.quanti(unita) if unita else None
 
 
 def _scoutshop_da_confermare(user) -> int:

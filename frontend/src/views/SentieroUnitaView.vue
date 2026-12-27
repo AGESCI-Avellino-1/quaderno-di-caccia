@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 
 import { api, testoDataParziale, type SentieroUnita } from '@/api/qdc'
 import CopiaLocale from '@/components/CopiaLocale.vue'
+import ImmagineDistintivo from '@/components/ImmagineDistintivo.vue'
 import SimboliSocio from '@/components/SimboliSocio.vue'
 import StagioniLC from '@/components/StagioniLC.vue'
 import { useErrore } from '@/composables/useErrore'
@@ -66,7 +67,8 @@ watch(
             class="d-block text-decoration-none"
           >
             <div class="d-flex flex-wrap justify-content-between gap-3">
-              <span>
+              <span class="d-flex align-items-center gap-3">
+                <ImmagineDistintivo v-if="r.immagine" :immagine="r.immagine" misura="piccola" />
                 <strong>{{ r.persona }}</strong>
                 <SimboliSocio :simboli="dati.simboli?.[r.persona_id]" />
               </span>

@@ -9,7 +9,9 @@ Nella Home, in **Progressione personale**, tocca **Progressione** sotto la tua u
 dell'unità apre invece la sua pagina, con staff e squadriglie). Vedi tutti i ragazzi/e, in
 ordine di cognome, con la tappa (o il momento, o il passo) in cui sono e cosa c'è da fare:
 **Promessa da registrare**, quanti **distintivi da consegnare**, quante cose sono **da verificare**
-e **da concordare**. Tocca un nome per aprire la sua pagina.
+e **da concordare**. Accanto al nome c'è il distintivo della tappa o del momento, se le [immagini
+della Progressione](../gruppo/impostazioni.md#immagini-della-progressione) sono state caricate.
+Tocca un nome per aprire la sua pagina.
 
 :::{container} schermate
 ![La Progressione del reparto sul telefono](../img/capo/sentiero-unita-telefono.png){.telefono width="30%"}
@@ -72,7 +74,9 @@ sbiadita quella dei percorsi in corso.
 (distintivi-da-consegnare)=
 ## Distintivi da consegnare
 
-Nella pagina della Progressione dell'unità tocca **Distintivi da consegnare**. Gli elenchi si
+Nella Home, in **Progressione personale**, tocca **Distintivi da consegnare**: accanto c'è quanti ne
+mancano. Se sei in staff in più unità, o la tua è collegata a un'altra, le vedi insieme; con i
+pulsanti in alto ne scegli una sola. Ci arrivi anche dalla pagina della Progressione dell'unità. Gli elenchi si
 formano da soli dalla Progressione di ognuno:
 
 - **Non ancora comunicati**: li avete decisi voi, il ragazzo/a non lo sa ancora. Li vedono solo i
@@ -88,6 +92,11 @@ formano da soli dalla Progressione di ognuno:
 Quando riconosci una tappa, una specialità o un brevetto, la conquista parte dai **non ancora
 comunicati**. Se il ragazzo/a era presente o lo sa, spunta **Il ragazzo o la ragazza lo sa già**.
 Puoi cambiare anche dopo, con **Lo sa già** e **Non lo sa ancora**.
+
+**Il foglio da stampare.** **Scarica PDF** prepara il foglio delle unità che stai guardando: in cima
+i pezzi da preparare, con quanti ce ne sono in deposito, poi chi li deve ricevere, con una casella
+da spuntare: prima le Promesse, poi le tappe, poi specialità e brevetti. Lo scarica solo lo staff.
+Ci sono anche quelli non ancora comunicati, segnati così: attenzione a dove lasci il foglio.
 
 **Consegnare.** Tocca **Consegna…** e scegli:
 

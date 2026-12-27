@@ -102,6 +102,19 @@ function progressione(p: Profilo): Voce[] {
       descrizione: "Posti d'azione e verifiche delle imprese che guidi",
     })
   }
+  // The badges of all the units served, first of all (DEC-559); a clan has none of its own.
+  if (
+    typeof p.distintivi_da_consegnare === 'number' &&
+    (p.distintivi_da_consegnare > 0 || p.unita_servizio?.some((u) => u.branca !== 'RS'))
+  ) {
+    voci.push({
+      nome: 'Distintivi da consegnare',
+      icona: 'award',
+      to: '/distintivi',
+      descrizione: 'Chi aspetta un distintivo nelle tue unità, con il foglio da stampare',
+      contatore: p.distintivi_da_consegnare || undefined,
+    })
+  }
   // One block per unit served (DEC-303): with two parallel reparti it is clear whose
   // Imprese and Passaggi are which.
   for (const u of p.unita_servizio ?? []) {

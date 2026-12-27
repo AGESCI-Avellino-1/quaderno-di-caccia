@@ -185,6 +185,8 @@ export interface Profilo {
   scoutshop_da_confermare?: number
   /** The stocks of its items: every capo (DEC-543). */
   scoutshop_deposito?: boolean
+  /** Badges to hand over in the units served (DEC-559); null: serves none. */
+  distintivi_da_consegnare?: number | null
   /** The mailing lists as Google Groups (DEC-558): who manages them. */
   gruppi_google?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
@@ -4591,6 +4593,9 @@ export const fotoProfilo = (persona: number) => `/api/v1/persone/${persona}/foto
 export const fascicoloAnnoPdf = (persona: number, anno: number) =>
   `/api/v1/persone/${persona}/fascicolo-anno.pdf?anno=${anno}`
 /** The open draft of the patrols as a PDF, for the Co.Ca. (DEC-411). */
+/** The staff's sheet of the badges to hand over (DEC-559): one unit, or all of theirs. */
+export const distintiviDaConsegnarePdf = (unita: number | null) =>
+  `/api/v1/distintivi-da-consegnare.pdf${unita ? `?unita=${unita}` : ''}`
 export const bozzaSquadrigliePdf = (bozza: number) => `/api/v1/bozze-squadriglie/${bozza}/bozza.pdf`
 
 export const reportPassaggioPdf = (passaggio: number, persona: number) =>
@@ -4913,6 +4918,7 @@ export interface DistintivoPP {
 }
 export type ModoConsegna = 'DEPOSITO' | 'A_MANO' | 'SIMBOLICA'
 export interface DistintiviUnita {
+  unita_id: number
   unita: string
   branca: string
   puo_gestire: boolean
@@ -4958,6 +4964,8 @@ export interface SchedaProgressione {
 }
 
 export interface RagazzoSentiero {
+  /** The badge of the tappa or momento they are in, if loaded (DEC-559). */
+  immagine?: string
   persona_id: number
   persona: string
   sentiero_aperto: boolean
@@ -7033,6 +7041,7 @@ export const api = {
     }),
   distintiviUnita: (unita: number) =>
     richiesta<DistintiviUnita>(`/api/v1/unita/${unita}/distintivi`),
+  distintiviDaConsegnare: () => richiesta<DistintiviUnita[]>('/api/v1/distintivi-da-consegnare'),
   distintiviSquadriglia: () =>
     richiesta<DistintiviSquadriglia[]>('/api/v1/squadriglie-guidate/distintivi'),
   consegnaDistintivo: (

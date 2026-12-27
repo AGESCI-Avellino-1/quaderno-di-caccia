@@ -2749,6 +2749,16 @@ def unita_progressione(user) -> QuerySet[Unita]:
     return Unita.objects.filter(pk__in=_unita_servite(user)).exclude(tipo=TipoUnita.COMUNITA_CAPI)
 
 
+def unita_distintivi_da_consegnare(user) -> list[Unita]:
+    """The units whose badges the user hands over, with their sheet to print (DEC-559): the
+    staff's, the linked ones included."""
+    return [
+        u
+        for u in unita_progressione(user).select_related("collegata_a").order_by("pk")
+        if puo_vedere_consegne_unita(user, u) and puo_gestire_reparto_progressione(user, u)
+    ]
+
+
 def altre_unita_progressione(user) -> QuerySet[Unita]:
     """The units a capo does not serve, to read their progression (DEC-381): every capo
     already reads it (DEC-09, DEC-41), not one still waiting for BuonaStrada (DEC-123)."""

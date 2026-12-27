@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import TextChoices
+from django.db.models import Q, QuerySet, TextChoices
 
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.core.date_parziali import DataParziale
@@ -119,6 +119,41 @@ def _voce_promessa(p: Promessa, ambiente: str | None) -> Voce:
     )
 
 
+def _con_distintivo(persone) -> tuple[QuerySet, QuerySet, QuerySet]:
+    """What gives a badge to these people: tappe (an L/C momento once completed), specialità and
+    brevetti, Promesse."""
+    di_chi = {"periodo__persona_id__in": persone}
+    return (
+        Tappa.objects.filter(
+            Q(periodo__branca=Branca.EG)
+            | Q(periodo__branca=Branca.LC, completata_il__isnull=False),
+            **di_chi,
+        ),
+        PercorsoCompetenza.objects.filter(
+            stato=StatoCompetenza.RICONOSCIUTO,
+            da_confermare=False,
+            tipo__in=CON_DISTINTIVO,
+            **di_chi,
+        ),
+        Promessa.objects.filter(distintivo_pregresso=False, **di_chi),
+    )
+
+
+def quanti(unita: Iterable[Unita]) -> int:
+    """How many badges are still to hand over in these units, for the menu (DEC-559)."""
+    persone = (
+        Appartenenza.objects.attive()
+        .filter(unita__in=unita, ruolo=RuoloAppartenenza.RAGAZZO)
+        .values("persona_id")
+    )
+    tappe, competenze, promesse = _con_distintivo(persone)
+    return (
+        tappe.filter(distintivo__isnull=True).count()
+        + competenze.filter(distintivo_il__isnull=True).count()
+        + promesse.filter(distintivo_il__isnull=True).count()
+    )
+
+
 def voci_di(persone: Iterable[int]) -> list[Voce]:
     """Every badge conquered by these people, handed over or not, the oldest first. Not the
     R/S passi nor the patrols' specialità, which have none; not the Promesse registered before
@@ -134,25 +169,13 @@ def voci_di(persone: Iterable[int]) -> list[Voce]:
             ambienti[persona.pk] = distintivi.ambiente_lc(persona)
         return ambienti[persona.pk]
 
-    tappe = Tappa.objects.filter(
-        periodo__persona_id__in=ids, periodo__branca__in=[Branca.EG, Branca.LC]
-    ).select_related("periodo__persona", "distintivo")
-    competenze = PercorsoCompetenza.objects.filter(
-        periodo__persona_id__in=ids,
-        stato=StatoCompetenza.RICONOSCIUTO,
-        da_confermare=False,
-        tipo__in=CON_DISTINTIVO,
-    ).select_related("periodo__persona")
-    promesse = Promessa.objects.filter(
-        periodo__persona_id__in=ids, distintivo_pregresso=False
-    ).select_related("periodo__persona")
+    tappe, competenze, promesse = _con_distintivo(ids)
+    tappe = tappe.select_related("periodo__persona", "distintivo")
+    competenze = competenze.select_related("periodo__persona")
+    promesse = promesse.select_related("periodo__persona")
     voci = [
         *(_voce_promessa(p, ambiente(p)) for p in promesse),
-        *(
-            _voce_tappa(t, ambiente(t))
-            for t in tappe
-            if t.periodo.branca == Branca.EG or t.completata_il
-        ),
+        *(_voce_tappa(t, ambiente(t)) for t in tappe),
         *(_voce_competenza(c) for c in competenze),
     ]
     return sorted(voci, key=lambda v: (v.conquistato is None, v.conquistato and v.conquistato[0]))

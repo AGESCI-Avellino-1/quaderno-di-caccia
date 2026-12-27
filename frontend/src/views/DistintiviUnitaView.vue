@@ -2,39 +2,81 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, type DistintiviUnita } from '@/api/qdc'
+import { api, distintiviDaConsegnarePdf, type DistintiviUnita } from '@/api/qdc'
 import AggiungiConquista from '@/components/AggiungiConquista.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import VoceDistintivo from '@/components/VoceDistintivo.vue'
 import { useErrore } from '@/composables/useErrore'
+import { useSessioneStore } from '@/stores/sessione'
 import { leggiConCache } from '@/offline/cache'
 
 // The badges to hand over in a unit (DEC-556), from the Progressione of its ragazzi: the ones
 // they do not know of yet, and the ones they know and have not received. Every capo reads, the
 // unit's staff hands them over; online only, the lists also without the network.
-const props = defineProps<{ id: number }>()
+// Without `id`, the units the capo serves together, to choose from (DEC-559).
+const props = defineProps<{ id?: number }>()
+const sessione = useSessioneStore()
 const { errore, esegui } = useErrore()
-const dati = ref<DistintiviUnita | null>(null)
+const unita = ref<DistintiviUnita[] | null>(null)
+// The unit chosen, null for all.
+const scelta = ref<number | null>(null)
 const copiaDel = ref<string | null>(null)
 const aggiungi = ref(false)
 const esito = ref('')
 const soloDisponibili = ref(false)
 
 async function carica() {
-  const letto = await esegui(() =>
-    leggiConCache(`distintivi-unita:${props.id}`, () => api.distintiviUnita(props.id)),
-  )
-  dati.value = letto?.dati ?? null
+  const id = props.id
+  const letto = await esegui(async () => {
+    if (!id) return leggiConCache('distintivi-da-consegnare', () => api.distintiviDaConsegnare())
+    const una = await leggiConCache(`distintivi-unita:${id}`, () => api.distintiviUnita(id))
+    return { ...una, dati: [una.dati] }
+  })
+  unita.value = letto?.dati ?? null
   copiaDel.value = letto?.copiaDel ?? null
 }
 watch(() => props.id, carica, { immediate: true })
 
+const viste = computed(() =>
+  (unita.value ?? []).filter((u) => scelta.value === null || u.unita_id === scelta.value),
+)
+/** The units shown as one. */
+const dati = computed(() => {
+  const prima = viste.value[0]
+  if (!prima) return null
+  return {
+    puo_gestire: viste.value.every((u) => u.puo_gestire),
+    con_deposito: viste.value.some((u) => u.con_deposito),
+    // A badge is added in one branch at a time.
+    branca: viste.value.every((u) => u.branca === prima.branca) ? prima.branca : null,
+    ragazzi: viste.value.flatMap((u) => u.ragazzi).sort((a, b) => a.nome.localeCompare(b.nome)),
+    comunicati: insieme('comunicati'),
+    da_comunicare: insieme('da_comunicare'),
+    consegnati: insieme('consegnati'),
+  }
+})
+function insieme(elenco: 'comunicati' | 'da_comunicare' | 'consegnati') {
+  return viste.value
+    .flatMap((u) => u[elenco].map((v) => ({ ...v, unita: u.unita })))
+    .sort((a, b) => a.persona.localeCompare(b.persona))
+}
+const piu = computed(() => viste.value.length > 1)
+const pdf = computed(() => distintiviDaConsegnarePdf(props.id ?? scelta.value))
+
 async function fatto(messaggio: string) {
   aggiungi.value = false
   esito.value = messaggio
+  const prima = daConsegnare()
   await carica()
+  // The number in the menu, without asking the whole profile again.
+  const p = sessione.profilo
+  if (p && typeof p.distintivi_da_consegnare === 'number' && dati.value?.puo_gestire)
+    p.distintivi_da_consegnare += daConsegnare() - prima
 }
+
+const daConsegnare = () =>
+  (unita.value ?? []).reduce((n, u) => n + u.comunicati.length + u.da_comunicare.length, 0)
 
 const ELENCHI = [
   {
@@ -72,15 +114,38 @@ const elenchi = computed(() =>
     <div v-if="esito" class="alert theme-success small" role="status">{{ esito }}</div>
     <template v-if="dati">
       <p class="small fg-2">
-        {{ dati.unita }}.
-        <RouterLink :to="`/unita/${props.id}/sentiero`">Progressione dell'unità</RouterLink>
+        {{ viste.map((u) => u.unita).join(', ') }}.
+        <RouterLink v-if="viste.length === 1" :to="`/unita/${viste[0]!.unita_id}/sentiero`"
+          >Progressione dell'unità</RouterLink
+        >
       </p>
+      <div v-if="unita && unita.length > 1" class="d-flex flex-wrap gap-3 mb-5" role="group">
+        <button
+          v-for="u in [{ unita_id: null, unita: 'Tutte' }, ...unita]"
+          :key="u.unita_id ?? 0"
+          type="button"
+          class="btn btn-sm theme-primary"
+          :class="scelta === u.unita_id ? 'btn-solid' : 'btn-outline'"
+          :aria-pressed="scelta === u.unita_id"
+          @click="((scelta = u.unita_id), (aggiungi = false))"
+        >
+          {{ u.unita }}
+        </button>
+      </div>
       <p v-if="!dati.puo_gestire" class="small fg-2">
         Li consegna lo staff dell'unità: tu puoi solo guardarli.
       </p>
       <div class="d-flex flex-wrap align-items-center gap-3 mb-5">
+        <a
+          v-if="dati.puo_gestire"
+          :href="pdf"
+          class="btn btn-sm btn-solid theme-primary"
+          target="_blank"
+          rel="noopener"
+          >Scarica PDF</a
+        >
         <button
-          v-if="dati.puo_gestire && !aggiungi"
+          v-if="dati.puo_gestire && dati.branca && !aggiungi"
           type="button"
           class="btn btn-sm btn-outline theme-primary"
           @click="((aggiungi = true), (esito = ''))"
@@ -93,7 +158,7 @@ const elenchi = computed(() =>
         </div>
       </div>
       <AggiungiConquista
-        v-if="aggiungi"
+        v-if="aggiungi && dati.branca"
         id="aggiungi-distintivo"
         :branca="dati.branca"
         :ragazzi="dati.ragazzi"
@@ -111,6 +176,7 @@ const elenchi = computed(() =>
             :voce="v"
             :gestisce="dati.puo_gestire"
             con-persona
+            :unita="piu ? v.unita : ''"
             @cambiata="(_, messaggio) => fatto(messaggio)"
           />
         </ul>
@@ -126,10 +192,12 @@ const elenchi = computed(() =>
             :voce="v"
             :gestisce="dati.puo_gestire"
             con-persona
+            :unita="piu ? v.unita : ''"
             @cambiata="(_, messaggio) => fatto(messaggio)"
           />
         </ul>
       </SezioneApribile>
     </template>
+    <p v-else-if="unita" class="small">Non sei nello staff di un'unità.</p>
   </section>
 </template>

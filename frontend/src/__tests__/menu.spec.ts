@@ -213,6 +213,26 @@ describe('menu', () => {
     expect(voci({ ...capo, altre_unita: [] }, 'progressione')).not.toContain('Altre unità')
   })
 
+  it('the badges to hand over come first, with their number', () => {
+    const capo = {
+      ...BASE,
+      persona: io,
+      branca: 'capi' as const,
+      capo: true,
+      unita_servizio: [{ id: 7, nome: 'Reparto Antares (N1)', tipo: 'REPARTO', branca: 'EG' }],
+      distintivi_da_consegnare: 3,
+    }
+    const prima = gruppiMenu(capo).find((g) => g.chiave === 'progressione')!.voci[0]!
+    expect([prima.nome, prima.to, prima.contatore]).toEqual([
+      'Distintivi da consegnare',
+      '/distintivi',
+      3,
+    ])
+    const clan = [{ id: 8, nome: 'Clan', tipo: 'CLAN_FUOCO', branca: 'RS' }]
+    const solo = { ...capo, unita_servizio: clan, distintivi_da_consegnare: 0 }
+    expect(voci(solo, 'progressione')).not.toContain('Distintivi da consegnare')
+  })
+
   it('a capo sees the units they serve under Progressione personale', () => {
     const capo = {
       ...BASE,

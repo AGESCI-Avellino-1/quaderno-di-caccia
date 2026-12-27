@@ -17,6 +17,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#207](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/207) | Progressione Personale: distintivi da consegnare, con i depositi | Funzione | Alto | Alta | VER |
 | [#208](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/208) | Progressione Personale: immagini di specialità, brevetti e tappe | Funzione | Medio | Media | VER |
 | [#209](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/209) | Mailing list di genitori, R/S, staff e Co.Ca. con i gruppi Google | Funzione | Alto | Alta | VER |
+| [#210](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/210) | Distintivi da consegnare: più in vista per lo staff, con il PDF | Funzione | Medio | Media | VAL |
+
+**#210. Distintivi da consegnare in vista e in PDF** (maintainer, 27/12; in attesa dell'ok a sviluppare). Decisione in DEC-559.
 
 **#209. Mailing list con i gruppi Google** (maintainer, 27/12; sviluppata il 27/12, nella v2.30.0). Decisione in DEC-558.
 Provato il 27/12 dal server: basta l'account di servizio del Drive (stessa chiave), con le API Admin SDK e Groups Settings

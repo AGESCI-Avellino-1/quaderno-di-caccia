@@ -26,7 +26,8 @@ nasce aperto (chiunque scrive, i membri vedono l'elenco): prima le impostazioni,
 `my_customer` non vale per un account di servizio. Dopo l'assegnazione il ruolo impiega un po'. Nuova app `apps/gruppi_google`
 (gruppo, membro atteso, seconda email, scelte), client HTTPS come `archivio/drive.py`, aggiornamento a ogni cambio di
 appartenenza, incarico, tutela o email e controllo notturno (cron), anteprima al collegamento, chi esce da Google riconosciuto dal
-confronto con i membri messi dall'app. Anche export e cancellazione (`diritti`), archiviazione, uscita, manuale, guida
+confronto con i membri messi dall'app. Gruppi da creare scelti uno per uno sull'unità; pagina in Amministrazione con l'indirizzo
+di ognuno e la sua origine, modificabile per assistenza (policy nuova, auditlog, nessun avviso). Anche export e cancellazione (`diritti`), archiviazione, uscita, manuale, guida
 all'installazione. In `coca@` ci sono tre gruppi annidati, da sostituire con le persone.
 
 **#207. Distintivi da consegnare** (maintainer, 27/12; sviluppata il 27/12, non ancora rilasciata). Decisione in DEC-556.

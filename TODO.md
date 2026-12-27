@@ -23,8 +23,7 @@ Lo stato «non ancora comunicato» su `PercorsoCompetenza`, `Tappa` e `Promessa`
 (DEC-524), quindi le segnalazioni del CSQ vanno nascoste fino alla conferma. Consegna simbolica con la sua data; consegna reale
 con un `MovimentoScorta` (pezzi prenotati esclusi, `deposito.deposito_di`). Abbinamento tra i cataloghi e gli articoli dello
 ScoutShop: lo stesso della #208; le specialità di squadriglia restano fuori (guidone verde). Alla partenza 22 voci senza consegna (14 tappe E/G, 7 specialità, 1 brevetto), da
-poter segnare già consegnate senza scalare. Da confermare con il maintainer: consegna lo staff dell'unità, segnala solo il
-CSQ (specialità e brevetti), restano le due date, annullamento con il pezzo che torna in deposito, nessun avviso.
+poter segnare già consegnate senza scalare. Tutte le scelte confermate dal maintainer il 27/12.
 
 **#208. Immagini nella Progressione** (maintainer, 27/12; valutata il 27/12; non sviluppare senza l'ok). Decisione in DEC-557.
 Provato il 27/12: la categoria «Distintivi AGESCI» dell'API ha 169 prodotti, tutti con immagine; 126 voci su 129 si abbinano per

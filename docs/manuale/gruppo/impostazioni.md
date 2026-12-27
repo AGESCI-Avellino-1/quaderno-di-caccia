@@ -216,7 +216,8 @@ Google Workspace può accendere anche le [mailing list con i gruppi Google](mail
 
 ## Immagini della Progressione
 
-Le immagini di tappe, momenti, Promessa, specialità e brevetti che si vedono nella
+Le immagini di tappe, momenti, Promessa, specialità, brevetti e delle barrette di capo e vice capo
+squadriglia che si vedono nella
 [Progressione Personale](../capo/progressione) vengono dal sito dello ScoutShop Campania e restano sul
 server del gruppo. Le aggiornano i capigruppo e l'amministratore tecnico, quando serve (la prima
 volta dopo l'installazione, poi se cambia qualche distintivo):

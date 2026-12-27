@@ -2,6 +2,8 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
+import VoceDistintivo from '@/components/VoceDistintivo.vue'
+import type { DistintivoPP } from '@/api/qdc'
 import DistintiviUnitaView from '@/views/DistintiviUnitaView.vue'
 import SentieroUnitaView from '@/views/SentieroUnitaView.vue'
 
@@ -74,4 +76,18 @@ it('il distintivo della tappa solo se è stato caricato', async () => {
   await flushPromises()
   expect(w.findAll('.distintivo')).toHaveLength(1)
   expect(w.find('.distintivo img').attributes('src')).toContain('a.png')
+})
+
+it('la barretta del capo squadriglia propone oggi e non ha niente da comunicare', async () => {
+  const conquistato = { data: '2026-10-01', precisione: 'GIORNO' }
+  const barretta = { ...voce(1, 'Verdi Ada'), tipo: 'CSQ', nome: 'Capo squadriglia', conquistato }
+  const w = mount(VoceDistintivo, {
+    props: { voce: barretta as unknown as DistintivoPP, gestisce: true },
+    ...opzioni,
+  })
+  expect(w.text()).toContain('Incarico iniziato')
+  expect(w.text()).not.toContain('Non lo sa ancora')
+  await w.find('button').trigger('click')
+  const giorno = w.find<HTMLInputElement>('input[type="date"]').element.value
+  expect(giorno).toBe(new Date().toLocaleDateString('sv'))
 })

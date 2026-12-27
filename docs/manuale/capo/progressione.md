@@ -93,9 +93,14 @@ Quando riconosci una tappa, una specialità o un brevetto, la conquista parte da
 comunicati**. Se il ragazzo/a era presente o lo sa, spunta **Il ragazzo o la ragazza lo sa già**.
 Puoi cambiare anche dopo, con **Lo sa già** e **Non lo sa ancora**.
 
+**Capo e vice capo squadriglia.** La barretta compare da sola quando li nomini, e sparisce se
+l'incarico finisce prima della consegna. La vedono anche il ragazzo/a e i genitori. Chi è nominato di
+nuovo nello stesso incarico ha già la sua. Per la consegna l'app propone oggi: metti il giorno in cui
+l'hai data davvero, che non può essere prima dell'inizio dell'incarico.
+
 **Il foglio da stampare.** **Scarica PDF** prepara il foglio delle unità che stai guardando: in cima
 i pezzi da preparare, con quanti ce ne sono in deposito, poi chi li deve ricevere, con una casella
-da spuntare: prima le Promesse, poi le tappe, poi specialità e brevetti. Lo scarica solo lo staff.
+da spuntare: prima le Promesse, poi le tappe, poi specialità e brevetti, in fondo le barrette. Lo scarica solo lo staff.
 Ci sono anche quelli non ancora comunicati, segnati così: attenzione a dove lasci il foglio.
 
 **Consegnare.** Tocca **Consegna…** e scegli:

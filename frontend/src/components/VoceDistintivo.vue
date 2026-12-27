@@ -47,7 +47,11 @@ const disponibilita = computed(() => {
 })
 const primaTappa = computed(() => props.voce.gruppo === 'Tappa' && props.voce.nome === 'Scoperta')
 
+// The barretta of a patrol role: handed over after the appointment, on another day (DEC-560).
+const barretta = computed(() => ['CSQ', 'VCSQ'].includes(props.voce.tipo))
+
 const inizio = computed(() => {
+  if (barretta.value) return 'Incarico iniziato'
   if (props.voce.tipo === 'PROMESSA') return 'Fatta'
   if (props.voce.gruppo === 'Tappa') return 'Iniziata'
   return props.voce.gruppo.startsWith('Specialità') ? 'Conquistata' : 'Conquistato'
@@ -56,9 +60,9 @@ const inizio = computed(() => {
 function apri() {
   aperta.value = aperta.value === 'consegna' ? '' : 'consegna'
   modo.value = liberi.value ? 'DEPOSITO' : 'A_MANO'
-  // The day of the conquest, or today for the badge that arrives after a symbolic delivery.
+  // The day of the conquest; today for a barretta, or for what arrives after a symbolic delivery.
   quando.value =
-    props.voce.conquistato?.data && !props.voce.simbolica
+    props.voce.conquistato?.data && !props.voce.simbolica && !barretta.value
       ? { ...props.voce.conquistato }
       : { data: new Date().toLocaleDateString('sv'), precisione: 'GIORNO' }
 }
@@ -144,7 +148,7 @@ const comunica = (comunicato: boolean) =>
         Lo sa già
       </button>
       <button
-        v-else-if="!voce.consegnato && !voce.simbolica && !primaTappa"
+        v-else-if="!voce.consegnato && !voce.simbolica && !primaTappa && !barretta"
         type="button"
         class="btn btn-sm btn-link"
         :disabled="inCorso"

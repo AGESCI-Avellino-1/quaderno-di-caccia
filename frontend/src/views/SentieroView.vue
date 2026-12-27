@@ -118,6 +118,10 @@ function momento(fase: string) {
 }
 // The badges (DEC-556): to tell or to receive for everybody who may see them, the ones received
 // for the staff too, who may undo a delivery.
+// The barrette of the patrol roles, shown to everybody, received or not (DEC-560).
+const barrette = computed(() =>
+  (scheda.value?.distintivi ?? []).filter((d) => ['CSQ', 'VCSQ'].includes(d.tipo)),
+)
 const daRicevere = computed(() => (scheda.value?.distintivi ?? []).filter((d) => !d.consegnato))
 const ricevuti = computed(() => (scheda.value?.distintivi ?? []).filter((d) => d.consegnato))
 function consegnaFatta(dati: SchedaProgressione, messaggio: string) {
@@ -498,6 +502,20 @@ useGruppiPagina('sentiero', () => [
               </template>
             </div>
           </div>
+          <ul v-if="eg && barrette.length" class="list-unstyled d-flex flex-wrap gap-5 mb-3">
+            <li v-for="b in barrette" :key="b.tipo" class="d-flex align-items-center gap-3">
+              <ImmagineDistintivo v-if="b.immagine" :immagine="b.immagine" />
+              <span class="small">
+                <strong class="d-block">{{ b.nome }}</strong>
+                <template v-if="b.consegnato"
+                  >Barretta ricevuta {{ quandoParziale(b.consegnato) }}</template
+                >
+                <template v-else-if="b.conquistato"
+                  >Incarico iniziato {{ quandoParziale(b.conquistato) }}</template
+                >
+              </span>
+            </li>
+          </ul>
           <ImmagineDistintivo
             v-if="periodo.promessa && periodo.immagine_promessa"
             :immagine="periodo.immagine_promessa"

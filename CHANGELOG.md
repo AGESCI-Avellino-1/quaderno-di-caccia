@@ -5,6 +5,26 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.32.0 — 27 dicembre 2026
+
+### Novità
+
+**Barrette di capo e vice capo squadriglia**: compaiono da sole tra i distintivi da consegnare quando li nomini, nella pagina, nel foglio da stampare e nella consegna dal deposito. La data di consegna è diversa da quella della nomina: l'app propone oggi e non accetta un giorno precedente all'incarico. Le vedono anche il ragazzo o la ragazza e i genitori, nella sua Progressione.
+
+**Barrette al posto delle stelle**: se le immagini sono state scaricate, accanto ai nomi di capo e vice capo squadriglia c'è la barretta, ovunque prima c'era la stella.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.32.0
+```
+
+Il database si aggiorna da solo. Chi è già capo o vice capo squadriglia compare tra quelli da consegnare: se ha già la barretta, segna la consegna senza toccare il deposito. Per vedere le immagini delle barrette, dopo l'aggiornamento apri **Impostazioni**, **Immagini della Progressione**, e tocca **Aggiorna dallo ScoutShop**.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.31.1 — 27 dicembre 2026
 
 ### Novità

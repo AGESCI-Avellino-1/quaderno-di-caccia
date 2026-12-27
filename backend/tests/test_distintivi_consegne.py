@@ -298,7 +298,8 @@ def test_il_csq_segnala_e_lo_staff_conferma(capo, csq, vice, ragazza, genitore):
     _ok(_chiama(capo, "post", f"/competenze/{pk}/conferma"))
     assert _scheda(ragazza, ragazza)["competenze"][0]["stato"] == "RICONOSCIUTO"
     squadriglia = _ok(_chiama(csq, "get", "/squadriglie-guidate/distintivi"))[0]
-    assert [d["nome"] for d in squadriglia["distintivi"]] == ["Allevatore"]
+    altri = [d["nome"] for d in squadriglia["distintivi"] if d["tipo"] not in ("CSQ", "VCSQ")]
+    assert altri == ["Allevatore"]
     assert csq.pk not in [r["id"] for r in squadriglia["ragazzi"]]
     assert _ok(_chiama(vice, "get", "/squadriglie-guidate/distintivi")) == []
 
@@ -311,7 +312,9 @@ def test_quella_inserita_dal_ragazzo_la_vede(csq, ragazza):
 
 def test_il_csq_non_vede_quelle_da_comunicare(capo, csq, ragazza):
     _conquista(capo, ragazza)
-    assert _ok(_chiama(csq, "get", "/squadriglie-guidate/distintivi"))[0]["distintivi"] == []
+    # Only their own barretta.
+    viste = _ok(_chiama(csq, "get", "/squadriglie-guidate/distintivi"))[0]["distintivi"]
+    assert [d["tipo"] for d in viste] == ["CSQ"]
 
 
 # --- Deliveries and stocks --------------------------------------------------------------------------
@@ -529,3 +532,91 @@ def test_il_distintivo_della_tappa_nell_elenco_dell_unita(capo, ragazza, reparto
         chiave=f"TAPPA:EG:{fase}", defaults={"immagine": "distintivi/prova.png"}
     )
     assert _ok(_chiama(capo, "get", url))["ragazzi"][0]["immagine"].endswith("/prova.png")
+
+
+# --- The barretta of CSQ and VCSQ (DEC-560) ------------------------------------------------------------
+
+
+def _barretta(chi, persona):
+    trovate = [d for d in _scheda(chi, persona)["distintivi"] if d["tipo"] in ("CSQ", "VCSQ")]
+    return trovate[0] if trovate else None
+
+
+def test_la_barretta_si_chiede_da_sola_e_la_vedono_tutti(
+    capo, csq, vice, ragazza, genitore, estraneo, reparto
+):
+    DistintivoPP.objects.create(chiave="INCARICO:VCSQ", immagine="distintivi/vice.png")
+    unita = _ok(_chiama(capo, "get", f"/unita/{reparto.pk}/distintivi"))
+    barrette = {(d["tipo"], d["id"]) for d in unita["comunicati"] if d["tipo"] in ("CSQ", "VCSQ")}
+    assert barrette == {("CSQ", csq.pk), ("VCSQ", vice.pk)}
+    assert not unita["da_comunicare"]
+    da_consegnare = len(unita["comunicati"])
+    assert _ok(_chiama(capo, "get", "/io"))["distintivi_da_consegnare"] == da_consegnare
+    # In place of the vice's half star by the names; the CSQ's has no image yet.
+    in_uso = _ok(_chiama(ragazza, "get", "/io"))["barrette"]
+    assert list(in_uso) == ["vcsq"] and in_uso["vcsq"].endswith("/vice.png")
+    vista = _barretta(vice, vice)
+    assert vista["nome"] == "Vice capo squadriglia" and vista["immagine"].endswith("/vice.png")
+    assert vista["conquistato"]["data"] == str(INIZIO_ANNO) and vista["disponibili"] is None
+    squadriglia = _ok(_chiama(csq, "get", "/squadriglie-guidate/distintivi"))[0]["distintivi"]
+    assert ("VCSQ", vice.pk) in {(d["tipo"], d["id"]) for d in squadriglia}
+    assert "Incarichi di squadriglia (2)" in _testo_pdf(
+        _chiama(capo, "get", "/distintivi-da-consegnare.pdf")
+    )
+    # Only the staff hands it over, and there is nothing to tell.
+    for chi in (csq, vice, ragazza, genitore, estraneo):
+        assert _consegna(chi, "VCSQ", vice.pk).status_code in (403, 404)
+    comunica = _chiama(capo, "post", f"/distintivi/VCSQ/{vice.pk}/comunica", {"comunicato": False})
+    assert comunica.status_code == 400
+    assert _consegna(capo, "CSQ", ragazza.pk).status_code == 404  # no role, no barretta
+
+    _ok(_consegna(capo, "VCSQ", vice.pk))
+    assert _barretta(vice, vice)["consegnato"]["data"] == str(OGGI)
+    assert _ok(_chiama(capo, "get", "/io"))["distintivi_da_consegnare"] == da_consegnare - 1
+
+
+def test_la_consegna_mai_prima_dell_incarico(capo, vice):
+    prima = _consegna(capo, "VCSQ", vice.pk, quando=INIZIO_ANNO - timedelta(days=1))
+    assert prima.status_code == 400 and "prima dell'inizio" in prima.content.decode()
+    anno = {"data": str(INIZIO_ANNO), "precisione": "ANNO", "modo": "A_MANO"}
+    _ok(_chiama(capo, "post", f"/distintivi/VCSQ/{vice.pk}/consegna", anno))
+    # The role is untouched.
+    incarico = Incarico.objects.get(persona=vice)
+    assert incarico.data_inizio == INIZIO_ANNO and incarico.data_fine is None
+
+
+def test_barretta_dal_deposito_poi_l_incarico_cambia(capo, vice, reparto, squadriglia):
+    funzioni.imposta(funzioni.SCOUTSHOP, True)
+    pezzo = ArticoloShop.objects.create(
+        codice_sito=11936, categoria="DISTINTIVI", nome="Barretta vice capo squadriglia", prezzo="2"
+    )
+    _metti(pezzo, reparto, 2)
+    assert _barretta(capo, vice)["disponibili"] == {"unita": 2, "gruppo": 0}
+    _ok(_consegna(capo, "VCSQ", vice.pk, "DEPOSITO"))
+    assert _pezzi(pezzo, reparto) == 1
+    _ok(_chiama(capo, "post", f"/distintivi/VCSQ/{vice.pk}/annulla"))
+    assert _pezzi(pezzo, reparto) == 2 and _barretta(capo, vice)["consegnato"] is None
+    _ok(_consegna(capo, "VCSQ", vice.pk, "DEPOSITO"))
+    # Appointed CSQ: the new one is to hand over, the old one stays received.
+    Incarico.objects.filter(persona=vice).update(data_fine=OGGI)
+    Incarico.objects.create(
+        persona=vice, ruolo=RuoloIncarico.CSQ, squadriglia=squadriglia, data_inizio=OGGI
+    )
+    voci = {d["tipo"]: d["consegnato"] for d in _scheda(capo, vice)["distintivi"]}
+    assert voci["CSQ"] is None and voci["VCSQ"]["data"] == str(OGGI)
+    # The role ends before the delivery: nothing left to hand over.
+    Incarico.objects.filter(persona=vice).update(data_fine=OGGI)
+    assert [d["tipo"] for d in _scheda(capo, vice)["distintivi"]] == ["VCSQ"]
+    # Appointed again: the barretta is already theirs.
+    Incarico.objects.create(
+        persona=vice, ruolo=RuoloIncarico.VCSQ, squadriglia=squadriglia, data_inizio=OGGI
+    )
+    assert _barretta(capo, vice)["consegnato"]
+
+
+def test_barretta_nei_diritti_dell_interessato(capo, vice):
+    _ok(_consegna(capo, "VCSQ", vice.pk))
+    assert fascicolo(vice)["barrette_di_squadriglia"][0]["Incarico"] == "Vice capo squadriglia"
+    Appartenenza.objects.filter(persona=vice).update(data_fine=OGGI)
+    cancella(vice)
+    assert not vice.barrette.exists()

@@ -19,7 +19,8 @@ vedono. Usali solo per la squadriglia. La pagina funziona anche senza rete.
 
 Gli altri squadriglieri vedono solo i numeri gli uni degli altri.
 
-Accanto ai nomi, una stella indica il capo squadriglia, una mezza stella il vice e una fiamma
+Accanto ai nomi, la barretta o una stella indica il capo squadriglia, la barretta o una mezza stella
+il vice, e una fiamma
 chi porta la fiamma del reparto. Il capo squadriglia è sempre il primo, il vice l'ultimo.
 
 A uno squadrigliere dai 14 anni che non ha ancora l'account puoi dare il suo link personale

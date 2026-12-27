@@ -138,6 +138,10 @@ ALTRE = (
         "Promessa coccinella",
         "distintivo promessa coccinella ricamata",
     ),
+    Chiave("INCARICO:CSQ", "Squadriglia", "Capo squadriglia", "barretta capo squadriglia"),
+    Chiave(
+        "INCARICO:VCSQ", "Squadriglia", "Vice capo squadriglia", "barretta vice capo squadriglia"
+    ),
 )
 GRUPPI = {
     TipoCompetenza.SPECIALITA: "Specialità E/G",
@@ -210,6 +214,15 @@ def percorso(distintivo: DistintivoPP) -> str:
 def immagini() -> dict[str, str]:
     """The path of every image, by key; read once per answer."""
     return {d.chiave: percorso(d) for d in DistintivoPP.objects.exclude(immagine="")}
+
+
+def immagini_barrette() -> dict[str, str]:
+    """By the symbol of `organizzazione.servizi.simboli_reparto`; only the loaded ones."""
+    simboli = {"INCARICO:CSQ": "csq", "INCARICO:VCSQ": "vcsq"}
+    return {
+        simboli[d.chiave]: percorso(d)
+        for d in DistintivoPP.objects.filter(chiave__in=simboli).exclude(immagine="")
+    }
 
 
 # --- Reading the site ------------------------------------------------------------------------

@@ -187,6 +187,8 @@ export interface Profilo {
   scoutshop_deposito?: boolean
   /** Badges to hand over in the units served (DEC-559); null: serves none. */
   distintivi_da_consegnare?: number | null
+  /** The images of the barrette, if loaded, by symbol: csq, vcsq (DEC-560). */
+  barrette?: Record<string, string>
   /** The mailing lists as Google Groups (DEC-558): who manages them. */
   gruppi_google?: boolean
   /** The book of ceremonies (DEC-437): who reads some entry or writes them. */
@@ -4901,7 +4903,8 @@ export interface ImpreseReparto {
 
 /** A badge conquered (DEC-556): to tell, to receive or received. */
 export interface DistintivoPP {
-  tipo: 'TAPPA' | 'COMPETENZA' | 'PROMESSA'
+  /** CSQ and VCSQ: the barretta of the role, with the person's id (DEC-560). */
+  tipo: 'TAPPA' | 'COMPETENZA' | 'PROMESSA' | 'CSQ' | 'VCSQ'
   id: number
   persona_id: number
   persona: string

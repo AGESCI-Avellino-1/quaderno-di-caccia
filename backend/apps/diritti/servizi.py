@@ -36,7 +36,7 @@ from apps.fascicolo.models import Formazione, ProgettoCapo, ServizioPassato
 from apps.gruppi_google.models import MembroLista, SceltaPersona, Uscita
 from apps.iscrizioni.models import RichiestaIscrizione
 from apps.note.models import Nota, RegoleRapporto
-from apps.organizzazione.models import Incarico
+from apps.organizzazione.models import Incarico, RuoloIncarico
 from apps.permessi.models import AccessoDatoSensibile
 from apps.quote.models import Credito, OrdinePayPal, Quota
 from apps.sanitaria.models import AllegatoSanitario, InformazioniSanitarie, ReperibilitaEvento
@@ -526,6 +526,14 @@ def _progressione(persona: Persona) -> dict:
         percorso.append(voce)
     return {
         "progressione_personale": percorso,
+        "barrette_di_squadriglia": [
+            {
+                "Incarico": RuoloIncarico(b.ruolo).label,
+                "Consegna simbolica": _quando(b.simbolica_il, b.precisione_simbolica),
+                "Consegnata": _quando(b.distintivo_il, b.precisione_distintivo),
+            }
+            for b in persona.barrette.all()
+        ],
         "mete_e_impegni": [
             {
                 "Tipo": tipo if periodo.branca != "RS" or tipo != "Meta" else "Obiettivo",
@@ -635,8 +643,9 @@ def _cancella_progressione(persona: Persona) -> None:
                 figli.append(tappa.distintivo)
     posti = list(PostoAzione.objects.filter(persona=persona))
     passaggi = list(PassaggioPersona.objects.filter(persona=persona))
-    _cancella_storico([*figli, *periodi, *posti, *passaggi])
-    for oggetto in [*posti, *passaggi]:
+    barrette = list(persona.barrette.all())
+    _cancella_storico([*figli, *periodi, *posti, *passaggi, *barrette])
+    for oggetto in [*posti, *passaggi, *barrette]:
         oggetto.delete()
     for periodo in periodi:
         periodo.delete()
@@ -692,7 +701,7 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         "Iscrizioni dall'app e moduli firmati caricati",
         "Iscrizioni agli eventi su BuonaCaccia: liberatorie, risposte, foto e presentazione "
         "(le quote restano)",
-        "Progressione personale: tappe e passi, Promessa, Carta di clan, mete, obiettivi e "
+        "Progressione personale: tappe e passi, Promessa, barrette di squadriglia, Carta di clan, mete, obiettivi e "
         "impegni, Punti della Strada, specialità e brevetti, posti d'azione nelle imprese, "
         "sintesi dei passaggi di branca",
         "Storico delle modifiche di questi dati",

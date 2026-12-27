@@ -184,6 +184,31 @@ class Promessa(ConDistintivo, ModelloTracciato):
         return f"Promessa di {self.periodo.persona}"
 
 
+class Barretta(ConDistintivo, ModelloTracciato):
+    """The badge of a CSQ or VCSQ, handed over (DEC-560): the role itself is an `Incarico`,
+    unchanged by the delivery. One per person and role: who is appointed again, or leads
+    another patrol, has it already. No row until something is recorded."""
+
+    persona = models.ForeignKey(
+        "anagrafica.Persona", on_delete=models.CASCADE, related_name="barrette"
+    )
+    ruolo = models.CharField(max_length=20)
+    # The start of the role it was handed over for.
+    dal = _data()
+    distintivo_il = _data(null=True, blank=True)
+    precisione_distintivo = _precisione()
+
+    class Meta:
+        verbose_name = "barretta di squadriglia"
+        verbose_name_plural = "barrette di squadriglia"
+        constraints = [
+            models.UniqueConstraint(fields=["persona", "ruolo"], name="una_barretta_per_ruolo")
+        ]
+
+    def __str__(self) -> str:
+        return f"Barretta di {self.persona}"
+
+
 class ConsegnaDistintivo(ModelloTracciato):
     """The badge of a tappa, handed over at its start but with its own date (V06): it
     does not mark the tappa as completed."""

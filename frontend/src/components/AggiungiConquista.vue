@@ -164,6 +164,10 @@ async function salva() {
         </select>
       </div>
     </div>
+    <p v-if="branca === 'EG' && !segnala" class="small fg-2">
+      La barretta di capo e vice capo squadriglia non si aggiunge qui: compare da sola con la
+      nomina.
+    </p>
     <GrigliaDistintivi
       v-if="diCompetenza && scheda"
       :id="`${id}-voce`"

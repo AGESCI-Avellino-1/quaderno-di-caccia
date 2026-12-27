@@ -158,6 +158,8 @@ class Profilo(Schema):
     scoutshop_deposito: bool = False
     # Badges to hand over in the units served (DEC-559); None: serves none.
     distintivi_da_consegnare: int | None = None
+    # The images of the barrette, if loaded: in place of the stars by the names (DEC-560).
+    barrette: dict[str, str] = {}
     # The mailing lists as Google Groups (DEC-558): who manages them.
     gruppi_google: bool = False
     # The book of ceremonies (DEC-437): who reads some entry or writes them.
@@ -241,6 +243,7 @@ def profilo(request):
             for u in policy.altre_unita_progressione(user)
         ],
         "distintivi_da_consegnare": _distintivi_da_consegnare(user),
+        "barrette": _barrette(),
         "ambiente": ambiente(persona) if persona is not None else None,
         "pagamenti_da_verificare": _pagamenti_da_verificare(user),
         "documenti_da_verificare": _documenti_da_verificare(user),
@@ -368,6 +371,12 @@ def _pagamenti_da_verificare(user) -> int:
         stato=StatoSegnalazione.IN_VERIFICA
     ).prefetch_related("quote__persona")
     return sum(1 for s in in_attesa if policy.puo_verificare_segnalazione(user, s))
+
+
+def _barrette() -> dict[str, str]:
+    from apps.progressione import distintivi
+
+    return distintivi.immagini_barrette()
 
 
 def _distintivi_da_consegnare(user) -> int | None:

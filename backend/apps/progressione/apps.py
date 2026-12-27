@@ -15,6 +15,7 @@ class ProgressioneConfig(AppConfig):
             models.Tappa,
             models.Promessa,
             models.ConsegnaDistintivo,
+            models.Barretta,
             models.Obiettivo,
             models.Impegno,
             models.PercorsoCompetenza,

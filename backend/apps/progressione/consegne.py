@@ -1,5 +1,6 @@
 """The badges to hand over (DEC-556), generated from the Progressione: tappe, specialità,
-brevetti and the Promessa conquered and without a delivery.
+brevetti and the Promessa conquered and without a delivery; and the barretta of who is CSQ or
+VCSQ now (DEC-560), asked by the appointment itself.
 
 - `da_comunicare`: decided by the staff, the ragazzo does not know (see `visibilita`);
 - told but not received, or received only symbolically because the badge was not there.
@@ -11,20 +12,22 @@ stock has it. Both dates stay; a delivery recorded by mistake is undone and the 
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import date
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q, QuerySet, TextChoices
 
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
-from apps.core.date_parziali import DataParziale
+from apps.core.date_parziali import DataParziale, PrecisioneData
 from apps.impostazioni import funzioni
-from apps.organizzazione.models import Branca, Unita
+from apps.organizzazione.models import Branca, Incarico, RuoloIncarico, Unita
 from apps.scoutshop import deposito
 from apps.scoutshop.models import ArticoloShop, MovimentoScorta
 
 from . import distintivi
 from .models import (
+    Barretta,
     ConsegnaDistintivo,
     DistintivoPP,
     Fase,
@@ -35,7 +38,9 @@ from .models import (
     TipoCompetenza,
 )
 
-Oggetto = Tappa | PercorsoCompetenza | Promessa
+Oggetto = Tappa | PercorsoCompetenza | Promessa | Barretta
+# The roles with a barretta: also the `tipo` of their badges, whose id is the person's.
+BARRETTE = (RuoloIncarico.CSQ.value, RuoloIncarico.VCSQ.value)
 CON_DISTINTIVO = (
     TipoCompetenza.SPECIALITA,
     TipoCompetenza.BREVETTO,
@@ -54,7 +59,7 @@ class Modo(TextChoices):
 class Voce:
     """One badge of one person."""
 
-    tipo: str  # TAPPA, COMPETENZA or PROMESSA
+    tipo: str  # TAPPA, COMPETENZA, PROMESSA or one of BARRETTE
     oggetto: Oggetto
     persona: Persona
     gruppo: str
@@ -62,6 +67,10 @@ class Voce:
     chiave: str
     conquistato: tuple | None
     consegnato: tuple | None
+
+    @property
+    def id(self) -> int:
+        return self.persona.pk if isinstance(self.oggetto, Barretta) else self.oggetto.pk
 
     @property
     def simbolica(self) -> tuple | None:
@@ -119,6 +128,39 @@ def _voce_promessa(p: Promessa, ambiente: str | None) -> Voce:
     )
 
 
+def _incarichi(persone) -> QuerySet:
+    return Incarico.objects.attivi().filter(persona_id__in=persone, ruolo__in=BARRETTE)
+
+
+def _voci_barrette(persone: list[int]) -> list[Voce]:
+    """Handed over: kept for good. To hand over: only while the role lasts."""
+    barrette = {
+        (b.persona_id, b.ruolo): b
+        for b in Barretta.objects.filter(persona_id__in=persone).select_related("persona")
+    }
+    for i in _incarichi(persone).select_related("persona").order_by("data_inizio"):
+        b = barrette.setdefault(
+            (i.persona_id, i.ruolo), Barretta(persona=i.persona, ruolo=i.ruolo, dal=i.data_inizio)
+        )
+        if not b.distintivo_il:
+            b.dal = i.data_inizio
+            b.in_carica = True
+    return [
+        Voce(
+            b.ruolo,
+            b,
+            b.persona,
+            "Incarico di squadriglia",
+            RuoloIncarico(b.ruolo).label,
+            f"INCARICO:{b.ruolo}",
+            (b.dal, PrecisioneData.GIORNO),
+            (b.distintivo_il, b.precisione_distintivo) if b.distintivo_il else None,
+        )
+        for b in barrette.values()
+        if b.distintivo_il or getattr(b, "in_carica", False)
+    ]
+
+
 def _con_distintivo(persone) -> tuple[QuerySet, QuerySet, QuerySet]:
     """What gives a badge to these people: tappe (an L/C momento once completed), specialità and
     brevetti, Promesse."""
@@ -147,8 +189,14 @@ def quanti(unita: Iterable[Unita]) -> int:
         .values("persona_id")
     )
     tappe, competenze, promesse = _con_distintivo(persone)
+    consegnate = set(
+        Barretta.objects.filter(persona__in=persone, distintivo_il__isnull=False).values_list(
+            "persona_id", "ruolo"
+        )
+    )
     return (
-        tappe.filter(distintivo__isnull=True).count()
+        len(set(_incarichi(persone).values_list("persona_id", "ruolo")) - consegnate)
+        + tappe.filter(distintivo__isnull=True).count()
         + competenze.filter(distintivo_il__isnull=True).count()
         + promesse.filter(distintivo_il__isnull=True).count()
     )
@@ -177,12 +225,15 @@ def voci_di(persone: Iterable[int]) -> list[Voce]:
         *(_voce_promessa(p, ambiente(p)) for p in promesse),
         *(_voce_tappa(t, ambiente(t)) for t in tappe),
         *(_voce_competenza(c) for c in competenze),
+        *_voci_barrette(ids),
     ]
     return sorted(voci, key=lambda v: (v.conquistato is None, v.conquistato and v.conquistato[0]))
 
 
 def trova(tipo: str, oggetto_id: int) -> Voce | None:
-    """The badge of that object, if it has one."""
+    """The badge of that object, if it has one; of that person, for a barretta."""
+    if tipo in BARRETTE:
+        return next((v for v in _voci_barrette([oggetto_id]) if v.tipo == tipo), None)
     modello = {"TAPPA": Tappa, "COMPETENZA": PercorsoCompetenza, "PROMESSA": Promessa}.get(tipo)
     if modello is None:
         return None
@@ -300,11 +351,23 @@ class Depositi:
 
 def _bloccato(voce: Voce) -> Voce:
     """The same badge as it is now, locked: two capi never hand it over twice."""
-    type(voce.oggetto).objects.select_for_update().get(pk=voce.oggetto.pk)
-    attuale = trova(voce.tipo, voce.oggetto.pk)
+    if isinstance(voce.oggetto, Barretta):  # maybe without a row yet
+        Persona.objects.select_for_update().get(pk=voce.persona.pk)
+    else:
+        type(voce.oggetto).objects.select_for_update().get(pk=voce.oggetto.pk)
+    attuale = trova(voce.tipo, voce.id)
     if attuale is None:
         raise ValidationError("Questo distintivo non c'è più: ricarica la pagina.")
     return attuale
+
+
+def _prima_di(quando: DataParziale, giorno: date) -> bool:
+    """Certainly before that day, whatever the precision."""
+    if quando.precisione == PrecisioneData.ANNO:
+        giorno = giorno.replace(month=1, day=1)
+    elif quando.precisione == PrecisioneData.MESE:
+        giorno = giorno.replace(day=1)
+    return quando.valore < giorno
 
 
 @transaction.atomic
@@ -315,6 +378,10 @@ def consegna(voce: Voce, modo: str, quando: DataParziale, utente) -> None:
     if quando.valore is None:
         raise ValidationError("Indica almeno l'anno della consegna.")
     oggetto = voce.oggetto
+    if isinstance(oggetto, Barretta) and _prima_di(quando, oggetto.dal):
+        raise ValidationError(
+            f"La consegna non può essere prima dell'inizio dell'incarico ({oggetto.dal:%d/%m/%Y})."
+        )
     movimento = None
     if modo != Modo.A_MANO:
         depositi = Depositi([voce.chiave])
@@ -391,6 +458,10 @@ def comunica(voce: Voce, saputo: bool) -> None:
     voce = _bloccato(voce)
     if voce.consegnato or voce.simbolica:
         raise ValidationError("È già stato consegnato: il ragazzo/a lo sa.")
+    if isinstance(voce.oggetto, Barretta):
+        raise ValidationError(
+            "L'incarico si vede già in squadriglia: non c'è niente da comunicare."
+        )
     if not saputo and voce.tipo == "TAPPA" and prima_tappa(voce.oggetto):
         raise ValidationError("La prima tappa del sentiero si vede da subito.")
     voce.oggetto.da_comunicare = not saputo

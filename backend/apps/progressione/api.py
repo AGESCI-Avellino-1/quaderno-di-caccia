@@ -422,7 +422,7 @@ def _distintivo_out(
     )
     return {
         "tipo": v.tipo,
-        "id": v.oggetto.pk,
+        "id": v.id,
         "persona_id": v.persona.pk,
         "persona": f"{v.persona.cognome} {v.persona.nome}",
         "gruppo": v.gruppo,

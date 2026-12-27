@@ -19,7 +19,12 @@ from apps.scoutshop import deposito
 from . import consegne
 
 # The order the staff hands them over (maintainer, 27/12).
-PARTI = (("PROMESSA", "Promesse"), ("TAPPA", "Tappe"), ("COMPETENZA", "Specialità e brevetti"))
+PARTI = (
+    (("PROMESSA",), "Promesse"),
+    (("TAPPA",), "Tappe"),
+    (("COMPETENZA",), "Specialità e brevetti"),
+    (consegne.BARRETTE, "Incarichi di squadriglia"),
+)
 
 
 class Casella(Flowable):
@@ -66,8 +71,8 @@ def _in_deposito(depositi: consegne.Depositi, chiave: str, unita: list[Unita]) -
 
 def _riepilogo(voci: list[consegne.Voce], unita: list[Unita]) -> Table:
     depositi = consegne.Depositi([v.chiave for v in voci])
-    ordine = [tipo for tipo, _ in PARTI]
-    quanti = Counter((ordine.index(v.tipo), _nome(v), v.chiave) for v in voci)
+    ordine = {tipo: n for n, (tipi, _) in enumerate(PARTI) for tipo in tipi}
+    quanti = Counter((ordine[v.tipo], _nome(v), v.chiave) for v in voci)
     testata = ["Distintivo", "Da consegnare"] + (["In deposito"] if depositi.attivi else [])
     righe = [[_t(t, TESTATA) for t in testata]]
     for (_, nome, chiave), n in sorted(quanti.items()):
@@ -123,9 +128,9 @@ def pdf(unita: list[Unita]) -> bytes:
     con_unita = len(unita) > 1
     colonne = [8 * mm, 55 * mm] + ([38 * mm] if con_unita else [])
     colonne += [LARGHEZZA - sum(colonne) - 38 * mm, 38 * mm]
-    for tipo, titolo in PARTI:
+    for tipi, titolo in PARTI:
         parte = sorted(
-            (v for v in voci if v.tipo == tipo),
+            (v for v in voci if v.tipo in tipi),
             key=lambda v: (v.persona.cognome.lower(), v.persona.nome.lower(), v.nome),
         )
         if not parte:

@@ -532,9 +532,10 @@ def modifica(
     voce_id: str,
     unita,
     evento,
+    cassa: Cassa | None = None,
 ) -> Movimento:
     """Amount and type never change; the rest does, with a reason kept in the audit log
-    (DEC-493). The date stays in its associative year, not in a closed one, not across a
+    (DEC-493). `cassa`: the box too, checked as when it is moved (DEC-555); None leaves it. The date stays in its associative year, not in a closed one, not across a
     cash check of its boxes; not for a fee payment's income (the receipt's date) nor for a
     movement on a line of the bank statement (the bank's date)."""
     if not modificabile(movimento):
@@ -547,7 +548,12 @@ def modifica(
     if not descrizione.strip():
         raise ValidationError("Scrivi la descrizione.")
     controlla_anno_aperto(movimento.data)
+    cambia_cassa = cassa is not None and cassa.pk != movimento.cassa_id
+    if cambia_cassa:
+        _controlla_cambio_cassa(movimento, cassa, unita, data)
     casse = [c for c in (movimento.cassa, movimento.cassa_destinazione) if c is not None]
+    if cambia_cassa:
+        casse = []  # both boxes just checked, each on its own day
     if data != movimento.data:
         if movimento.pagamento_id:
             raise ValidationError("La data di un incasso di quote è quella della ricevuta.")
@@ -575,6 +581,8 @@ def modifica(
         lato = ENTRATA if movimento.tipo == TipoMovimento.ENTRATA else USCITA
         if voce is None or voce.lato != lato:
             raise ValidationError("Scegli una voce del Modello D adatta al movimento.")
+    if cambia_cassa:
+        movimento.cassa = cassa
     if movimento.cassa.tipo == TipoCassa.CONTANTI:
         unita = movimento.cassa.unita  # cash belongs to its unit
     movimento.data = data
@@ -587,6 +595,26 @@ def modifica(
     movimento.full_clean()
     movimento.save()
     return movimento
+
+
+def _controlla_cambio_cassa(movimento: Movimento, cassa: Cassa, unita, data: date) -> None:
+    """The box changed from the edit form (DEC-555): the same checks as moving it, the box it
+    leaves on the old day and the one it reaches on the new one."""
+    if movimento.tipo == TipoMovimento.GIROCONTO:
+        raise ValidationError(
+            "La cassa di un giroconto non si cambia: stornalo e registralo di nuovo."
+        )
+    if movimento.pagamento_id:
+        # The payment's movements go together, and so may the way it was paid.
+        raise ValidationError(
+            "La cassa dell'incasso di una quota si cambia con «Sposta in…», insieme a tutto il "
+            "pagamento."
+        )
+    if not cassa.attiva:
+        raise ValidationError("La cassa non è più attiva.")
+    problemi = _problemi_spostamento(movimento, cassa, unita, arrivo=data)
+    if problemi:
+        raise ValidationError(problemi)
 
 
 # --- Moving to the right cash box or unit (DEC-462) ----------------------------------------
@@ -626,7 +654,11 @@ def _insieme_al_pagamento(movimenti: list[Movimento]) -> list[Movimento]:
     return sorted(scelti.values(), key=lambda m: (m.data, m.pk))
 
 
-def _problemi_spostamento(movimento: Movimento, cassa: Cassa, unita) -> list[str]:
+def _problemi_spostamento(
+    movimento: Movimento, cassa: Cassa, unita, arrivo: date | None = None
+) -> list[str]:
+    """`arrivo`: the day it will have in the new box, when the date changes too (DEC-555)."""
+    arrivo = arrivo or movimento.data
     nome = f"«{movimento.descrizione}» del {movimento.data.strftime('%d/%m/%Y')}"
     if not spostabile(movimento):
         return [
@@ -644,13 +676,15 @@ def _problemi_spostamento(movimento: Movimento, cassa: Cassa, unita) -> list[str
         # The credit's lines stay with its money (DEC-553).
         return [f"{nome}: una parte è un credito della famiglia, resta nella sua cassa."]
     problemi = []
-    if movimento.data < cassa.data_saldo_iniziale:
+    if arrivo < cassa.data_saldo_iniziale:
         problemi.append(
             f"{nome} è precedente al saldo iniziale di «{cassa.nome}» "
             f"({cassa.data_saldo_iniziale.strftime('%d/%m/%Y')})."
         )
-    for verificata in {movimento.cassa, cassa}:
-        dopo = verificata.verifiche.filter(data__gte=movimento.data).order_by("data").first()
+    # The same box when only the unit changes: one check, on the movement's day.
+    giorni = {cassa: arrivo, movimento.cassa: movimento.data}
+    for verificata, giorno in giorni.items():
+        dopo = verificata.verifiche.filter(data__gte=giorno).order_by("data").first()
         if dopo is not None:
             problemi.append(
                 f"{nome}: «{verificata.nome}» ha una verifica di cassa del "

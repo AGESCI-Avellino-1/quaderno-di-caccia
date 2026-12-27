@@ -652,3 +652,76 @@ def test_modificare_quello_che_non_tocca_i_conti(contanti, capogruppo, staff, ca
     dopo = {**corpo, "data": str(GENNAIO + timedelta(days=3))}
     risposta = client.put(url, dopo, content_type="application/json")
     assert risposta.status_code == 400 and "verifica" in risposta.json()["detail"]
+
+
+def test_modificare_anche_la_cassa(contanti, banca, capogruppo, staff):
+    """DEC-555: the box with the rest, one reason, the same checks as moving it."""
+    from datetime import timedelta
+
+    uscita = _uscita(contanti, "20")
+    client = _client(capogruppo)
+    url = f"/api/v1/movimenti/{uscita.pk}"
+    corpo = {
+        "motivo": "Pagata con la carta",
+        "data": str(GENNAIO - timedelta(days=2)),
+        "descrizione": "Corde",
+        "voce_id": catalogo().cerca("U", "A.2").id,
+        "unita_id": None,
+        "evento_id": None,
+        "cassa_id": banca.pk,
+    }
+
+    def salva(**altro):
+        return client.put(url, {**corpo, **altro}, content_type="application/json")
+
+    prima = (contanti.saldo(), banca.saldo())
+    assert _client(staff).put(url, corpo, content_type="application/json").status_code == 403
+    risposta = salva()
+    assert risposta.status_code == 200, risposta.content
+    assert risposta.json()["cassa_id"] == banca.pk
+    uscita.refresh_from_db()
+    assert (uscita.cassa, uscita.unita, uscita.data) == (banca, None, GENNAIO - timedelta(days=2))
+    assert (contanti.saldo(), banca.saldo()) == (prima[0] + 20, prima[1] - 20)
+    # Back in the cash box it belongs to the box's unit, whatever the form says.
+    assert salva(cassa_id=contanti.pk).status_code == 200
+    uscita.refresh_from_db()
+    assert (uscita.cassa, uscita.unita) == (contanti, contanti.unita)
+    # Without a box, as before.
+    assert salva(cassa_id=None).status_code == 200
+    uscita.refresh_from_db()
+    assert uscita.cassa == contanti
+    # A cash check of the arrival box on the new day or later already counts it.
+    servizi.verifica(
+        banca, data=GENNAIO, saldo_contato=banca.saldo(GENNAIO), motivo="", utente=capogruppo.utente
+    )
+    risposta = salva()
+    assert risposta.status_code == 400 and "verifica" in risposta.json()["detail"]
+    assert salva(data=str(GENNAIO + timedelta(days=1))).status_code == 200
+    # Now on the bank's side after its check: a day before it, it does not go back.
+    risposta = salva(cassa_id=contanti.pk, data=str(GENNAIO - timedelta(days=2)))
+    assert risposta.status_code == 200, risposta.content
+
+
+def test_la_cassa_di_un_giroconto_non_si_cambia(contanti, banca, capogruppo):
+    from django.core.exceptions import ValidationError
+
+    giroconto = servizi.registra(
+        cassa=banca,
+        tipo="GIROCONTO",
+        data=GENNAIO,
+        importo=Decimal("10"),
+        descrizione="Al reparto",
+        cassa_destinazione=contanti,
+        utente=capogruppo.utente,
+    )
+    with pytest.raises(ValidationError, match="giroconto"):
+        servizi.modifica(
+            giroconto,
+            motivo="x",
+            data=GENNAIO,
+            descrizione="Al reparto",
+            voce_id="",
+            unita=None,
+            evento=None,
+            cassa=contanti,
+        )

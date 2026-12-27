@@ -242,7 +242,8 @@ class MovimentoOut(Schema):
     spostabile: bool = False
     # A reversed movement made by mistake, deleted with its reversal (DEC-492).
     cancellabile: bool = False
-    # Date, description, category, unit and event change, with a reason (DEC-493).
+    # Date, description, category, unit, event and box change, with a reason (DEC-493,
+    # DEC-555).
     modificabile: bool = False
     evento_id: int | None
     evento: str | None
@@ -387,6 +388,8 @@ class ModificaIn(Schema):
     voce_id: str = ""
     unita_id: int | None = None
     evento_id: int | None = None
+    # The right cash box, checked as when it is moved (DEC-555); None leaves it.
+    cassa_id: int | None = None
 
 
 @router.put("/movimenti/{int:movimento_id}", response=MovimentoOut)
@@ -401,6 +404,7 @@ def modifica(request, movimento_id: int, dati: ModificaIn):
         if dati.evento_id
         else None
     )
+    cassa = get_object_or_404(Cassa, pk=dati.cassa_id) if dati.cassa_id else None
     try:
         servizi.modifica(
             movimento,
@@ -410,6 +414,7 @@ def modifica(request, movimento_id: int, dati: ModificaIn):
             voce_id=dati.voce_id,
             unita=unita,
             evento=evento,
+            cassa=cassa,
         )
     except ValidationError as errore:
         raise _errore(errore) from errore

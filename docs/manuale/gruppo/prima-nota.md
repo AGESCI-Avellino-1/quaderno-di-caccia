@@ -37,8 +37,10 @@ anno chiuso non si storna. Le entrate delle quote non si stornano: si annulla il
 
 Il tesoriere di gruppo e i capigruppo possono anche:
 
-- **Modifica…**: cambiare data, descrizione, voce del Modello D, unità ed evento, con il
-  motivo. La data resta nello stesso anno associativo e non può passare oltre una verifica di
+- **Modifica…**: cambiare data, descrizione, voce del Modello D, **cassa**, unità ed evento, con
+  il motivo. La cassa non si cambia per un giroconto (stornalo e registralo di nuovo) né per
+  l'incasso di una quota (usa **Sposta in…**, qui sotto), e valgono gli stessi limiti di
+  **Sposta in…**. La data resta nello stesso anno associativo e non può passare oltre una verifica di
   cassa; non cambia per l'incasso di una quota (vale la data della ricevuta) né per un movimento
   collegato all'estratto conto (vale la data della banca).
 - **Cancella…**: un movimento creato per errore e già stornato sparisce insieme al suo storno; i

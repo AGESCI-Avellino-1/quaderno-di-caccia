@@ -369,7 +369,12 @@ const modifica = reactive({
   voce_id: '',
   unita_id: null as number | null,
   evento_id: null as number | null,
+  cassa_id: 0,
+  // A transfer, or a fee payment whose movements go together, keeps its box (DEC-555).
+  cambia_cassa: false,
 })
+// Cash belongs to its unit: the unit is asked only for the other boxes.
+const cassaModifica = computed(() => casse.value.find((c) => c.id === modifica.cassa_id) ?? null)
 const vociModifica = ref<VoceModelloD[]>([])
 async function apriModifica(m: Movimento) {
   Object.assign(modifica, {
@@ -381,6 +386,8 @@ async function apriModifica(m: Movimento) {
     voce_id: m.voce_id ?? '',
     unita_id: m.unita_id,
     evento_id: m.evento_id,
+    cassa_id: m.cassa_id,
+    cambia_cassa: m.tipo !== 'GIROCONTO' && !m.da_quote,
   })
   const lato = m.tipo === 'ENTRATA' ? 'E' : 'U'
   vociModifica.value = ((await esegui(() => api.vociModelloD(annoDelGiorno(m.data)))) ?? []).filter(
@@ -388,12 +395,13 @@ async function apriModifica(m: Movimento) {
   )
 }
 async function salvaModifica() {
-  const { id, motivo, data, descrizione, voce_id, unita_id, evento_id } = modifica
-  const dati = { motivo, data, descrizione, voce_id, unita_id, evento_id }
+  const { id, motivo, data, descrizione, voce_id, unita_id, evento_id, cassa_id } = modifica
+  const dati = { motivo, data, descrizione, voce_id, unita_id, evento_id, cassa_id }
+  const arrivo = cassa_id === cassa.value?.id ? null : cassaModifica.value
   if (!(await esegui(() => api.modificaMovimento(id, dati)))) return
   modifica.id = 0
-  esito.value = 'Movimento modificato.'
-  await caricaMovimenti()
+  esito.value = arrivo ? `Movimento modificato: ora è in ${arrivo.nome}.` : 'Movimento modificato.'
+  await Promise.all([caricaCasse(), caricaMovimenti()])
 }
 
 async function fotoDopo(evento: Event, movimento: Movimento) {
@@ -1308,7 +1316,24 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
                   </option>
                 </select>
               </div>
-              <div v-if="cassa.tipo !== 'CONTANTI'" class="col-6 md:col-3">
+              <div v-if="modifica.cambia_cassa" class="col-12 md:col-6">
+                <label class="form-label small" :for="`mod-cassa-${m.id}`">Cassa</label>
+                <select
+                  :id="`mod-cassa-${m.id}`"
+                  v-model="modifica.cassa_id"
+                  class="form-control form-control-sm"
+                  required
+                >
+                  <option
+                    v-for="c in casse.filter((x) => x.attiva || x.id === m.cassa_id)"
+                    :key="c.id"
+                    :value="c.id"
+                  >
+                    {{ c.nome }}
+                  </option>
+                </select>
+              </div>
+              <div v-if="(cassaModifica ?? cassa).tipo !== 'CONTANTI'" class="col-6 md:col-3">
                 <label class="form-label small" :for="`mod-unita-${m.id}`">Unità</label>
                 <select
                   :id="`mod-unita-${m.id}`"

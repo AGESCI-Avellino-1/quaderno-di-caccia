@@ -6321,6 +6321,7 @@ export const api = {
       voce_id: string
       unita_id: number | null
       evento_id: number | null
+      cassa_id: number | null
     },
   ) => richiesta<Movimento>(`/api/v1/movimenti/${id}`, { metodo: 'PUT', corpo: dati }),
   cancellaMovimento: (id: number, motivo: string) =>

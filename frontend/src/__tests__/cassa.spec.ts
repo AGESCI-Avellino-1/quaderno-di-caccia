@@ -357,4 +357,60 @@ describe('CassaView', () => {
     expect(pagina.text()).toContain('Assegnazione registrata.')
     expect(pagina.text()).toContain('il gruppo va sotto zero')
   })
+
+  it('changes the cash box from the edit form, not for a transfer or a fee', async () => {
+    const banca: Cassa = {
+      ...contanti,
+      id: 4,
+      nome: 'Conto bancario',
+      tipo: 'BANCA',
+      unita_id: null,
+    }
+    const inviati: Record<string, unknown>[] = []
+    const righe: Movimento[] = [
+      { ...uscita, voce_id: 'U:A.1:0', modificabile: true },
+      { ...uscita, id: 10, tipo: 'GIROCONTO', modificabile: true },
+      { ...uscita, id: 11, tipo: 'ENTRATA', da_quote: true, modificabile: true },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (opzioni?.method === 'PUT') {
+          inviati.push(JSON.parse(opzioni.body as string))
+          return risposta(200, righe[0])
+        }
+        if (url.startsWith('/api/v1/casse/')) return risposta(200, [])
+        if (url.startsWith('/api/v1/casse')) return risposta(200, [contanti, banca])
+        if (url.startsWith('/api/v1/voci-modello-d'))
+          return risposta(200, [
+            { id: 'U:A.1:0', lato: 'U', riga: 'A.1', titolo_riga: 'Materie', nome: 'Materiale' },
+          ])
+        if (url.startsWith('/api/v1/movimenti')) return risposta(200, righe)
+        if (url.startsWith('/api/v1/modello-d')) return risposta(403, {})
+        return risposta(200, [])
+      }),
+    )
+    const pagina = mount(CassaView)
+    await flushPromises()
+    const modifica = async (n: number) => {
+      await pagina
+        .findAll('button')
+        .filter((b) => b.text() === 'Modifica…')
+        [n]!.trigger('click')
+      await flushPromises()
+    }
+    await modifica(1)
+    expect(pagina.find('#mod-cassa-10').exists()).toBe(false)
+    await modifica(2)
+    expect(pagina.find('#mod-cassa-11').exists()).toBe(false)
+    await modifica(0)
+    expect(pagina.find('#mod-unita-9').exists()).toBe(false) // cash is its unit's
+    await pagina.get('#mod-cassa-9').setValue('4')
+    expect(pagina.find('#mod-unita-9').exists()).toBe(true)
+    await pagina.get('#mod-motivo-9').setValue('Pagata con la carta')
+    await pagina.get('#mod-motivo-9').element.closest('form')!.dispatchEvent(new Event('submit'))
+    await flushPromises()
+    expect(inviati[0]).toMatchObject({ cassa_id: 4, motivo: 'Pagata con la carta' })
+    expect(pagina.text()).toContain('ora è in Conto bancario')
+  })
 })

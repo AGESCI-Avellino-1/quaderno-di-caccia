@@ -140,8 +140,7 @@ const elenchi = computed(() =>
           v-if="dati.puo_gestire"
           :href="pdf"
           class="btn btn-sm btn-solid theme-primary"
-          target="_blank"
-          rel="noopener"
+          download
           >Scarica PDF</a
         >
         <button

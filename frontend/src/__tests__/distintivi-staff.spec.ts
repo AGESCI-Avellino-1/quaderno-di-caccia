@@ -49,6 +49,9 @@ it('le due unità insieme o una alla volta, e il PDF segue la scelta', async () 
   expect(w.text().indexOf('Abete Ugo')).toBeLessThan(w.text().indexOf('Verdi Ada'))
   const pdf = () => w.find('a[href*=".pdf"]').attributes('href')
   expect(pdf()).toBe('/api/v1/distintivi-da-consegnare.pdf')
+  // A new window stays blank in Safari's web apps on a Mac.
+  const link = w.find('a[href*=".pdf"]')
+  expect([link.attributes('download'), link.attributes('target')]).toEqual(['', undefined])
   await w
     .findAll('button')
     .find((b) => b.text() === 'Reparto Due')!

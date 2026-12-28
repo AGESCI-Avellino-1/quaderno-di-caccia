@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import CampoOtp from '@/components/CampoOtp.vue'
+import { useNienteTastieraSubito } from '@/composables/useNienteTastieraSubito'
 import {
   DatiCancellati,
   LUNGHEZZA_PIN,
@@ -18,6 +19,8 @@ import {
 
 const route = useRoute()
 const router = useRouter()
+const pagina = ref<HTMLElement | null>(null)
+useNienteTastieraSubito(pagina)
 const pin = ref('')
 const errore = ref<string | null>(null)
 const inCorso = ref(false)
@@ -94,7 +97,7 @@ async function esciECancella() {
 </script>
 
 <template>
-  <section class="mx-auto text-center" style="max-width: 22rem">
+  <section ref="pagina" class="mx-auto text-center" style="max-width: 22rem">
     <h1 class="h4 mb-5">App bloccata</h1>
     <p class="small">Inserisci il PIN per vedere i dati salvati su questo dispositivo.</p>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>

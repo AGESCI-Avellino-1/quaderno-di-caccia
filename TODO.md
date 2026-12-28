@@ -27,10 +27,10 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile       | Funzione | Medio   | Bassa      | VER    |
 | [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso                           | Funzione | Medio   | Media      | VER    |
 | [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria                  | Funzione | Medio   | Bassa      | VER    |
-| [#221](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/221) | Aggiornamento del server: controllo dello spazio, mai bloccato in manutenzione             | Difetto  | Alto    | Media      | WIP    |
-| [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN                                        | Difetto  | Medio   | Bassa      | WIP    |
+| [#221](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/221) | Aggiornamento del server: controllo dello spazio, mai bloccato in manutenzione             | Difetto  | Alto    | Media      | VER    |
+| [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN                                        | Difetto  | Medio   | Bassa      | VER    |
 
-**#221–#222. Aggiornamento del server con lo spazio finito, tastiera del PIN** (maintainer, 28/12). Da sviluppare ora; la release aspetta altre novità.
+**#221–#222. Aggiornamento del server con lo spazio finito, tastiera del PIN** (maintainer, 28/12; sviluppate il 28/12, su `main`). Decisioni in DEC-569 e DEC-570. La release aspetta altre novità. La #221 vale dall'aggiornamento successivo a quello che la installa, perché lo script che gira è quello della versione installata. Per la #222 il focus da solo non si è riprodotto con Chromium e WebKit sul computer: è da provare su un iPhone vero, con la passkey.
 
 **#219–#220. Archiviare gli eventi di BuonaCaccia senza ammessi, esito «Problemi con l'iscrizione»** (maintainer, 28/12; sviluppate il 28/12, nella v2.35.0). Decisioni in DEC-567 e DEC-568. Gli eventi già tutti «Non ammesso» si archiviano con l'aggiornamento. Da provare: segnare l'ultimo «Non ammesso» di un evento e rimetterlo nel calendario; «Mostra archiviati»; un esito «Problemi con l'iscrizione» con la nota.
 

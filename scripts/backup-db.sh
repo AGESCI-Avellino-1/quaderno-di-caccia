@@ -18,13 +18,18 @@ mkdir -p backups
 chmod 700 backups
 umask 077
 base="backups/qdc-$(date +%Y%m%d-%H%M%S)"
+# Written with another name and renamed when both are complete: a backup that fails (no space
+# left, a container down) leaves no half files that look like good ones (DEC-569).
+trap 'rm -f "$base.sql.gz.parziale" "$base.media.tar.gz.parziale"' EXIT
 
 # shellcheck disable=SC2016  # variables are expanded inside the container
 $COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' \
-  | gzip > "$base.sql.gz"
-echo "Backup: $base.sql.gz"
+  | gzip > "$base.sql.gz.parziale"
 
-$COMPOSE exec -T web tar -czf - -C /data/media . > "$base.media.tar.gz"
+$COMPOSE exec -T web tar -czf - -C /data/media . > "$base.media.tar.gz.parziale"
+mv "$base.sql.gz.parziale" "$base.sql.gz"
+mv "$base.media.tar.gz.parziale" "$base.media.tar.gz"
+echo "Backup: $base.sql.gz"
 echo "Backup: $base.media.tar.gz"
 
 if [[ -n "${KEEP_DAYS:-}" ]]; then

@@ -35,6 +35,9 @@ STATO_FILE=""
 ID_RICHIESTA="null"
 LOG_FILE=""
 ESITO_SCRITTO=false
+# True from when this script puts the maintenance on until the new version starts.
+MANUTENZIONE_DA_TOGLIERE=false
+GIA_IN_MANUTENZIONE=false
 
 uso() { sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
@@ -106,6 +109,9 @@ fine() {
 # shellcheck disable=SC2329  # called by the trap below
 alla_fine() {
   local codice=$?
+  # Stopped by anything before the new version started: the app running is still the one of
+  # before, so it never stays in maintenance (DEC-569).
+  if $MANUTENZIONE_DA_TOGLIERE; then togli_manutenzione || true; fi
   if [[ -n "$STATO_FILE" ]] && ! $ESITO_SCRITTO; then
     if [[ "$codice" -eq 0 ]]; then
       fine riuscito "L'app è alla versione $VERSIONE."
@@ -117,6 +123,12 @@ alla_fine() {
 }
 trap alla_fine EXIT
 
+togli_manutenzione() {
+  MANUTENZIONE_DA_TOGLIERE=false
+  $GIA_IN_MANUTENZIONE && return 0
+  gestione manutenzione disattiva 2>/dev/null \
+    || echo "Togli la manutenzione dall'app, in Impostazioni (l'amministratore tecnico può entrare)."
+}
 passo() { echo; echo "== $*"; }
 chiedi() {
   $CONFERMA || return 0
@@ -158,6 +170,55 @@ novita() {
     dentro { print }
   ' <<<"$registro"
 }
+# The space needed in the installation's folder, in MB: twice the last backup (the new one, and
+# room for its growth) and 300 MB for the code.
+spazio_necessario() {
+  local ultimo byte=0 file
+  # shellcheck disable=SC2012  # names written by backup-db.sh: no spaces
+  ultimo="$(ls -t backups/qdc-*.sql.gz 2>/dev/null | head -1 || true)"
+  if [[ -n "$ultimo" ]]; then
+    for file in "$ultimo" "${ultimo%.sql.gz}.media.tar.gz"; do
+      [[ -f "$file" ]] && byte=$((byte + $(wc -c <"$file")))
+    done
+  fi
+  echo $((byte * 2 / 1048576 + 300))
+}
+# The free MB on the disk of a folder; nothing when it cannot be read.
+liberi() { df -Pm "$1" 2>/dev/null | awk 'NR == 2 { print $4 }'; }
+# Is there space for the backup and the new version (DEC-569)? The space is really reserved for
+# a moment, because `df` does not see the quota of the user or of the group.
+basta_lo_spazio() {
+  local servono prova uscita disco radice_motore
+  servono="$(spazio_necessario)"
+  disco="$(liberi .)"
+  if [[ -n "$disco" && "$disco" -lt "$servono" ]]; then
+    MOTIVO_SPAZIO="servono $servono MB nella cartella dell'app e sul disco ce ne sono $disco"
+    return 1
+  fi
+  if command -v fallocate >/dev/null 2>&1; then
+    mkdir -p backups
+    prova="backups/.prova-spazio-$$"
+    if ! uscita="$(LC_ALL=C fallocate -l "${servono}M" "$prova" 2>&1)"; then
+      rm -f "$prova"
+      # A file system that cannot reserve space: the disk's free space, above, is enough.
+      if [[ "$uscita" != *"not supported"* ]]; then
+        MOTIVO_SPAZIO="servono $servono MB nella cartella dell'app, e l'utente $(id -un) non può usarli: forse ha una quota"
+        return 1
+      fi
+    fi
+    rm -f "$prova"
+  fi
+  # The images are built on the engine's own disk, often the same one.
+  radice_motore="$($MOTORE info --format '{{.DockerRootDir}}' 2>/dev/null \
+    || $MOTORE info --format '{{.Store.GraphRoot}}' 2>/dev/null || true)"
+  disco="$(liberi "${radice_motore:-.}" || true)"
+  if [[ -n "$disco" && "$disco" -lt "$SPAZIO_IMMAGINI" ]]; then
+    MOTIVO_SPAZIO="servono $SPAZIO_IMMAGINI MB per costruire la nuova versione e sul disco ce ne sono $disco"
+    return 1
+  fi
+}
+SPAZIO_IMMAGINI=2048
+MOTIVO_SPAZIO=""
 aspetta() {
   for _ in $(seq 1 60); do
     risponde && return 0
@@ -304,6 +365,13 @@ if ! git diff --quiet "$PRIMA" "$VERSIONE" -- deploy/nginx-host deploy/apache-ho
 fi
 chiedi "Aggiornare ora a $VERSIONE?" || exit 1
 
+if ! basta_lo_spazio; then
+  echo "Spazio insufficiente: $MOTIVO_SPAZIO." >&2
+  echo "Non aggiorno; l'app non è stata toccata. Libera spazio e riprova." >&2
+  fine non_riuscito "Spazio insufficiente sul server: $MOTIVO_SPAZIO. L'app è rimasta alla $NOME_PRIMA, senza interruzioni."
+  exit 1
+fi
+
 # --- The new version, built while the app still runs (DEC-425) ----------------------------
 
 passo "Versione $VERSIONE: costruzione (l'app resta in linea)"
@@ -315,17 +383,23 @@ if ! metti_da_parte; then
   togli_riserva
   exit 1
 fi
-git -c advice.detachedHead=false checkout --quiet "$VERSIONE"
-if ! $COMPOSE build; then
+# The code of before. Forced: a checkout interrupted halfway leaves files that look modified,
+# and there were none when the script started. If not even this works, it says so and goes on.
+ripristina_codice() {
+  git -c advice.detachedHead=false checkout --quiet --force "$PRIMA" && return 0
+  echo "Non riesco a rimettere i file della versione $NOME_PRIMA: l'app in funzione è comunque quella." >&2
+  echo "Quando il problema è risolto: git checkout --force $NOME_PRIMA" >&2
+}
+if ! git -c advice.detachedHead=false checkout --quiet "$VERSIONE" || ! $COMPOSE build; then
   echo "La costruzione della versione $VERSIONE non è riuscita: resto alla $NOME_PRIMA." >&2
-  git -c advice.detachedHead=false checkout --quiet "$PRIMA"
+  ripristina_codice
   ripristina_immagini || true
   fine non_riuscito "La costruzione della $VERSIONE non è riuscita: l'app è rimasta alla $NOME_PRIMA, senza interruzioni."
   exit 1
 fi
 # Stopping before the start: the old code and its images, so a restart starts the old version.
 torna_indietro_senza_avviare() {
-  git -c advice.detachedHead=false checkout --quiet "$PRIMA"
+  ripristina_codice
   ripristina_immagini || $COMPOSE build || true
 }
 
@@ -333,7 +407,6 @@ torna_indietro_senza_avviare() {
 
 passo "Manutenzione"
 stato manutenzione "Manutenzione attivata" 50
-GIA_IN_MANUTENZIONE=false
 if [[ "$(gestione manutenzione 2>/dev/null || true)" == "attiva" ]]; then
   GIA_IN_MANUTENZIONE=true
   echo "L'app era già in manutenzione: resterà così alla fine."
@@ -344,12 +417,9 @@ elif ! gestione manutenzione attiva 2>/dev/null; then
     torna_indietro_senza_avviare
     exit 1
   fi
+else
+  MANUTENZIONE_DA_TOGLIERE=true
 fi
-togli_manutenzione() {
-  $GIA_IN_MANUTENZIONE && return 0
-  gestione manutenzione disattiva 2>/dev/null \
-    || echo "Togli la manutenzione dall'app, in Impostazioni (l'amministratore tecnico può entrare)."
-}
 
 passo "Backup"
 stato backup "Backup del database" 60
@@ -369,6 +439,8 @@ MIGRAZIONI_PRIMA="$(migrazioni)"
 passo "Avvio della versione $VERSIONE"
 stato avvio "Avvio della $VERSIONE (con l'aggiornamento del database)" 75
 CONTENITORI_PRIMA="$($COMPOSE ps -q 2>/dev/null || true)"
+# From here the database may change: the maintenance goes only when a version answers.
+MANUTENZIONE_DA_TOGLIERE=false
 avvia
 echo "Aspetto che l'app risponda (al massimo 5 minuti: all'avvio aggiorna il database)…"
 RISPONDE=false

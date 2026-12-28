@@ -29,7 +29,11 @@ from apps.anagrafica.models import (
     VisibilitaGenitori,
 )
 from apps.anagrafica.servizi import come_testo, telefono_in_squadriglia
-from apps.buonacaccia.models import IscrizioneBuonaCaccia, QuotaFormazione
+from apps.buonacaccia.models import (
+    EventoBuonaCaccia,
+    IscrizioneBuonaCaccia,
+    QuotaFormazione,
+)
 from apps.core.anno import AnnoAssociativo
 from apps.dispositivi.models import Dispositivo
 from apps.fascicolo.models import Formazione, ProgettoCapo, ServizioPassato
@@ -360,6 +364,22 @@ def fascicolo(persona: Persona) -> dict:
             # One split between the stock and the order is one for the family (DEC-543).
             for parti in riunisci(persona.richieste_shop.order_by("-creato_il", "pk"))
         ],
+        # Who is to be registered on BuonaCaccia (DEC-565), and the person as a capo there.
+        "da_iscrivere_su_buonacaccia": [
+            {
+                "Evento": v.evento.titolo,
+                "Dal": _giorno(v.evento.inizio),
+                "Esito": v.get_esito_display() if v.esito else "Da iscrivere",
+                "Esito del": come_testo(v.esito_il),
+            }
+            for v in persona.da_iscrivere.select_related("evento")
+        ],
+        "capo_unita_indicato_su_buonacaccia": sorted(
+            set(persona.da_iscrivere_come_capo_unita.values_list("evento__titolo", flat=True))
+        ),
+        "promemoria_buonacaccia": list(
+            persona.promemoria_buonacaccia.values_list("evento__titolo", flat=True)
+        ),
         "mailing_list": _mailing_list(persona),
         "email_scelte": (
             {
@@ -676,6 +696,26 @@ def _iscrizione_buonacaccia(i: IscrizioneBuonaCaccia) -> dict:
     }
 
 
+def _cancella_da_iscrivere(persona: Persona) -> None:
+    """Their entries go; the entries of others where they are the capo unità stay without
+    them, and they get no more reminders (DEC-565)."""
+    voci = list(persona.da_iscrivere.all())
+    _cancella_storico(voci)
+    for voce in voci:
+        voce.delete()
+    for voce in persona.da_iscrivere_come_capo_unita.all():
+        voce.capo_unita = None
+        voce.save(update_fields=["capo_unita", "aggiornato_il"])
+    persona.promemoria_buonacaccia.clear()
+    # The history of that list holds names, also of who was taken off it before.
+    nome = str(persona)
+    for riga in LogEntry.objects.get_for_model(EventoBuonaCaccia).filter(
+        changes__has_key="destinatari_promemoria"
+    ):
+        if nome in riga.changes["destinatari_promemoria"].get("objects", []):
+            riga.delete()
+
+
 def resta_in_anagrafica(persona: Persona) -> str | None:
     """Why the registry data of `persona` must stay (None: they can be anonymised)."""
     if Appartenenza.objects.attive().filter(persona=persona).exists():
@@ -701,6 +741,8 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         "Iscrizioni dall'app e moduli firmati caricati",
         "Iscrizioni agli eventi su BuonaCaccia: liberatorie, risposte, foto e presentazione "
         "(le quote restano)",
+        "Persone da iscrivere su BuonaCaccia, con l'esito, e scelta come capo unità o come "
+        "destinatario dei promemoria",
         "Progressione personale: tappe e passi, Promessa, barrette di squadriglia, Carta di clan, mete, obiettivi e "
         "impegni, Punti della Strada, specialità e brevetti, posti d'azione nelle imprese, "
         "sintesi dei passaggi di branca",
@@ -806,6 +848,7 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
 
             _cancella_storico([iscrizione])
             elimina(iscrizione)
+        _cancella_da_iscrivere(persona)
         _cancella_progressione(persona)
         firmate = list(persona.privacy_firmate.all())
         _cancella_storico(firmate)

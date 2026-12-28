@@ -115,6 +115,9 @@ class Lista(ModelloTracciato):
     aggiornata_il = models.DateTimeField(null=True, blank=True)
     # Why the last update stopped, in plain words; empty: all well.
     problema = models.CharField(max_length=300, blank=True)
+    # Who writes and who sees the members still has to be written on Google: until then nobody
+    # enters, whoever goes on after an interruption (DEC-571).
+    da_impostare = models.BooleanField(default=False)
     # Too many would leave at once: stopped until somebody looks and confirms again.
     da_riconfermare = models.BooleanField(default=False)
 

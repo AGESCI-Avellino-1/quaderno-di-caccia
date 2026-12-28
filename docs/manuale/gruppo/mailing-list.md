@@ -58,8 +58,8 @@ Salvare la scelta non cambia niente su Google. Per ogni mailing list nuova:
 3. Spunta che hai controllato e tocca **Conferma**.
 
 Da quel momento l'app aggiorna il gruppo da sola, entro un quarto d'ora da ogni cambiamento, e ogni
-notte ricontrolla tutto. Se in una volta uscirebbe più di metà degli indirizzi si ferma e ti chiede
-di guardare e confermare di nuovo.
+notte ricontrolla tutto. Se in una volta uscirebbe più di metà degli indirizzi, o tutti i membri
+di una lista piccola, si ferma e ti chiede di guardare e confermare di nuovo.
 
 In un gruppo di staff o della Comunità capi che c'era già, l'app non tocca le impostazioni di
 Google su chi può scrivere: cambia solo chi c'è.

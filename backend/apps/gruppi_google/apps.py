@@ -15,7 +15,9 @@ class GruppiGoogleConfig(AppConfig):
 
         auditlog.register(models.Configurazione, exclude_fields=["in_corso_dal"])
         auditlog.register(models.Prefisso)
-        auditlog.register(models.Lista, exclude_fields=["aggiornata_il", "problema"])
+        auditlog.register(
+            models.Lista, exclude_fields=["aggiornata_il", "problema", "da_impostare"]
+        )
         # Whoever changes an address, also for someone else: only here, nobody is told.
         auditlog.register(models.SceltaPersona)
         auditlog.register(models.Uscita)

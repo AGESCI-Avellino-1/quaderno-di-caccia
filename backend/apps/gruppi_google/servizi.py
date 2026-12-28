@@ -19,7 +19,7 @@ from apps.impostazioni import funzioni
 from apps.organizzazione.models import BRANCA_DEL_TIPO, Branca, TipoUnita, Unita
 
 from .google import ErroreGoogle, Google, IndirizzoRifiutato, Membro
-from .membri import Atteso, Previsti, coppia_sciolta, previsti
+from .membri import Atteso, Previsti, casella, coppia_sciolta, previsti
 from .models import (
     PER_CHI_LEGGE,
     SUFFISSO,
@@ -43,6 +43,10 @@ SINCRONO = False
 TROPPE_USCITE = (
     "Uscirebbero {n} indirizzi su {su}: l'app si è fermata. Controlla l'anteprima e conferma di "
     "nuovo."
+)
+TUTTI_FUORI = (
+    "Uscirebbero tutti i {n} membri di prima, tranne chi gestisce la lista: l'app si è fermata. "
+    "Controlla l'anteprima e conferma di nuovo."
 )
 SPARITI = (
     "Su Google mancano {n} indirizzi su {su} messi dall'app: l'app si è fermata. Controlla il "
@@ -144,6 +148,8 @@ def imposta(ambito: str, unita: Unita | None, prefisso: str, scelte: list[str]) 
             lista.collegata_il = lista.aggiornata_il = None
             lista.problema, lista.da_riconfermare = "", False
             lista.membri.all().delete()
+        if lista.indirizzo != indirizzo:
+            lista.da_impostare = False  # it was about the old group
         lista.indirizzo, lista.scelta = indirizzo, scelta
         lista.save()
     return voce
@@ -165,7 +171,8 @@ def configura(dominio: str, proprietario: str) -> Configurazione:
     Lista.objects.update(aggiornata_il=None)
     for lista in Lista.objects.filter(collegata_il__isnull=True).select_related("prefisso"):
         lista.indirizzo = f"{lista.prefisso.prefisso}{SUFFISSO.get(lista.tipo, '')}@{conf.dominio}"
-        lista.save(update_fields=["indirizzo", "aggiornato_il"])
+        lista.da_impostare = False
+        lista.save(update_fields=["indirizzo", "da_impostare", "aggiornato_il"])
     return conf
 
 
@@ -189,6 +196,7 @@ def confronta(lista: Lista, google: Google) -> Confronto:
         return Confronto(False, prev, entrano=list(prev.attesi.values()))
     membri = google.membri(lista.indirizzo)
     per_email = {m.email: m for m in membri if m.email}
+    per_casella = {casella(m.email): m for m in membri if m.email}
     per_id = {m.id: m for m in membri}
     # Google may know an address by another name (an alias): the id says it is the same.
     ids = {r.indirizzo: r.google_id for r in lista.membri.exclude(google_id="")}
@@ -196,7 +204,11 @@ def confronta(lista: Lista, google: Google) -> Confronto:
     esito.proprietario = per_email.get(Configurazione.carica().proprietario.lower())
     restano = {esito.proprietario.id} if esito.proprietario else set()
     for indirizzo, atteso in prev.attesi.items():
-        membro = per_email.get(indirizzo) or per_id.get(ids.get(indirizzo, ""))
+        membro = (
+            per_email.get(indirizzo)
+            or per_id.get(ids.get(indirizzo, ""))
+            or per_casella.get(casella(indirizzo))
+        )
         if membro is None:
             esito.entrano.append(atteso)
         else:
@@ -217,6 +229,8 @@ def collega(lista: Lista, visti: list[str]) -> None:
         raise ValidationError("Nel frattempo è cambiato chi esce: guarda di nuovo l'anteprima.")
     lista.collegata_il = lista.collegata_il or timezone.now()
     lista.problema, lista.da_riconfermare, lista.aggiornata_il = "", False, None
+    if lista.tipo in PER_CHI_LEGGE:
+        lista.da_impostare = True
     lista.save()
     in_sottofondo(aggiorna_confermata, lista.pk)
 
@@ -226,6 +240,15 @@ def collega(lista: Lista, visti: list[str]) -> None:
 
 def _troppi(n: int, su: int) -> bool:
     return n > POCHI and n * 2 > su
+
+
+def _si_svuota(c: Confronto) -> int:
+    """How many plain members would leave, when none of those of before would stay: the rule
+    above lets a small list become empty (DEC-571). One alone is an ordinary change."""
+    if any(m.ruolo == "MEMBER" for m in c.presenti.values()):
+        return 0
+    n = sum(m.ruolo == "MEMBER" for m in c.escono)
+    return n if n > 1 else 0
 
 
 def _ferma(lista: Lista, problema: str, da_riconfermare: bool = False) -> None:
@@ -252,13 +275,15 @@ def aggiorna_lista(lista: Lista, google: Google, confermata: bool = False) -> No
             return _ferma(
                 lista, "Il gruppo su Google non c'è più: confermalo di nuovo per rifarlo.", True
             )
+        # Written before the group exists: whoever goes on after an interruption finds it.
+        lista.da_impostare = True
+        lista.save(update_fields=["da_impostare", "aggiornato_il"])
         google.crea(lista.indirizzo, lista.nome[:73])
-    if lista.tipo in PER_CHI_LEGGE:
-        if confermata:
-            # Closed before anybody enters: a new group lets anyone write.
-            google.imposta(lista.indirizzo, PER_FAMIGLIE)
-    elif not c.esiste:
-        google.imposta(lista.indirizzo, PER_CAPI)
+    if lista.da_impostare:
+        # Closed before anybody enters: a new group lets anyone write.
+        google.imposta(lista.indirizzo, PER_FAMIGLIE if lista.tipo in PER_CHI_LEGGE else PER_CAPI)
+        lista.da_impostare = False
+        lista.save(update_fields=["da_impostare", "aggiornato_il"])
     if not confermata:
         messi = lista.membri.filter(rifiutato=False).count()
         spariti = _usciti_da_google(lista, c)
@@ -267,17 +292,20 @@ def aggiorna_lista(lista: Lista, google: Google, confermata: bool = False) -> No
         su = len(c.presenti) + len(c.escono)
         if _troppi(len(c.escono), su):
             return _ferma(lista, TROPPE_USCITE.format(n=len(c.escono), su=su), True)
+        if n := _si_svuota(c):
+            return _ferma(lista, TUTTI_FUORI.format(n=n), True)
         _segna_uscite(lista, c, spariti)
     if c.proprietario is None or c.proprietario.ruolo != "OWNER":
         google.aggiungi(lista.indirizzo, conf.proprietario, "OWNER")
-    for atteso in c.entrano:
-        _metti(lista, google, atteso)
-    righe = {r.indirizzo: r for r in lista.membri.all()}
+    righe = {casella(r.indirizzo): r for r in lista.membri.all()}
+    # Google may answer that an address is somebody already there: they do not leave.
+    entrati = {_metti(lista, google, atteso) for atteso in c.entrano}
     for indirizzo, membro in c.presenti.items():
-        _tieni(lista, google, c.previsti.attesi[indirizzo], membro, righe.get(indirizzo))
+        _tieni(lista, google, c.previsti.attesi[indirizzo], membro, righe.get(casella(indirizzo)))
     # Last: the old owner goes only once the new one is there.
     for membro in c.escono:
-        google.togli(lista.indirizzo, membro.id)
+        if membro.id not in entrati:
+            google.togli(lista.indirizzo, membro.id)
     lista.membri.exclude(indirizzo__in=c.previsti.attesi).delete()
     lista.aggiornata_il = timezone.now()
     lista.problema, lista.da_riconfermare = "", False
@@ -317,13 +345,15 @@ def _scrivi_riga(lista: Lista, atteso: Atteso, **valori) -> None:
     )
 
 
-def _metti(lista: Lista, google: Google, atteso: Atteso) -> None:
+def _metti(lista: Lista, google: Google, atteso: Atteso) -> str:
+    """The member's id, empty when Google refuses the address."""
     try:
         google_id = google.aggiungi(lista.indirizzo, atteso.indirizzo, atteso.ruolo, atteso.riceve)
     except IndirizzoRifiutato:
         _scrivi_riga(lista, atteso, rifiutato=True, google_id="")
-        return
+        return ""
     _scrivi_riga(lista, atteso, google_id=google_id)
+    return google_id
 
 
 def _tieni(

@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.35.1 — 28 dicembre 2026
+
+### Correzioni
+
+**Mailing list, indirizzi Gmail**: lo stesso indirizzo Gmail scritto con o senza punti conta come uno solo. Prima chi era già nel gruppo con l'altra grafia poteva essere tolto per errore.
+
+**Mailing list piccole**: l'app si ferma e chiede conferma anche quando uscirebbero tutti i membri di una lista piccola, non solo quando sono tanti.
+
+**Mailing list appena create**: se il server si ferma mentre crea il gruppo su Google, al giro dopo l'app scrive prima chi può mandare messaggi e solo dopo aggiunge le persone.
+
+**App bloccata**: aprendo l'app la tastiera del PIN non compare più da sola; tocca le caselle quando ti serve. Così chi sblocca con impronta o volto vede il pulsante **Aggiorna** in fondo.
+
+**Aggiornamento del server**: lo script controlla prima che ci sia spazio per il backup e per la nuova versione, e se si interrompe non lascia l'app in manutenzione. Un backup non riuscito non lascia file a metà.
+
+### Aggiornare
+
+Le mailing list già collegate continuano da sole, senza confermarle di nuovo. Il controllo dello spazio vale dall'aggiornamento successivo a questo.
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.35.1
+```
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.35.0 — 28 dicembre 2026
 
 ### Novità

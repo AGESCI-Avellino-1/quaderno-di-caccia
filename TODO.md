@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.35.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.35.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -29,11 +29,11 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria                  | Funzione | Medio   | Bassa      | VER    |
 | [#221](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/221) | Aggiornamento del server: controllo dello spazio, mai bloccato in manutenzione             | Difetto  | Alto    | Media      | VER    |
 | [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN                                        | Difetto  | Medio   | Bassa      | VER    |
-| [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà            | Difetto  | Alto    | Media      | WIP    |
+| [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà            | Difetto  | Alto    | Media      | VER    |
 
-**#223. Mailing list: tre punti deboli** (maintainer, 28/12; ok del 28/12, in sviluppo). Riprodotti con il Google simulato; in produzione nessun caso. Proposte nella issue: confronto sull'id di Google e senza i punti per Gmail; fermarsi anche se una lista piccola resterebbe vuota; impostazioni da applicare segnate prima di creare il gruppo. Da provare su un gruppo vero come risponde Google a due grafie dello stesso Gmail.
+**#223. Mailing list: tre punti deboli** (maintainer, 28/12; sviluppata il 28/12, nella v2.35.1). Decisione in DEC-571. Riprodotti con il Google simulato; in produzione nessun caso. Proposte nella issue: confronto sull'id di Google e senza i punti per Gmail; fermarsi anche se una lista piccola resterebbe vuota; impostazioni da applicare segnate prima di creare il gruppo. Da provare su un gruppo vero come risponde Google a due grafie dello stesso Gmail.
 
-**#221–#222. Aggiornamento del server con lo spazio finito, tastiera del PIN** (maintainer, 28/12; sviluppate il 28/12, su `main`). Decisioni in DEC-569 e DEC-570. La release aspetta altre novità. La #221 vale dall'aggiornamento successivo a quello che la installa, perché lo script che gira è quello della versione installata. Per la #222 il focus da solo non si è riprodotto con Chromium e WebKit sul computer: è da provare su un iPhone vero, con la passkey.
+**#221–#222. Aggiornamento del server con lo spazio finito, tastiera del PIN** (maintainer, 28/12; sviluppate il 28/12, nella v2.35.1). Decisioni in DEC-569 e DEC-570. La #221 vale dall'aggiornamento successivo a quello che la installa, perché lo script che gira è quello della versione installata. Per la #222 il focus da solo non si è riprodotto con Chromium e WebKit sul computer: è da provare su un iPhone vero, con la passkey.
 
 **#219–#220. Archiviare gli eventi di BuonaCaccia senza ammessi, esito «Problemi con l'iscrizione»** (maintainer, 28/12; sviluppate il 28/12, nella v2.35.0). Decisioni in DEC-567 e DEC-568. Gli eventi già tutti «Non ammesso» si archiviano con l'aggiornamento. Da provare: segnare l'ultimo «Non ammesso» di un evento e rimetterlo nel calendario; «Mostra archiviati»; un esito «Problemi con l'iscrizione» con la nota.
 

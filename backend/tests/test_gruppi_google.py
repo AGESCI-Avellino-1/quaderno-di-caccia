@@ -302,6 +302,97 @@ def test_si_ferma_se_uscirebbero_in_troppi(finto, reparto, capo, ragazza):
     assert "m0@example.invalid" not in finto.dentro(GR) and not lista.da_riconfermare
 
 
+def test_una_lista_piccola_non_si_svuota_da_sola(finto, reparto, capo, ragazza):
+    for n in range(3):
+        madre = crea_persona(f"M{n}", "Prova", email=f"m{n}@example.invalid")
+        RelazioneTutela.objects.create(tutore=madre, minore=ragazza, tipo="GENITORE")
+    lista = _genitori(reparto)
+    # One of three: an ordinary change.
+    RelazioneTutela.objects.filter(tutore__nome="M0").delete()
+    servizi.aggiorna_tutte()
+    assert "m0@example.invalid" not in finto.dentro(GR)
+    Appartenenza.objects.filter(persona=ragazza).update(data_fine=date(2025, 10, 2))
+    servizi.aggiorna_tutte()
+    lista.refresh_from_db()
+    assert lista.da_riconfermare and lista.problema == servizi.TUTTI_FUORI.format(n=2)
+    assert {"m1@example.invalid", "m2@example.invalid"} <= set(finto.dentro(GR))
+    _collega(lista)
+    assert set(finto.dentro(GR)) == {DIREZIONE, "capo@example.invalid"}
+
+
+class Spento(BaseException):
+    """The server stops there: nothing catches it."""
+
+
+@pytest.mark.parametrize("tipo", [TipoLista.GENITORI, TipoLista.STAFF])
+def test_interrotto_prima_delle_impostazioni(finto, monkeypatch, reparto, capo, ragazza, tipo):
+    lista = _lista(Ambito.UNITA, reparto, "reparto", tipo)
+
+    def spegne(*_):
+        raise Spento
+
+    with monkeypatch.context() as m:
+        m.setattr(finto, "imposta", spegne)
+        with pytest.raises(Spento):
+            _collega(lista)
+    assert finto.gruppi[lista.indirizzo] == {}  # there, open, and nobody in it
+    # Unticked and ticked again, it still has to be closed.
+    servizi.imposta(Ambito.UNITA, reparto, "reparto", [])
+    _collega(_lista(Ambito.UNITA, reparto, "reparto", tipo))
+    lista.refresh_from_db()
+    assert not lista.da_impostare and lista.indirizzo in finto.valori
+    # The same when the cron goes on by itself.
+    del finto.valori[lista.indirizzo]
+    Lista.objects.update(da_impostare=True, aggiornata_il=None)
+    finto.gruppi[lista.indirizzo] = {}
+    finto.diario.clear()
+    lista.membri.all().delete()
+    servizi.aggiorna_tutte()
+    assert finto.diario[0] == ("imposta", lista.indirizzo)
+    assert "capo@example.invalid" in finto.dentro(lista.indirizzo)
+
+
+def test_gmail_senza_contare_i_punti(finto, reparto, capo, ragazza, genitore):
+    finto.gruppi[GR] = {
+        "a": google.Membro("a", "mario.genitore@gmail.com", "MEMBER"),
+        "b": google.Membro("b", "altro.nome@example.invalid", "MEMBER"),
+    }
+    madre = crea_persona("Ada", "Prova", email="M.ario.Genitore@googlemail.com")
+    RelazioneTutela.objects.create(tutore=madre, minore=ragazza, tipo="GENITORE")
+    scelta = SceltaPersona.objects.create(persona=genitore, indirizzo="mariogenitore@gmail.com")
+    lista = _lista(Ambito.UNITA, reparto, "reparto", TipoLista.GENITORI)
+    c = servizi.confronta(lista, finto)
+    # One mailbox, of two people, already there; elsewhere the dots count.
+    assert [len(a.posti) for a in c.previsti.attesi.values() if "gmail" in a.indirizzo] == [2]
+    assert [m.id for m in c.escono] == ["b"]
+    _collega(lista)
+    assert "a" in finto.gruppi[GR]
+    madre.delete()
+    scelta.indirizzo = "mario.geni.tore@gmail.com"
+    scelta.save()
+    servizi.aggiorna_tutte()
+    servizi.aggiorna_tutte(completo=True)
+    assert "a" in finto.gruppi[GR] and not Uscita.objects.exists()
+
+
+def test_non_toglie_chi_google_dice_gia_dentro(
+    finto, monkeypatch, reparto, capo, ragazza, genitore
+):
+    """An alias the app cannot know: Google answers with the member who is there already."""
+    finto.gruppi[GR] = {"a": google.Membro("a", "alias@example.invalid", "MEMBER")}
+    vera = finto.aggiungi
+
+    def aggiungi(gruppo, email, ruolo, riceve=True):
+        if email == "genitore@example.invalid":
+            return "a"
+        return vera(gruppo, email, ruolo, riceve)
+
+    monkeypatch.setattr(finto, "aggiungi", aggiungi)
+    _genitori(reparto)
+    servizi.aggiorna_tutte(completo=True)
+    assert "a" in finto.gruppi[GR] and not Uscita.objects.exists()
+
+
 def test_la_conferma_vale_per_chi_si_e_visto(finto, reparto, capo, capogruppo):
     finto.gruppi["reparto@gruppo.invalid"] = {
         "a": google.Membro("a", "vecchio@example.invalid", "MEMBER")

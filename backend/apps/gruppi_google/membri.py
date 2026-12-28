@@ -51,6 +51,15 @@ class Previsti:
     usciti: list[Persona]
 
 
+def casella(indirizzo: str) -> str:
+    """The same for two spellings of one Gmail mailbox, whose dots do not count (DEC-571). Only
+    to compare: Google gets the address as it was written."""
+    nome, _, dominio = indirizzo.strip().lower().rpartition("@")
+    if dominio in ("gmail.com", "googlemail.com"):
+        return f"{nome.replace('.', '')}@gmail.com"
+    return f"{nome}@{dominio}"
+
+
 def unita_di(lista: Lista) -> list[int]:
     p = lista.prefisso
     return [u for u in (p.unita_id, p.altra_unita_id) if u]
@@ -153,6 +162,7 @@ def previsti(lista: Lista) -> Previsti:
     fuori = set(Uscita.objects.filter(lista=lista).values_list("persona_id", flat=True))
     capi = capi_attivi()
     esito = Previsti({}, [], [])
+    per_casella: dict[str, Atteso] = {}
     for posto in tutti:
         persona = posto.persona
         riceve = posto.riceve
@@ -172,9 +182,10 @@ def previsti(lista: Lista) -> Previsti:
             continue  # there already, as the owner
         if scelta and lista.tipo in PER_CHI_LEGGE:
             riceve = riceve and scelta.riceve
-        atteso = esito.attesi.get(indirizzo)
+        atteso = per_casella.get(casella(indirizzo))
         if atteso is None:
-            esito.attesi[indirizzo] = Atteso(indirizzo, posto.ruolo, riceve, [posto])
+            atteso = Atteso(indirizzo, posto.ruolo, riceve, [posto])
+            esito.attesi[indirizzo] = per_casella[casella(indirizzo)] = atteso
             continue
         atteso.posti.append(posto)
         atteso.riceve |= riceve

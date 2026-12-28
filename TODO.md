@@ -25,10 +25,10 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi            | Funzione | Medio   | Bassa      | VER    |
 | [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VER    |
 | [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile       | Funzione | Medio   | Bassa      | VER    |
-| [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso                           | Funzione | Medio   | Media      | VAL    |
+| [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso                           | Funzione | Medio   | Media      | WIP    |
+| [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria                  | Funzione | Medio   | Bassa      | WIP    |
 
-**#219. Archiviare gli eventi di BuonaCaccia senza ammessi** (maintainer, 28/12). Valutata. Deciso: si archivia da solo all'ultimo
-«non ammesso», con «Rimetti nel calendario»; il resto della proposta è nella issue, da confermare.
+**#219–#220. Archiviare gli eventi di BuonaCaccia senza ammessi, esito «Problemi con l'iscrizione»** (maintainer, 28/12). In sviluppo.
 
 **#218. Motivo di chi non si può scegliere, «Correggi un dato» più visibile** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.1). Decisione in DEC-566.
 

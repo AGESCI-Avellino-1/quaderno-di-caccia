@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.33.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.34.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -23,17 +23,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#213](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/213) | Eventi: le presenze non salvate si perdono uscendo dalla pagina                            | Difetto  | Alto    | Media      | VER    |
 | [#214](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/214) | PDF dei distintivi da consegnare: ordine, segni e immagini                                 | Funzione | Medio   | Bassa      | VER    |
 | [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi            | Funzione | Medio   | Bassa      | VER    |
-| [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | WIP    |
+| [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VER    |
 
-**#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12). In sviluppo dal 28/12, su un ramo a parte
-(`delega/buonacaccia-da-iscrivere`); poi revisione, controlli su PostgreSQL e schermate. Oggi c'è solo
-l'iscrizione già fatta (minorenni, `IscrizioneBuonaCaccia`) o la partecipazione degli adulti: manca il passo prima. Proposta: una voce
-«da iscrivere» per evento e persona, con il capo unità scelto per i non capi; l'esito la trasforma nell'iscrizione o nella
-partecipazione che esistono già, senza riscrivere i dati. Pagina con tutti i campi in ordine di apertura delle iscrizioni e PDF su
-carta intestata.
-Decisioni in DEC-565 (28/12): ogni capo vede e segna tutto, capo unità solo della propria unità, esito anche per gli adulti,
-promemoria con destinatari scelti, il giorno dell'apertura entro le 08:00 (oggi il cron è alle 07:35, ma le email passano dalla
-coda: questa deve partire subito).
+**#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.0). Decisione in DEC-565.
 
 **#212–#215** (maintainer, 27–28/12; sviluppate il 28/12, nella v2.33.0). Decisioni in DEC-561…DEC-564. La #212 è da provare
 su un iPhone vero: qui è verificata solo la dimensione del testo nei campi.

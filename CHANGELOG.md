@@ -5,6 +5,30 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.34.0 — 28 dicembre 2026
+
+### Novità
+
+**Da iscrivere su BuonaCaccia**: prima che si aprano le iscrizioni a un evento, i capi preparano chi va iscritto, soci e capi. Per chi non è capo si sceglie il capo unità di cui serve il codice socio.
+
+**Una pagina con tutti gli eventi**: la nuova voce **Da iscrivere**, sotto **Eventi su BuonaCaccia**, mostra ogni evento che ha qualcuno da iscrivere, con il link, i codici socio e il giorno di apertura. Lo stesso elenco si scarica in PDF su carta intestata.
+
+**Com'è andata**: dalla stessa pagina ogni capo segna se la persona è ammessa, in lista d'attesa o non ammessa. Per un minorenne ammesso o in lista d'attesa l'app registra l'iscrizione e avvisa la famiglia.
+
+**Promemoria a chi fa l'iscrizione**: se per un evento c'è qualcuno da iscrivere, il promemoria elenca solo loro. Lo ricevono il capo unità indicato, il capo da iscrivere e gli altri capi che scegliete; il giorno dell'apertura arriva entro le 08:00.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.34.0
+```
+
+Il database si aggiorna da solo.
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.33.0 — 28 dicembre 2026
 
 ### Novità

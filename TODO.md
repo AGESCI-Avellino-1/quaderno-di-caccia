@@ -23,9 +23,10 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#213](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/213) | Eventi: le presenze non salvate si perdono uscendo dalla pagina                            | Difetto  | Alto    | Media      | VER    |
 | [#214](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/214) | PDF dei distintivi da consegnare: ordine, segni e immagini                                 | Funzione | Medio   | Bassa      | VER    |
 | [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi            | Funzione | Medio   | Bassa      | VER    |
-| [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VAL    |
+| [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | WIP    |
 
-**#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12). In valutazione, si sviluppa solo dopo l'ok. Oggi c'è solo
+**#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12). In sviluppo dal 28/12, su un ramo a parte
+(`delega/buonacaccia-da-iscrivere`); poi revisione, controlli su PostgreSQL e schermate. Oggi c'è solo
 l'iscrizione già fatta (minorenni, `IscrizioneBuonaCaccia`) o la partecipazione degli adulti: manca il passo prima. Proposta: una voce
 «da iscrivere» per evento e persona, con il capo unità scelto per i non capi; l'esito la trasforma nell'iscrizione o nella
 partecipazione che esistono già, senza riscrivere i dati. Pagina con tutti i campi in ordine di apertura delle iscrizioni e PDF su

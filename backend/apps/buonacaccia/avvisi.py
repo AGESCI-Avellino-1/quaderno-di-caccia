@@ -388,6 +388,7 @@ def promemoria_iscrizioni(oggi: date) -> int:
         annullato_il__isnull=True,
         inizio__date__gte=oggi,
         buonacaccia__isnull=False,
+        buonacaccia__archiviato_il__isnull=True,
     ).filter(
         Q(buonacaccia__apertura_iscrizioni=oggi)
         | Q(
@@ -405,7 +406,7 @@ def promemoria_iscrizioni(oggi: date) -> int:
                 "persona__cognome", "persona__nome", "pk"
             )
         )
-        aperte = [v for v in voci if not v.esito]
+        aperte = [v for v in voci if v.aperta]
         if voci and not aperte:
             # All done. Not marked as sent: someone may still be added before the closing.
             continue

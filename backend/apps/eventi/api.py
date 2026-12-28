@@ -15,6 +15,7 @@ from ninja.responses import Status
 from ninja.throttling import AnonRateThrottle
 
 from apps.anagrafica.models import Persona
+from apps.buonacaccia.archivio import senza_archiviati
 from apps.core.dataora import DataOra
 from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, Squadriglia, Unita
@@ -168,6 +169,8 @@ class EventoOut(Schema):
     turni_gruppo: list[TurnoGruppoRiunione] = []
     annullato: bool
     motivo_annullamento: str
+    # On BuonaCaccia, and nobody goes (DEC-567): only for the capi.
+    archiviato: bool = False
     # The user's own and their children's participation (families).
     mie: list[MiaPartecipazione]
     # The user's own, apart from what they only see (DEC-432).
@@ -257,6 +260,7 @@ def _evento_out(user, evento: Evento, cache: dict | None = None) -> dict:
         "turni_gruppo": turni_gruppo.turni_della_riunione(evento, cache),
         "annullato": evento.annullato_il is not None,
         "motivo_annullamento": evento.motivo_annullamento,
+        "archiviato": _archiviato(evento) and policy.e_capo(user),
         "mie": _mie(user, evento),
         "mio": evento.pk
         in (cache["miei"] if cache and "miei" in cache else servizi.miei(user, [evento])),
@@ -264,6 +268,14 @@ def _evento_out(user, evento: Evento, cache: dict | None = None) -> dict:
         "quota": _quota_evento(evento),
         **_cassa_out(user, evento),
     }
+
+
+def _archiviato(evento: Evento) -> bool:
+    return (
+        evento.livello == Livello.ESTERNO
+        and hasattr(evento, "buonacaccia")
+        and evento.buonacaccia.archiviato_il is not None
+    )
 
 
 def _cassa_out(user, evento: Evento) -> dict:
@@ -366,9 +378,11 @@ def eventi(
     al: date | None = None,
     unita: int | None = None,
     riunioni: bool = False,
+    archiviati: bool = False,
 ):
     """The events; with `riunioni` the meetings instead, which are not events for who uses
-    the app (DEC-310)."""
+    the app (DEC-310). The archived ones only when asked (DEC-567): a family still sees the
+    event a child was not admitted to."""
     elenco = policy.eventi_visibili(request.auth).select_related(
         "squadriglia__animale", "localita", "riunione", "buonacaccia__tipologia"
     )
@@ -376,6 +390,8 @@ def eventi(
         elenco = elenco.filter(tipo=TipoEvento.RIUNIONE)
     else:
         elenco = elenco.exclude(tipo=TipoEvento.RIUNIONE)
+    if not archiviati and policy.e_capo(request.auth):
+        elenco = senza_archiviati(elenco)
     if dal:
         elenco = elenco.filter(fine__date__gte=dal)
     if al:
@@ -1407,6 +1423,7 @@ class EventoCalendario(Schema):
     senza_ora_fine: bool
     luogo: str
     annullato: bool
+    archiviato: bool = False
     # The user's own, apart from what they only see (DEC-432).
     mio: bool
 
@@ -1421,18 +1438,22 @@ def _vista(vista: str) -> str:
 
 @router.get("/calendario/eventi", response=list[EventoCalendario])
 def eventi_del_mio_calendario(
-    request, vista: str = "unita", dal: date | None = None, al: date | None = None
+    request,
+    vista: str = "unita",
+    dal: date | None = None,
+    al: date | None = None,
+    archiviati: bool = False,
 ):
     """The calendar page (DEC-286): the same events as the personal feed, by view for a
     capo (DEC-143), as a month or as a list of the next ones."""
     from .calendario import eventi_del_calendario
 
-    elenco = eventi_del_calendario(request.auth, _vista(vista))
+    elenco = eventi_del_calendario(request.auth, _vista(vista), archiviati)
     if dal:
         elenco = elenco.filter(fine__date__gte=dal)
     if al:
         elenco = elenco.filter(inizio__date__lte=al)
-    elenco = list(elenco)
+    elenco = list(elenco.select_related("buonacaccia"))
     miei = servizi.miei(request.auth, elenco)
     return [
         {
@@ -1445,6 +1466,7 @@ def eventi_del_mio_calendario(
             "senza_ora_fine": e.senza_ora_fine,
             "luogo": e.luogo or ("Online" if e.modalita == "ONLINE" else ""),
             "annullato": e.annullato_il is not None,
+            "archiviato": _archiviato(e),
             "mio": e.pk in miei,
         }
         for e in elenco

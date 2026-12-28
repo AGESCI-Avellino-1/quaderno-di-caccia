@@ -50,7 +50,9 @@ onMounted(async () => {
   try {
     const dal = new Date(Date.now() - 180 * 86400000).toLocaleDateString('sv')
     const al = new Date(Date.now() + 60 * 86400000).toLocaleDateString('sv')
-    eventi.value = (await api.eventi({ dal, al })).filter((e) => !e.riunione && !e.annullato)
+    eventi.value = (await api.eventi({ dal, al, archiviati: true })).filter(
+      (e) => !e.riunione && !e.annullato,
+    )
   } catch {
     eventi.value = [] // offline: the expense is recorded without an event
   }

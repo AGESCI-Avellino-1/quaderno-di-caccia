@@ -3533,6 +3533,8 @@ export interface Evento {
   turni_gruppo?: { turno: string; unita: string }[]
   annullato: boolean
   motivo_annullamento: string
+  /** On BuonaCaccia, and nobody goes: only for the capi (DEC-567). */
+  archiviato?: boolean
   mie: MiaPartecipazione[]
   /** The user's own, apart from what they only see (DEC-432). */
   mio?: boolean
@@ -4042,6 +4044,8 @@ export interface EventoCalendario {
   senza_ora_fine?: boolean
   luogo: string
   annullato: boolean
+  /** On BuonaCaccia, and nobody goes (DEC-567). */
+  archiviato?: boolean
   /** The user's own, apart from what they only see (DEC-432). */
   mio?: boolean
 }
@@ -4229,6 +4233,7 @@ export interface EventoBCTrovato {
   formazione_capi: boolean
   piccole_orme: boolean
   tipologia: string
+  archiviato?: boolean
 }
 
 export interface QuotaIscrizioneBC {
@@ -4322,7 +4327,8 @@ export interface AdultoBC {
   avvisi: string[]
 }
 
-export type EsitoBC = 'AMMESSO' | 'IN_ATTESA' | 'NON_AMMESSO'
+/** «PROBLEMI»: still to be registered, with a note on what is being done (DEC-568). */
+export type EsitoBC = 'AMMESSO' | 'IN_ATTESA' | 'NON_AMMESSO' | 'PROBLEMI'
 
 export interface CapoUnitaBC {
   id: number
@@ -4347,6 +4353,7 @@ export interface VoceDaIscrivere {
   esito: EsitoBC | ''
   esito_nome: string
   esito_il: string | null
+  nota?: string
   avvisi: string[]
 }
 
@@ -4387,6 +4394,9 @@ export interface DettaglioBC extends VincoliBC {
   da_iscrivere: VoceDaIscrivere[]
   destinatari_promemoria: SocioBC[]
   puo_gestire_da_iscrivere: boolean
+  /** Out of the capi's calendar and lists: nobody goes (DEC-567). */
+  archiviato?: boolean
+  puo_archiviare?: boolean
   id: number
   titolo: string
   tipo: TipoEvento
@@ -6282,7 +6292,7 @@ export const api = {
       metodo: 'PUT',
       corpo: dati,
     }),
-  eventi: (filtri: { dal?: string; al?: string; unita?: number } = {}) => {
+  eventi: (filtri: { dal?: string; al?: string; unita?: number; archiviati?: boolean } = {}) => {
     const parametri = new URLSearchParams(
       Object.entries(filtri)
         .filter(([, v]) => v !== undefined)
@@ -6487,11 +6497,12 @@ export const api = {
       corpo: dati,
     }),
   calendario: () => richiesta<Calendario>('/api/v1/calendario'),
-  eventiDelCalendario: (vista: string, dal?: string, al?: string) => {
+  eventiDelCalendario: (vista: string, dal?: string, al?: string, archiviati = false) => {
     const parametri = new URLSearchParams()
     if (vista) parametri.set('vista', vista)
     if (dal) parametri.set('dal', dal)
     if (al) parametri.set('al', al)
+    if (archiviati) parametri.set('archiviati', 'true')
     return richiesta<EventoCalendario[]>(`/api/v1/calendario/eventi?${parametri}`)
   },
   compleanniDelCalendario: (dal?: string, al?: string) => {
@@ -6937,10 +6948,15 @@ export const api = {
     }),
   togliDaIscrivere: (voce: number) =>
     richiesta<null>(`/api/v1/buonacaccia/da-iscrivere/${voce}`, { metodo: 'DELETE' }),
-  esitoDaIscrivere: (voce: number, esito: EsitoBC, il: string) =>
+  archiviaEventoBC: (evento: number, archivia: boolean) =>
+    richiesta<DettaglioBC>(
+      `/api/v1/buonacaccia/eventi/${evento}/${archivia ? 'archivia' : 'rimetti'}`,
+      { metodo: 'POST' },
+    ),
+  esitoDaIscrivere: (voce: number, esito: EsitoBC, il: string, nota = '') =>
     richiesta<DettaglioBC>(`/api/v1/buonacaccia/da-iscrivere/${voce}/esito`, {
       metodo: 'POST',
-      corpo: { esito, il },
+      corpo: { esito, il, nota },
     }),
   destinatariPromemoriaBC: (evento: number, persone: number[]) =>
     richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${evento}/destinatari-promemoria`, {

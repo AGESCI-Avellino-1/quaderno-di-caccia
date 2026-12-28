@@ -10,6 +10,7 @@ from django.conf import settings
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from apps.buonacaccia.archivio import senza_archiviati
 from apps.organizzazione.models import Branca, TipoUnita
 from apps.permessi import policy
 
@@ -25,7 +26,16 @@ VISTE = {
 }
 
 
-def eventi_del_calendario(utente, vista: str = "unita") -> QuerySet[Evento]:
+def eventi_del_calendario(
+    utente, vista: str = "unita", archiviati: bool = False
+) -> QuerySet[Evento]:
+    """The events of the view; the archived ones, where nobody goes, only when asked
+    (DEC-567)."""
+    eventi = _eventi_della_vista(utente, vista)
+    return eventi if archiviati else senza_archiviati(eventi)
+
+
+def _eventi_della_vista(utente, vista: str) -> QuerySet[Evento]:
     """Always the events the user's children take part in. Anyone else: the events
     they take part in. A capo, by view: the events of the units they serve; also
     those of the Co.Ca. and of the whole group; or every event of the group (their own

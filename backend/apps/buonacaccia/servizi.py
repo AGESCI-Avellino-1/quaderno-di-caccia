@@ -19,6 +19,7 @@ from apps.eventi.models import Evento, Livello, Partecipazione, StatoPartecipazi
 from apps.iscrizioni.models import DIMENSIONE_MASSIMA, tipo_file
 from apps.organizzazione.models import BRANCA_DEL_TIPO, Branca, Unita
 
+from . import archivio
 from .models import (
     ATTIVE,
     BRANCA_DELLA_CATEGORIA,
@@ -337,7 +338,7 @@ def scrivi_esito(voce: DaIscrivere | None, esito: str, il: date, utente) -> None
     without passing from it (DEC-565)."""
     if voce is None or voce.esito == esito:
         return
-    voce.esito, voce.esito_il, voce.esito_di = esito, il, utente
+    voce.esito, voce.esito_il, voce.esito_di, voce.nota = esito, il, utente, ""
     voce.save()
 
 
@@ -393,6 +394,7 @@ def iscrivi(
     if importo:
         imposta_quota(iscrizione, importo, scadenza_quota, utente)
     scrivi_esito(voce, stato, iscritto_il, utente)
+    archivio.aggiorna(evento)
     return iscrizione
 
 
@@ -439,6 +441,7 @@ def chiudi(iscrizione: IscrizioneBuonaCaccia, stato: str, il: date, utente) -> N
     partecipazione.motivo = MOTIVI[stato]
     partecipazione.cambiato_da = utente
     partecipazione.save()
+    archivio.aggiorna(partecipazione.evento)
 
 
 def puo_togliere_quota(iscrizione: IscrizioneBuonaCaccia) -> bool:
@@ -903,6 +906,7 @@ def segna_partecipazione(
     partecipazione = _partecipazione(evento, persona, utente)
     imposta_quota_versata(partecipazione, quota_versata, pagata_dal_gruppo, cassa, utente)
     scrivi_esito(voce, EsitoIscrizione.AMMESSO, oggi(), utente)
+    archivio.aggiorna(evento)
     return partecipazione
 
 
@@ -915,6 +919,7 @@ def togli_partecipazione(evento: Evento, persona: Persona) -> None:
     ).delete()
     if tolte and voce is not None and voce.esito == EsitoIscrizione.AMMESSO:
         voce.delete()
+    archivio.aggiorna(evento)
 
 
 def segui_partecipazione(partecipazione: Partecipazione, utente) -> None:
@@ -922,12 +927,14 @@ def segui_partecipazione(partecipazione: Partecipazione, utente) -> None:
     after all: the entry among who is to be registered follows (DEC-565). With a minor's
     registration that one tells how it went."""
     if IscrizioneBuonaCaccia.objects.filter(partecipazione=partecipazione).exists():
+        archivio.aggiorna(partecipazione.evento)
         return
     voce = blocca_voce(partecipazione.evento, partecipazione.persona)
     if partecipazione.stato == StatoPartecipazione.INVITATO:
         scrivi_esito(voce, EsitoIscrizione.AMMESSO, oggi(), utente)
     elif voce is not None and voce.esito == EsitoIscrizione.AMMESSO:
         voce.delete()
+    archivio.aggiorna(partecipazione.evento)
 
 
 def imposta_quota_versata(

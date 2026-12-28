@@ -194,6 +194,8 @@ class EventoBuonaCaccia(ModelloTracciato, Vincoli):
     destinatari_promemoria = models.ManyToManyField(
         "anagrafica.Persona", blank=True, related_name="promemoria_buonacaccia"
     )
+    # Nobody goes: out of the capi's calendar and lists (DEC-567).
+    archiviato_il = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         verbose_name = "evento su BuonaCaccia"
@@ -237,6 +239,12 @@ class EsitoIscrizione(models.TextChoices):
     AMMESSO = "AMMESSO", "Ammesso"
     IN_ATTESA = "IN_ATTESA", "In lista d'attesa"
     NON_AMMESSO = "NON_AMMESSO", "Non ammesso"
+    # Not over: still to be registered, with a note on what is being done (DEC-568).
+    PROBLEMI = "PROBLEMI", "Problemi con l'iscrizione"
+
+
+# Still to be registered: no outcome yet, or a problem to solve.
+ESITI_APERTI = ("", EsitoIscrizione.PROBLEMI)
 
 
 class DaIscrivere(ModelloTracciato):
@@ -263,6 +271,8 @@ class DaIscrivere(ModelloTracciato):
     # Empty: still to be registered.
     esito = models.CharField(max_length=12, choices=EsitoIscrizione.choices, blank=True)
     esito_il = models.DateField(null=True, blank=True)
+    # The problem met and what is being done, only with that outcome (DEC-568).
+    nota = models.TextField(max_length=1000, blank=True)
     esito_di = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -277,6 +287,10 @@ class DaIscrivere(ModelloTracciato):
     def __str__(self) -> str:
         # No name: the audit log keeps this text after the row is taken away.
         return f"Da iscrivere a {self.evento}"
+
+    @property
+    def aperta(self) -> bool:
+        return self.esito in ESITI_APERTI
 
 
 # --- Event forms (DEC-161) ----------------------------------------------------------------

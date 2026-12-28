@@ -17,9 +17,10 @@ from apps.anagrafica.servizi import e_codice_provvisorio, unita_delle_persone
 from apps.eventi.models import Evento, Livello, Partecipazione, StatoPartecipazione
 from apps.organizzazione.models import Incarico, RuoloIncarico
 
-from . import servizi
+from . import archivio, servizi
 from .models import (
     ATTIVE,
+    ESITI_APERTI,
     DaIscrivere,
     EsitoIscrizione,
     IscrizioneBuonaCaccia,
@@ -99,7 +100,7 @@ def _impegnate(evento: Evento) -> dict[int, DaIscrivere]:
     con_iscrizione = _con_iscrizione(evento)
     return {
         v.persona_id: v
-        for v in evento.da_iscrivere.filter(esito__in=("", EsitoIscrizione.IN_ATTESA))
+        for v in evento.da_iscrivere.filter(esito__in=(*ESITI_APERTI, EsitoIscrizione.IN_ATTESA))
         if not _superata(v, con_iscrizione)
     }
 
@@ -160,7 +161,7 @@ def _scelte(capi: list[Persona]) -> list[dict]:
 
 def _motivo_rifiuto(evento: Evento, persona: Persona, impegnate: dict) -> str:
     if (voce := impegnate.get(persona.pk)) is not None:
-        return "è in lista d'attesa." if voce.esito else "è già tra le persone da iscrivere."
+        return "è già tra le persone da iscrivere." if voce.aperta else "è in lista d'attesa."
     if motivo := servizi.motivo_esclusione(evento, persona):
         return motivo
     if not servizi.soci_del_gruppo().filter(pk=persona.pk).exists():
@@ -217,17 +218,18 @@ def aggiungi(evento: Evento, scelte: list[tuple[int, int | None]], utente) -> No
             else _capo_unita_valido(persona, capo_id, possibili.get(persona_id, []))
         )
         voce.aggiunta_da = utente
-        voce.esito, voce.esito_il, voce.esito_di = "", None, None
+        voce.esito, voce.esito_il, voce.esito_di, voce.nota = "", None, None, ""
         voce.full_clean()
         voce.save()
+    archivio.aggiorna(evento)
 
 
 def _aperta(voce: DaIscrivere) -> DaIscrivere:
-    """The entry as it is now, locked, still without an outcome."""
+    """The entry as it is now, locked, still to be registered."""
     attuale = DaIscrivere.objects.select_for_update().filter(pk=voce.pk).first()
     if attuale is None:
         raise ValidationError("Non è più tra le persone da iscrivere.")
-    if attuale.esito:
+    if not attuale.aperta:
         raise ValidationError("L'esito è già inserito.")
     return attuale
 
@@ -246,7 +248,9 @@ def cambia_capo_unita(voce: DaIscrivere, capo_id: int) -> None:
 
 @transaction.atomic
 def togli(voce: DaIscrivere) -> None:
-    _aperta(voce).delete()
+    voce = _aperta(voce)
+    voce.delete()
+    archivio.aggiorna(voce.evento)
 
 
 @transaction.atomic
@@ -262,9 +266,14 @@ def imposta_destinatari(evento: Evento, persone: list[int]) -> None:
 
 
 @transaction.atomic
-def registra_esito(voce: DaIscrivere, esito: str, il: date, utente) -> IscrizioneBuonaCaccia | None:
+def registra_esito(
+    voce: DaIscrivere, esito: str, il: date, utente, nota: str = ""
+) -> IscrizioneBuonaCaccia | None:
     """How it went on BuonaCaccia. Returns the registration born for a minor, whose family is
-    still to be told."""
+    still to be told. A problem needs a note, and the person stays to be registered (DEC-568)."""
+    nota = nota.strip() if esito == EsitoIscrizione.PROBLEMI else ""
+    if esito == EsitoIscrizione.PROBLEMI and not nota:
+        raise ValidationError("Scrivi il problema avuto e cosa state facendo per risolverlo.")
     attuale = DaIscrivere.objects.select_for_update().filter(pk=voce.pk).first()
     if attuale is None:
         raise ValidationError("Non è più tra le persone da iscrivere.")
@@ -279,13 +288,14 @@ def registra_esito(voce: DaIscrivere, esito: str, il: date, utente) -> Iscrizion
         )
     # Of age on the day of the registration (DEC-164).
     if persona.e_minorenne(il):
-        if esito == EsitoIscrizione.NON_AMMESSO:
-            servizi.scrivi_esito(voce, esito, il, utente)
-            return None
-        return servizi.iscrivi(evento, persona, utente, iscritto_il=il, stato=esito)
-    _partecipa_se_ammesso(evento, persona, esito, utente)
-    voce.esito, voce.esito_il, voce.esito_di = esito, il, utente
+        if esito in ATTIVE:
+            return servizi.iscrivi(evento, persona, utente, iscritto_il=il, stato=esito)
+    else:
+        _partecipa_se_ammesso(evento, persona, esito, utente)
+    voce.esito, voce.esito_il, voce.esito_di, voce.nota = esito, il, utente, nota
+    voce.full_clean()
     voce.save()
+    archivio.aggiorna(evento)
     return None
 
 
@@ -361,7 +371,8 @@ def _righe(voci: list[DaIscrivere]) -> dict[int, dict]:
             "esito": v.esito,
             "esito_nome": v.get_esito_display() if v.esito else "",
             "esito_il": v.esito_il,
-            "avvisi": [] if v.esito else _avvisi(v, e_capo, scelte),
+            "nota": v.nota,
+            "avvisi": _avvisi(v, e_capo, scelte) if v.aperta else [],
         }
     return righe
 
@@ -383,7 +394,7 @@ def elenco(evento_id: int | None = None) -> list[dict]:
     """Every event with someone still to register, or only one: by the day the registrations
     open, the ones without it last, then by the first day."""
     voci = DaIscrivere.objects.filter(
-        esito="",
+        esito__in=ESITI_APERTI,
         evento__livello=Livello.ESTERNO,
         evento__annullato_il__isnull=True,
         evento__fine__gte=timezone.now(),

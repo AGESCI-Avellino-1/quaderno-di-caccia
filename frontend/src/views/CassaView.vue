@@ -211,7 +211,7 @@ watch(
   async (fine) => {
     try {
       const dati = await leggiConCache(`eventi:anno:${fine}`, () =>
-        api.eventi({ dal: `${fine - 1}-10-01`, al: `${fine}-09-30` }),
+        api.eventi({ dal: `${fine - 1}-10-01`, al: `${fine}-09-30`, archiviati: true }),
       )
       eventi.value = dati.dati.filter((e) => !e.riunione && !e.annullato)
     } catch {

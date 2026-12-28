@@ -23,6 +23,8 @@ const { errore, inCorso, esegui } = useErrore()
 const eventi = ref<Evento[]>([])
 const copiaDel = ref<string | null>(null)
 const passati = ref(false)
+/** Also the ones on BuonaCaccia nobody goes to (DEC-567), for the capi. */
+const archiviati = ref(false)
 const unita = ref<Unita[]>([])
 const squadriglie = ref<(Squadriglia & { reparto: string })[]>([])
 const oggi = () => new Date().toLocaleDateString('sv')
@@ -32,15 +34,17 @@ const router = useRouter()
 const creaEventi = computed(() => puoCreareEventi(sessione.profilo))
 
 async function carica() {
-  const filtri = passati.value ? { al: oggi() } : { dal: oggi() }
-  const letto = await esegui(() =>
-    leggiConCache(`eventi:${passati.value ? 'passati' : 'prossimi'}`, () => api.eventi(filtri)),
-  )
+  const filtri = {
+    ...(passati.value ? { al: oggi() } : { dal: oggi() }),
+    ...(archiviati.value ? { archiviati: true } : {}),
+  }
+  const chiave = `eventi:${passati.value ? 'passati' : 'prossimi'}${archiviati.value ? ':archiviati' : ''}`
+  const letto = await esegui(() => leggiConCache(chiave, () => api.eventi(filtri)))
   if (!letto) return
   eventi.value = passati.value ? [...letto.dati].reverse() : letto.dati
   copiaDel.value = letto.copiaDel
 }
-watch(passati, carica, { immediate: true })
+watch([passati, archiviati], carica, { immediate: true })
 
 onMounted(async () => {
   if (!creaEventi.value) return
@@ -184,6 +188,12 @@ const statoMio = {
           <input id="eventi-passati" v-model="passati" type="checkbox" role="switch" />
         </div>
         <label for="eventi-passati">Eventi passati</label>
+      </div>
+      <div v-if="sessione.capo" class="form-field mb-0">
+        <div class="switch">
+          <input id="eventi-archiviati" v-model="archiviati" type="checkbox" role="switch" />
+        </div>
+        <label for="eventi-archiviati">Mostra archiviati</label>
       </div>
       <button
         v-if="creaEventi && !modulo"
@@ -395,6 +405,7 @@ const statoMio = {
           </RouterLink>
           <span class="small fg-2">{{ quando(e) }}</span>
           <span v-if="e.annullato" class="badge theme-danger">Annullato</span>
+          <span v-if="e.archiviato" class="badge theme-secondary">Archiviato</span>
         </div>
         <div class="small fg-2">{{ sottotitolo(e) }}</div>
         <div

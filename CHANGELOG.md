@@ -5,6 +5,28 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.35.0 — 28 dicembre 2026
+
+### Novità
+
+**Eventi di BuonaCaccia archiviati**: se nessuno di quelli da iscrivere viene ammesso, l'evento si archivia da solo. Ai capi non compare più nel calendario, neanche in quello del telefono, né tra gli eventi, e non arrivano promemoria. Lo rimetti con un tocco, e torna da solo se qualcuno può di nuovo partecipare. Se chi era ammesso ha rinunciato, lo archivi tu dalla pagina dell'evento.
+
+**Mostra archiviati**: nel **Calendario** e negli **Eventi** i capi possono rivedere anche quelli archiviati.
+
+**Problemi con l'iscrizione**: un nuovo esito per chi è da iscrivere su BuonaCaccia. Chiede una nota con il problema avuto e cosa state facendo; la persona resta da iscrivere, con la nota in pagina e nel PDF, finché non segnate com'è finita.
+
+### Aggiornare
+
+Con l'aggiornamento si archiviano anche gli eventi che avevano già tutti gli esiti «Non ammesso».
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.35.0
+```
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.34.1 — 28 dicembre 2026
 
 ### Novità

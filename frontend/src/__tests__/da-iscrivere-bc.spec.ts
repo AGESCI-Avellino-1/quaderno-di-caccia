@@ -214,7 +214,7 @@ describe('DaIscrivereBC', () => {
     await pagina.find('#esito-il-11').setValue('2026-11-02')
     await pagina.find('form').trigger('submit')
     await flushPromises()
-    expect(chiamate.at(-1)!.corpo).toEqual({ esito: 'IN_ATTESA', il: '2026-11-02' })
+    expect(chiamate.at(-1)!.corpo).toEqual({ esito: 'IN_ATTESA', il: '2026-11-02', nota: '' })
     expect(pagina.emitted('aggiornato')).toHaveLength(1)
   })
 
@@ -301,6 +301,51 @@ describe('DaIscrivereBC', () => {
   })
 })
 
+describe('Events nobody goes to and problems', () => {
+  it('a problem needs its note; the person stays to be registered', async () => {
+    const nota = 'Il sito non riconosce il codice: abbiamo scritto alla segreteria.'
+    const con = voce({ esito: 'PROBLEMI', esito_nome: "Problemi con l'iscrizione", nota })
+    const chiamate = server({
+      'POST /buonacaccia/da-iscrivere/11/esito': dettaglio({ da_iscrivere: [con] }),
+    })
+    const pagina = mount(DaIscrivereBC, {
+      props: { dettaglio: dettaglio({ da_iscrivere: [voce()] }) },
+    })
+    await bottone(pagina, "Inserisci l'esito").trigger('click')
+    expect(pagina.find('#esito-nota-11').exists()).toBe(false)
+    await pagina.find('form select').setValue('PROBLEMI')
+    expect(pagina.find('#esito-nota-11').attributes('required')).toBeDefined()
+    expect(pagina.text()).not.toContain('famiglia riceve')
+    await pagina.find('#esito-nota-11').setValue(nota)
+    await pagina.find('form').trigger('submit')
+    await flushPromises()
+    expect(chiamate.at(-1)!.corpo).toMatchObject({ esito: 'PROBLEMI', nota })
+    await pagina.setProps({ dettaglio: dettaglio({ da_iscrivere: [con] }) })
+    expect(pagina.text()).toContain("Problemi con l'iscrizione")
+    expect(pagina.text()).toContain(nota)
+    expect(bottone(pagina, 'Togli')).toBeDefined()
+  })
+
+  it('archives by hand and puts back', async () => {
+    const chiamate = server({
+      'POST /buonacaccia/eventi/3/archivia': dettaglio({ archiviato: true }),
+      'POST /buonacaccia/eventi/3/rimetti': dettaglio(),
+    })
+    const pagina = mount(DaIscrivereBC, {
+      props: { dettaglio: dettaglio({ puo_archiviare: true }) },
+    })
+    await bottone(pagina, "Archivia l'evento").trigger('click')
+    await flushPromises()
+    await pagina.setProps({ dettaglio: dettaglio({ archiviato: true }) })
+    expect(pagina.text()).toContain("L'evento è archiviato")
+    await bottone(pagina, 'Rimetti nel calendario').trigger('click')
+    await flushPromises()
+    expect(chiamate.map((c) => c.url.split('/').at(-1))).toEqual(['archivia', 'rimetti'])
+    await pagina.setProps({ dettaglio: dettaglio() })
+    expect(bottone(pagina, "Archivia l'evento")).toBeUndefined()
+  })
+})
+
 describe('DaIscrivereView', () => {
   const evento: EventoDaIscrivere = {
     id: 3,
@@ -349,6 +394,7 @@ describe('DaIscrivereView', () => {
     expect(chiamate[1]!.corpo).toEqual({
       esito: 'AMMESSO',
       il: new Date().toLocaleDateString('sv'),
+      nota: '',
     })
     expect(pagina.find('form').exists()).toBe(false)
   })

@@ -24,4 +24,5 @@ class BuonaCacciaConfig(AppConfig):
             models.IscrizioneBuonaCaccia, exclude_fields=["link_gestione", "promemoria"]
         )
         auditlog.register(models.QuotaFormazione)
-        auditlog.register(models.DaIscrivere)
+        # The note is free text on what went wrong for a person (DEC-568).
+        auditlog.register(models.DaIscrivere, exclude_fields=["nota"])

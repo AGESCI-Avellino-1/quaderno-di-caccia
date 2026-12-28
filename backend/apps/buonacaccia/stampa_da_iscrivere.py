@@ -83,7 +83,11 @@ def _persone(persone: list[dict]) -> Table:
         righe.append(
             [
                 Casella(),
-                [_t(p["persona"]), *(_t(a, AVVISO) for a in p["avvisi"])],
+                [
+                    _t(p["persona"]),
+                    *([_t(f"{p['esito_nome']}: {p['nota']}")] if p["nota"] else []),
+                    *(_t(a, AVVISO) for a in p["avvisi"]),
+                ],
                 _t(codice_da_stampare(p["codice_socio"])),
                 _t(p["unita"]),
                 _t("Non serve: è un capo") if p["e_capo"] else capo if p["capo_unita"] else "",

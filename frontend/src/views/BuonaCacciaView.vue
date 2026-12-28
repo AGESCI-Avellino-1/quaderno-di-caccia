@@ -111,6 +111,7 @@ async function crea(dati: EventoBCIn) {
           <ul v-if="trovati.length" class="list-group mb-3">
             <li v-for="e in trovati" :key="e.id" class="list-group-item">
               <RouterLink :to="`/eventi/${e.id}`">{{ e.titolo }}</RouterLink>
+              <span v-if="e.archiviato" class="badge theme-secondary ms-1">Archiviato</span>
               <span class="small fg-2">
                 · {{ data(e.inizio) }}<template v-if="e.luogo"> · {{ e.luogo }}</template> ·
                 {{ e.tipologia }}

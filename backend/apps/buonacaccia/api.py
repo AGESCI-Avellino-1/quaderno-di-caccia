@@ -9,7 +9,7 @@ from django.db import transaction
 from django.http import FileResponse, HttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from ninja import File, Router, Schema
+from ninja import Field, File, Router, Schema
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja.responses import Status
@@ -24,7 +24,7 @@ from apps.organizzazione.models import Branca, TipoUnita
 from apps.permessi import policy
 from apps.permessi.models import Azione, Categoria, registra_accessi
 
-from . import avvisi, da_iscrivere, servizi
+from . import archivio, avvisi, da_iscrivere, servizi
 from .models import (
     ATTIVE,
     CategoriaBuonaCaccia,
@@ -180,6 +180,7 @@ class EventoTrovato(Schema):
     formazione_capi: bool
     piccole_orme: bool
     tipologia: str
+    archiviato: bool = False
 
 
 def _eventi_trovati(elenco) -> list[dict]:
@@ -193,6 +194,7 @@ def _eventi_trovati(elenco) -> list[dict]:
             "tipologia": str(getattr(getattr(e, "buonacaccia", None), "tipologia", "")),
             "formazione_capi": getattr(getattr(e, "buonacaccia", None), "formazione_capi", False),
             "piccole_orme": getattr(getattr(e, "buonacaccia", None), "piccole_orme", False),
+            "archiviato": bool(getattr(getattr(e, "buonacaccia", None), "archiviato_il", None)),
         }
         for e in elenco
     ]
@@ -566,6 +568,8 @@ class VoceDaIscrivere(Schema):
     esito: str
     esito_nome: str
     esito_il: date | None
+    # The problem met and what is being done (DEC-568).
+    nota: str
     avvisi: list[str]
 
 
@@ -616,6 +620,9 @@ class DettaglioBC(Schema):
     da_iscrivere: list[VoceDaIscrivere] = []
     destinatari_promemoria: list[SocioScelto] = []
     puo_gestire_da_iscrivere: bool = False
+    # Out of the capi's calendar and lists: nobody goes (DEC-567).
+    archiviato: bool = False
+    puo_archiviare: bool = False
 
 
 def _iscrizioni_visibili(user, evento: Evento):
@@ -708,6 +715,10 @@ def _dettaglio(request, evento: Evento) -> dict:
             else []
         ),
         "puo_gestire_da_iscrivere": prepara,
+        "archiviato": prepara and dettagli.archiviato_il is not None,
+        "puo_archiviare": (
+            prepara and dettagli.archiviato_il is None and archivio.si_puo_archiviare(evento)
+        ),
     }
 
 
@@ -787,6 +798,8 @@ class EsitoIscrizioneIn(Schema):
     esito: EsitoIscrizione
     # The day of the registration on BuonaCaccia; today when left out.
     il: date | None = None
+    # Required with «Problemi con l'iscrizione» (DEC-568).
+    nota: str = Field("", max_length=1000)
 
 
 class DestinatariIn(Schema):
@@ -871,11 +884,35 @@ def esito_da_iscrivere(request, voce_id: int, dati: EsitoIscrizioneIn):
     voce = _voce(voce_id)
     with transaction.atomic():
         iscrizione = _esegui(
-            da_iscrivere.registra_esito, voce, dati.esito, dati.il or servizi.oggi(), request.auth
+            da_iscrivere.registra_esito,
+            voce,
+            dati.esito,
+            dati.il or servizi.oggi(),
+            request.auth,
+            dati.nota,
         )
         if iscrizione is not None:
             transaction.on_commit(lambda: avvisi.iscritto(iscrizione))
     return _dettaglio(request, voce.evento)
+
+
+@router.post("/buonacaccia/eventi/{evento_id}/archivia", response=DettaglioBC)
+def archivia_evento(request, evento_id: int):
+    """Nobody goes: out of the calendar and the lists, by hand (DEC-567)."""
+    _prepara_iscrizioni(request)
+    evento = _evento(request, evento_id)
+    servizi.dettagli(evento)
+    _esegui(archivio.archivia, evento)
+    return _dettaglio(request, evento)
+
+
+@router.post("/buonacaccia/eventi/{evento_id}/rimetti", response=DettaglioBC)
+def rimetti_evento(request, evento_id: int):
+    _prepara_iscrizioni(request)
+    evento = _evento(request, evento_id)
+    servizi.dettagli(evento)
+    _esegui(archivio.rimetti, evento)
+    return _dettaglio(request, evento)
 
 
 @router.put("/buonacaccia/eventi/{evento_id}/destinatari-promemoria", response=DettaglioBC)

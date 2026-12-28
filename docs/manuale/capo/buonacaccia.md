@@ -150,14 +150,31 @@ evento, solo il suo.
 ### Segnare com'è andata
 
 Dopo l'iscrizione su BuonaCaccia tocca **Inserisci l'esito**, dalla pagina «Da iscrivere» o da
-quella dell'evento. Scegli **Ammesso**, **In lista d'attesa** o **Non ammesso** e il giorno, poi
-tocca **Salva l'esito**.
+quella dell'evento. Scegli **Ammesso**, **In lista d'attesa**, **Non ammesso** o **Problemi con
+l'iscrizione** e il giorno, poi tocca **Salva l'esito**.
 
 - Per un **minorenne** ammesso o in lista d'attesa l'app registra l'iscrizione e avvisa subito la
   famiglia: da lì la segue lo staff della sua unità, come sotto.
 - Per un **maggiorenne** l'esito resta scritto nella pagina dell'evento; partecipa solo chi è
   ammesso. Se dalla lista d'attesa viene ammesso, tocca **Cambia l'esito**.
 - Per chi **non è ammesso** resta scritto solo l'esito, e la famiglia non riceve avvisi.
+- Con **Problemi con l'iscrizione** devi scrivere una nota: che problema c'è stato e cosa state
+  facendo. La leggono solo i capi. La persona resta tra quelle da iscrivere, con la nota anche nel
+  PDF, finché non tocchi **Cambia l'esito** e ne scegli un altro.
+
+### Gli eventi archiviati
+
+Se nessuno di quelli da iscrivere viene ammesso, l'evento non serve più: quando segni l'ultimo
+**Non ammesso** l'app lo **archivia** e te lo dice. Ai capi non compare più nel calendario, neanche
+in quello del telefono, né tra gli eventi, e non arrivano promemoria. Non viene archiviato finché
+qualcuno partecipa, è in lista d'attesa, è ancora da iscrivere o ha problemi con l'iscrizione.
+
+- Per rivederlo accendi **Mostra archiviati** nelle pagine **Calendario** ed **Eventi**. La pagina
+  dell'evento resta, con tutti gli esiti.
+- Per riaverlo tocca **Rimetti nel calendario** nella pagina dell'evento, in **Da iscrivere**.
+  Torna anche da solo se aggiungi qualcuno da iscrivere o se qualcuno viene ammesso.
+- Se chi era ammesso ha rinunciato, o non si iscrive nessuno, lo archivi tu: nella pagina
+  dell'evento, in **Da iscrivere**, tocca **Archivia l'evento**.
 
 ## Registrare un'iscrizione
 

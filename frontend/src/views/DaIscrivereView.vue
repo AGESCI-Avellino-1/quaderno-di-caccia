@@ -2,13 +2,14 @@
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, daIscriverePdf, type EventoDaIscrivere } from '@/api/qdc'
+import { api, daIscriverePdf, type DettaglioBC, type EventoDaIscrivere } from '@/api/qdc'
+import EventoArchiviato from '@/components/EventoArchiviato.vue'
 import EsitoBC from '@/components/EsitoBC.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // Who is to be registered on BuonaCaccia, for every event (DEC-565): the page to keep open at
 // 09:00, with the link and the codes to type; then how it went. Online only.
-const { errore, esegui } = useErrore()
+const { errore, inCorso, esegui } = useErrore()
 const eventi = ref<EventoDaIscrivere[] | null>(null)
 const conEsito = ref<number | null>(null)
 const giorno = (iso: string) =>
@@ -19,9 +20,17 @@ async function carica() {
 }
 onMounted(carica)
 
-async function fatto() {
+// The event just archived by the last outcome: it is no longer in the list (DEC-567).
+const archiviato = ref<DettaglioBC | null>(null)
+
+async function fatto(dettaglio: DettaglioBC) {
   conEsito.value = null
+  archiviato.value = dettaglio.archiviato ? dettaglio : null
   await carica()
+}
+
+async function rimetti(evento: number) {
+  if (await esegui(() => api.archiviaEventoBC(evento, false))) archiviato.value = null
 }
 
 function quando(e: EventoDaIscrivere): string {
@@ -39,6 +48,11 @@ function quando(e: EventoDaIscrivere): string {
       andata. Le persone si aggiungono dalla pagina dell'evento.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
+    <EventoArchiviato v-if="archiviato" :in-corso="inCorso" @rimetti="rimetti(archiviato.id)">
+      Nessuno è stato ammesso a
+      <RouterLink :to="`/eventi/${archiviato.id}`">{{ archiviato.titolo }}</RouterLink>: l'evento è
+      archiviato e non è più nel calendario.
+    </EventoArchiviato>
     <p v-if="eventi?.length">
       <a :href="daIscriverePdf()" class="btn btn-sm btn-solid theme-primary" download>
         Scarica PDF
@@ -92,6 +106,8 @@ function quando(e: EventoDaIscrivere): string {
             <div>
               <strong>{{ v.persona }}</strong>
               <span class="small fg-2"> · {{ v.unita }}</span>
+              <span v-if="v.esito" class="badge theme-danger ms-1">{{ v.esito_nome }}</span>
+              <p v-if="v.nota" class="small mb-1 qdc-nota">{{ v.nota }}</p>
               <div class="small">
                 Codice socio: <strong>{{ v.codice_socio || 'manca' }}</strong>
               </div>
@@ -104,10 +120,10 @@ function quando(e: EventoDaIscrivere): string {
               v-if="conEsito !== v.id"
               type="button"
               class="btn btn-sm btn-outline theme-primary"
-              :aria-label="`Inserisci l'esito di ${v.persona}`"
+              :aria-label="`${v.esito ? 'Cambia' : 'Inserisci'} l'esito di ${v.persona}`"
               @click="conEsito = v.id"
             >
-              Inserisci l'esito
+              {{ v.esito ? "Cambia l'esito" : "Inserisci l'esito" }}
             </button>
           </div>
           <ul v-if="v.avvisi.length" class="small fg-danger mb-0 mt-1">
@@ -119,3 +135,9 @@ function quando(e: EventoDaIscrivere): string {
     </section>
   </section>
 </template>
+
+<style scoped>
+.qdc-nota {
+  white-space: pre-line;
+}
+</style>

@@ -12,9 +12,17 @@ const { errore, inCorso, esegui } = useErrore()
 const oggi = () => new Date().toLocaleDateString('sv')
 const esito = ref<EsitoBC>(props.voce.esito || 'AMMESSO')
 const il = ref(oggi())
+const nota = ref(props.voce.nota ?? '')
 
 async function salva() {
-  const dettaglio = await esegui(() => api.esitoDaIscrivere(props.voce.id, esito.value, il.value))
+  const dettaglio = await esegui(() =>
+    api.esitoDaIscrivere(
+      props.voce.id,
+      esito.value,
+      il.value,
+      esito.value === 'PROBLEMI' ? nota.value : '',
+    ),
+  )
   if (dettaglio) emit('fatto', dettaglio)
 }
 </script>
@@ -29,6 +37,7 @@ async function salva() {
           <option value="AMMESSO">Ammesso</option>
           <option value="IN_ATTESA">In lista d'attesa</option>
           <option value="NON_AMMESSO">Non ammesso</option>
+          <option value="PROBLEMI">Problemi con l'iscrizione</option>
         </select>
       </div>
       <div class="col-12 md:col-6">
@@ -43,7 +52,27 @@ async function salva() {
         />
       </div>
     </div>
-    <p v-if="voce.minorenne && esito !== 'NON_AMMESSO'" class="small fg-2 mt-3 mb-0">
+    <div v-if="esito === 'PROBLEMI'" class="mt-3">
+      <label class="form-label small" :for="`esito-nota-${voce.id}`">
+        Che problema c'è stato e cosa state facendo
+      </label>
+      <textarea
+        :id="`esito-nota-${voce.id}`"
+        v-model="nota"
+        class="form-control form-control-sm"
+        rows="3"
+        maxlength="1000"
+        required
+      ></textarea>
+      <p class="form-text mb-0">
+        La leggono solo i capi. La persona resta tra quelle da iscrivere finché non inserisci un
+        altro esito.
+      </p>
+    </div>
+    <p
+      v-if="voce.minorenne && ['AMMESSO', 'IN_ATTESA'].includes(esito)"
+      class="small fg-2 mt-3 mb-0"
+    >
       L'app registra l'iscrizione e avvisa subito la famiglia con un'email. Il resto (link di
       gestione, liberatoria, quota) lo segue lo staff della sua unità.
     </p>

@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.34.1). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.35.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -25,10 +25,10 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi            | Funzione | Medio   | Bassa      | VER    |
 | [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VER    |
 | [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile       | Funzione | Medio   | Bassa      | VER    |
-| [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso                           | Funzione | Medio   | Media      | WIP    |
-| [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria                  | Funzione | Medio   | Bassa      | WIP    |
+| [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso                           | Funzione | Medio   | Media      | VER    |
+| [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria                  | Funzione | Medio   | Bassa      | VER    |
 
-**#219–#220. Archiviare gli eventi di BuonaCaccia senza ammessi, esito «Problemi con l'iscrizione»** (maintainer, 28/12). In sviluppo.
+**#219–#220. Archiviare gli eventi di BuonaCaccia senza ammessi, esito «Problemi con l'iscrizione»** (maintainer, 28/12; sviluppate il 28/12, nella v2.35.0). Decisioni in DEC-567 e DEC-568. Gli eventi già tutti «Non ammesso» si archiviano con l'aggiornamento. Da provare: segnare l'ultimo «Non ammesso» di un evento e rimetterlo nel calendario; «Mostra archiviati»; un esito «Problemi con l'iscrizione» con la nota.
 
 **#218. Motivo di chi non si può scegliere, «Correggi un dato» più visibile** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.1). Decisione in DEC-566.
 

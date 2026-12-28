@@ -8,6 +8,7 @@ import {
   type EsclusoBC,
   type VoceDaIscrivere,
 } from '@/api/qdc'
+import EventoArchiviato from '@/components/EventoArchiviato.vue'
 import EsitoBC from '@/components/EsitoBC.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import { opzioniDa, type Opzione } from '@/components/sceltaDaElenco'
@@ -92,7 +93,17 @@ function fatto(dettaglio: DettaglioBC) {
   emit('aggiornato', dettaglio)
 }
 
-const COLORI = { AMMESSO: 'success', IN_ATTESA: 'warning', NON_AMMESSO: 'danger' } as const
+const COLORI = {
+  AMMESSO: 'success',
+  IN_ATTESA: 'warning',
+  NON_AMMESSO: 'danger',
+  PROBLEMI: 'danger',
+} as const
+const aperta = (v: VoceDaIscrivere) => !v.esito || v.esito === 'PROBLEMI'
+
+// --- Nobody goes: out of the calendar (DEC-567) --------------------------------------------
+
+const archivia = (si: boolean) => cambia(() => api.archiviaEventoBC(props.dettaglio.id, si))
 
 // --- Who gets the reminders ----------------------------------------------------------------
 
@@ -126,6 +137,10 @@ async function salvaDestinatari() {
       </button>
     </div>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
+    <EventoArchiviato v-if="dettaglio.archiviato" :in-corso="inCorso" @rimetti="archivia(false)">
+      L'evento è archiviato, perché non ci va nessuno: non è più nel calendario e non arrivano
+      promemoria.
+    </EventoArchiviato>
     <p class="small fg-2">
       Prepara qui chi va iscritto quando su BuonaCaccia si aprono le iscrizioni, poi segna com'è
       andata. Lo può fare ogni capo, per chiunque; ragazzi e famiglie non vedono questo elenco.
@@ -193,7 +208,8 @@ async function salvaDestinatari() {
               {{ v.esito_nome }}
             </span>
             <span v-if="v.esito_il" class="small fg-2"> il {{ giorno(v.esito_il) }}</span>
-            <div v-if="!v.esito" class="small">
+            <p v-if="v.nota" class="small mb-1 qdc-nota">{{ v.nota }}</p>
+            <div v-if="aperta(v)" class="small">
               Codice socio: {{ v.codice_socio || 'manca' }}
               <template v-if="v.capo_unita">
                 · capo unità {{ v.capo_unita }}, {{ v.capo_unita_codice || 'senza codice' }}
@@ -210,7 +226,7 @@ async function salvaDestinatari() {
               {{ v.esito ? "Cambia l'esito" : "Inserisci l'esito" }}
             </button>
             <button
-              v-if="!v.esito"
+              v-if="aperta(v)"
               type="button"
               class="btn btn-sm btn-link"
               :disabled="inCorso"
@@ -226,7 +242,7 @@ async function salvaDestinatari() {
         </ul>
         <!-- Another capo unità: when there is a choice, or the one written is no longer good. -->
         <div
-          v-if="!v.esito && v.capi_unita.some((c) => c.id !== v.capo_unita_id)"
+          v-if="aperta(v) && v.capi_unita.some((c) => c.id !== v.capo_unita_id)"
           class="d-flex flex-wrap align-items-center gap-3 mt-1"
         >
           <label class="small" :for="`cambia-capo-${v.id}`">Capo unità</label>
@@ -245,9 +261,22 @@ async function salvaDestinatari() {
       </li>
     </ul>
     <p v-else class="small fg-2">Nessuno da iscrivere.</p>
+    <div v-if="dettaglio.puo_archiviare" class="mb-3">
+      <button
+        type="button"
+        class="btn btn-sm btn-outline theme-primary"
+        :disabled="inCorso"
+        @click="archivia(true)"
+      >
+        Archivia l'evento
+      </button>
+      <p class="form-text mb-0">
+        Non ci va nessuno: togli l'evento dal calendario. Puoi rimetterlo quando vuoi.
+      </p>
+    </div>
 
     <!-- Reminders of BuonaCaccia's window -->
-    <template v-if="attivo">
+    <template v-if="attivo && !dettaglio.archiviato">
       <h3 class="h6">Promemoria delle iscrizioni</h3>
       <p class="small mb-1">
         Se c'è qualcuno da iscrivere, il promemoria di apertura e chiusura elenca solo loro. Lo
@@ -285,3 +314,9 @@ async function salvaDestinatari() {
     </template>
   </section>
 </template>
+
+<style scoped>
+.qdc-nota {
+  white-space: pre-line;
+}
+</style>

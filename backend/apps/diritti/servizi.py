@@ -371,6 +371,7 @@ def fascicolo(persona: Persona) -> dict:
                 "Dal": _giorno(v.evento.inizio),
                 "Esito": v.get_esito_display() if v.esito else "Da iscrivere",
                 "Esito del": come_testo(v.esito_il),
+                "Nota": v.nota,
             }
             for v in persona.da_iscrivere.select_related("evento")
         ],

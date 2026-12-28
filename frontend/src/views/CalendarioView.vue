@@ -39,6 +39,9 @@ const viste = ref<Calendario['viste']>([])
 const vista = ref(leggiVista())
 const eventi = ref<EventoCalendario[]>([])
 const caricato = ref(false)
+/** Also the events on BuonaCaccia nobody goes to (DEC-567), for the capi. */
+const archiviati = ref(false)
+watch(archiviati, () => void carica())
 const conCompleanni = ref(false)
 const compleanni = ref<Compleanno[]>([])
 
@@ -102,7 +105,7 @@ async function carica() {
     dal = chiaveGiorno(new Date())
   }
   const [trovati, delMese] = await Promise.all([
-    esegui(() => api.eventiDelCalendario(vista.value, dal, al)),
+    esegui(() => api.eventiDelCalendario(vista.value, dal, al, archiviati.value)),
     modo.value === 'mese' && conCompleanni.value
       ? esegui(() => api.compleanniDelCalendario(dal, al))
       : null,
@@ -229,6 +232,12 @@ function descriviGiorno(giorno: Date): string {
       <a v-if="modo !== 'compleanni'" :href="calendarioIcs(vista)" class="small" download
         >Scarica il calendario</a
       >
+      <div v-if="sessione.capo && modo !== 'compleanni'" class="form-field mb-0">
+        <div class="switch">
+          <input id="calendario-archiviati" v-model="archiviati" type="checkbox" role="switch" />
+        </div>
+        <label for="calendario-archiviati">Mostra archiviati</label>
+      </div>
     </div>
 
     <template v-if="modo === 'mese'">
@@ -387,6 +396,7 @@ function descriviGiorno(giorno: Date): string {
           <span :class="{ 'text-decoration-line-through': e.annullato }">{{ e.titolo }}</span>
         </RouterLink>
         <span v-if="e.annullato" class="badge theme-danger ms-3">Annullato</span>
+        <span v-if="e.archiviato" class="badge theme-secondary ms-3">Archiviato</span>
         <div class="small fg-2">
           {{ e.tipo_nome }} · {{ quando(e) }}<template v-if="e.luogo"> · {{ e.luogo }}</template>
         </div>

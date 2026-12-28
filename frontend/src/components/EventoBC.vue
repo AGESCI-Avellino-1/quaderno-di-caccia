@@ -41,6 +41,8 @@ function cambiata(nuova: IscrizioneBC) {
   dettaglio.value.iscrizioni = dettaglio.value.iscrizioni.map((i) =>
     i.id === nuova.id ? nuova : i,
   )
+  // Over: it may be the last one, and the event goes to the archive (DEC-567).
+  if (!['AMMESSO', 'IN_ATTESA'].includes(nuova.stato)) void carica()
 }
 
 // --- Changing the event (DEC-391): the page around it shows the new dates ---------------

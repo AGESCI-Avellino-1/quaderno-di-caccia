@@ -1,6 +1,7 @@
 """Who is to be registered on BuonaCaccia (DEC-565): who prepares it, the capo unità, the
 outcomes, the list and its PDF, the reminders, the data subject's rights."""
 
+import importlib
 import io
 import re
 from datetime import date, datetime, time, timedelta
@@ -10,12 +11,13 @@ from zoneinfo import ZoneInfo
 import pikepdf
 import pytest
 from auditlog.models import LogEntry
+from django.apps import apps
 from django.core import mail
 from django.core.exceptions import ValidationError
 from django.test import Client
 
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
-from apps.buonacaccia import da_iscrivere, servizi, stampa_da_iscrivere
+from apps.buonacaccia import archivio, da_iscrivere, servizi, stampa_da_iscrivere
 from apps.buonacaccia.avvisi import promemoria_iscrizioni
 from apps.buonacaccia.models import (
     DaIscrivere,
@@ -26,6 +28,7 @@ from apps.buonacaccia.models import (
     TipologiaBuonaCaccia,
 )
 from apps.diritti.servizi import cancella, fascicolo
+from apps.eventi.calendario import eventi_del_calendario
 from apps.eventi.models import Evento, StatoPartecipazione, TipoEvento
 from apps.impostazioni.models import EmailInCoda
 from apps.organizzazione.models import Incarico, RuoloIncarico, TipoUnita, Unita
@@ -610,6 +613,7 @@ def _riga(n: int, **altro) -> dict:
         "codice_socio": f"{1000 + n}",
         "capo_unita": "Capo Anna",
         "capo_unita_codice": "1000001",
+        "nota": "",
         "avvisi": [],
         **altro,
     }
@@ -841,3 +845,190 @@ def test_esportazione_e_cancellazione(capo, capo_clan, capogruppo, ragazza, rove
     assert not nella_storia("Capo Anna")
     cancella(capogruppo)
     assert not evento.buonacaccia.destinatari_promemoria.exists()
+
+
+# --- Events nobody goes to (DEC-567) and problems with the registration (DEC-568) ---------------
+
+NOTA = "Il sito non riconosce il codice socio: abbiamo scritto alla segreteria."
+
+
+def _archiviato(evento) -> bool:
+    return EventoBuonaCaccia.objects.get(evento=evento).archiviato_il is not None
+
+
+def _problema(chi, voce, nota=NOTA):
+    return _json(
+        chi, "post", f"{BC}/da-iscrivere/{voce.pk}/esito", {"esito": "PROBLEMI", "nota": nota}
+    )
+
+
+def test_si_archivia_solo_quando_nessuno_e_ammesso(capo, ragazza, csq, capo_clan):
+    evento = _evento(capo)
+    _aggiungi(evento, capo, (ragazza, capo), (csq, capo), capo_clan)
+    _esito(capo, _voce(evento, ragazza), "NON_AMMESSO")
+    assert not _archiviato(evento)  # two are still to be registered
+    _esito(capo, _voce(evento, capo_clan), "IN_ATTESA")
+    _esito(capo, _voce(evento, csq), "NON_AMMESSO")
+    assert not _archiviato(evento)  # one is on the waiting list
+    risposta = _esito(capo, _voce(evento, capo_clan), "NON_AMMESSO")
+    assert risposta.json()["archiviato"] is True and _archiviato(evento)
+    # Admitted in the end: back by itself.
+    _esito(capo, _voce(evento, capo_clan), "AMMESSO")
+    assert not _archiviato(evento)
+
+
+def test_togliere_l_ultimo_da_iscrivere_archivia_e_aggiungere_riporta(capo, ragazza, csq):
+    evento = _evento(capo)
+    _aggiungi(evento, capo, (ragazza, capo), (csq, capo))
+    _esito(capo, _voce(evento, ragazza), "NON_AMMESSO")
+    da_iscrivere.togli(_voce(evento, csq))
+    assert _archiviato(evento)
+    _aggiungi(evento, capo, (csq, capo))
+    assert not _archiviato(evento)
+
+
+def test_la_lista_d_attesa_che_finisce_male_archivia(capo, ragazza):
+    evento = _evento(capo)
+    _aggiungi(evento, capo, (ragazza, capo))
+    _esito(capo, _voce(evento, ragazza), "IN_ATTESA")
+    iscrizione = IscrizioneBuonaCaccia.objects.get()
+    servizi.chiudi(iscrizione, StatoIscrizione.NON_AMMESSO, OGGI, capo.utente)
+    assert _archiviato(evento)
+    # Registered again without passing from the list.
+    servizi.iscrivi(evento, ragazza, capo.utente, iscritto_il=OGGI, stato="AMMESSO")
+    assert not _archiviato(evento)
+
+
+def test_chi_era_ammesso_e_rinuncia_si_archivia_a_mano(capo, ragazza, capo_in_attesa, genitore):
+    evento = _evento(capo)
+    url = f"{BC}/eventi/{evento.pk}"
+    _aggiungi(evento, capo, (ragazza, capo))
+    _esito(capo, _voce(evento, ragazza), "AMMESSO")
+    assert _client(capo).get(url).json()["puo_archiviare"] is False
+    rifiuto = _json(capo, "post", f"{url}/archivia")
+    assert rifiuto.status_code == 400 and "C'è ancora qualcuno" in rifiuto.json()["detail"]
+    servizi.chiudi(
+        IscrizioneBuonaCaccia.objects.get(), StatoIscrizione.CANCELLATA, OGGI, capo.utente
+    )
+    assert not _archiviato(evento)
+    assert _client(capo).get(url).json()["puo_archiviare"] is True
+    for chi in (capo_in_attesa, genitore):
+        for azione in ("archivia", "rimetti"):
+            assert _json(chi, "post", f"{url}/{azione}").status_code == 403
+    assert _json(capo, "post", f"{url}/archivia").json()["archiviato"] is True
+    assert _json(capo, "post", f"{url}/rimetti").json()["archiviato"] is False
+
+
+def test_un_evento_annullato_non_si_archivia(capo):
+    from apps.eventi.servizi import annulla
+
+    evento = _evento(capo)
+    annulla(evento, "Non si fa più")
+    with pytest.raises(ValidationError, match="annullato"):
+        archivio.archivia(evento)
+
+
+def test_archiviato_sparisce_da_elenchi_calendario_e_promemoria(
+    capo, capogruppo, ragazza, genitore
+):
+    evento = _evento(capo, chiusura_iscrizioni=OGGI, titolo="Campo archiviato")
+    altro = _evento(capo, titolo="Campo che resta")
+    _aggiungi(evento, capo, (ragazza, capo))
+    _esito(capo, _voce(evento, ragazza), "IN_ATTESA")
+    servizi.chiudi(
+        IscrizioneBuonaCaccia.objects.get(), StatoIscrizione.NON_AMMESSO, OGGI, capo.utente
+    )
+    client = _client(capogruppo)
+    for url in ("/api/v1/eventi", "/api/v1/calendario/eventi?vista=gruppo"):
+        separa = "&" if "?" in url else "?"
+        assert [e["id"] for e in client.get(url).json()] == [altro.pk], url
+        tutti = {
+            e["id"]: e["archiviato"] for e in client.get(f"{url}{separa}archiviati=true").json()
+        }
+        assert tutti == {evento.pk: True, altro.pk: False}, url
+    assert list(eventi_del_calendario(capogruppo.utente, "gruppo")) == [altro]
+    ics = client.get("/api/v1/calendario.ics?vista=gruppo").content.decode()
+    assert "Campo che resta" in ics and "Campo archiviato" not in ics
+    # Still found before adding it a second time.
+    trovati = {e["id"]: e["archiviato"] for e in client.get(f"{BC}/eventi?cerca=campo").json()}
+    assert trovati[evento.pk] is True and trovati[altro.pk] is False
+    # The family sees it as before, without knowing of the archive.
+    della_famiglia = _client(genitore).get("/api/v1/eventi").json()
+    assert [(e["id"], e["archiviato"]) for e in della_famiglia] == [(evento.pk, False)]
+    mail.outbox.clear()
+    assert promemoria_iscrizioni(OGGI) == 0 and mail.outbox == []
+    archivio.rimetti(evento)
+    assert evento.pk in [e["id"] for e in client.get("/api/v1/eventi").json()]
+
+
+def test_l_aggiornamento_archivia_quelli_gia_tutti_non_ammessi(capo, ragazza, csq, capo_clan):
+    solo_rifiuti, con_attesa, con_ammesso, vuoto = (
+        _evento(capo, titolo=t) for t in ("Rifiuti", "Attesa", "Ammesso", "Vuoto")
+    )
+    for evento, esiti in (
+        (solo_rifiuti, ("NON_AMMESSO", "NON_AMMESSO")),
+        (con_attesa, ("NON_AMMESSO", "IN_ATTESA")),
+        (con_ammesso, ("NON_AMMESSO", "AMMESSO")),
+    ):
+        _aggiungi(evento, capo, (ragazza, capo), capo_clan)
+        for persona, esito in zip((ragazza, capo_clan), esiti, strict=True):
+            _esito(capo, _voce(evento, persona), esito)
+    EventoBuonaCaccia.objects.update(archiviato_il=None)
+    modulo = importlib.import_module("apps.buonacaccia.migrations.0012_archivia_senza_ammessi")
+    modulo.archivia(apps, None)
+    assert _archiviato(solo_rifiuti)
+    assert not any(_archiviato(e) for e in (con_attesa, con_ammesso, vuoto))
+
+
+def test_i_problemi_vogliono_la_nota_e_la_persona_resta_da_iscrivere(capo, ragazza, csq, clan):
+    evento = _evento(capo, apertura_iscrizioni=OGGI + timedelta(days=1))
+    _aggiungi(evento, capo, (ragazza, capo), (csq, capo))
+    voce = _voce(evento, ragazza)
+    for vuota in ("", "   "):
+        risposta = _problema(capo, voce, vuota)
+        assert risposta.status_code == 400 and "Scrivi il problema" in risposta.json()["detail"]
+    mail.outbox.clear()
+    risposta = _problema(capo, voce, f"  {NOTA} ")
+    assert risposta.status_code == 200, risposta.content
+    mostrata = next(v for v in risposta.json()["da_iscrivere"] if v["persona_id"] == ragazza.pk)
+    assert (mostrata["esito"], mostrata["nota"]) == ("PROBLEMI", NOTA)
+    assert mostrata["esito_nome"] == "Problemi con l'iscrizione"
+    # Nobody is told, no registration is born, and the event stays even if the others are out.
+    assert mail.outbox == [] and not IscrizioneBuonaCaccia.objects.exists()
+    _esito(capo, _voce(evento, csq), "NON_AMMESSO")
+    assert not _archiviato(evento)
+    # Still in the page and on paper, with the note, and not to be added twice.
+    elenco = da_iscrivere.elenco()
+    assert [p["persona_id"] for p in elenco[0]["persone"]] == [ragazza.pk]
+    pagine, _ = _testo(stampa_da_iscrivere.pdf(elenco))
+    assert "segreteria" in " ".join(pagine)
+    with pytest.raises(ValidationError, match="già tra le persone da iscrivere"):
+        _aggiungi(evento, capo, (ragazza, capo))
+    # Reminded as who is still to be registered.
+    promemoria_iscrizioni(OGGI + timedelta(days=1))
+    assert any("Esploratrice Giulia" in m.body for m in mail.outbox)
+    # The note is in the person's own export and out of the audit log.
+    assert fascicolo(ragazza)["da_iscrivere_su_buonacaccia"][0]["Nota"] == NOTA
+    storico = LogEntry.objects.get_for_object(voce)
+    assert storico.exists() and not any("segreteria" in str(r.changes) for r in storico)
+    # Solved: the note goes with the problem.
+    _esito(capo, voce, "NON_AMMESSO")
+    voce.refresh_from_db()
+    assert (voce.esito, voce.nota) == ("NON_AMMESSO", "") and _archiviato(evento)
+
+
+def test_i_problemi_di_un_maggiorenne_e_la_nota_solo_con_i_problemi(capo, capo_clan):
+    evento = _evento(capo)
+    _aggiungi(evento, capo, capo_clan)
+    voce = _voce(evento, capo_clan)
+    assert _problema(capo, voce).status_code == 200
+    assert not evento.partecipazioni.filter(persona=capo_clan).exists()
+    # Going there anyway, marked from the event's page.
+    servizi.segna_partecipazione(evento, capo_clan, capo.utente)
+    voce.refresh_from_db()
+    assert (voce.esito, voce.nota) == ("AMMESSO", "")
+    _json(
+        capo, "post", f"{BC}/da-iscrivere/{voce.pk}/esito", {"esito": "NON_AMMESSO", "nota": NOTA}
+    )
+    voce.refresh_from_db()
+    assert voce.nota == ""

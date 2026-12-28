@@ -326,7 +326,8 @@ def test_migrazione_della_cerimonia_del_totem(scritta):
     executor.migrate(prima)
     vecchie = executor.loader.project_state(prima).apps
     Impostazioni = vecchie.get_model("impostazioni", "Impostazioni")
-    imp = Impostazioni.objects.first() or Impostazioni.objects.create()
+    # The row the app reads: left to the sequence, its number depends on the tests before.
+    imp, _ = Impostazioni.objects.get_or_create(pk=1)
     imp.cerimonia_totem = "<p>Il fuoco</p>" if scritta else ""
     imp.funzioni_attive = []
     imp.save()

@@ -30,6 +30,8 @@ l'iscrizione già fatta (minorenni, `IscrizioneBuonaCaccia`) o la partecipazione
 «da iscrivere» per evento e persona, con il capo unità scelto per i non capi; l'esito la trasforma nell'iscrizione o nella
 partecipazione che esistono già, senza riscrivere i dati. Pagina con tutti i campi in ordine di apertura delle iscrizioni e PDF su
 carta intestata.
+Decisioni in DEC-565 (28/12): ogni capo vede e segna tutto, capo unità solo della propria unità, esito anche per gli adulti,
+promemoria con destinatari scelti.
 
 **#212–#215** (maintainer, 27–28/12; sviluppate il 28/12, nella v2.33.0). Decisioni in DEC-561…DEC-564. La #212 è da provare
 su un iPhone vero: qui è verificata solo la dimensione del testo nei campi.

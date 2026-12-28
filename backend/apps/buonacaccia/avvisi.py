@@ -11,7 +11,9 @@ Reminders go 2 days before and on the day (DEC-168), each once.
 
 BuonaCaccia's registration window (DEC-521): on the day it opens, 2 days before it closes and
 on that morning, to who may still register. For a minor the staff of their unit; a capo or an
-adult member directly, and for an adult R/S also the staff of their unit.
+adult member directly, and for an adult R/S also the staff of their unit. An event with people
+to register (DEC-565) reminds only of them, with an email of its own that never waits in the
+queue: to the capi chosen for the event, the capo unità of each one, the adult to register.
 """
 
 from collections import defaultdict
@@ -28,8 +30,8 @@ from apps.notifiche.servizi import notifica
 from apps.organizzazione.models import Incarico, RuoloIncarico
 from apps.permessi import policy
 
-from . import servizi
-from .models import ATTIVE, EventoBuonaCaccia, IscrizioneBuonaCaccia, ModoLiberatoria
+from . import da_iscrivere, servizi
+from .models import ATTIVE, DaIscrivere, EventoBuonaCaccia, IscrizioneBuonaCaccia, ModoLiberatoria
 
 PREAVVISO = 2
 
@@ -303,8 +305,81 @@ def _e_ragazzo(persona: Persona) -> bool:
     )
 
 
+def _a_chi_da_iscrivere(
+    d: EventoBuonaCaccia, voci: list[DaIscrivere], oggi: date
+) -> list[tuple[Persona, list[DaIscrivere], bool]]:
+    """Who is reminded of whom, and whether they may open the page «Da iscrivere». The
+    families are not told: nobody is registered yet (DEC-565)."""
+
+    def possono(persone) -> list[Persona]:
+        return policy.chi_puo(persone, policy.puo_gestire_da_iscrivere)
+
+    capi = da_iscrivere.capi_tra([v.persona for v in voci])
+    scelti = possono(d.destinatari_promemoria.select_related("utente"))
+    uscita = [(capo, voci, True) for capo in scelti]
+    for v in voci:
+        if v.persona_id not in capi:
+            indicato = possono([v.capo_unita]) if v.capo_unita else []
+            uscita += [(capo, [v], True) for capo in indicato or persone_staff(v.persona)]
+        if v.persona_id in capi or not v.persona.e_minorenne(oggi):
+            uscita.append((v.persona, [v], bool(possono([v.persona]))))
+    return uscita
+
+
+class _DaIscrivere:
+    """The reminders about who is to be registered, gathered event by event: one email per
+    address, each name once."""
+
+    PAGINA = "/buonacaccia/da-iscrivere"
+
+    def __init__(self) -> None:
+        self.indirizzi: dict[str, str] = {}
+        self.righe: dict[str, list[str]] = defaultdict(list)
+        self.gestori: dict[int, Persona] = {}
+        self.altri: dict[int, Persona] = {}
+        self.con_pagina: set[str] = set()
+
+    def aggiungi(self, d: EventoBuonaCaccia, voci: list[DaIscrivere], oggi: date, testa: str):
+        nomi: dict[str, set[int]] = defaultdict(set)
+        for persona, sue, gestisce in _a_chi_da_iscrivere(d, voci, oggi):
+            (self.gestori if gestisce else self.altri)[persona.pk] = persona
+            if not (email := _email(persona)):
+                continue
+            chiave = email.lower()
+            self.indirizzi.setdefault(chiave, email)
+            nomi[chiave].update(v.pk for v in sue)
+            if gestisce:
+                self.con_pagina.add(chiave)
+        for chiave, pk in nomi.items():
+            elenco = ", ".join(da_iscrivere.nome(v.persona) for v in voci if v.pk in pk)
+            self.righe[chiave].append(
+                f"{testa}. Da iscrivere: {elenco}. {settings.FRONTEND_URL}/eventi/{d.evento_id}"
+            )
+
+    def invia(self) -> int:
+        # No names: they show on a locked phone (DEC-345).
+        titolo = "Da iscrivere su BuonaCaccia"
+        notifica("eventi", self.gestori.values(), titolo, self.PAGINA)
+        altri = [p for pk, p in self.altri.items() if pk not in self.gestori]
+        notifica("eventi", altri, titolo, "/buonacaccia")
+        return sum(
+            _invia(
+                [self.indirizzi[chiave]],
+                "buonacaccia_da_iscrivere",
+                {
+                    "Elenco": "\n".join(righe),
+                    "Link": settings.FRONTEND_URL
+                    + (self.PAGINA if chiave in self.con_pagina else "/buonacaccia"),
+                },
+            )
+            for chiave, righe in self.righe.items()
+        )
+
+
 def promemoria_iscrizioni(oggi: date) -> int:
-    """One email per address, listing every event whose window opens or closes."""
+    """One email per address, listing every event whose window opens or closes; the events
+    with people to register in an email of their own (DEC-565)."""
+    preparati = _DaIscrivere()
     righe: dict[str, list[str]] = defaultdict(list)
     da_notificare: dict[int, Persona] = {}
     inviati: list[tuple[EventoBuonaCaccia, list[str]]] = []
@@ -325,11 +400,23 @@ def promemoria_iscrizioni(oggi: date) -> int:
         frase, chiavi = _frase_iscrizioni(d, oggi)
         if not chiavi:
             continue
+        voci = list(
+            evento.da_iscrivere.select_related("persona__utente", "capo_unita__utente").order_by(
+                "persona__cognome", "persona__nome", "pk"
+            )
+        )
+        aperte = [v for v in voci if not v.esito]
+        if voci and not aperte:
+            # All done. Not marked as sent: someone may still be added before the closing.
+            continue
         inviati.append((d, chiavi))
         testa = (
             f"- {evento.titolo} (dal {timezone.localtime(evento.inizio):%d/%m/%Y}): "
             f"le iscrizioni su BuonaCaccia {frase}"
         )
+        if aperte:
+            preparati.aggiungi(d, aperte, oggi, testa)
+            continue
         link = f"{settings.FRONTEND_URL}/eventi/{evento.pk}"
         per_staff: dict[int, list[str]] = defaultdict(list)
         staff: dict[int, Persona] = {}
@@ -352,7 +439,7 @@ def promemoria_iscrizioni(oggi: date) -> int:
                 )
     # No names: they show on a locked phone (DEC-345).
     notifica("eventi", da_notificare.values(), "Iscrizioni su BuonaCaccia", "/buonacaccia")
-    quanti = 0
+    quanti = preparati.invia()
     for indirizzo, elenco in righe.items():
         quanti += _invia(
             [indirizzo],

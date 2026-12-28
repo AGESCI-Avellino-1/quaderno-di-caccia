@@ -1014,6 +1014,26 @@ _TIPI = [
             _link("la pagina degli eventi su BuonaCaccia"),
         ),
     ),
+    TipoEmail(
+        "buonacaccia_da_iscrivere",
+        "Da iscrivere su BuonaCaccia",
+        "Il giorno in cui si aprono le iscrizioni a un evento su BuonaCaccia, due giorni "
+        "prima e il giorno in cui si chiudono, se nell'app c'è qualcuno da iscrivere: ai capi "
+        "scelti per l'evento, ai capi unità indicati, ai capi e ai soci maggiorenni da "
+        "iscrivere.",
+        "Da iscrivere su BuonaCaccia",
+        "<p>Ciao,</p><p>persone da iscrivere su BuonaCaccia:<br>[Elenco]</p>"
+        "<p>Nell'app: [Link]</p>",
+        (
+            _elenco(
+                "gli eventi, uno per riga, con chi è da iscrivere e il link",
+                "- Campo di specialità (dal 10/01/2027): le iscrizioni su BuonaCaccia si "
+                "aprono oggi alle 09:00. Da iscrivere: Rossi Giulia. "
+                "https://qdc.esempio.it/eventi/5",
+            ),
+            _link("la pagina con chi è da iscrivere, o quella degli eventi su BuonaCaccia"),
+        ),
+    ),
     # --- At 18 (DEC-26) --------------------------------------------------------------------
     TipoEmail(
         "maggiore_eta_mese_prima",
@@ -1313,6 +1333,7 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "promemoria_liberatoria",
             "buonacaccia_scadenze",
             "buonacaccia_iscrizioni",
+            "buonacaccia_da_iscrivere",
         ),
     ),
     ("Maggiore età", ("maggiore_eta_mese_prima", "maggiore_eta", "maggiore_eta_genitori")),

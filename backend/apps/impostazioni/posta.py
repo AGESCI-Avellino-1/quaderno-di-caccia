@@ -87,6 +87,8 @@ SUBITO = {
     "babbo_natale_account",
     "babbo_natale_partecipante",
     "babbo_natale_genitori",
+    # BuonaCaccia opens at 09:00: it must be read before (DEC-565).
+    "buonacaccia_da_iscrivere",
 }
 
 

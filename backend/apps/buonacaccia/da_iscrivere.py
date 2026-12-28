@@ -129,6 +129,31 @@ def candidati_con_capi(evento: Evento) -> list[dict]:
     ]
 
 
+def esclusi(evento: Evento) -> list[dict]:
+    """Every other member, with why they may not be added (DEC-566): who looks for one of them
+    reads the reason, not that nobody has that name."""
+    try:
+        _in_corso(evento)
+    except ValidationError:
+        return []
+    impegnate = _impegnate(evento)
+    ammessi = {p.pk for p in servizi.possono_iscriversi(evento)} - impegnate.keys()
+    persone = list(
+        servizi.soci_del_gruppo().exclude(pk__in=ammessi).order_by("cognome", "nome", "pk")
+    )
+    unita = unita_delle_persone(persone)
+    return [
+        {
+            "id": p.pk,
+            "nome": p.nome,
+            "cognome": p.cognome,
+            "unita": unita.get(p.pk, ""),
+            "motivo": _motivo_rifiuto(evento, p, impegnate),
+        }
+        for p in persone
+    ]
+
+
 def _scelte(capi: list[Persona]) -> list[dict]:
     return [{"id": c.pk, "nome": nome(c)} for c in capi]
 

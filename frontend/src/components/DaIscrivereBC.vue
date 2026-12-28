@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 
-import { api, type CandidatoBC, type DettaglioBC, type VoceDaIscrivere } from '@/api/qdc'
+import {
+  api,
+  type CandidatoBC,
+  type DettaglioBC,
+  type EsclusoBC,
+  type VoceDaIscrivere,
+} from '@/api/qdc'
 import EsitoBC from '@/components/EsitoBC.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import { opzioniDa, type Opzione } from '@/components/sceltaDaElenco'
@@ -28,7 +34,10 @@ async function cambia(azione: () => Promise<DettaglioBC>): Promise<boolean> {
 const candidati = ref<CandidatoBC[] | null>(null)
 const scelti = ref<number[]>([])
 const capi = reactive<Record<number, number | null>>({})
-const opzioni = computed<Opzione[]>(() => opzioniDa(candidati.value ?? []))
+/** Who cannot be added, found by name with the reason (DEC-566). */
+const esclusi = ref<EsclusoBC[]>([])
+const escluso = ref<EsclusoBC | null>(null)
+const opzioni = computed<Opzione[]>(() => opzioniDa([...(candidati.value ?? []), ...esclusi.value]))
 /** Who, among the chosen ones, needs a capo unità. */
 const conCapoUnita = computed(() =>
   scelti.value
@@ -36,6 +45,7 @@ const conCapoUnita = computed(() =>
     .filter((c): c is CandidatoBC => !!c && !c.e_capo),
 )
 const senzaCapi = computed(() => conCapoUnita.value.some((c) => !c.capi_unita.length))
+watch(scelti, () => (escluso.value = null))
 watch(conCapoUnita, (persone) => {
   // Only one to choose from: already chosen.
   for (const p of persone) capi[p.id] ??= p.capi_unita.length === 1 ? p.capi_unita[0]!.id : null
@@ -44,7 +54,14 @@ watch(conCapoUnita, (persone) => {
 async function apri() {
   scelti.value = []
   for (const id of Object.keys(capi)) delete capi[Number(id)]
-  candidati.value = (await esegui(() => api.candidatiBC(props.dettaglio.id))) ?? null
+  escluso.value = null
+  // Without the reasons one can still add people.
+  const [possibili, altri] = await Promise.all([
+    esegui(() => api.candidatiBC(props.dettaglio.id)),
+    api.esclusiBC(props.dettaglio.id).catch(() => []),
+  ])
+  esclusi.value = altri
+  candidati.value = possibili ?? null
 }
 
 async function aggiungi() {
@@ -116,7 +133,21 @@ async function salvaDestinatari() {
 
     <form v-if="candidati" class="card card-body mb-3" @submit.prevent="aggiungi">
       <label class="form-label small" for="da-iscrivere-chi">Chi (uno o più)</label>
-      <SceltaDaElenco id="da-iscrivere-chi" v-model="scelti" :opzioni="opzioni" multipla />
+      <SceltaDaElenco
+        id="da-iscrivere-chi"
+        v-model="scelti"
+        :opzioni="opzioni"
+        multipla
+        @escluso="(id) => (escluso = esclusi.find((e) => e.id === id) ?? null)"
+      />
+      <div v-if="escluso" class="alert theme-warning small mt-3 mb-0" role="status">
+        <div>
+          {{ escluso.cognome }} {{ escluso.nome }} non si può aggiungere: {{ escluso.motivo }}
+          <RouterLink :to="{ name: 'persona', params: { id: escluso.id } }">
+            Apri la sua scheda
+          </RouterLink>
+        </div>
+      </div>
       <p v-if="!candidati.length" class="small fg-2 mb-0">
         Nessun altro può essere iscritto a questo evento.
       </p>

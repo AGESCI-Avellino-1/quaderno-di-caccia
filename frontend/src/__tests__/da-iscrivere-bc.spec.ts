@@ -137,6 +137,46 @@ describe('DaIscrivereBC', () => {
     expect(pagina.find('form').exists()).toBe(false)
   })
 
+  it('says why someone cannot be added, only when looked for', async () => {
+    server({
+      'GET /buonacaccia/eventi/3/da-iscrivere/candidati': candidati,
+      'GET /buonacaccia/eventi/3/da-iscrivere/esclusi': [
+        {
+          id: 20,
+          nome: 'Tina',
+          cognome: 'Tirocinante',
+          unita: 'Co.Ca.',
+          motivo: 'ha il livello di formazione 1, il minimo è 2.',
+        },
+      ],
+    })
+    const pagina = mount(DaIscrivereBC, {
+      props: { dettaglio: dettaglio() },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+    await bottone(pagina, 'Aggiungi da iscrivere').trigger('click')
+    await flushPromises()
+    const campo = pagina.get('#da-iscrivere-chi')
+    await campo.trigger('focus')
+    expect(pagina.text()).not.toContain('Tirocinante')
+    await campo.setValue('tiroc')
+    expect(pagina.text()).not.toContain('Nessuno con questo nome')
+    expect(pagina.get('[role="option"]').attributes('aria-disabled')).toBe('true')
+    await campo.trigger('keydown', { key: 'Enter' })
+    expect(pagina.get('[role="status"]').text()).toContain(
+      'Tirocinante Tina non si può aggiungere: ha il livello di formazione 1, il minimo è 2.',
+    )
+    expect(pagina.getComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'persona',
+      params: { id: 20 },
+    })
+    // Someone else chosen: the notice goes, and nobody excluded is in.
+    await campo.setValue('')
+    await scegli(pagina, 'Capo Bruno')
+    expect(pagina.find('[role="status"]').exists()).toBe(false)
+    expect(pagina.text()).not.toContain('Togli Tirocinante')
+  })
+
   it('stops who belongs to a unit without a capo unità in office', async () => {
     server({ 'GET /buonacaccia/eventi/3/da-iscrivere/candidati': candidati })
     const pagina = mount(DaIscrivereBC, { props: { dettaglio: dettaglio() } })

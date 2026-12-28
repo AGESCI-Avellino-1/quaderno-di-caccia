@@ -31,6 +31,8 @@ const attributiCampo = computed(() => {
   return altri
 })
 
+/** One that cannot be chosen was picked: the page says more about it. */
+const emit = defineEmits<{ escluso: [id: K] }>()
 const modello = defineModel<K | null | K[]>({ required: true })
 
 const lista = `${useId()}-lista`
@@ -46,13 +48,15 @@ const etichetta = (o: Opzione<K>) => o.nome
 const scelta = computed(() =>
   props.multipla ? undefined : props.opzioni.find((o) => o.id === modello.value),
 )
-const filtrate = computed(() =>
-  props.opzioni.filter(
+const filtrate = computed(() => {
+  const trovate = props.opzioni.filter(
     (o) =>
+      !(o.motivo && !testo.value.trim()) &&
       !(props.multipla && scelte.value.includes(o.id)) &&
       (scelta.value && testo.value === etichetta(scelta.value) ? true : coincide(o, testo.value)),
-  ),
-)
+  )
+  return [...trovate.filter((o) => !o.motivo), ...trovate.filter((o) => o.motivo)]
+})
 
 // The field shows the chosen name; writing something else undoes the choice, and keeps what
 // is being written. A choice emptied from outside (a form reset) empties the field.
@@ -92,6 +96,11 @@ function scrivi() {
 }
 
 function scegli(o: Opzione<K>) {
+  if (o.motivo) {
+    aperta.value = false
+    emit('escluso', o.id)
+    return
+  }
   if (props.multipla) {
     modello.value = [...scelte.value, o.id]
     testo.value = ''
@@ -184,11 +193,16 @@ const nomeDi = (id: K) => props.opzioni.find((o) => o.id === id)
         :key="o.id"
         role="option"
         :aria-selected="n === attiva"
+        :aria-disabled="o.motivo ? true : undefined"
         class="list-group-item list-group-item-action small"
         :class="{ active: n === attiva }"
         @mousedown.prevent="scegli(o)"
       >
-        {{ o.nome }}<span v-if="o.dettaglio" class="fg-2"> · {{ o.dettaglio }}</span>
+        {{ o.nome
+        }}<span v-if="o.dettaglio" :class="{ 'fg-2': n !== attiva }"> · {{ o.dettaglio }}</span>
+        <span v-if="o.motivo" class="d-block" :class="{ 'fg-2': n !== attiva }"
+          >Non si può scegliere: {{ o.motivo }}</span
+        >
       </li>
       <li v-if="!filtrate.length" class="list-group-item small fg-2">
         {{ nessuno ?? 'Nessuno con questo nome.' }}

@@ -23,9 +23,9 @@ squadriglia») il cerchietto con le iniziali accanto a un nome apre la sua sched
 cerchietto, non il nome. Se non puoi vedere quella scheda, il cerchietto non si tocca.
 
 Nella scheda trovi in cima i collegamenti alla Progressione e al fascicolo dell'anno, poi i
-gruppi: **Dati** (la foto, i dati di BuonaStrada, il percorso scout), **Scheda sanitaria**,
+gruppi: **Dati** (la foto, i dati di BuonaStrada con le correzioni, il percorso scout), **Scheda sanitaria**,
 **Note** (con le regole sul rapporto con il minore), **Squadriglia** (il telefono in
-squadriglia), **Quote** e **Account e gestione** (l'accesso all'app, le correzioni, l'uscita
+squadriglia), **Quote** e **Account e gestione** (l'accesso all'app, l'uscita
 dal gruppo). Vedi solo i gruppi che riguardano quello che puoi vedere.
 
 :::{container} schermate
@@ -66,7 +66,8 @@ quando hai salvato i contatti, cancellalo dai download.
 
 ## Correggere un dato di BuonaStrada
 
-Se un dato è sbagliato, correggilo come fa un genitore (vedi [Correggere un
+Se un dato è sbagliato, nel gruppo **Dati** della scheda tocca **Correggi un dato** e
+correggilo come fa un genitore (vedi [Correggere un
 dato](../genitore/figli.md#correggere-un-dato-di-buonastrada)): vale subito nell'app, e i
 capigruppo lo mandano alla segreteria. Per i ragazzi/e della tua unità puoi correggere quasi
 tutto, anche il sesso e il luogo di nascita; nome, cognome, data di nascita e codice fiscale

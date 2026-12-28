@@ -37,7 +37,8 @@ const scartate = computed(
 watch(campo, (c) => (valore.value = c?.valore ?? ''))
 
 function apri(nome = '') {
-  scelto.value = nome || scheda.value?.campi[0]?.campo || ''
+  // Nothing chosen yet: a field already there looked like the only one (DEC-566).
+  scelto.value = nome
   valore.value = campo.value?.valore ?? ''
   aperto.value = true
 }
@@ -79,7 +80,13 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
     <form v-if="aperto" class="row g-3 mb-3" @submit.prevent="salva">
       <div class="col-12 sm:col-5">
         <label class="form-label small" for="correzione-campo">Dato</label>
-        <select id="correzione-campo" v-model="scelto" class="form-control form-control-sm">
+        <select
+          id="correzione-campo"
+          v-model="scelto"
+          class="form-control form-control-sm"
+          required
+        >
+          <option value="" disabled>Scegli il dato da correggere…</option>
           <option v-for="c in scheda.campi" :key="c.campo" :value="c.campo">
             {{ c.etichetta }}
           </option>
@@ -130,7 +137,11 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         </p>
       </div>
       <div class="col-12 d-flex gap-3">
-        <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
+        <button
+          type="submit"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="inCorso || !campo"
+        >
           Salva
         </button>
         <button type="button" class="btn btn-sm btn-link" @click="aperto = false">Annulla</button>

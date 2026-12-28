@@ -762,6 +762,14 @@ class CandidatoOut(Schema):
     capi_unita: list[CapoUnitaBC]
 
 
+class EsclusoOut(Schema):
+    id: int
+    nome: str
+    cognome: str
+    unita: str
+    motivo: str
+
+
 class SceltaDaIscrivere(Schema):
     persona_id: int
     capo_unita_id: int | None = None
@@ -821,6 +829,13 @@ def elenco_da_iscrivere_pdf(request, evento: int | None = None):
 def candidati_da_iscrivere(request, evento_id: int):
     _prepara_iscrizioni(request)
     return da_iscrivere.candidati_con_capi(_evento(request, evento_id))
+
+
+@router.get("/buonacaccia/eventi/{evento_id}/da-iscrivere/esclusi", response=list[EsclusoOut])
+def esclusi_da_iscrivere(request, evento_id: int):
+    """The members who may not be added, each with the reason (DEC-566)."""
+    _prepara_iscrizioni(request)
+    return da_iscrivere.esclusi(_evento(request, evento_id))
 
 
 @router.post("/buonacaccia/eventi/{evento_id}/da-iscrivere", response={201: DettaglioBC})

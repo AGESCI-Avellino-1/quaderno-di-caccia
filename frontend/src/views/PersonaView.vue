@@ -306,6 +306,7 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
               <dd class="col-7 md:col-9">{{ persona.consenso_foto ? 'Sì' : 'No' }}</dd>
             </template>
           </dl>
+          <CorrezioniPersona :id="persona.id" @cambiato="carica(persona.id)" />
           <PercorsoScout v-if="online" :persona="persona.id" />
           <TotemPersona v-if="online" :persona="persona.id" :nome="persona.nome" />
         </GruppoPagina>
@@ -343,7 +344,6 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
           <QuotePersona :id="persona.id" />
         </GruppoPagina>
         <GruppoPagina chiave="gestione" titolo="Account e gestione">
-          <CorrezioniPersona :id="persona.id" @cambiato="carica(persona.id)" />
           <AccountPersona :id="persona.id" />
           <UscitaGruppo
             v-if="online"

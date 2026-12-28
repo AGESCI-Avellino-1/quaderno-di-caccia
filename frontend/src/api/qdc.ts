@@ -4373,6 +4373,15 @@ export interface CandidatoBC {
   capi_unita: CapoUnitaBC[]
 }
 
+/** A member who may not be added, with the reason (DEC-566). */
+export interface EsclusoBC {
+  id: number
+  nome: string
+  cognome: string
+  unita: string
+  motivo: string
+}
+
 export interface DettaglioBC extends VincoliBC {
   /** Who is to be registered and who gets the reminders: capi only (DEC-565). */
   da_iscrivere: VoceDaIscrivere[]
@@ -6911,6 +6920,8 @@ export const api = {
   daIscrivereBC: () => richiesta<EventoDaIscrivere[]>('/api/v1/buonacaccia/da-iscrivere'),
   candidatiBC: (evento: number) =>
     richiesta<CandidatoBC[]>(`/api/v1/buonacaccia/eventi/${evento}/da-iscrivere/candidati`),
+  esclusiBC: (evento: number) =>
+    richiesta<EsclusoBC[]>(`/api/v1/buonacaccia/eventi/${evento}/da-iscrivere/esclusi`),
   aggiungiDaIscrivere: (
     evento: number,
     persone: { persona_id: number; capo_unita_id: number | null }[],

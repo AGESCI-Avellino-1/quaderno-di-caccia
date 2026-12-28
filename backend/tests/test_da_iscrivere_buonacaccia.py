@@ -138,6 +138,7 @@ def test_ogni_capo_fa_tutto_gli_altri_niente(
         ("get", f"{BC}/da-iscrivere", None),
         ("get", f"{BC}/da-iscrivere.pdf", None),
         ("get", f"{BC}/eventi/{evento.pk}/da-iscrivere/candidati", None),
+        ("get", f"{BC}/eventi/{evento.pk}/da-iscrivere/esclusi", None),
         ("put", f"{BC}/eventi/{evento.pk}/destinatari-promemoria", {"persone": [capo.pk]}),
         (
             "post",
@@ -155,7 +156,7 @@ def test_ogni_capo_fa_tutto_gli_altri_niente(
     assert DaIscrivere.objects.count() == 1
     # The capo of another unit and a capogruppo, for a ragazza who is not theirs.
     for chi in (capo_clan, capogruppo):
-        for metodo, url, dati in chiamate[:5]:
+        for metodo, url, dati in chiamate[:6]:
             assert _json(chi, metodo, url, dati).status_code in (200, 201), (chi, url)
         sua = _voce(evento, ragazza)
         base = f"{BC}/da-iscrivere/{sua.pk}"
@@ -264,6 +265,28 @@ def test_si_aggiungono_tutte_o_nessuna(capo, ragazza, csq, estraneo):
         _aggiungi(evento, capo, (csq, capo))
     candidati = _client(capo).get(f"{BC}/eventi/{evento.pk}/da-iscrivere/candidati").json()
     assert {c["id"] for c in candidati}.isdisjoint({csq.pk, capo.pk, ragazza.pk})
+
+
+def test_chi_non_si_puo_aggiungere_ha_il_motivo(capo, ragazza, capo_clan):
+    evento = _evento(capo)
+    url = f"{BC}/eventi/{evento.pk}/da-iscrivere"
+    dettagli = evento.buonacaccia
+    dettagli.livello_minimo = 2
+    dettagli.save()
+    Persona.objects.filter(pk=capo.pk).update(livello_formazione=1)
+    Persona.objects.filter(pk=capo_clan.pk).update(livello_formazione=2)
+    _aggiungi(evento, capo, (ragazza, capo))
+    motivi = {e["id"]: e["motivo"] for e in _client(capo).get(f"{url}/esclusi").json()}
+    assert motivi[capo.pk] == "ha il livello di formazione 1, il minimo è 2."
+    assert motivi[ragazza.pk] == "è già tra le persone da iscrivere."
+    candidati = {c["id"] for c in _client(capo).get(f"{url}/candidati").json()}
+    assert capo_clan.pk in candidati
+    # Every member is in one of the two lists, never in both.
+    assert candidati.isdisjoint(motivi)
+    assert candidati | set(motivi) == set(servizi.soci_del_gruppo().values_list("pk", flat=True))
+    evento.annullato_il = datetime.now(ROMA)
+    evento.save()
+    assert _client(capo).get(f"{url}/esclusi").json() == []
 
 
 def test_non_si_aggiunge_a_un_evento_annullato_o_finito(capo, ragazza):

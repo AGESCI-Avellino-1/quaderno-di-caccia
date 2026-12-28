@@ -47,7 +47,7 @@ I dati anagrafici vengono da BuonaStrada, l'anagrafe dell'AGESCI. Se uno è sbag
 cambiato (un indirizzo, un cellulare, un consenso), correggilo qui: la correzione vale
 subito nell'app, e i capigruppo la mandano alla segreteria, che aggiorna BuonaStrada.
 
-1. Nella scheda, nel riquadro **Dati di BuonaStrada**, tocca **Correggi un dato**.
+1. Nella scheda, nel gruppo **Dati**, riquadro **Dati di BuonaStrada**, tocca **Correggi un dato**.
 2. In **Dato** scegli cosa correggere.
 3. In **Valore giusto** scrivi il dato corretto. Sotto vedi il valore attuale.
 4. Tocca **Salva**. La correzione resta nel riquadro finché BuonaStrada non viene

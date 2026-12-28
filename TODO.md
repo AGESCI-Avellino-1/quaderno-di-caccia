@@ -26,7 +26,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VER    |
 | [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile       | Funzione | Medio   | Bassa      | WIP    |
 
-**#218. Motivo di chi non si può scegliere, «Correggi un dato» più visibile** (maintainer, 28/12). In sviluppo.
+**#218. Motivo di chi non si può scegliere, «Correggi un dato» più visibile** (maintainer, 28/12; sviluppata il 28/12, da rilasciare). Decisione in DEC-566.
 
 **#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.0). Decisione in DEC-565.
 

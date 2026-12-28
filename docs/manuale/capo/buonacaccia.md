@@ -115,8 +115,10 @@ BuonaStrada. Ragazzi e famiglie non vedono niente e non ricevono avvisi.
 
 Nella pagina dell'evento, in **Da iscrivere**:
 
-1. Tocca **Aggiungi da iscrivere** e in **Chi** scegli una o più persone: compare solo chi
-   rispetta i vincoli dell'evento e non è già iscritto.
+1. Tocca **Aggiungi da iscrivere** e in **Chi** scegli una o più persone. Se cerchi
+   qualcuno che non si può aggiungere, sotto il nome leggi il motivo, per esempio «ha il livello di
+   formazione 1, il minimo è 2»: toccalo e poi **Apri la sua scheda**, se c'è un dato da
+   [correggere](persone.md#correggere-un-dato-di-buonastrada).
 2. Per chi non è capo scegli il **capo unità**: su BuonaCaccia serve il suo codice socio. Sono
    proposti solo i capi unità in carica della sua unità; se ce n'è uno solo è già scelto.
 3. Tocca **Aggiungi**. Se sbagli, accanto al nome trovi **Togli**.

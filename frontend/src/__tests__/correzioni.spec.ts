@@ -98,6 +98,10 @@ describe('CorrezioniPersona', () => {
     expect(pannello.text()).toContain('Nessuna correzione in sospeso')
 
     await pannello.get('button').trigger('click')
+    // No field already chosen: it looked like the only one that may be corrected.
+    expect(pannello.find('#correzione-valore').exists()).toBe(false)
+    expect(pannello.get('button[type="submit"]').attributes('disabled')).toBeDefined()
+    await pannello.get('#correzione-campo').setValue('cellulare')
     await flushPromises()
     const valore = pannello.get('#correzione-valore')
     expect((valore.element as HTMLInputElement).value).toBe('3330000000')

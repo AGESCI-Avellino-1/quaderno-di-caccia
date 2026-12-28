@@ -1021,6 +1021,21 @@ const SCENE: Scena[] = [
     },
   },
   {
+    // Who is to be registered on one event, with the capo unità (DEC-565).
+    nome: 'capo/da-iscrivere-evento',
+    chi: 'capoReparto',
+    percorso: '/eventi',
+    prepara: apri('Campo di specialità di primavera'),
+    mostra: 'Da iscrivere',
+  },
+  {
+    // Every event with someone to register (DEC-565).
+    nome: 'capo/da-iscrivere-bc',
+    chi: 'capoReparto',
+    percorso: '/buonacaccia/da-iscrivere',
+    intera: true,
+  },
+  {
     nome: 'capo/iscrizione-bc',
     chi: 'capoReparto',
     percorso: '/eventi',

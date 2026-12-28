@@ -68,7 +68,9 @@ I vincoli valgono così:
 Con le date delle iscrizioni, il giorno in cui si aprono, due giorni prima della chiusura e la
 mattina in cui si chiudono l'app manda un promemoria a chi può ancora iscriversi: allo staff per
 i ragazzi e le ragazze della sua unità, con i nomi; ai capi e ai soci maggiorenni direttamente,
-e per rover e scolte maggiorenni anche al loro staff. Se registri un'iscrizione con una data
+e per rover e scolte maggiorenni anche al loro staff. Quello dell'apertura arriva entro le 08:00.
+Se per l'evento avete preparato chi è [da iscrivere](#preparare-chi-e-da-iscrivere), il promemoria
+elenca solo loro e va a chi avete scelto. Se registri un'iscrizione con una data
 fuori da questi giorni l'app ti avvisa, ma la registra.
 
 Le Piccole Orme sono un tipo: l'app avvisa se un bambino le ha già fatte. I campi di formazione
@@ -103,7 +105,52 @@ eventi**: **Nuova scheda**, una domanda alla volta, di tipo scelta, risposta bre
 sì/no, foto) e le riusi negli anni. Nella pagina dell'evento, in **Scheda dell'evento**,
 tocca **Scegli la scheda**: la famiglia risponde dall'app.
 
+(preparare-chi-e-da-iscrivere)=
+## Preparare chi è da iscrivere
+
+Su BuonaCaccia i posti finiscono in fretta. Prima che si aprano le iscrizioni potete preparare
+nell'app chi va iscritto, con i codici socio pronti da ricopiare. Lo può fare **ogni capo**, per
+chiunque, anche di altre unità; non può farlo un capo che aspetta ancora la registrazione su
+BuonaStrada. Ragazzi e famiglie non vedono niente e non ricevono avvisi.
+
+Nella pagina dell'evento, in **Da iscrivere**:
+
+1. Tocca **Aggiungi da iscrivere** e in **Chi** scegli una o più persone: compare solo chi
+   rispetta i vincoli dell'evento e non è già iscritto.
+2. Per chi non è capo scegli il **capo unità**: su BuonaCaccia serve il suo codice socio. Sono
+   proposti solo i capi unità in carica della sua unità; se ce n'è uno solo è già scelto.
+3. Tocca **Aggiungi**. Se sbagli, accanto al nome trovi **Togli**.
+4. In **Promemoria delle iscrizioni** tocca **Scegli a chi mandarlo** se l'iscrizione la fa un
+   altro capo: riceve il promemoria con tutti i nomi. Il capo unità indicato e il capo da
+   iscrivere lo ricevono sempre.
+
+### La pagina «Da iscrivere»
+
+Nella Home, in **Attività**, tocca **Da iscrivere su BuonaCaccia**: ci sono tutti gli eventi che
+hanno qualcuno da iscrivere, a partire da quello in cui le iscrizioni si aprono prima. Per ogni
+evento trovi le date, **Apri su BuonaCaccia** e, per ogni persona, il codice socio e il nome e il
+codice del capo unità. L'app avvisa se manca qualcosa, per esempio un codice socio o il giorno di
+apertura.
+
+**Scarica PDF** in alto dà l'elenco di tutti gli eventi su carta intestata; quello accanto a un
+evento, solo il suo.
+
+### Segnare com'è andata
+
+Dopo l'iscrizione su BuonaCaccia tocca **Inserisci l'esito**, dalla pagina «Da iscrivere» o da
+quella dell'evento. Scegli **Ammesso**, **In lista d'attesa** o **Non ammesso** e il giorno, poi
+tocca **Salva l'esito**.
+
+- Per un **minorenne** ammesso o in lista d'attesa l'app registra l'iscrizione e avvisa subito la
+  famiglia: da lì la segue lo staff della sua unità, come sotto.
+- Per un **maggiorenne** l'esito resta scritto nella pagina dell'evento; partecipa solo chi è
+  ammesso. Se dalla lista d'attesa viene ammesso, tocca **Cambia l'esito**.
+- Per chi **non è ammesso** resta scritto solo l'esito, e la famiglia non riceve avvisi.
+
 ## Registrare un'iscrizione
+
+Se non hai preparato prima chi è da iscrivere, registri qui le iscrizioni già fatte.
+
 
 Dopo aver iscritto i ragazzi/e su BuonaCaccia, li registri nell'app anche tutti insieme:
 

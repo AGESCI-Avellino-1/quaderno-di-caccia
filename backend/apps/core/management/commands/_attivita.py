@@ -666,6 +666,41 @@ def crea_attivita(email) -> None:
         f"/buonacaccia/iscrizioni/{iscrizione['id']}/liberatoria",
         _pdf_di_prova("Liberatoria di prova: modulo inventato per il manuale"),
     )
+    # Another one whose registrations open in a few days: who is to be registered (DEC-565).
+    prossimo = capo_reparto(
+        "post",
+        "/buonacaccia/eventi",
+        {
+            "titolo": "Campo di specialità di primavera",
+            "tipologia_id": specialita["id"],
+            "branche": specialita["branche"],
+            "tipo": "CAMPO",
+            "inizio": _giorno(_sabato(9), time(9)),
+            "fine": _giorno(_sabato(9) + 1, time(17)),
+            "luogo": "Base scout di Bracciano",
+            "link": "https://buonacaccia.example.invalid/campo-di-primavera",
+            "apertura_iscrizioni": (date.today() + timedelta(days=5)).isoformat(),
+            "chiusura_iscrizioni": (date.today() + timedelta(days=25)).isoformat(),
+        },
+    )
+    capo_reparto(
+        "post",
+        f"/buonacaccia/eventi/{prossimo['id']}/da-iscrivere",
+        {
+            "persone": [
+                {
+                    "persona_id": persona[nome].pk,
+                    "capo_unita_id": persona["Marco Ferri"].pk,
+                }
+                for nome in ("Alice Marino", "Matteo Greco")
+            ]
+        },
+    )
+    capo_reparto(
+        "put",
+        f"/buonacaccia/eventi/{prossimo['id']}/destinatari-promemoria",
+        {"persone": [persona["Laura Bianchi"].pk]},
+    )
 
     # The strada of a scolta (DEC-67, DEC-179…DEC-181, DEC-227): the Carta di clan in
     # force and signed, an obiettivo and a service under way, a Punto della Strada with

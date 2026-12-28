@@ -177,13 +177,14 @@ indietro: i campi piccoli (`form-control-sm`, 14 px) sono 592 in 141 file, quind
 non interviene perché lascia stare le pagine ingrandite (DEC-370). Proposta: in `theme/qdc.scss` testo di almeno 16 px in tutti
 i campi sui dispositivi touch, senza bloccare l'ingrandimento con due dita. Da provare su un iPhone vero.
 
-**PDF dei distintivi da consegnare: ordine, immagini, niente «non ancora comunicato»** (maintainer, 28/12; status VAL, non
+**PDF dei distintivi da consegnare: ordine, immagini, segni al posto delle note** (maintainer, 28/12; status VAL, non
 sviluppare prima del suo ok; cambia DEC-559). In `progressione/stampa_consegne.py`: i gruppi restano (Promesse, tappe,
 specialità e brevetti, incarichi), dentro ognuno si ordina per distintivo e poi per cognome, così quelli uguali stanno vicini;
-via «non ancora comunicato» dalle righe, al suo posto l'immagine del distintivo se caricata, solo se scelta quando si scarica
-(spenta di base, per un PDF leggero). Da chiedere: se togliere anche la riga in cima «Solo per lo staff: alcuni non sono ancora
-stati comunicati…» (proposta: lasciarla), dove mettere «consegna simbolica nel…» quando ci sono le immagini (proposta: sotto
-il nome del distintivo). Anche manuale (`capo/progressione.md`).
+nell'ultima colonna, al posto delle note, l'immagine del distintivo se caricata, solo se scelta quando si scarica (spenta di
+base, per un PDF leggero). Le note diventano segni accanto al nome del distintivo, con la leggenda solo dei segni usati:
+«(SD)» = «Solo distintivo, è già stata fatta la cerimonia» (al posto di «consegna simbolica nel…») e «*» = «Non ancora
+comunicato». Resta la riga in cima «Solo per lo staff: alcuni non sono ancora stati comunicati…». Tutto deciso il 28/12.
+Anche manuale (`capo/progressione.md`).
 
 **Il Sentiero degli squadriglieri per il capo squadriglia** (28/12; correzione del manuale e idea proposte, senza risposta del
 maintainer). Il manuale (`ragazzo/capo-squadriglia.md`) salta un passaggio: dal nome si apre la scheda, poi si tocca «Sentiero

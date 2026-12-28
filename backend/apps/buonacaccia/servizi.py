@@ -24,6 +24,8 @@ from .models import (
     BRANCA_DELLA_CATEGORIA,
     DIMENSIONE_FOTO,
     CategoriaBuonaCaccia,
+    DaIscrivere,
+    EsitoIscrizione,
     EsitoLiberatoria,
     EventoBuonaCaccia,
     IscrizioneBuonaCaccia,
@@ -324,6 +326,21 @@ def _partecipazione(evento: Evento, persona: Persona, utente) -> Partecipazione:
     return partecipazione
 
 
+def blocca_voce(evento: Evento, persona: Persona) -> DaIscrivere | None:
+    """The person's entry among who is to be registered (DEC-565), locked until the end of
+    the transaction, so that two capi do not record the same registration twice."""
+    return DaIscrivere.objects.select_for_update().filter(evento=evento, persona=persona).first()
+
+
+def scrivi_esito(voce: DaIscrivere | None, esito: str, il: date, utente) -> None:
+    """The outcome on the entry, if there is one, also when the registration is recorded
+    without passing from it (DEC-565)."""
+    if voce is None or voce.esito == esito:
+        return
+    voce.esito, voce.esito_il, voce.esito_di = esito, il, utente
+    voce.save()
+
+
 # --- Registrations of minors (DEC-158) --------------------------------------------------------
 
 
@@ -353,6 +370,7 @@ def iscrivi(
         raise ValidationError("Un'iscrizione nuova è ammessa o in lista d'attesa.")
     if iscritto_il > oggi():
         raise ValidationError("La data dell'iscrizione non può essere nel futuro.")
+    voce = blocca_voce(evento, persona)
     gia = IscrizioneBuonaCaccia.objects.filter(
         partecipazione__evento=evento, partecipazione__persona=persona
     ).first()
@@ -374,6 +392,7 @@ def iscrivi(
     iscrizione.save()
     if importo:
         imposta_quota(iscrizione, importo, scadenza_quota, utente)
+    scrivi_esito(voce, stato, iscritto_il, utente)
     return iscrizione
 
 
@@ -877,12 +896,38 @@ def segna_partecipazione(
         raise ValidationError("Vale solo per gli eventi su BuonaCaccia.")
     if persona.e_minorenne():
         raise ValidationError("Per un minorenne lo staff registra l'iscrizione.")
+    voce = blocca_voce(evento, persona)
     gia = evento.partecipazioni.filter(persona=persona, stato=StatoPartecipazione.INVITATO)
     if not gia.exists():  # the fee of one already there may change whatever the constraints
         controlla_vincoli(evento, persona)
     partecipazione = _partecipazione(evento, persona, utente)
     imposta_quota_versata(partecipazione, quota_versata, pagata_dal_gruppo, cassa, utente)
+    scrivi_esito(voce, EsitoIscrizione.AMMESSO, oggi(), utente)
     return partecipazione
+
+
+@transaction.atomic
+def togli_partecipazione(evento: Evento, persona: Persona) -> None:
+    """An adult no longer takes part: the entry that admitted them goes too (DEC-565)."""
+    voce = blocca_voce(evento, persona)
+    tolte, _ = Partecipazione.objects.filter(
+        evento=evento, persona=persona, iscrizione_buonacaccia__isnull=True
+    ).delete()
+    if tolte and voce is not None and voce.esito == EsitoIscrizione.AMMESSO:
+        voce.delete()
+
+
+def segui_partecipazione(partecipazione: Partecipazione, utente) -> None:
+    """An adult says from the event's page that they do not take part, or that they will
+    after all: the entry among who is to be registered follows (DEC-565). With a minor's
+    registration that one tells how it went."""
+    if IscrizioneBuonaCaccia.objects.filter(partecipazione=partecipazione).exists():
+        return
+    voce = blocca_voce(partecipazione.evento, partecipazione.persona)
+    if partecipazione.stato == StatoPartecipazione.INVITATO:
+        scrivi_esito(voce, EsitoIscrizione.AMMESSO, oggi(), utente)
+    elif voce is not None and voce.esito == EsitoIscrizione.AMMESSO:
+        voce.delete()
 
 
 def imposta_quota_versata(

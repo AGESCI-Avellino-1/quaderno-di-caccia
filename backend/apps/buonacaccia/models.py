@@ -16,6 +16,8 @@ to BuonaCaccia.
 - the photo, prepared as a JPEG of at most 1 MB (DEC-162);
 - the family's fee, without family discount; the payment to BuonaCaccia is an outflow in
   A.2 (DEC-163);
+- who is to be registered, prepared before BuonaCaccia opens and closed with the outcome
+  (DEC-565);
 - adults register by themselves: only their participation; for capi training camps also
   the fee they paid, listed for the Zona at the end of the year (DEC-164).
 """
@@ -188,6 +190,10 @@ class EventoBuonaCaccia(ModelloTracciato, Vincoli):
     chiusura_iscrizioni = models.DateField(null=True, blank=True)
     # Reminders of the window already sent, keyed with their date (DEC-521).
     promemoria = models.JSONField(default=dict, blank=True)
+    # The capi who also get the reminders about who is to be registered (DEC-565).
+    destinatari_promemoria = models.ManyToManyField(
+        "anagrafica.Persona", blank=True, related_name="promemoria_buonacaccia"
+    )
 
     class Meta:
         verbose_name = "evento su BuonaCaccia"
@@ -222,6 +228,55 @@ class EventoBuonaCaccia(ModelloTracciato, Vincoli):
         if self.tipo_campo in (TipoCampoFormazione.MODULO, TipoCampoFormazione.ALTRO):
             return f"{self.get_tipo_campo_display()}: {self.specifica}"
         return self.get_tipo_campo_display()
+
+
+# --- Who is to be registered (DEC-565) -------------------------------------------------------
+
+
+class EsitoIscrizione(models.TextChoices):
+    AMMESSO = "AMMESSO", "Ammesso"
+    IN_ATTESA = "IN_ATTESA", "In lista d'attesa"
+    NON_AMMESSO = "NON_AMMESSO", "Non ammesso"
+
+
+class DaIscrivere(ModelloTracciato):
+    """A member or a capo to register on BuonaCaccia, then how it went. For a minor
+    admitted or on the waiting list the record from then on is `IscrizioneBuonaCaccia`."""
+
+    evento = models.ForeignKey(
+        "eventi.Evento", on_delete=models.CASCADE, related_name="da_iscrivere"
+    )
+    persona = models.ForeignKey(
+        "anagrafica.Persona", on_delete=models.CASCADE, related_name="da_iscrivere"
+    )
+    # BuonaCaccia asks their codice socio for who is not a capo.
+    capo_unita = models.ForeignKey(
+        "anagrafica.Persona",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="da_iscrivere_come_capo_unita",
+    )
+    aggiunta_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    # Empty: still to be registered.
+    esito = models.CharField(max_length=12, choices=EsitoIscrizione.choices, blank=True)
+    esito_il = models.DateField(null=True, blank=True)
+    esito_di = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "persona da iscrivere su BuonaCaccia"
+        verbose_name_plural = "persone da iscrivere su BuonaCaccia"
+        constraints = [
+            models.UniqueConstraint(fields=["evento", "persona"], name="da_iscrivere_unica")
+        ]
+
+    def __str__(self) -> str:
+        # No name: the audit log keeps this text after the row is taken away.
+        return f"Da iscrivere a {self.evento}"
 
 
 # --- Event forms (DEC-161) ----------------------------------------------------------------

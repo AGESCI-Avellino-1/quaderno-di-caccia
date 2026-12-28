@@ -642,6 +642,7 @@ def cambia_serie(
 # --- Participants ------------------------------------------------------------------------------
 
 
+@transaction.atomic
 def non_partecipa(partecipazione: Partecipazione, utente, si: bool = True) -> None:
     """The family says the member will not take part (or will, after all)."""
     if partecipazione.stato == StatoPartecipazione.NON_INVITATO:
@@ -649,6 +650,10 @@ def non_partecipa(partecipazione: Partecipazione, utente, si: bool = True) -> No
     partecipazione.stato = StatoPartecipazione.NON_PARTECIPA if si else StatoPartecipazione.INVITATO
     partecipazione.cambiato_da = utente
     partecipazione.save()
+    if partecipazione.evento.livello == Livello.ESTERNO:
+        from apps.buonacaccia.servizi import segui_partecipazione
+
+        segui_partecipazione(partecipazione, utente)
     _allinea_quote(partecipazione.evento)
 
 

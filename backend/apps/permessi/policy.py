@@ -1978,6 +1978,14 @@ def puo_scegliere_soci_buonacaccia(user) -> bool:
     return e_capo(user) and not e_capo_in_attesa(user)
 
 
+def puo_gestire_da_iscrivere(user) -> bool:
+    """Who is to be registered on BuonaCaccia (DEC-565): every capo sees all of it, adds,
+    takes away and records the outcome for anyone, also of other units; not a capo still
+    waiting for BuonaStrada (DEC-123). The registration made stays with
+    `puo_gestire_iscrizione_buonacaccia`, its management link too (DEC-159)."""
+    return e_capo(user) and not e_capo_in_attesa(user)
+
+
 def puo_creare_evento_buonacaccia(user) -> bool:
     """Who registers someone: the capi; an adult member for themself (DEC-164)."""
     if e_capo(user):

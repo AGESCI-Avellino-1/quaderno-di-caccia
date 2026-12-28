@@ -11,7 +11,9 @@ class BuonaCacciaConfig(AppConfig):
         from . import models
 
         auditlog.register(
-            models.EventoBuonaCaccia, m2m_fields={"soci"}, exclude_fields=["promemoria"]
+            models.EventoBuonaCaccia,
+            m2m_fields={"soci", "destinatari_promemoria"},
+            exclude_fields=["promemoria"],
         )
         auditlog.register(models.TipologiaBuonaCaccia)
         auditlog.register(models.ModelloScheda)
@@ -22,3 +24,4 @@ class BuonaCacciaConfig(AppConfig):
             models.IscrizioneBuonaCaccia, exclude_fields=["link_gestione", "promemoria"]
         )
         auditlog.register(models.QuotaFormazione)
+        auditlog.register(models.DaIscrivere)

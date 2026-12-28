@@ -412,3 +412,17 @@ def test_eta_future_e_eta_delle_branche(capo, capogruppo, csq, ragazza, genitore
     admin = User.objects.create_user(email="admin@example.invalid", amministratore_tecnico=True)
     assert policy.puo_modificare_eta_branche(admin)
     assert not policy.vede_eta_future(admin)
+
+
+def test_chi_prepara_le_iscrizioni_su_buonacaccia(
+    capo, capogruppo, csq, ragazza, genitore, estraneo
+):
+    """DEC-565: every capo, whatever their role; not one «in attesa», nobody else."""
+    senza_incarichi = crea_capo("Ivo", "Libero", "ivo@example.invalid")
+    for chi in (capo, capogruppo, senza_incarichi):
+        assert policy.puo_gestire_da_iscrivere(chi.utente), chi
+    in_attesa = crea_capo("Nuovo", "Entrato", "nuovo@example.invalid")
+    in_attesa.codice_socio = "9000000031"
+    in_attesa.save()
+    for chi in (in_attesa, csq, ragazza, genitore, estraneo):
+        assert not policy.puo_gestire_da_iscrivere(chi.utente), chi

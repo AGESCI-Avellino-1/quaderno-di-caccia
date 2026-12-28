@@ -5,6 +5,24 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.34.1 — 28 dicembre 2026
+
+### Novità
+
+**Da iscrivere su BuonaCaccia: il motivo di chi non si può scegliere**. Se cerchi una persona che non rispetta i vincoli dell'evento, o che è già iscritta, l'app la mostra con il motivo, per esempio il livello di formazione troppo basso, invece di «Nessuno con questo nome». Da lì apri la sua scheda, se c'è un dato da correggere.
+
+**Correggi un dato, più in vista**: nella scheda di una persona il riquadro **Dati di BuonaStrada** è ora nel gruppo **Dati**, e prima di tutto chiede di scegliere il dato da correggere.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.34.1
+```
+
+Provata con i test, anche su PostgreSQL. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.34.0 — 28 dicembre 2026
 
 ### Novità

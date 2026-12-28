@@ -131,6 +131,26 @@ def _progressione(user, persona: Persona, dal: date, al: date) -> list[dict]:
     return voci
 
 
+def _nome_percorso(user, persona: Persona, al: date) -> str:
+    """The ragazzi never read «Progressione Personale» (DEC-564): Pista, Sentiero or Strada, by
+    the branch they were in; the capi and the parents do."""
+    from apps.progressione.api import ambiente
+    from apps.progressione.models import PeriodoBranca
+
+    propria = policy.persona_di(user)
+    if policy.e_capo(user) or propria is None or propria.pk != persona.pk:
+        return "Progressione Personale"
+    periodo = (
+        PeriodoBranca.objects.filter(persona=persona, data_inizio__lte=al)
+        .order_by("data_inizio")
+        .last()
+    )
+    branca = periodo.branca if periodo else None
+    if branca == "LC":
+        return {"GIUNGLA": "Pista", "BOSCO": "Sentiero"}.get(ambiente(persona), "Pista e sentiero")
+    return {"EG": "Sentiero", "RS": "Strada"}.get(branca, "Il mio percorso")
+
+
 def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
     """Every section the user may read, for the year (DEC-38): the reads of special
     data go into the access log (DEC-101)."""
@@ -238,7 +258,9 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
     if policy.puo_vedere_progressione(user, persona):
         sezioni.append(
             _sezione(
-                "Progressione Personale", _progressione(user, persona, dal, al), "Nulla nell'anno."
+                _nome_percorso(user, persona, al),
+                _progressione(user, persona, dal, al),
+                "Nulla nell'anno.",
             )
         )
 

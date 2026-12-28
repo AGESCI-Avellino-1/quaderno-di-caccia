@@ -430,6 +430,37 @@ select.form-control {
   white-space: nowrap;
 }
 
+// An iPhone zooms the page into a field whose text is under 16px and never zooms back, leaving
+// the header out of reach (DEC-561). Fields only, on touch screens: two fingers still zoom.
+@media (pointer: coarse) {
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='button'],
+    [type='submit'],
+    [type='range'],
+    .form-control-lg
+  ),
+  select:not(.form-control-lg),
+  textarea:not(.form-control-lg),
+  [contenteditable='true'] {
+    font-size: max(1rem, 16px);
+  }
+}
+
+// What is not saved yet, always in sight at the bottom of the page (DEC-562).
+.qdc-non-salvate {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+  background: var(--bs-bg-body);
+  border: 1px solid var(--ag-primary);
+  border-radius: 0.5rem;
+  box-shadow: 0 -0.25rem 0.75rem rgb(0 0 0 / 15%);
+}
+
 // --- Email templates (DEC-250) ------------------------------------------------------------
 .qdc-editor-testo {
   // Bootstrap 6's .form-control is a flex row: the paragraphs must stack.

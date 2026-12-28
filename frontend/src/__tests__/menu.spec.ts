@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Profilo } from '@/api/qdc'
-import { gruppiMenu, nomeProgressione, vociProfilo } from '@/navigazione/menu'
+import { gruppiMenu, nomeProgressione, titoloPagina, vociProfilo } from '@/navigazione/menu'
 
 const BASE: Profilo = {
   email: 'x@example.invalid',
@@ -109,6 +109,29 @@ describe('menu', () => {
     expect(nomeProgressione({ ...ragazzo, branca: 'capi', capo: true })).toBe(
       'Progressione personale',
     )
+  })
+
+  it('the ragazzi never read «Progressione personale», the capi and the parents do', () => {
+    const ragazzo = { ...BASE, persona: io }
+    const titolo = (p: Partial<Profilo>) => titoloPagina('sentiero', { ...ragazzo, ...p })
+    expect(titolo({ branca: 'eg' })).toBe('Sentiero')
+    expect(titolo({ branca: 'rs' })).toBe('Strada')
+    expect(titolo({ branca: 'lc', ambiente: 'GIUNGLA' })).toBe('Pista')
+    expect(titolo({ branca: 'lc', ambiente: 'BOSCO' })).toBe('Sentiero')
+    expect(titolo({ branca: 'capi', capo: true })).toBe('Progressione personale')
+    expect(titolo({ branca: 'generico' })).toBe('Progressione personale')
+    expect(titoloPagina('eventi', ragazzo)).toBe('Eventi')
+    const tutto = JSON.stringify(gruppiMenu({ ...ragazzo, branca: 'eg', squadriglie_guidate: [4] }))
+    expect(tutto.toLowerCase()).not.toContain('progressione personale')
+  })
+
+  it('the CSQ finds the Sentiero of their patrol, the others do not', () => {
+    const csq = { ...BASE, persona: io, branca: 'eg' as const, squadriglie_guidate: [4] }
+    expect(voci(csq, 'progressione')).toEqual([
+      'Il mio Sentiero',
+      'Il Sentiero della mia squadriglia',
+    ])
+    expect(voci({ ...csq, squadriglie_guidate: [] }, 'progressione')).toEqual(['Il mio Sentiero'])
   })
 
   it("describes the child's Progressione with the branch's words", () => {

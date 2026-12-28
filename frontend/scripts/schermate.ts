@@ -480,6 +480,12 @@ const SCENE: Scena[] = [
   },
   { nome: 'ragazzo/squadriglia', chi: 'capoSquadriglia', percorso: '/squadriglia', intera: true },
   {
+    nome: 'ragazzo/sentiero-squadriglia',
+    chi: 'capoSquadriglia',
+    percorso: '/squadriglia/sentiero',
+    intera: true,
+  },
+  {
     nome: 'ragazzo/nota-csq',
     chi: 'capoSquadriglia',
     percorso: '/squadriglia',

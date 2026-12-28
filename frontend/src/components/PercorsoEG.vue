@@ -68,7 +68,7 @@ async function passo(azione: AzionePercorso, corpo: Record<string, string> = {})
       percorso: percorsoAzione(props.tipo, props.voce.id, azione),
       corpo,
       // Stored in clear in the queue: no names, no text.
-      descrizione: `Progressione: ${azione.replace('_', ' ')} (n. ${props.voce.id})`,
+      descrizione: `Percorso: ${azione.replace('_', ' ')} (n. ${props.voce.id})`,
     }),
   )
   if (!esito) return

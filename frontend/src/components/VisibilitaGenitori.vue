@@ -22,7 +22,7 @@ const salvato = ref(false)
 const voci = [
   { chiave: 'contatti', etichetta: 'Contatti e indirizzo' },
   { chiave: 'sanitarie', etichetta: 'Farmaci, allergie e alimentazione' },
-  { chiave: 'scheda', etichetta: 'La mia scheda e le attività (unità, presenze, progressione)' },
+  { chiave: 'scheda', etichetta: 'La mia scheda e le attività (unità, presenze, percorso)' },
   { chiave: 'quote', etichetta: 'Le mie quote, i pagamenti e le ricevute' },
 ] as const
 

@@ -45,7 +45,7 @@ lui le riunioni (per esempio quando sei assente): scegli chi in **Delega a** e t
 In **La mia squadriglia**, **Distintivi da ricevere** elenca quelli che gli squadriglieri hanno già
 conquistato ma non hanno ancora ricevuto. Se manca una specialità o un brevetto che qualcuno ha
 conquistato, tocca **Segnala una conquista**, scegli chi e quale, poi **Segnala allo staff**. Entra
-nella sua Progressione, e lui o lei la vede, solo quando lo staff la conferma. Il vice non ha questa
+nel suo Sentiero, e lui o lei la vede, solo quando lo staff la conferma. Il vice non ha questa
 parte.
 
 ## L'animale della squadriglia
@@ -90,8 +90,16 @@ I verbali della squadriglia li ritrovi tutti, anno per anno, nella pagina **Verb
 
 ## Il cammino degli squadriglieri
 
-Tocca il nome di uno squadrigliere: vedi il suo Sentiero (mete, impegni, specialità e
-brevetti, tranne quello che ha segnato come riservato). Puoi toccare **Pronto per la
+Nel menu, in **Il mio Sentiero**, tocca **Il Sentiero della mia squadriglia**: di ogni squadrigliere
+vedi la tappa, quanti impegni ha in corso e quante specialità ha. La pagina funziona anche senza rete.
+
+:::{container} schermate
+![Il Sentiero della squadriglia sul telefono](../img/ragazzo/sentiero-squadriglia-telefono.png){.telefono width="30%"}
+![Il Sentiero della squadriglia sul computer](../img/ragazzo/sentiero-squadriglia-computer.png){.computer width="65%"}
+:::
+
+Tocca un nome per aprire il suo Sentiero: mete, impegni, specialità e
+brevetti, tranne quello che ha segnato come riservato. Puoi toccare **Pronto per la
 verifica** anche al suo posto, quando ne avete parlato.
 
 Puoi anche aggiungere le sue specialità e i suoi brevetti, sia quelli da conquistare sia quelli
@@ -101,7 +109,7 @@ squadriglia non li aggiunge.
 
 ## Le note
 
-Nella pagina di uno squadrigliere puoi scrivere una nota, per esempio su come è andata
+Nella pagina di uno squadrigliere (in **La mia squadriglia** tocca il suo nome) puoi scrivere una nota, per esempio su come è andata
 un'uscita.
 
 1. Tocca **Nuova nota** e scrivi.

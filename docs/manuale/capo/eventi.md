@@ -98,6 +98,10 @@ Anche senza rete:
    vuoti (chi ha detto che non viene diventa giustificato).
 2. Tocca **Salva le presenze**. Senza rete restano sul telefono e partono quando torna.
 
+Finché non salvi, in fondo allo schermo resta la barra **Modifiche non salvate**, con lo stesso
+pulsante. Se esci dalla pagina l'app ti chiede cosa fare: **Salva ed esci**, **Esci senza salvare** o
+**Resta**.
+
 :::{container} schermate
 ![Le presenze sul telefono](../img/capo/presenze-telefono.png){.telefono width="30%"}
 ![Le presenze sul computer](../img/capo/presenze-computer.png){.computer width="65%"}
@@ -114,7 +118,7 @@ ogni anno.
 Negli eventi (non nelle riunioni), sotto i partecipanti c'è **Staff**: l'app propone già i capi delle unità coinvolte (capo unità e
 staff). Segna anche loro **Presente** o **Assente** e, con **Aggiungi un capo**, scegli dalla
 Comunità Capi chi è venuto a dare una mano; **Togli** lo leva se l'hai aggiunto per errore. Si
-salvano con **Salva le presenze**, anche senza rete. I capi segnati presenti contano nel budget del
+salvano con **Salva le presenze**, anche senza rete: finché non lo tocchi, chi hai aggiunto non è salvato. I capi segnati presenti contano nel budget del
 campo (al posto dello staff delle unità), nei totali delle presenze dell'anno e, se l'evento ha
 una quota per i capi, la ricevono loro.
 

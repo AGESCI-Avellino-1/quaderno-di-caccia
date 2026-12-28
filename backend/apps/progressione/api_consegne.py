@@ -102,9 +102,10 @@ def distintivi_miei(request):
 
 
 @router.get("/distintivi-da-consegnare.pdf")
-def distintivi_pdf(request, unita: int | None = None):
+def distintivi_pdf(request, unita: int | None = None, immagini: bool = False):
     """The sheet for one of the staff's units, or for all of them; never stored. The badges the
-    ragazzi do not know of are in it too, marked: for the staff only."""
+    ragazzi do not know of are in it too, marked: for the staff only. `immagini`: with a picture
+    of each badge (DEC-563)."""
     unita_scelte = [
         u
         for u in policy.unita_distintivi_da_consegnare(request.auth)
@@ -112,7 +113,9 @@ def distintivi_pdf(request, unita: int | None = None):
     ]
     if not unita_scelte:
         raise HttpError(403, "Il foglio dei distintivi lo scarica lo staff dell'unità.")
-    risposta = HttpResponse(stampa_consegne.pdf(unita_scelte), content_type="application/pdf")
+    risposta = HttpResponse(
+        stampa_consegne.pdf(unita_scelte, immagini), content_type="application/pdf"
+    )
     risposta["Content-Disposition"] = 'attachment; filename="distintivi-da-consegnare.pdf"'
     risposta["Cache-Control"] = "no-store"
     return risposta

@@ -86,7 +86,10 @@ const stati = computed(() =>
 // What will be recorded, or why it cannot be.
 const impedimento = computed(() => {
   if (!scheda.value || !modulo.cosa) return ''
-  if (!periodo.value) return 'Il percorso non è ancora aperto: aprilo dalla sua Progressione.'
+  if (!periodo.value)
+    return props.segnala
+      ? 'Il percorso non è ancora aperto: lo apre lo staff.'
+      : 'Il percorso non è ancora aperto: aprilo dalla sua Progressione.'
   if (modulo.cosa === 'PROMESSA' && periodo.value.promessa) return 'La Promessa è già registrata.'
   if (modulo.cosa === 'TAPPA' && (!tappa.value || tappa.value.completata))
     return "L'ultima tappa è già riconosciuta."

@@ -62,7 +62,14 @@ function insieme(elenco: 'comunicati' | 'da_comunicare' | 'consegnati') {
     .sort((a, b) => a.persona.localeCompare(b.persona))
 }
 const piu = computed(() => viste.value.length > 1)
-const pdf = computed(() => distintiviDaConsegnarePdf(props.id ?? scelta.value))
+// The pictures in the sheet are a choice, for a light file (DEC-563).
+const conImmagini = ref(false)
+const haImmagini = computed(() =>
+  [...(dati.value?.comunicati ?? []), ...(dati.value?.da_comunicare ?? [])].some((v) => v.immagine),
+)
+const pdf = computed(() =>
+  distintiviDaConsegnarePdf(props.id ?? scelta.value, conImmagini.value && haImmagini.value),
+)
 
 async function fatto(messaggio: string) {
   aggiungi.value = false
@@ -139,6 +146,10 @@ const elenchi = computed(() =>
         <a v-if="dati.puo_gestire" :href="pdf" class="btn btn-sm btn-solid theme-primary" download
           >Scarica PDF</a
         >
+        <div v-if="dati.puo_gestire && haImmagini" class="form-field">
+          <input id="pdf-immagini" v-model="conImmagini" type="checkbox" class="check" />
+          <label class="small" for="pdf-immagini">Immagini dei distintivi nel PDF</label>
+        </div>
         <button
           v-if="dati.puo_gestire && dati.branca && !aggiungi"
           type="button"

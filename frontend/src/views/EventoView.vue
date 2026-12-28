@@ -26,6 +26,7 @@ import VerbaliCollegati from '@/components/VerbaliCollegati.vue'
 import EventoBC from '@/components/EventoBC.vue'
 import GruppoPagina from '@/components/GruppoPagina.vue'
 import { dataEOra } from '@/eventi/orario'
+import ModificheNonSalvate from '@/components/ModificheNonSalvate.vue'
 import ModificaRiunione from '@/components/ModificaRiunione.vue'
 import QuotaEvento from '@/components/QuotaEvento.vue'
 import RendicontoEvento from '@/components/RendicontoEvento.vue'
@@ -161,11 +162,20 @@ async function salvaModifica() {
 
 const chiave = () => `evento:${props.id}`
 
+// The marks not saved yet stay through the page's other actions («Non invitare», a change to
+// the event), which read the event again (DEC-562); another event starts clean.
 function mostra(dati: DettaglioEvento) {
+  const stesso = evento.value?.id === dati.id
+  const segni = stesso
+    ? modificate.value.map((p) => [p.persona_id, presenze[p.persona_id] ?? null] as const)
+    : []
+  const nuovi = stesso ? aggiunti.value : []
   evento.value = dati
   for (const p of dati.partecipanti) presenze[p.persona_id] = p.presenza
   for (const c of dati.staff ?? []) presenze[c.persona_id] = c.presenza
-  aggiunti.value = []
+  const salvati = new Set((dati.staff ?? []).map((c) => c.persona_id))
+  aggiunti.value = nuovi.filter((c) => !salvati.has(c.persona_id) && presenze[c.persona_id])
+  for (const [persona, stato] of segni) presenze[persona] = stato
   versioneTabella.value++
 }
 const versioneTabella = ref(0)
@@ -246,8 +256,8 @@ const presenzeInviate = ref(0)
 // The assembly's minutes saved: the linked ones (the budget's) read their preview again.
 const verbaleSalvato = ref(0)
 
-async function salvaPresenze() {
-  if (!evento.value) return
+async function salvaPresenze(): Promise<boolean> {
+  if (!evento.value) return false
   const segni = modificate.value.map((p) => ({
     persona_id: p.persona_id,
     stato: presenze[p.persona_id] ?? null,
@@ -261,7 +271,7 @@ async function salvaPresenze() {
       descrizione: `Presenze di ${segni.length} soci (evento n. ${props.id})`,
     }),
   )
-  if (!risultato) return
+  if (!risultato) return false
   // Keep the device copy in step, so the marks are there offline too.
   const copia: DettaglioEvento = {
     ...evento.value,
@@ -280,7 +290,11 @@ async function salvaPresenze() {
   esito.value = risultato.inCoda
     ? 'Presenze salvate su questo dispositivo: saranno inviate appena torna la rete.'
     : 'Presenze salvate.'
+  return true
 }
+const nonSalvate = computed(
+  () => !!evento.value?.puo_presenze && !evento.value.annullato && modificate.value.length > 0,
+)
 
 async function partecipa(persona: number, si: boolean) {
   esito.value = ''
@@ -305,6 +319,8 @@ const eliminazione = reactive({ aperta: false, avvisa: false })
 async function elimina() {
   const fatto = await esegui(() => api.eliminaRiunione(props.id, eliminazione.avvisa))
   if (fatto === undefined) return
+  // Nothing left to save.
+  for (const p of modificate.value) presenze[p.persona_id] = p.presenza
   await router.push({ name: 'riunioni' })
 }
 
@@ -911,6 +927,9 @@ useGruppiPagina('evento', () => {
               >
                 Aggiungi
               </button>
+              <span class="form-text w-100 mt-0">
+                Dopo averlo aggiunto tocca «Salva le presenze», altrimenti si perde.
+              </span>
             </form>
           </section>
 
@@ -985,5 +1004,12 @@ useGruppiPagina('evento', () => {
         </div>
       </div>
     </section>
+    <ModificheNonSalvate
+      :presenti="nonSalvate"
+      pulsante="Salva le presenze"
+      :salva="salvaPresenze"
+      :in-corso="inCorso"
+      :errore="errore"
+    />
   </section>
 </template>

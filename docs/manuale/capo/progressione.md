@@ -101,7 +101,10 @@ l'hai data davvero, che non può essere prima dell'inizio dell'incarico.
 **Il foglio da stampare.** **Scarica PDF** prepara il foglio delle unità che stai guardando: in cima
 i pezzi da preparare, con quanti ce ne sono in deposito, poi chi li deve ricevere, con una casella
 da spuntare: prima le Promesse, poi le tappe, poi specialità e brevetti, in fondo le barrette. Lo scarica solo lo staff.
-Ci sono anche quelli non ancora comunicati, segnati così: attenzione a dove lasci il foglio.
+In ogni parte i distintivi uguali sono vicini. Accanto al nome del distintivo, **(SD)** vuol dire «solo
+distintivo»: la cerimonia è già stata fatta. L'asterisco segna quelli non ancora comunicati: attenzione a dove
+lasci il foglio. Con **Immagini dei distintivi nel PDF** c'è anche la figura di ognuno, se il gruppo ha
+caricato le immagini; senza, il file è più leggero.
 
 **Consegnare.** Tocca **Consegna…** e scegli:
 

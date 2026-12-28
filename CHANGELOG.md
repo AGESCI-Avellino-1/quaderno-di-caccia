@@ -5,6 +5,32 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.33.0 — 28 dicembre 2026
+
+### Novità
+
+**iPhone, pagina ingrandita**: dopo aver scritto in un campo la pagina restava più grande dello schermo, con il menu fuori vista. Su telefoni e tablet il testo dei campi ora è un po' più grande, così l'iPhone non ingrandisce più da solo.
+
+**Presenze non salvate**: nella pagina di un evento, finché ci sono presenze o capi aggiunti da salvare, in fondo allo schermo resta una barra con **Salva le presenze**. Se esci senza salvare, l'app ti chiede cosa fare.
+
+**Distintivi da consegnare, il foglio da stampare**: i distintivi uguali sono vicini. **(SD)** segna quelli per cui manca solo il distintivo, l'asterisco quelli non ancora comunicati. Quando lo scarichi puoi scegliere di aggiungere le immagini.
+
+**Il Sentiero della mia squadriglia**: una nuova voce di menu per il capo squadriglia, con la tappa, gli impegni e le specialità di ogni squadrigliere e il suo Sentiero a portata di dito.
+
+**Pista, Sentiero, Strada**: i ragazzi e le ragazze non leggono più «Progressione Personale», ma il nome che usano nella loro branca.
+
+### Aggiornare
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.33.0
+```
+
+Il database non cambia.
+
+Provata con i test, anche su PostgreSQL; la correzione per l'iPhone non è ancora stata provata su un telefono vero. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.32.0 — 27 dicembre 2026
 
 ### Novità

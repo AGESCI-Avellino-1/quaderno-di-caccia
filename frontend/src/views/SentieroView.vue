@@ -485,7 +485,7 @@ useGruppiPagina('sentiero', () => [
       </template>
     </div>
     <p v-if="periodo && !strumenti" class="small fg-2 mb-5">
-      Gli strumenti della progressione di questa branca arriveranno nei prossimi aggiornamenti.
+      Gli strumenti per il percorso di questa branca arriveranno nei prossimi aggiornamenti.
     </p>
     <div class="accordion" data-gruppi>
       <GruppoPagina v-if="periodo" chiave="tappe" :titolo="rs ? 'Passi' : lc ? 'Momenti' : 'Tappe'">

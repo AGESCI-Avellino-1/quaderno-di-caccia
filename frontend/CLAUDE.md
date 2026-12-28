@@ -63,6 +63,10 @@ vite-plugin-pwa 2 · Vitest 5. Node 26. Read the root `CLAUDE.md` first.
   verification", "needs TOTP"), not an error — see `flussoInSospeso()`. Verify
   payloads at `/_allauth/openapi.html` before adding calls.
 - Prop names: `key` is reserved in Vue — route params are named `chiave`.
+- The ragazzi never read «Progressione Personale» (DEC-564): use `nomeCammino()` / `titoloPagina()`
+  of `navigazione/menu.ts` for a name they may see.
+- A form far from its save button uses `ModificheNonSalvate.vue` (bar and question before leaving,
+  DEC-562). Fields have at least 16px of text on touch screens (`theme/qdc.scss`, DEC-561).
 - UI text in Italian, short, no acronyms without explanation (users are capi and
   parents). Use Bootstrap classes and theme variables (`var(--ag-primary)`), no inline
   colours.

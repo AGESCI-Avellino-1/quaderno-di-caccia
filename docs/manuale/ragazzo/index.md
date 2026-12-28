@@ -3,8 +3,8 @@
 ## Chi sei, cosa puoi fare
 
 Sei un esploratore o una guida, un rover o una scolta, oppure un lupetto o una coccinella
-con un account tuo. Nel Quaderno di Caccia vedi il tuo cammino (la Progressione
-Personale), gli eventi della tua unità, gli avvisi dei capi e la tua scheda.
+con un account tuo. Nel Quaderno di Caccia vedi il tuo cammino (la Pista,
+il Sentiero o la Strada), gli eventi della tua unità, gli avvisi dei capi e la tua scheda.
 
 Puoi avere un account tuo dai 14 anni; prima, solo se i tuoi genitori sono d'accordo. Te
 lo apre un capo con un invito.

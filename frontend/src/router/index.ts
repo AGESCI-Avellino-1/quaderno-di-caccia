@@ -1,11 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
+import { titoloPagina } from '@/navigazione/menu'
 import * as cassaforte from '@/sicurezza/cassaforte'
 import { controllaRevoca } from '@/sicurezza/dispositivo'
 import { useSessioneStore } from '@/stores/sessione'
 import { useSitoStore } from '@/stores/sito'
-
-import { PAGINE } from './pagine'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -500,6 +499,12 @@ const router = createRouter({
       props: (rotta) => ({ id: Number(rotta.params.id) }),
     },
     {
+      // The Sentiero of the members, for their CSQ; the API decides (DEC-564).
+      path: '/squadriglia/sentiero',
+      name: 'sentiero-squadriglia',
+      component: () => import('@/views/SentieroSquadrigliaView.vue'),
+    },
+    {
       // The Carta di clan: clan, novices, parents and capi; the API decides (DEC-228).
       path: '/unita/:id(\\d+)/carta-clan',
       name: 'carta-clan',
@@ -755,7 +760,7 @@ router.beforeEach(async (verso) => {
 router.afterEach((verso, da) => {
   // Only the query changed (a group opened, DEC-426; a filter): the same page keeps its name.
   if (verso.path === da.path && da.name) return
-  useSitoStore().pagina = PAGINE[String(verso.name)]?.titolo ?? ''
+  useSitoStore().pagina = titoloPagina(String(verso.name), useSessioneStore().profilo)
 })
 
 export default router

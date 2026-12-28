@@ -4596,8 +4596,12 @@ export const fascicoloAnnoPdf = (persona: number, anno: number) =>
   `/api/v1/persone/${persona}/fascicolo-anno.pdf?anno=${anno}`
 /** The open draft of the patrols as a PDF, for the Co.Ca. (DEC-411). */
 /** The staff's sheet of the badges to hand over (DEC-559): one unit, or all of theirs. */
-export const distintiviDaConsegnarePdf = (unita: number | null) =>
-  `/api/v1/distintivi-da-consegnare.pdf${unita ? `?unita=${unita}` : ''}`
+export function distintiviDaConsegnarePdf(unita: number | null, immagini = false) {
+  const scelte = new URLSearchParams()
+  if (unita) scelte.set('unita', String(unita))
+  if (immagini) scelte.set('immagini', 'true')
+  return `/api/v1/distintivi-da-consegnare.pdf${scelte.size ? `?${scelte}` : ''}`
+}
 export const bozzaSquadrigliePdf = (bozza: number) => `/api/v1/bozze-squadriglie/${bozza}/bozza.pdf`
 
 export const reportPassaggioPdf = (passaggio: number, persona: number) =>
@@ -4992,6 +4996,22 @@ export interface SentieroUnita {
   branca: string
   ragazzi: RagazzoSentiero[]
   puo_gestire: boolean
+  simboli?: SimboliReparto
+}
+
+/** The Sentiero of a patrol's members, for their CSQ (DEC-564). */
+export interface SentieroSquadriglia {
+  squadriglia_id: number
+  squadriglia: string
+  ragazzi: {
+    persona_id: number
+    persona: string
+    sentiero_aperto: boolean
+    tappa: string | null
+    immagine: string
+    impegni_in_corso: number
+    specialita: number
+  }[]
   simboli?: SimboliReparto
 }
 
@@ -7097,6 +7117,8 @@ export const api = {
       corpo: dati,
     }),
   sentieroUnita: (unita: number) => richiesta<SentieroUnita>(`/api/v1/unita/${unita}/progressione`),
+  sentieroSquadriglia: () =>
+    richiesta<SentieroSquadriglia[]>('/api/v1/squadriglie-guidate/sentiero'),
   immaginiPP: () => richiesta<ImmaginiPP>('/api/v1/progressione/distintivi/lettura'),
   leggiImmaginiPP: () =>
     richiesta<ImmaginiPP>('/api/v1/progressione/distintivi/lettura', { metodo: 'POST' }),

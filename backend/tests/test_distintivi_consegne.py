@@ -511,7 +511,8 @@ def test_le_unita_dello_staff_insieme_e_il_pdf(
 
     testo = _testo_pdf(_chiama(capo, "get", "/distintivi-da-consegnare.pdf"))
     assert testo.index("Promesse (1)") < testo.index("Tappe (")
-    assert "Abete Luca" in testo and "non ancora comunicato" in testo
+    assert "Abete Luca" in testo and "* = Non ancora comunicato" in testo
+    assert "Promessa *" in testo and "SD =" not in testo
     assert "Da preparare" in testo and "In deposito" in testo
     una = _testo_pdf(_chiama(capo, "get", f"/distintivi-da-consegnare.pdf?unita={reparto.pk}"))
     assert "Abete" not in una
@@ -620,3 +621,116 @@ def test_barretta_nei_diritti_dell_interessato(capo, vice):
     Appartenenza.objects.filter(persona=vice).update(data_fine=OGGI)
     cancella(vice)
     assert not vice.barrette.exists()
+
+
+# --- The sheet: order, marks, pictures (DEC-563) ------------------------------------------------------
+
+
+def _figura_di_prova() -> bytes:
+    import io
+
+    from PIL import Image
+
+    uscita = io.BytesIO()
+    Image.new("RGBA", (256, 256), (70, 45, 123, 128)).save(uscita, "WEBP")
+    return uscita.getvalue()
+
+
+def test_il_foglio_mette_vicini_i_distintivi_uguali(capo, ragazza, reparto, settings, tmp_path):
+    import io
+
+    import pikepdf
+    from django.core.files.base import ContentFile
+
+    settings.MEDIA_ROOT = tmp_path
+    fasi = {"Abete": "SCOPERTA", "Betulla": "COMPETENZA", "Cedro": "SCOPERTA"}
+    for cognome, fase in fasi.items():
+        p = crea_persona("Ugo", cognome, data_nascita=nato_anni_fa(13))
+        Appartenenza.objects.create(
+            persona=p, unita=reparto, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=INIZIO_ANNO
+        )
+        periodo = PeriodoBranca.objects.create(persona=p, branca="EG", data_inizio=INIZIO_ANNO)
+        Tappa.objects.create(
+            periodo=periodo,
+            fase=fase,
+            data_inizio=INIZIO_ANNO,
+            simbolica_il=OGGI if cognome == "Cedro" else None,
+        )
+    testo = _testo_pdf(_chiama(capo, "get", "/distintivi-da-consegnare.pdf"))
+    posti = [testo.index(f"{c} Ugo") for c in ("Betulla", "Abete", "Cedro")]
+    assert posti == sorted(posti)  # Competenza, then the two Scoperta by surname
+    assert "SD = Solo distintivo" in testo and "Scoperta (Tappa) (SD)" in testo
+    assert "Non ancora comunicato" not in testo and "consegna simbolica" not in testo
+
+    def figure(url: str) -> int:
+        risposta = _chiama(capo, "get", url)
+        with pikepdf.open(io.BytesIO(risposta.content)) as pdf:
+            return sum(
+                1
+                for p in pdf.pages
+                for i in p.get_images().values()
+                if i.get("/Width") == 160 and "/SMask" in i
+            )
+
+    con = "/distintivi-da-consegnare.pdf?immagini=true"
+    assert figure(con) == 0  # none loaded: the sheet as without
+    distintivo, _ = DistintivoPP.objects.get_or_create(chiave="TAPPA:EG:SCOPERTA")
+    distintivo.immagine.save("prova.webp", ContentFile(_figura_di_prova()), save=True)
+    assert figure(con) == 1  # the same picture once in the file
+    assert figure("/distintivi-da-consegnare.pdf") == 0
+    distintivo.immagine.storage.delete(distintivo.immagine.name)
+    assert figure(con) == 0  # a missing file never stops the sheet
+
+
+# --- The Sentiero of the patrol, for its CSQ (DEC-564) ----------------------------------------------------
+
+
+def test_il_sentiero_della_mia_squadriglia(
+    capo, capogruppo, csq, vice, ragazza, genitore, estraneo, squadriglia
+):
+    url = "/squadriglie-guidate/sentiero"
+    (mia,) = _ok(_chiama(csq, "get", url))
+    assert mia["squadriglia_id"] == squadriglia.pk
+    nomi = [r["persona_id"] for r in mia["ragazzi"]]
+    assert nomi[0] == csq.pk and nomi[-1] == vice.pk and ragazza.pk in nomi
+    for chi in (capo, capogruppo, vice, ragazza, genitore, estraneo):
+        assert _ok(_chiama(chi, "get", url)) == []
+
+    def riga():
+        (sq,) = _ok(_chiama(csq, "get", url))
+        return next(r for r in sq["ragazzi"] if r["persona_id"] == ragazza.pk)
+
+    prima = riga()
+    assert prima["sentiero_aperto"] and prima["tappa"]
+    assert set(prima) == {
+        "persona_id",
+        "persona",
+        "sentiero_aperto",
+        "tappa",
+        "immagine",
+        "impegni_in_corso",
+        "specialita",
+    }
+    # What the staff has not told yet does not show.
+    periodo = PeriodoBranca.objects.get(persona=ragazza, data_fine__isnull=True)
+    corrente = periodo.tappa_attuale()
+    corrente.data_fine = corrente.completata_il = OGGI
+    corrente.save()
+    nuova = Tappa.objects.create(
+        periodo=periodo, fase="RESPONSABILITA", data_inizio=OGGI, da_comunicare=True
+    )
+    assert riga()["tappa"] == prima["tappa"]
+    nuova.da_comunicare = False
+    nuova.save()
+    assert riga()["tappa"] == nuova.get_fase_display()
+
+
+def test_i_ragazzi_non_leggono_progressione_personale(capo, ragazza, genitore):
+    url = f"/persone/{ragazza.pk}/fascicolo-anno"
+
+    def titoli(chi) -> list[str]:
+        return [s["titolo"] for s in _ok(_chiama(chi, "get", url))["sezioni"]]
+
+    assert "Sentiero" in titoli(ragazza) and "Progressione Personale" not in titoli(ragazza)
+    for chi in (capo, genitore):
+        assert "Progressione Personale" in titoli(chi)

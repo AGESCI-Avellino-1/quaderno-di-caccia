@@ -66,6 +66,7 @@ export const PAGINE: Record<string, Pagina> = {
   iscrizioni: { titolo: 'Richieste di iscrizione' },
   diritti: { titolo: 'Richieste privacy' },
   squadriglia: { titolo: 'La mia squadriglia' },
+  'sentiero-squadriglia': { titolo: 'Il Sentiero della mia squadriglia' },
   'storia-squadriglie': { titolo: 'Storia delle squadriglie' },
   tribu: { titolo: 'La mia tribù' },
   'babbo-natale': { titolo: 'Babbo Natale segreto' },

@@ -89,9 +89,9 @@ async function copia() {
   <section>
     <h1 class="h4 mb-1">Informazioni</h1>
     <p class="mb-5">
-      Il Quaderno di Caccia è l'app del gruppo scout: soci e famiglie, progressione personale,
-      eventi e presenze, quote e cassa. Se qualcosa non va, questi dati aiutano a capire il perché:
-      non contengono nomi né altri dati personali.
+      Il Quaderno di Caccia è l'app del gruppo scout: soci e famiglie, percorso di ragazzi e
+      ragazze, eventi e presenze, quote e cassa. Se qualcosa non va, questi dati aiutano a capire il
+      perché: non contengono nomi né altri dati personali.
     </p>
     <div class="card card-body mb-5">
       <dl class="row small mb-0">

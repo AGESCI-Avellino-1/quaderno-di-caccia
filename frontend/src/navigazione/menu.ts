@@ -9,6 +9,7 @@ import type { RouteLocationRaw } from 'vue-router'
 import type { Profilo } from '@/api/qdc'
 
 import { appInstallata } from '@/pwa/installazione'
+import { PAGINE } from '@/router/pagine'
 
 import type { NomeIcona } from './icone'
 
@@ -66,6 +67,21 @@ export function nomeProgressione(profilo: Profilo): string {
 
 const RAGAZZO = new Set(['lc', 'eg', 'rs'])
 
+/**
+ * What a ragazzo calls the Progressione, theirs or a patrol member's: they never read
+ * «Progressione Personale» (DEC-564). Null for the capi and the parents, who do.
+ */
+export function nomeCammino(p: Profilo | null | undefined): string | null {
+  if (!p || p.capo || !RAGAZZO.has(p.branca)) return null
+  if (p.branca === 'rs') return 'Strada'
+  return p.branca === 'lc' && p.ambiente !== 'BOSCO' ? 'Pista' : 'Sentiero'
+}
+
+/** The generic name of a page as this user reads it, in the title and in the breadcrumb. */
+export function titoloPagina(pagina: string, p: Profilo | null | undefined): string {
+  return (pagina === 'sentiero' && nomeCammino(p)) || PAGINE[pagina]?.titolo || ''
+}
+
 /** What the child's Progressione holds, in the words of their branch (DEC-185). */
 function descrizioneProgressione(p: Profilo): string {
   if (p.branca === 'rs') return 'Passi, obiettivi e impegni'
@@ -92,6 +108,15 @@ function progressione(p: Profilo): Voce[] {
       icona: 'compass',
       to: { name: 'sentiero', params: { id: p.persona.id } },
       descrizione: descrizioneProgressione(p),
+    })
+  }
+  // The CSQ, or who is treated as one (DEC-564).
+  if (!p.capo && p.squadriglie_guidate?.length) {
+    voci.push({
+      nome: 'Il Sentiero della mia squadriglia',
+      icona: 'signpost-split',
+      to: '/squadriglia/sentiero',
+      descrizione: 'A che punto sono gli squadriglieri, con il Sentiero di ognuno',
     })
   }
   if (p.imprese_reparto) {

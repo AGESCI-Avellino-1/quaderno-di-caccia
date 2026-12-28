@@ -34,6 +34,7 @@ import { conFigli } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
 import { useNomePagina } from '@/composables/useNomePagina'
 import { leggiConCache } from '@/offline/cache'
+import { nomeCammino } from '@/navigazione/menu'
 import { useSessioneStore } from '@/stores/sessione'
 
 // BuonaStrada writes it in capitals: «INSEGNANTE» → «Insegnante».
@@ -135,7 +136,7 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
       <p class="fg-2 small">{{ persona.unita.join(' · ') }}</p>
       <p class="small">
         <RouterLink :to="{ name: 'sentiero', params: { id: persona.id } }">
-          Sentiero (Progressione Personale)
+          {{ nomeCammino(sessione.profilo) ?? 'Sentiero (Progressione Personale)' }}
         </RouterLink>
         <template v-if="persona.livello_accesso !== 'squadriglia'">
           ·

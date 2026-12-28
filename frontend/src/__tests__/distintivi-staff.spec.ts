@@ -62,6 +62,26 @@ it('le due unità insieme o una alla volta, e il PDF segue la scelta', async () 
   expect(pdf()).toBe('/api/v1/distintivi-da-consegnare.pdf?unita=2')
 })
 
+it('le immagini nel PDF sono una scelta, solo se ce ne sono', async () => {
+  const con = unita(1, 'Reparto Uno', 'Verdi Ada')
+  con.comunicati[0]!.immagine = '/api/v1/progressione/immagini/a.webp'
+  let dati = [unita(1, 'Reparto Uno', 'Verdi Ada')]
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => risposta(200, dati)),
+  )
+  const senza = mount(DistintiviUnitaView, opzioni)
+  await flushPromises()
+  expect(senza.find('#pdf-immagini').exists()).toBe(false)
+  dati = [con]
+  const w = mount(DistintiviUnitaView, opzioni)
+  await flushPromises()
+  const pdf = () => w.find('a[href*=".pdf"]').attributes('href')
+  expect(pdf()).toBe('/api/v1/distintivi-da-consegnare.pdf')
+  await w.get('#pdf-immagini').setValue(true)
+  expect(pdf()).toBe('/api/v1/distintivi-da-consegnare.pdf?immagini=true')
+})
+
 it('il distintivo della tappa solo se è stato caricato', async () => {
   const ragazzo = { persona_id: 1, persona: 'Verdi Ada', sentiero_aperto: true, tappa: 'Scoperta' }
   const ragazzi = [

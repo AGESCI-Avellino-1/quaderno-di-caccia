@@ -12,17 +12,23 @@ from ninja import File, Form, Router, Schema, UploadedFile
 from ninja.errors import HttpError
 from ninja.responses import Status
 
-from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
+from apps.anagrafica.models import (
+    Appartenenza,
+    AppartenenzaSquadriglia,
+    Persona,
+    RuoloAppartenenza,
+)
 from apps.buonacaccia.models import IscrizioneBuonaCaccia
 from apps.core.date_parziali import PrecisioneData
 from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, TipoUnita, Unita
-from apps.organizzazione.servizi import simboli_reparto
+from apps.organizzazione.servizi import ordina_in_squadriglia, simboli_reparto
 from apps.permessi import policy
 from apps.scoutshop import deposito
 
 from . import consegne, distintivi, servizi, visibilita
 from .models import (
+    ORDINE_FASI,
     AllegatoPP,
     CartaClan,
     ConsegnaDistintivo,
@@ -684,7 +690,7 @@ def scheda(request, persona_id: int):
 
 def _gestore(request, persona: Persona) -> None:
     if not policy.puo_gestire_progressione(request.auth, persona):
-        raise HttpError(403, "La progressione la registra lo staff dell'unità.")
+        raise HttpError(403, "Il percorso lo registra lo staff dell'unità.")
 
 
 # --- Sentiero, Promessa, tappe, badges ----------------------------------------------------
@@ -1199,6 +1205,83 @@ def sentiero_unita(request, unita_id: int):
     }
 
 
+# --- The CSQ's patrol (DEC-564) --------------------------------------------------------------
+
+
+class SquadriglieroSentiero(Schema):
+    persona_id: int
+    persona: str
+    sentiero_aperto: bool
+    tappa: str | None
+    immagine: str
+    impegni_in_corso: int
+    specialita: int
+
+
+class SentieroSquadriglia(Schema):
+    squadriglia_id: int
+    squadriglia: str
+    ragazzi: list[SquadriglieroSentiero]
+    simboli: dict[str, list[str]] = {}
+
+
+@router.get("/squadriglie-guidate/sentiero", response=list[SentieroSquadriglia])
+def sentiero_squadriglia(request):
+    """The Sentiero of the patrol's members, for its CSQ or who is treated as one: in the
+    patrol's order, never what the staff has not told yet (DEC-556) nor the private mete."""
+    immagini = distintivi.immagini()
+    uscita = []
+    guidate = policy.squadriglie_guidate(request.auth).select_related("unita")
+    for squadriglia in guidate.order_by("nome"):
+        persone = Persona.objects.filter(
+            pk__in=AppartenenzaSquadriglia.objects.attive()
+            .filter(squadriglia=squadriglia)
+            .values("persona_id")
+        )
+        uscita.append(
+            {
+                "squadriglia_id": squadriglia.pk,
+                "squadriglia": squadriglia.nome,
+                "ragazzi": [
+                    _squadrigliere(p, immagini)
+                    for p in ordina_in_squadriglia(squadriglia, list(persone))
+                ],
+                "simboli": simboli_reparto(squadriglia.unita),
+            }
+        )
+    return uscita
+
+
+def _squadrigliere(persona: Persona, immagini: dict[str, str]) -> dict:
+    periodo = servizi.periodo_attivo(persona)
+    tappa = None
+    if periodo:
+        viste, _ = visibilita.tappe_viste(periodo.branca, list(periodo.tappe.all()), tutto=False)
+        tappa = max(viste, key=lambda t: ORDINE_FASI.index(Fase(t.fase)), default=None)
+    chiave = distintivi.chiave_tappa(periodo.branca, tappa.fase, None) if tappa else ""
+    return {
+        "persona_id": persona.pk,
+        "persona": f"{persona.nome} {persona.cognome}",
+        "sentiero_aperto": periodo is not None,
+        "tappa": tappa.get_fase_display() if tappa else None,
+        "immagine": immagini.get(chiave, ""),
+        "impegni_in_corso": (
+            Impegno.objects.filter(periodo=periodo, stato=Stato.IN_CORSO).count() if periodo else 0
+        ),
+        "specialita": (
+            PercorsoCompetenza.objects.filter(
+                periodo=periodo,
+                tipo=TipoCompetenza.SPECIALITA,
+                stato=StatoCompetenza.RICONOSCIUTO,
+                da_confermare=False,
+                da_comunicare=False,
+            ).count()
+            if periodo
+            else 0
+        ),
+    }
+
+
 # --- Catalogs -------------------------------------------------------------------------------
 
 
@@ -1447,7 +1530,6 @@ class ImpreseOut(Schema):
 
 
 def _imprese(user, reparto: Unita) -> dict:
-    from apps.anagrafica.models import AppartenenzaSquadriglia
 
     capo = policy.e_capo_censito(user)
     gestisce = policy.puo_gestire_reparto_progressione(user, reparto)
@@ -1655,7 +1737,6 @@ class PostoIn(Schema):
 
 @router.post("/imprese/{impresa_id}/posti", response={201: ImpreseOut})
 def nuovo_posto(request, impresa_id: int, dati: PostoIn):
-    from apps.anagrafica.models import AppartenenzaSquadriglia
 
     impresa, reparto = _impresa(request, impresa_id)
     if not policy.puo_gestire_posti(request.auth, impresa):

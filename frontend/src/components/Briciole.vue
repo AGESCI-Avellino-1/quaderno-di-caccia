@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter, type RouteLocationRaw } from 'vue-rout
 
 import Icona from '@/components/Icona.vue'
 import { briciole as calcola, type Anello } from '@/navigazione/briciole'
-import { gruppiMenu, vociProfilo } from '@/navigazione/menu'
+import { gruppiMenu, titoloPagina, vociProfilo } from '@/navigazione/menu'
 import { PAGINE } from '@/router/pagine'
 import { useNavigazioneStore } from '@/stores/navigazione'
 import { useSessioneStore } from '@/stores/sessione'
@@ -35,7 +35,11 @@ const briciole = computed(() => {
     if (!pagina) break
     const percorso = percorsoDi({ name: nome, params: rotta.params })
     if (percorso === null) break
-    catena.unshift({ pagina: nome, percorso, nome: navigazione.nomi[percorso] ?? pagina.titolo })
+    catena.unshift({
+      pagina: nome,
+      percorso,
+      nome: navigazione.nomi[percorso] ?? titoloPagina(nome, p),
+    })
     // A card opened from Genitori goes back to Genitori, not to Soci.
     nome = pagina.sopra === 'persone' ? navigazione.elencoPersone : pagina.sopra
   }

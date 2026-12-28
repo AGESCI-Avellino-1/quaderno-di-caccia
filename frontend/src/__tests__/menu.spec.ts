@@ -160,6 +160,20 @@ describe('menu', () => {
     expect(elenco.indexOf('Eventi su BuonaCaccia')).toBe(elenco.indexOf('Eventi') + 1)
   })
 
+  it('who is to be registered on BuonaCaccia comes after its events, for the capi only', () => {
+    const nome = 'Da iscrivere su BuonaCaccia'
+    const capo = {
+      ...BASE,
+      persona: io,
+      branca: 'capi' as const,
+      capo: true,
+      eventi_buonacaccia: true,
+    }
+    expect(voci(capo, 'attivita')).not.toContain(nome)
+    const elenco = voci({ ...capo, da_iscrivere_buonacaccia: true }, 'attivita')
+    expect(elenco.indexOf(nome)).toBe(elenco.indexOf('Eventi su BuonaCaccia') + 1)
+  })
+
   it('only who may refund sees the expenses to refund, with how many wait', () => {
     const capo = { ...BASE, persona: io, branca: 'capi' as const, capo: true }
     expect(voci(capo, 'economia')).not.toContain('Spese da rimborsare')

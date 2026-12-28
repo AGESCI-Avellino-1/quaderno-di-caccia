@@ -91,6 +91,7 @@ export const PAGINE: Record<string, Pagina> = {
   evento: { titolo: 'Evento', sopra: 'eventi' },
   calendario: { titolo: 'Calendario', sopra: 'eventi' },
   buonacaccia: { titolo: 'Eventi su BuonaCaccia', sopra: 'eventi' },
+  'da-iscrivere-bc': { titolo: 'Da iscrivere su BuonaCaccia', sopra: 'buonacaccia' },
   'schede-buonacaccia': { titolo: 'Schede degli eventi', sopra: 'buonacaccia' },
   'formazione-capi': { titolo: 'Formazione capi', sopra: 'buonacaccia' },
   impersonazioni: { titolo: 'Impersona' },

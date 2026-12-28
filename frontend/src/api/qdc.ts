@@ -123,6 +123,8 @@ export interface Profilo {
   squadriglie_delegate: number[]
   /** Events on BuonaCaccia: registers someone (capi) or themself (adults). */
   eventi_buonacaccia: boolean
+  /** The capi: who is to be registered on BuonaCaccia (DEC-565). */
+  da_iscrivere_buonacaccia?: boolean
   /** Capigruppo: the training camps of the capi, for the Zona. */
   formazione_capi: boolean
   /** May use the app as another user (capigruppo, administrators, unit staff). */
@@ -4320,7 +4322,62 @@ export interface AdultoBC {
   avvisi: string[]
 }
 
+export type EsitoBC = 'AMMESSO' | 'IN_ATTESA' | 'NON_AMMESSO'
+
+export interface CapoUnitaBC {
+  id: number
+  nome: string
+}
+
+/** One person to register on BuonaCaccia, or registered, with how it went (DEC-565). */
+export interface VoceDaIscrivere {
+  id: number
+  persona_id: number
+  persona: string
+  unita: string
+  e_capo: boolean
+  minorenne: boolean
+  codice_socio: string
+  /** Only for who is not a capo: BuonaCaccia asks the capo unità's codice socio. */
+  capo_unita_id: number | null
+  capo_unita: string
+  capo_unita_codice: string
+  capi_unita: CapoUnitaBC[]
+  /** Empty: still to be registered. */
+  esito: EsitoBC | ''
+  esito_nome: string
+  esito_il: string | null
+  avvisi: string[]
+}
+
+export interface EventoDaIscrivere {
+  id: number
+  titolo: string
+  inizio: string
+  fine: string
+  luogo: string
+  tipologia: string
+  link: string
+  apertura_iscrizioni: string | null
+  chiusura_iscrizioni: string | null
+  avvisi: string[]
+  persone: VoceDaIscrivere[]
+}
+
+export interface CandidatoBC {
+  id: number
+  nome: string
+  cognome: string
+  unita: string
+  e_capo: boolean
+  capi_unita: CapoUnitaBC[]
+}
+
 export interface DettaglioBC extends VincoliBC {
+  /** Who is to be registered and who gets the reminders: capi only (DEC-565). */
+  da_iscrivere: VoceDaIscrivere[]
+  destinatari_promemoria: SocioBC[]
+  puo_gestire_da_iscrivere: boolean
   id: number
   titolo: string
   tipo: TipoEvento
@@ -5073,6 +5130,9 @@ export const censimentoPdf = ({ unita, collegata, capi }: RiepilogoCensimento) =
       : ''
     : `?unita=${unita}${collegata ? '&collegata=true' : ''}`)
 export const FILE_PER_BUONASTRADA = '/api/v1/censimento-buonastrada.xlsx'
+/** The list to register on BuonaCaccia, for one event or for all of them (DEC-565). */
+export const daIscriverePdf = (evento?: number) =>
+  `/api/v1/buonacaccia/da-iscrivere.pdf${evento ? `?evento=${evento}` : ''}`
 export const fileFormazione = (anno: number) => `/api/v1/buonacaccia/formazione.xlsx?anno=${anno}`
 
 export const PERCORSO_MOVIMENTI = '/api/v1/movimenti'
@@ -6847,6 +6907,34 @@ export const api = {
     richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${evento}/partecipanti`, {
       metodo: 'PUT',
       corpo: dati,
+    }),
+  daIscrivereBC: () => richiesta<EventoDaIscrivere[]>('/api/v1/buonacaccia/da-iscrivere'),
+  candidatiBC: (evento: number) =>
+    richiesta<CandidatoBC[]>(`/api/v1/buonacaccia/eventi/${evento}/da-iscrivere/candidati`),
+  aggiungiDaIscrivere: (
+    evento: number,
+    persone: { persona_id: number; capo_unita_id: number | null }[],
+  ) =>
+    richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${evento}/da-iscrivere`, {
+      metodo: 'POST',
+      corpo: { persone },
+    }),
+  cambiaCapoUnitaBC: (voce: number, capo_unita_id: number) =>
+    richiesta<DettaglioBC>(`/api/v1/buonacaccia/da-iscrivere/${voce}`, {
+      metodo: 'PUT',
+      corpo: { capo_unita_id },
+    }),
+  togliDaIscrivere: (voce: number) =>
+    richiesta<null>(`/api/v1/buonacaccia/da-iscrivere/${voce}`, { metodo: 'DELETE' }),
+  esitoDaIscrivere: (voce: number, esito: EsitoBC, il: string) =>
+    richiesta<DettaglioBC>(`/api/v1/buonacaccia/da-iscrivere/${voce}/esito`, {
+      metodo: 'POST',
+      corpo: { esito, il },
+    }),
+  destinatariPromemoriaBC: (evento: number, persone: number[]) =>
+    richiesta<DettaglioBC>(`/api/v1/buonacaccia/eventi/${evento}/destinatari-promemoria`, {
+      metodo: 'PUT',
+      corpo: { persone },
     }),
   iscrivibiliBC: (evento: number) =>
     richiesta<PersonaElenco[]>(`/api/v1/buonacaccia/eventi/${evento}/iscrivibili`),

@@ -580,6 +580,13 @@ const router = createRouter({
       component: () => import('@/views/BuonaCacciaView.vue'),
     },
     {
+      // Who is to be registered on BuonaCaccia, for every event (DEC-565).
+      path: '/buonacaccia/da-iscrivere',
+      name: 'da-iscrivere-bc',
+      component: () => import('@/views/DaIscrivereView.vue'),
+      meta: { richiede: 'capo' },
+    },
+    {
       // The types of BuonaCaccia events and their constraints, for any capo (DEC-398).
       path: '/buonacaccia/tipologie',
       name: 'tipologie-buonacaccia',

@@ -50,6 +50,9 @@ async function crea(dati: EventoBCIn) {
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <p class="d-flex flex-wrap gap-5 small">
+      <RouterLink v-if="sessione.profilo?.da_iscrivere_buonacaccia" to="/buonacaccia/da-iscrivere">
+        Da iscrivere
+      </RouterLink>
       <RouterLink v-if="sessione.capo" to="/buonacaccia/schede">Schede degli eventi</RouterLink>
       <RouterLink v-if="sessione.profilo?.formazione_capi" to="/buonacaccia/formazione">
         Formazione capi per la Zona

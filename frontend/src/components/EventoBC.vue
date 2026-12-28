@@ -12,6 +12,7 @@ import {
   type SchedaBC,
 } from '@/api/qdc'
 import CampoImporto from '@/components/CampoImporto.vue'
+import DaIscrivereBC from '@/components/DaIscrivereBC.vue'
 import IscrizioneBCVue from '@/components/IscrizioneBC.vue'
 import ModuloEventoBC from '@/components/ModuloEventoBC.vue'
 import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
@@ -259,6 +260,12 @@ const vincoliTesto = computed(() => {
         </form>
       </template>
     </section>
+
+    <DaIscrivereBC
+      v-if="dettaglio.puo_gestire_da_iscrivere"
+      :dettaglio="dettaglio"
+      @aggiornato="dettaglio = $event"
+    />
 
     <!-- Registrations of minors -->
     <section class="mb-5">

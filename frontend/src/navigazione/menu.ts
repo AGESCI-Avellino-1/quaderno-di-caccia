@@ -324,6 +324,14 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           descrizione: 'Piccole Orme, campetti, formazione: iscrizioni e liberatorie',
           sottovoce: true,
         },
+        // DEC-565: every capo, for any unit.
+        !!p.da_iscrivere_buonacaccia && {
+          nome: 'Da iscrivere su BuonaCaccia',
+          icona: 'person-plus',
+          to: '/buonacaccia/da-iscrivere',
+          descrizione: "Chi iscrivere quando si aprono le iscrizioni, e com'è andata",
+          sottovoce: true,
+        },
         // On the Home next to the Bacheca (DEC-286, HomeView).
         membro && {
           nome: 'Riunioni',

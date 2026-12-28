@@ -101,6 +101,8 @@ class Profilo(Schema):
     squadriglie_delegate: list[int]
     # Events on BuonaCaccia: who registers someone, who lists capi training (DEC-164).
     eventi_buonacaccia: bool
+    # Every capo prepares who is to be registered on BuonaCaccia (DEC-565).
+    da_iscrivere_buonacaccia: bool = False
     formazione_capi: bool
     # Using the app as another user: who may, and the one in progress (None if not).
     puo_impersonare: bool
@@ -219,6 +221,7 @@ def profilo(request):
         "vede_cassa": policy.puo_vedere_cassa(user),
         "squadriglie_delegate": policy.squadriglie_delegate(user),
         "eventi_buonacaccia": policy.puo_creare_evento_buonacaccia(user),
+        "da_iscrivere_buonacaccia": policy.puo_gestire_da_iscrivere(user),
         "formazione_capi": policy.puo_vedere_formazione_capi(user),
         "puo_impersonare": policy.puo_impersonare_qualcuno(
             getattr(request, "impersonatore", None) or user

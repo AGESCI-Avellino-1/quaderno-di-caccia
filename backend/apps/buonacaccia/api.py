@@ -19,15 +19,17 @@ from apps.anagrafica.servizi import con_unita
 from apps.core.anno import AnnoAssociativo
 from apps.core.dataora import DataOra
 from apps.eventi import avvisi as avvisi_eventi
-from apps.eventi.models import Evento, Livello, Partecipazione, StatoPartecipazione, TipoEvento
+from apps.eventi.models import Evento, Livello, StatoPartecipazione, TipoEvento
 from apps.organizzazione.models import Branca, TipoUnita
 from apps.permessi import policy
 from apps.permessi.models import Azione, Categoria, registra_accessi
 
-from . import avvisi, servizi
+from . import avvisi, da_iscrivere, servizi
 from .models import (
     ATTIVE,
     CategoriaBuonaCaccia,
+    DaIscrivere,
+    EsitoIscrizione,
     EsitoLiberatoria,
     EventoBuonaCaccia,
     IscrizioneBuonaCaccia,
@@ -541,6 +543,32 @@ class AdultoOut(Schema):
     avvisi: list[str] = []
 
 
+class CapoUnitaBC(Schema):
+    id: int
+    nome: str
+
+
+class VoceDaIscrivere(Schema):
+    """One person to register on BuonaCaccia, or registered, with how it went (DEC-565)."""
+
+    id: int
+    persona_id: int
+    persona: str
+    unita: str
+    e_capo: bool
+    minorenne: bool
+    codice_socio: str
+    # Who is not a capo: whose codice socio BuonaCaccia asks, and who else it may be.
+    capo_unita_id: int | None
+    capo_unita: str
+    capo_unita_codice: str
+    capi_unita: list[CapoUnitaBC]
+    esito: str
+    esito_nome: str
+    esito_il: date | None
+    avvisi: list[str]
+
+
 class DettaglioBC(Schema):
     id: int
     titolo: str
@@ -584,6 +612,10 @@ class DettaglioBC(Schema):
     puo_gestire: bool
     puo_iscrivere: bool
     puo_partecipare: bool  # an adult may add themself
+    # Who is to be registered and who gets the reminders (DEC-565): capi only.
+    da_iscrivere: list[VoceDaIscrivere] = []
+    destinatari_promemoria: list[SocioScelto] = []
+    puo_gestire_da_iscrivere: bool = False
 
 
 def _iscrizioni_visibili(user, evento: Evento):
@@ -626,6 +658,7 @@ def _dettaglio(request, evento: Evento) -> dict:
             }
         )
     propria = policy.persona_di(user)
+    prepara = policy.puo_gestire_da_iscrivere(user)
     return {
         "id": evento.pk,
         "titolo": evento.titolo,
@@ -668,6 +701,13 @@ def _dettaglio(request, evento: Evento) -> dict:
         "puo_partecipare": (
             propria is not None and policy.puo_segnare_partecipazione_esterna(user, propria)
         ),
+        "da_iscrivere": da_iscrivere.voci_evento(evento) if prepara else [],
+        "destinatari_promemoria": (
+            con_unita(dettagli.destinatari_promemoria.order_by("cognome", "nome"))
+            if prepara
+            else []
+        ),
+        "puo_gestire_da_iscrivere": prepara,
     }
 
 
@@ -692,6 +732,142 @@ def scheda_evento(request, evento_id: int, dati: SchedaEventoIn):
         get_object_or_404(VersioneScheda, pk=dati.versione_id) if dati.versione_id else None
     )
     dettagli.save()
+    return _dettaglio(request, evento)
+
+
+# --- Who is to be registered (DEC-565) -----------------------------------------------------
+
+
+class EventoDaIscrivere(Schema):
+    id: int
+    titolo: str
+    inizio: datetime
+    fine: datetime
+    luogo: str
+    tipologia: str
+    link: str
+    apertura_iscrizioni: date | None
+    chiusura_iscrizioni: date | None
+    avvisi: list[str]
+    persone: list[VoceDaIscrivere]
+
+
+class CandidatoOut(Schema):
+    id: int
+    nome: str
+    cognome: str
+    unita: str
+    e_capo: bool
+    # Empty for a capo, and for who is in a unit without one in office.
+    capi_unita: list[CapoUnitaBC]
+
+
+class SceltaDaIscrivere(Schema):
+    persona_id: int
+    capo_unita_id: int | None = None
+
+
+class DaIscrivereIn(Schema):
+    persone: list[SceltaDaIscrivere]
+
+
+class CambiaCapoUnitaIn(Schema):
+    capo_unita_id: int
+
+
+class EsitoIscrizioneIn(Schema):
+    esito: EsitoIscrizione
+    # The day of the registration on BuonaCaccia; today when left out.
+    il: date | None = None
+
+
+class DestinatariIn(Schema):
+    persone: list[int]
+
+
+def _prepara_iscrizioni(request) -> None:
+    if not policy.puo_gestire_da_iscrivere(request.auth):
+        raise HttpError(403, "Chi è da iscrivere su BuonaCaccia lo preparano i capi.")
+
+
+def _voce(voce_id: int) -> DaIscrivere:
+    return get_object_or_404(DaIscrivere.objects.select_related("evento", "persona"), pk=voce_id)
+
+
+@router.get("/buonacaccia/da-iscrivere", response=list[EventoDaIscrivere])
+def elenco_da_iscrivere(request):
+    """Every event with someone to register, the first to open first."""
+    _prepara_iscrizioni(request)
+    return da_iscrivere.elenco()
+
+
+@router.get("/buonacaccia/da-iscrivere.pdf")
+def elenco_da_iscrivere_pdf(request, evento: int | None = None):
+    """The same list on the group's letterhead, all the events or one; never stored."""
+    from . import stampa_da_iscrivere
+
+    _prepara_iscrizioni(request)
+    if evento is not None:
+        get_object_or_404(Evento, pk=evento, livello=Livello.ESTERNO)
+    risposta = HttpResponse(
+        stampa_da_iscrivere.pdf(da_iscrivere.elenco(evento)), content_type="application/pdf"
+    )
+    risposta["Content-Disposition"] = 'attachment; filename="da-iscrivere-su-buonacaccia.pdf"'
+    risposta["Cache-Control"] = "no-store"
+    return risposta
+
+
+@router.get("/buonacaccia/eventi/{evento_id}/da-iscrivere/candidati", response=list[CandidatoOut])
+def candidati_da_iscrivere(request, evento_id: int):
+    _prepara_iscrizioni(request)
+    return da_iscrivere.candidati_con_capi(_evento(request, evento_id))
+
+
+@router.post("/buonacaccia/eventi/{evento_id}/da-iscrivere", response={201: DettaglioBC})
+def aggiungi_da_iscrivere(request, evento_id: int, dati: DaIscrivereIn):
+    """All or none."""
+    _prepara_iscrizioni(request)
+    evento = _evento(request, evento_id)
+    scelte = [(s.persona_id, s.capo_unita_id) for s in dati.persone]
+    _esegui(da_iscrivere.aggiungi, evento, scelte, request.auth)
+    return Status(201, _dettaglio(request, evento))
+
+
+@router.put("/buonacaccia/da-iscrivere/{voce_id}", response=DettaglioBC)
+def cambia_capo_unita(request, voce_id: int, dati: CambiaCapoUnitaIn):
+    _prepara_iscrizioni(request)
+    voce = _voce(voce_id)
+    _esegui(da_iscrivere.cambia_capo_unita, voce, dati.capo_unita_id)
+    return _dettaglio(request, voce.evento)
+
+
+@router.delete("/buonacaccia/da-iscrivere/{voce_id}", response={204: None})
+def togli_da_iscrivere(request, voce_id: int):
+    _prepara_iscrizioni(request)
+    _esegui(da_iscrivere.togli, _voce(voce_id))
+    return Status(204, None)
+
+
+@router.post("/buonacaccia/da-iscrivere/{voce_id}/esito", response=DettaglioBC)
+def esito_da_iscrivere(request, voce_id: int, dati: EsitoIscrizioneIn):
+    """For a minor admitted or on the waiting list the registration is born here, whoever
+    the capo is; the family is told, as when the staff records it."""
+    _prepara_iscrizioni(request)
+    voce = _voce(voce_id)
+    with transaction.atomic():
+        iscrizione = _esegui(
+            da_iscrivere.registra_esito, voce, dati.esito, dati.il or servizi.oggi(), request.auth
+        )
+        if iscrizione is not None:
+            transaction.on_commit(lambda: avvisi.iscritto(iscrizione))
+    return _dettaglio(request, voce.evento)
+
+
+@router.put("/buonacaccia/eventi/{evento_id}/destinatari-promemoria", response=DettaglioBC)
+def destinatari_promemoria(request, evento_id: int, dati: DestinatariIn):
+    _prepara_iscrizioni(request)
+    evento = _evento(request, evento_id)
+    _esegui(da_iscrivere.imposta_destinatari, evento, dati.persone)
     return _dettaglio(request, evento)
 
 
@@ -1141,9 +1317,7 @@ def partecipante(request, evento_id: int, dati: PartecipazioneIn):
                 _cassa_di_gruppo(dati.cassa_id),
             )
         else:
-            Partecipazione.objects.filter(
-                evento=evento, persona=persona, iscrizione_buonacaccia__isnull=True
-            ).delete()
+            servizi.togli_partecipazione(evento, persona)
     return _dettaglio(request, evento)
 
 

@@ -24,6 +24,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#214](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/214) | PDF dei distintivi da consegnare: ordine, segni e immagini                                 | Funzione | Medio   | Bassa      | VER    |
 | [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi            | Funzione | Medio   | Bassa      | VER    |
 | [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VER    |
+| [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile       | Funzione | Medio   | Bassa      | WIP    |
+
+**#218. Motivo di chi non si può scegliere, «Correggi un dato» più visibile** (maintainer, 28/12). In sviluppo.
 
 **#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.0). Decisione in DEC-565.
 

@@ -58,6 +58,7 @@ function quando(e: EventoDaIscrivere): string {
       <p v-if="e.apertura_iscrizioni" class="small mb-1">
         Apertura delle iscrizioni: <strong>{{ giorno(e.apertura_iscrizioni) }}, ore 9:00</strong>
       </p>
+      <p v-else class="small mb-1">Il giorno di apertura delle iscrizioni non è indicato.</p>
       <p v-if="e.chiusura_iscrizioni" class="small mb-1">
         Chiusura delle iscrizioni: {{ giorno(e.chiusura_iscrizioni) }}, ore 9:00
       </p>

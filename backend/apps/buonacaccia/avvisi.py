@@ -439,13 +439,16 @@ def promemoria_iscrizioni(oggi: date) -> int:
                 )
     # No names: they show on a locked phone (DEC-345).
     notifica("eventi", da_notificare.values(), "Iscrizioni su BuonaCaccia", "/buonacaccia")
-    quanti = preparati.invia()
+    quanti = 0
     for indirizzo, elenco in righe.items():
         quanti += _invia(
             [indirizzo],
             "buonacaccia_iscrizioni",
             {"Elenco": "\n".join(elenco), "Link": f"{settings.FRONTEND_URL}/buonacaccia"},
         )
+    # Last: they go out at once, and a mail server that is down must not stop the others,
+    # which wait in the queue.
+    quanti += preparati.invia()
     for d, chiavi in inviati:
         d.promemoria = {**d.promemoria, **{c: oggi.isoformat() for c in chiavi}}
         d.save(update_fields=["promemoria", "aggiornato_il"])

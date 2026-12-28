@@ -161,7 +161,7 @@ describe('menu', () => {
   })
 
   it('who is to be registered on BuonaCaccia comes after its events, for the capi only', () => {
-    const nome = 'Da iscrivere su BuonaCaccia'
+    const nome = 'Da iscrivere'
     const capo = {
       ...BASE,
       persona: io,

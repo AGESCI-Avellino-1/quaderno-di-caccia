@@ -326,7 +326,7 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
         },
         // DEC-565: every capo, for any unit.
         !!p.da_iscrivere_buonacaccia && {
-          nome: 'Da iscrivere su BuonaCaccia',
+          nome: 'Da iscrivere',
           icona: 'person-plus',
           to: '/buonacaccia/da-iscrivere',
           descrizione: "Chi iscrivere quando si aprono le iscrizioni, e com'è andata",

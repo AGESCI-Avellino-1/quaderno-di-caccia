@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 28/12/2026 (ultima versione: v2.35.1). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 29/12/2026 (ultima versione: v2.35.1). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -30,6 +30,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#221](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/221) | Aggiornamento del server: controllo dello spazio, mai bloccato in manutenzione             | Difetto  | Alto    | Media      | VER    |
 | [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN                                        | Difetto  | Medio   | Bassa      | VER    |
 | [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà            | Difetto  | Alto    | Media      | VER    |
+| [#224](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/224) | Impersona: dire chi non compare perché non ha un account                                   | Funzione | Medio   | Bassa      | WIP    |
+
+**#224. Impersona: chi non ha un account** (maintainer, 29/12). Sotto i risultati, le persone cercate senza account, con lo stato dell'invito per chi può invitarle e il collegamento alla scheda. Decisione in DEC-572. Va in una release futura, senza aggiornare ora la produzione.
 
 **#223. Mailing list: tre punti deboli** (maintainer, 28/12; sviluppata il 28/12, nella v2.35.1). Decisione in DEC-571. Riprodotti con il Google simulato; in produzione nessun caso. Proposte nella issue: confronto sull'id di Google e senza i punti per Gmail; fermarsi anche se una lista piccola resterebbe vuota; impostazioni da applicare segnate prima di creare il gruppo. Provato il 28/12 su un gruppo vero temporaneo, poi eliminato: alla seconda grafia (senza punti, o `googlemail.com`) Google risponde 409 e la modifica dà lo stesso id, quindi il difetto era reale e le due protezioni valgono. Chi entra per la prima volta torna senza id: lo scrive il controllo della notte.
 

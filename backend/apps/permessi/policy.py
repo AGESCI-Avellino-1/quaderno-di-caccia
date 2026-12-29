@@ -2104,6 +2104,23 @@ def puo_impersonare(user, bersaglio) -> bool:
     return _impersonabili_dallo_staff(user).filter(utente=bersaglio).exists()
 
 
+def impersonabili_senza_account(user) -> QuerySet[Persona]:
+    """Who the user could act as if they had an account (DEC-572), only to say why the
+    search does not offer them: for the capigruppo and the technical administrators the
+    active members and their parents, for the staff its ragazzi and their parents."""
+    from apps.anagrafica.models import RelazioneTutela
+
+    if not puo_impersonare_qualcuno(user):
+        return Persona.objects.none()
+    if e_capogruppo(user) or e_amministratore(user):
+        attivi = Appartenenza.objects.attive().values("persona_id")
+        genitori = RelazioneTutela.objects.filter(minore_id__in=attivi).values("tutore_id")
+        persone = Persona.objects.filter(Q(pk__in=attivi) | Q(pk__in=genitori))
+    else:
+        persone = _impersonabili_dallo_staff(user)
+    return persone.filter(utente=None)
+
+
 # The account that stands in for a person without one while a capogruppo looks at the app
 # as them (DEC-528): no password, an address nobody receives, never listed.
 EMAIL_VISIONE = "visione@qdc.invalid"

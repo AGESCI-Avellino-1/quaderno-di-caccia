@@ -186,3 +186,64 @@ def test_candidati_per_nome(capo, ragazza, genitore, estraneo):
     assert [c["persona_id"] for c in trovati] == [genitore.pk]
     assert _client(capo).get("/api/v1/impersonazione/candidati?cerca=Ugo").json() == []
     assert _client(estraneo).get("/api/v1/impersonazione/candidati?cerca=Gi").status_code == 403
+
+
+SENZA_ACCOUNT = "/api/v1/impersonazione/senza-account?cerca="
+
+
+def test_chi_non_ha_un_account(
+    capo, capogruppo, altro_capo, ragazza, genitore, genitrice_senza_account, csq, estraneo, coca
+):
+    from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
+    from tests.conftest import INIZIO_ANNO
+
+    lucia = genitrice_senza_account
+    capa = crea_persona("Lucia", "Capa")
+    Appartenenza.objects.create(
+        persona=capa, unita=coca, ruolo=RuoloAppartenenza.CAPO, data_inizio=INIZIO_ANNO
+    )
+    crea_persona("Lucia", "Uscita")  # in the registry, no longer in the group
+
+    def trovati(chi, cerca):
+        risposta = _client(chi).get(SENZA_ACCOUNT + cerca)
+        assert risposta.status_code == 200
+        return [p["persona_id"] for p in risposta.json()]
+
+    # The capigruppo: active members and parents; the staff: its ragazzi and parents.
+    assert trovati(capogruppo, "lucia") == [capa.pk, lucia.pk]
+    assert trovati(capo, "lucia") == [lucia.pk]
+    # Every word counts, and who has an account is not here.
+    assert trovati(capo, "Genitore Lucia") == [lucia.pk]
+    assert trovati(capo, "Genitore Mario") == []
+    assert trovati(capo, "l") == []
+    for chi in (altro_capo, csq, ragazza, genitore, estraneo):
+        assert _client(chi).get(SENZA_ACCOUNT + "lucia").status_code == 403
+
+
+def test_senza_account_lo_stato_dell_invito_a_chi_puo_invitare(
+    capo, reparto, genitrice_senza_account
+):
+    from apps.accounts.models import Invito
+    from apps.organizzazione.models import Incarico, RuoloIncarico
+    from tests.conftest import INIZIO_ANNO
+
+    def riga(chi):
+        return _client(chi).get(SENZA_ACCOUNT + "lucia").json()[0]
+
+    assert riga(capo)["puo_invitare"] is True
+    assert riga(capo)["invito_scadenza"] is None
+
+    invito = Invito.objects.create(email="lucia@example.invalid", persona=genitrice_senza_account)
+    assert riga(capo)["invito_valido"] is True
+    invito.scadenza = timezone.now() - timedelta(days=1)
+    invito.save()
+    assert riga(capo)["invito_valido"] is False
+    assert riga(capo)["invito_scadenza"] is not None
+
+    # The staff that is not capo unità does not invite: only that the account is missing.
+    aiuto = crea_capo("Aiuto", "Staff", "aiuto@example.invalid")
+    Incarico.objects.create(
+        persona=aiuto, unita=reparto, ruolo=RuoloIncarico.STAFF, data_inizio=INIZIO_ANNO
+    )
+    assert riga(aiuto)["puo_invitare"] is False
+    assert riga(aiuto)["invito_scadenza"] is None

@@ -11,6 +11,10 @@ ragazzi/e della tua unità e dei loro genitori, mai di un capo.
 3. Scrivi **perché**: la persona lo leggerà.
 4. Tocca **Inizia**.
 
+Se la persona non ha ancora creato il suo account non puoi impersonarla: la trovi più in basso,
+in **Senza account**. Tocca il nome per aprire la sua scheda. Se puoi invitarla, vedi anche se ha
+un invito valido o scaduto.
+
 :::{container} schermate
 ![Impersona sul telefono](../img/capo/impersona-telefono.png){.telefono width="30%"}
 ![Impersona sul computer](../img/capo/impersona-computer.png){.computer width="65%"}

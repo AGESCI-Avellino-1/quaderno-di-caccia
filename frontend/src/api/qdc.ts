@@ -849,6 +849,15 @@ export interface CandidatoImpersonazione {
   email: string
 }
 
+/** Who matches the search but has no account to act as (DEC-572). */
+export interface SenzaAccountImpersonazione {
+  persona_id: number
+  nome: string
+  puo_invitare: boolean
+  invito_scadenza: string | null
+  invito_valido: boolean
+}
+
 /** The ragazzi's ages in the next five associative years (DEC-532). */
 export interface EtaFuture {
   anni: string[]
@@ -7085,6 +7094,10 @@ export const api = {
   candidatiImpersonazione: (cerca: string) =>
     richiesta<CandidatoImpersonazione[]>(
       `/api/v1/impersonazione/candidati?cerca=${encodeURIComponent(cerca)}`,
+    ),
+  senzaAccountImpersonazione: (cerca: string) =>
+    richiesta<SenzaAccountImpersonazione[]>(
+      `/api/v1/impersonazione/senza-account?cerca=${encodeURIComponent(cerca)}`,
     ),
   impersonabile: (persona: number) =>
     richiesta<{ puo: boolean }>(`/api/v1/persone/${persona}/impersonabile`),

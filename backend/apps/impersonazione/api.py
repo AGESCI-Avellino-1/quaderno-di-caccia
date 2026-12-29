@@ -52,6 +52,43 @@ def candidati(request, cerca: str = ""):
     return sorted(trovati, key=lambda c: c["nome"])[:30]
 
 
+class SenzaAccount(Schema):
+    persona_id: int
+    nome: str
+    # The rest only for who may invite them.
+    puo_invitare: bool
+    invito_scadenza: datetime | None
+    invito_valido: bool
+
+
+def _senza_account(user, persona: Persona) -> dict:
+    puo_invitare = policy.puo_invitare(user, persona)
+    ultimo = persona.inviti.order_by("-creato_il").first() if puo_invitare else None
+    return {
+        "persona_id": persona.pk,
+        "nome": f"{persona.cognome} {persona.nome}",
+        "puo_invitare": puo_invitare,
+        "invito_scadenza": ultimo.scadenza if ultimo else None,
+        "invito_valido": ultimo is not None and ultimo.valido,
+    }
+
+
+@router.get("/impersonazione/senza-account", response=list[SenzaAccount])
+def senza_account(request, cerca: str = ""):
+    """Who matches the name but has no account to act as (DEC-572). Apart from the
+    candidates: an app not updated yet would offer to impersonate them."""
+    if not policy.puo_impersonare_qualcuno(request.auth):
+        raise HttpError(403, "Non puoi usare l'app al posto di altri.")
+    cerca = cerca.strip()
+    if len(cerca) < 2:
+        return []
+    filtro = Q()
+    for parola in cerca.split():
+        filtro &= Q(nome__icontains=parola) | Q(cognome__icontains=parola)
+    persone = policy.impersonabili_senza_account(request.auth).filter(filtro)
+    return [_senza_account(request.auth, p) for p in persone.order_by("cognome", "nome")[:30]]
+
+
 class Possibile(Schema):
     puo: bool
 

@@ -373,8 +373,13 @@ implements them:
   (DEC-116, supersedes DEC-25; `accounts/api.crea_invito`).
 - After 18 (DEC-26, DEC-119): `VisibilitaGenitori` (contatti, sanitarie,
   scheda; same for all parents), read through `policy.genitori_vedono`; everything
-  visible until the R/S chooses; parents never write an adult's data. Alerts one month
+  visible for six months unless the R/S chooses, then the fees only (DEC-581; `policy.figli_visibili(user,
+  categoria)`, never `tutelati` alone, wherever a category counts); parents never write an adult's data. Alerts one month
   before and on the day: `manage.py avvisa_maggiore_eta` (cron). Fee link: phase 2.
+- Families (DEC-579…DEC-582, DEC-591): a parent missing from the export is a `Differenza`
+  (`GENITORE_MANCANTE`); a parent never sees the other's numbers (`policy.vede_recapiti_del_genitore`);
+  consents through `policy.modo_consensi`; roles close with the membership they need
+  (`organizzazione/segnali.py`, `servizi.chiudi_incarichi_senza_titolo`).
 - Patrol phones (DEC-13, DEC-115): `GET /mia-squadriglia` (members see
   each other's phone, the CSQ also the parents'; VCSQ like a member; phones only);
   `Persona.telefono_squadriglia_da` / `_nascosto` / `telefono_per_i_figli` (on the

@@ -570,9 +570,11 @@ def test_revocare_i_dispositivi_chiude_anche_i_browser_senza_dispositivo(
     tecnico, capogruppo, genitore, capo
 ):
     browser, altro = _client(genitore), _client(capo)
+    calendario = _indirizzo(genitore)
     assert _azione(tecnico, genitore.utente, "REVOCA_DISPOSITIVI").status_code == 200
     assert browser.get("/api/v1/io").status_code == 401
     assert altro.get("/api/v1/io").status_code == 200
+    assert Client().get(calendario).status_code == 404
 
 
 def test_esci_dagli_altri_dispositivi(genitore, capo):

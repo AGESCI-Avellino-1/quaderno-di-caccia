@@ -27,7 +27,8 @@ A uno squadrigliere dai 14 anni che non ha ancora l'account puoi dare il suo lin
 (se ha meno di 14 anni, solo quando i capi lo hanno permesso): tocca **Link per creare il suo
 account** sotto il suo nome, poi **Genera il link**, e mandaglielo (per esempio su WhatsApp)
 oppure fagli inquadrare il QR code con il suo telefono. Il link si vede solo in quel momento e vale 30 giorni; se lo generi di
-nuovo, quello di prima non vale più.
+nuovo, quello di prima non vale più. Se uno squadrigliere ha già l'account e ha dimenticato la
+password, il nuovo link glielo danno i capi.
 
 Per salvare i numeri nella rubrica del telefono, con la rete, tocca **Aggiungi alla rubrica
 del telefono**, spunta squadriglieri e genitori (o tocca **Tutti**) e poi **Scarica i

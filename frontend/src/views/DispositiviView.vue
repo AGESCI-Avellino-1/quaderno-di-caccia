@@ -53,6 +53,18 @@ async function scollega(d: Dispositivo) {
   await carica()
 }
 
+// Also the browsers where the account was opened without a PIN, not in the list.
+const confermaAltri = ref(false)
+const usciti = ref(false)
+async function esciDagliAltri() {
+  usciti.value = false
+  const fatto = await esegui(() => api.esciDagliAltriDispositivi())
+  confermaAltri.value = false
+  if (!fatto) return
+  usciti.value = true
+  await carica()
+}
+
 const data = (iso: string) => new Date(iso).toLocaleString('it-IT')
 </script>
 
@@ -123,7 +135,8 @@ const data = (iso: string) => new Date(iso).toLocaleString('it-IT')
         <div v-if="!d.revocato_il" class="mt-3">
           <template v-if="daConfermare === d.id">
             <span class="small me-3">
-              I dati su quel dispositivo verranno cancellati al prossimo collegamento.
+              I dati su quel dispositivo verranno cancellati al prossimo collegamento. Cambia anche
+              il link del calendario.
             </span>
             <button
               type="button"
@@ -150,6 +163,37 @@ const data = (iso: string) => new Date(iso).toLocaleString('it-IT')
         Nessun dispositivo registrato.
       </li>
     </ul>
+
+    <div v-if="!inImpersonazione()" class="mt-3">
+      <div v-if="usciti" class="alert theme-success small" role="status">
+        <div>Sei uscito da tutti gli altri dispositivi e browser.</div>
+      </div>
+      <template v-if="confermaAltri">
+        <span class="small me-3">
+          Resti dentro solo qui. Gli altri telefoni, computer e browser dovranno rientrare e i dati
+          salvati lì si cancellano.
+        </span>
+        <button
+          type="button"
+          class="btn btn-sm btn-solid theme-danger me-1"
+          :disabled="inCorso"
+          @click="esciDagliAltri"
+        >
+          Esci dagli altri
+        </button>
+        <button type="button" class="btn btn-sm btn-link" @click="confermaAltri = false">
+          Annulla
+        </button>
+      </template>
+      <button
+        v-else
+        type="button"
+        class="btn btn-sm btn-outline theme-danger"
+        @click="confermaAltri = true"
+      >
+        Esci da tutti gli altri dispositivi…
+      </button>
+    </div>
 
     <ImpersonazioniMie class="mt-5" />
   </section>

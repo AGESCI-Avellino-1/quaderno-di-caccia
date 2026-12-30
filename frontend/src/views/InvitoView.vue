@@ -18,6 +18,8 @@ const invito = ref<{
   persona: string
   senza_email?: boolean
   codice_socio?: string
+  account_esistente?: boolean
+  collegato?: boolean
 } | null>(null)
 const password = ref('')
 const verificaInviata = ref(false)
@@ -25,6 +27,8 @@ const verificaInviata = ref(false)
 // Accepting stores the invitation in the server session: sign-up is open only then (DEC-21).
 onMounted(async () => {
   invito.value = (await esegui(() => api.accettaInvito(props.token))) ?? null
+  // Linked to the account already open (DEC-575): its profile has the person now.
+  if (invito.value?.collegato) await sessione.carica()
 })
 
 async function registrati() {
@@ -51,6 +55,32 @@ const provider = (nome: 'google' | 'apple') =>
       Ti abbiamo inviato un'email: apri il link per confermare l'indirizzo e completare
       l'iscrizione.
     </div>
+    <!-- An account with this address is already there (DEC-575). -->
+    <template v-else-if="invito?.collegato">
+      <div class="alert theme-success" role="status">
+        <div>
+          Fatto: il tuo account <strong>{{ invito.email }}</strong> ora è collegato a
+          <strong>{{ invito.persona }}</strong>.
+        </div>
+      </div>
+      <RouterLink class="btn btn-solid theme-primary" to="/">Vai all'app</RouterLink>
+    </template>
+    <template v-else-if="invito?.account_esistente">
+      <p>
+        L'invito è per <strong>{{ invito.persona }}</strong> e l'indirizzo
+        <strong>{{ invito.email }}</strong> ha già un account: non serve crearne un altro.
+      </p>
+      <p v-if="sessione.autenticato">
+        Adesso sei nell'app con un altro account, <strong>{{ sessione.profilo?.email }}</strong>:
+        esci, poi riapri il link dell'invito ed entra con {{ invito.email }}.
+      </p>
+      <template v-else>
+        <p>Entra con quell'account: il collegamento si fa da solo.</p>
+        <RouterLink class="btn btn-solid theme-primary" :to="{ name: 'accesso' }">
+          Entra
+        </RouterLink>
+      </template>
+    </template>
     <template v-else-if="invito">
       <!-- Without an email (DEC-530): the address is internal, one logs in with the code. -->
       <p v-if="invito.senza_email">

@@ -15,7 +15,7 @@ quando hai creato l'account.
 un'email**: vai subito avanti, scegli una password e da allora entri con il tuo **codice socio** e
 quella password (o con l'impronta o il volto del telefono, che aggiungi in **Password e
 sicurezza**). Se la dimentichi o cambi telefono, chiedi ai capi un nuovo link: ti fa scegliere una
-nuova password. In clan e in noviziato ti servirà un'email: l'app te la chiederà.
+nuova password, e i tuoi genitori ricevono un'email che glielo dice. In clan e in noviziato ti servirà un'email: l'app te la chiederà.
 
 :::{container} schermate
 ![Il link personale sul telefono](../img/ragazzo/attiva-telefono.png){.telefono width="30%"}

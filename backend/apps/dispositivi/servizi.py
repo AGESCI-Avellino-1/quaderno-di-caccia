@@ -26,7 +26,8 @@ def revoca(dispositivo: Dispositivo, da) -> None:
 
 def chiudi_sessioni(utente, tranne: str | None = None) -> None:
     """End every session of `utente`, also of the browsers that never became a device (no
-    PIN), except the one with key `tranne`. Whose a session is can only be read inside it."""
+    PIN), except the one with key `tranne`. Whose a session is can only be read inside it.
+    The address of the calendar changes, as for a revoked device (DEC-578)."""
     motore = import_module(settings.SESSION_ENGINE)
     modello = motore.SessionStore.get_model_class()
     chiave_utente = str(utente.pk)
@@ -36,3 +37,6 @@ def chiudi_sessioni(utente, tranne: str | None = None) -> None:
         if s.pk != tranne and s.get_decoded().get(SESSION_KEY) == chiave_utente
     ]
     modello.objects.filter(pk__in=da_chiudere).delete()
+    from apps.eventi.models import CalendarioPersonale
+
+    CalendarioPersonale.cambia_indirizzo(utente)

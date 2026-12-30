@@ -51,12 +51,18 @@ const AZIONI: {
   { tipo: 'EMAIL_PASSWORD', nome: 'Manda l’email per la nuova password', quando: conEmail },
   { tipo: 'LINK_PASSWORD', nome: 'Crea un link per la nuova password', quando: conEmail },
   { tipo: 'CAMBIA_EMAIL', nome: 'Cambia l’email', quando: () => true },
-  { tipo: 'REVOCA_DISPOSITIVI', nome: 'Revoca i dispositivi', quando: (a) => a.dispositivi > 0 },
+  // Also the browsers that never became a device: they are not counted, so always there.
+  { tipo: 'REVOCA_DISPOSITIVI', nome: 'Revoca i dispositivi', quando: () => true },
   { tipo: 'TOGLI_PASSKEY', nome: 'Togli le passkey', quando: (a) => a.passkey > 0 },
   {
     tipo: 'TOGLI_SECONDO_FATTORE',
     nome: 'Togli il secondo fattore',
     quando: (a) => a.secondo_fattore,
+  },
+  {
+    tipo: 'NOMINA_CAPOGRUPPO',
+    nome: 'Nomina capogruppo (emergenza)',
+    quando: (a) => a.attivo && !!a.persona,
   },
   { tipo: 'CANCELLA', nome: 'Cancella l’account', quando: () => true },
 ]
@@ -66,6 +72,7 @@ const AVVISA = new Set<TipoAzioneAccount>([
   'CAMBIA_EMAIL',
   'TOGLI_PASSKEY',
   'TOGLI_SECONDO_FATTORE',
+  'NOMINA_CAPOGRUPPO',
   'CANCELLA',
 ])
 
@@ -124,8 +131,8 @@ const data = (iso: string | null) =>
   <h1 class="h4">Account</h1>
   <p class="small fg-2">
     Tutti gli account dell'app, senza i dati delle schede. Ogni azione chiede un motivo e resta nel
-    registro delle modifiche. Cancellare un account toglie solo l'accesso: la persona e i suoi dati
-    restano.
+    registro delle modifiche; i capigruppo ricevono un'email che dice cosa hai fatto e perché.
+    Cancellare un account toglie solo l'accesso: la persona e i suoi dati restano.
   </p>
   <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
   <div v-if="esito" class="alert theme-success small" role="status">
@@ -218,6 +225,14 @@ const data = (iso: string | null) =>
         <p v-if="tipo === 'CANCELLA'" class="small mt-3 mb-0">
           L'account sparisce con le sue passkey, i dispositivi e le sessioni. Per entrare di nuovo
           servirà un nuovo invito.
+        </p>
+        <p v-if="tipo === 'NOMINA_CAPOGRUPPO'" class="small mt-3 mb-0">
+          Solo per un'emergenza, per esempio se i capigruppo non possono entrare nell'app. La
+          persona dev'essere un capo già censito e i posti sono due. Di norma nominano i capigruppo.
+        </p>
+        <p v-if="tipo === 'REVOCA_DISPOSITIVI'" class="small fg-2 mt-3 mb-0">
+          Esce da tutti i telefoni, i computer e i browser in cui è entrato, e i dati salvati si
+          cancellano. Cambia anche il link del suo calendario.
         </p>
         <p v-if="tipo === 'EMAIL_PASSWORD'" class="small fg-2 mt-3 mb-0">
           Il link arriva solo alla persona, al suo indirizzo.

@@ -11,7 +11,7 @@ from django.db.models import Q
 from apps.anagrafica.models import CAMPI_CONSENSO, ETICHETTE_CAMPI, Appartenenza, Persona
 from apps.core.anno import AnnoAssociativo
 from apps.permessi import policy
-from apps.permessi.models import Azione, Categoria, registra_accessi
+from apps.permessi.models import Azione, Categoria, registra_accessi, registra_letture
 
 
 def _sezione(titolo: str, voci: list[tuple[str, str]], vuota: str = "") -> dict:
@@ -296,6 +296,8 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
         sezioni.append(_sezione("Documenti", voci, "Nessun documento."))
 
     note = policy.note_visibili(user, persona).filter(creato_il__date__range=(dal, al))
+    if note.filter(tipo="STAFF").exists():
+        registra_letture(request, [persona], Categoria.NOTE)
     if note.exists() or policy.e_capo_censito(user):
         sezioni.append(
             _sezione(

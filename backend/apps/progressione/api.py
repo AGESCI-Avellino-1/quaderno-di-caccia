@@ -24,6 +24,7 @@ from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, TipoUnita, Unita
 from apps.organizzazione.servizi import ordina_in_squadriglia, simboli_reparto
 from apps.permessi import policy
+from apps.permessi.models import Categoria, registra_letture
 from apps.scoutshop import deposito
 
 from . import consegne, distintivi, servizi, visibilita
@@ -167,7 +168,8 @@ class PassaggioRiassunto(Schema):
     da: str
     a: str
     data_cerimonia: date | None
-    sintesi: str
+    # None: the user may not read it, it is written for the new capi (DEC-588).
+    sintesi: str | None
 
 
 class ConclusioneOut(Schema):
@@ -294,6 +296,9 @@ class DistintivoOut(Schema):
 class SchedaOut(Schema):
     persona_id: int
     persona: str
+    # What the CSQ reads of the others of the patrol (DEC-588): the rest is left out, which
+    # does not mean that it is not there.
+    ridotta: bool = False
     periodi: list[PeriodoOut]
     mete: list[MetaOut]
     impegni: list[ImpegnoOut]
@@ -474,7 +479,7 @@ def _posto_out(p: PostoAzione) -> dict:
     }
 
 
-def _passaggio_di(periodo: PeriodoBranca) -> dict | None:
+def _passaggio_di(user, periodo: PeriodoBranca) -> dict | None:
     riga = (
         PassaggioPersona.objects.filter(periodo_destinazione=periodo)
         .select_related("passaggio__unita_origine", "passaggio__unita_destinazione")
@@ -488,7 +493,7 @@ def _passaggio_di(periodo: PeriodoBranca) -> dict | None:
         "da": str(passaggio.unita_origine),
         "a": str(passaggio.unita_destinazione),
         "data_cerimonia": passaggio.data_cerimonia,
-        "sintesi": riga.sintesi,
+        "sintesi": riga.sintesi if policy.vede_sintesi_passaggio(user) else None,
     }
 
 
@@ -517,11 +522,54 @@ def ambiente(persona: Persona) -> str | None:
     return None
 
 
-def _scheda(user, persona: Persona) -> dict:
+def _ridotta(scheda: dict) -> dict:
+    """What the CSQ reads of the others of the patrol (DEC-13, DEC-588): mete, impegni,
+    specialità and brevetti. Of the badges those to receive, as in their page of the patrol
+    (DEC-556)."""
+
+    def senza_allegati(voci: list[dict]) -> list[dict]:
+        return [v | {"allegati": []} for v in voci]
+
+    return scheda | {
+        "ridotta": True,
+        "periodi": [
+            p
+            | {
+                "motivo_fine": "",
+                "passaggio": None,
+                "promessa": None,
+                "promessa_da_comunicare": False,
+                "immagine_promessa": "",
+                "tappe": [],
+                "firma_carta": None,
+                "carta_firmata": None,
+                "conclusione": None,
+            }
+            for p in scheda["periodi"]
+        ],
+        "mete": senza_allegati(scheda["mete"]),
+        "impegni": senza_allegati(scheda["impegni"]),
+        "competenze": senza_allegati(scheda["competenze"]),
+        "distintivi": [d for d in scheda["distintivi"] if d["consegnato"] is None],
+        "posti_azione": [],
+        "punti_strada": [],
+        "piccole_orme": [],
+        "stagioni": [],
+        "carta_clan_unita": None,
+    }
+
+
+def _scheda(request, persona: Persona) -> dict:
+    user = request.auth
+    intera = policy.vede_progressione_intera(user, persona)
+    # For the CSQ only the sentiero E/G: the other branches are not theirs to read (DEC-588).
+    del_periodo = {} if intera else {"periodo__branca": Branca.EG}
     periodi = list(
-        PeriodoBranca.objects.filter(persona=persona).prefetch_related("tappe__distintivo")
+        PeriodoBranca.objects.filter(
+            persona=persona, **({} if intera else {"branca": Branca.EG, "data_fine": None})
+        ).prefetch_related("tappe__distintivo")
     )
-    mete = Obiettivo.objects.filter(periodo__persona=persona).prefetch_related(
+    mete = Obiettivo.objects.filter(periodo__persona=persona, **del_periodo).prefetch_related(
         "revisioni", "allegati"
     )
     if not policy.vede_mete_riservate(user, persona):
@@ -536,18 +584,21 @@ def _scheda(user, persona: Persona) -> dict:
     promesse = {p.pk: visibilita.promessa_vista(p, tutto) for p in periodi}
     competenze = [
         c
-        for c in PercorsoCompetenza.objects.filter(periodo__persona=persona).prefetch_related(
-            "collegati"
-        )
+        for c in PercorsoCompetenza.objects.filter(
+            periodo__persona=persona, **del_periodo
+        ).prefetch_related("collegati")
         if not visibilita.nascosta(c, user, persona)
     ]
     competenze_viste = {c.pk for c in competenze}
     impegni = (
-        Impegno.objects.filter(periodo__persona=persona)
+        Impegno.objects.filter(periodo__persona=persona, **del_periodo)
         .select_related("stagione")
         .prefetch_related("revisioni", "mete", "allegati")
     )
-    return {
+    punti = list(PuntoStrada.objects.filter(periodo__persona=persona).prefetch_related("obiettivi"))
+    if vede_riservato and any(ps.riservato for ps in punti):
+        registra_letture(request, [persona], Categoria.PUNTO_STRADA)  # DEC-592
+    uscita = {
         "persona_id": persona.pk,
         "persona": f"{persona.nome} {persona.cognome}",
         "periodi": [
@@ -559,7 +610,7 @@ def _scheda(user, persona: Persona) -> dict:
                 "fine": p.data_fine,
                 "motivo_fine": p.motivo_fine,
                 "attivo": p.data_fine is None,
-                "passaggio": _passaggio_di(p),
+                "passaggio": _passaggio_di(user, p),
                 "promessa": (
                     _d(promesse[p.pk].data, promesse[p.pk].precisione) if promesse[p.pk] else None
                 ),
@@ -630,9 +681,7 @@ def _scheda(user, persona: Persona) -> dict:
                 "voce": ps.voce if vede_riservato else None,
                 "obiettivi": [o.pk for o in ps.obiettivi.all() if o.pk in visibili],
             }
-            for ps in PuntoStrada.objects.filter(periodo__persona=persona).prefetch_related(
-                "obiettivi"
-            )
+            for ps in punti
         ],
         "puo_gestire": policy.puo_gestire_progressione(user, persona),
         "puo_proporre": policy.puo_proporre_percorsi(user, persona),
@@ -663,6 +712,7 @@ def _scheda(user, persona: Persona) -> dict:
             ).select_related("partecipazione__evento")
         ],
     }
+    return uscita if intera else _ridotta(uscita)
 
 
 def _propone_competenza(user, persona: Persona) -> bool:
@@ -685,7 +735,7 @@ def _persona(request, persona_id: int) -> Persona:
 @router.get("/persone/{persona_id}/progressione", response=SchedaOut)
 def scheda(request, persona_id: int):
     """The personal file of the PP: every year in the group (DEC-72)."""
-    return _scheda(request.auth, _persona(request, persona_id))
+    return _scheda(request, _persona(request, persona_id))
 
 
 def _gestore(request, persona: Persona) -> None:
@@ -702,7 +752,7 @@ def apri_sentiero(request, persona_id: int, dati: DataIn):
     _gestore(request, persona)
     with transaction.atomic():
         _esegui(servizi.apri_sentiero, persona, _quando(dati), request.auth)
-    return Status(201, _scheda(request.auth, persona))
+    return Status(201, _scheda(request, persona))
 
 
 def _periodo(request, periodo_id: int) -> PeriodoBranca:
@@ -727,7 +777,7 @@ def promessa(request, periodo_id: int, dati: ComunicatoIn):
         request.auth,
         da_comunicare=not dati.comunicato,
     )
-    return _scheda(request.auth, periodo.persona)
+    return _scheda(request, periodo.persona)
 
 
 class RettificaIn(DataIn):
@@ -739,7 +789,7 @@ def rettifica_promessa(request, periodo_id: int, dati: RettificaIn):
     periodo = _periodo(request, periodo_id)
     promessa = get_object_or_404(Promessa, periodo=periodo)
     _esegui(servizi.rettifica_data, promessa, "data", _quando(dati), dati.motivo)
-    return _scheda(request.auth, periodo.persona)
+    return _scheda(request, periodo.persona)
 
 
 def _tappa(request, tappa_id: int) -> Tappa:
@@ -766,7 +816,7 @@ def riconosci(request, tappa_id: int, dati: RiconoscimentoIn):
         storico=dati.storico,
         da_comunicare=not dati.comunicato,
     )
-    return _scheda(request.auth, tappa.periodo.persona)
+    return _scheda(request, tappa.periodo.persona)
 
 
 class CollocamentoIn(ComunicatoIn):
@@ -786,7 +836,7 @@ def colloca(request, tappa_id: int, dati: CollocamentoIn):
         request.auth,
         da_comunicare=not dati.comunicato,
     )
-    return _scheda(request.auth, tappa.periodo.persona)
+    return _scheda(request, tappa.periodo.persona)
 
 
 class RettificaTappaIn(RettificaIn):
@@ -807,7 +857,7 @@ def rettifica_tappa(request, tappa_id: int, dati: RettificaTappaIn):
         _esegui(servizi.rettifica_data, consegna, "data", quando, dati.motivo)
     else:
         raise HttpError(400, "Non c'è questa data da correggere.")
-    return _scheda(request.auth, tappa.periodo.persona)
+    return _scheda(request, tappa.periodo.persona)
 
 
 # --- R/S: Carta di clan, passi, Punto della Strada, conclusione (DEC-67, DEC-179…DEC-181) ---
@@ -818,7 +868,7 @@ def firma_carta(request, periodo_id: int, dati: DataIn):
     """The Carta di clan, signed: the passi di competenza begin (V12)."""
     periodo = _periodo(request, periodo_id)
     _esegui(servizi.firma_carta, periodo, _quando(dati), request.auth)
-    return _scheda(request.auth, periodo.persona)
+    return _scheda(request, periodo.persona)
 
 
 @router.put("/progressione/periodi/{periodo_id}/carta", response=SchedaOut)
@@ -826,7 +876,7 @@ def rettifica_carta(request, periodo_id: int, dati: RettificaIn):
     periodo = _periodo(request, periodo_id)
     firma = get_object_or_404(FirmaCarta, periodo=periodo)
     _esegui(servizi.rettifica_firma, firma, _quando(dati), dati.motivo)
-    return _scheda(request.auth, periodo.persona)
+    return _scheda(request, periodo.persona)
 
 
 @router.post("/progressione/tappe/{tappa_id}/responsabilita", response=SchedaOut)
@@ -834,7 +884,7 @@ def responsabilita(request, tappa_id: int, dati: DataIn):
     """The confronto on the choices of the Partenza begins: passi di responsabilità."""
     tappa = _tappa(request, tappa_id)
     _esegui(servizi.avvia_responsabilita, tappa, _quando(dati), request.auth)
-    return _scheda(request.auth, tappa.periodo.persona)
+    return _scheda(request, tappa.periodo.persona)
 
 
 class ConclusioneIn(DataIn):
@@ -847,7 +897,7 @@ def conclusione(request, periodo_id: int, dati: ConclusioneIn):
     """Partenza, saluto fraterno, interruzione or trasferimento: never automatic (V14)."""
     periodo = _periodo(request, periodo_id)
     _esegui(servizi.concludi, periodo, dati.tipo, _quando(dati), dati.nota, request.auth)
-    return _scheda(request.auth, periodo.persona)
+    return _scheda(request, periodo.persona)
 
 
 class PuntoStradaIn(Schema):
@@ -876,7 +926,7 @@ def _salva_punto(request, punto: PuntoStrada, dati: PuntoStradaIn):
             riservato=riservato,
             obiettivi=obiettivi,
         )
-    return _scheda(request.auth, persona)
+    return _scheda(request, persona)
 
 
 @router.post("/progressione/periodi/{periodo_id}/punti-strada", response={201: SchedaOut})
@@ -897,7 +947,7 @@ def voce_punto_strada(request, punto_id: int, dati: VoceIn):
     if not policy.puo_scrivere_voce_punto_strada(request.auth, persona):
         raise HttpError(403, "La propria rilettura la scrive il rover o la scolta.")
     _esegui(servizi.scrivi_voce, punto, dati.testo)
-    return _scheda(request.auth, persona)
+    return _scheda(request, persona)
 
 
 @router.put("/punti-strada/{punto_id}", response=SchedaOut)
@@ -953,7 +1003,7 @@ def nuova_meta(request, persona_id: int, dati: MetaIn):
         dal_ragazzo=_dal_ragazzo(request, persona),
         riservata=dati.riservata,
     )
-    return Status(201, _scheda(request.auth, persona))
+    return Status(201, _scheda(request, persona))
 
 
 @router.post("/persone/{persona_id}/progressione/impegni", response={201: SchedaOut})
@@ -976,7 +1026,13 @@ def nuovo_impegno(request, persona_id: int, dati: ImpegnoIn):
         )
         mete = list(Obiettivo.objects.filter(pk__in=dati.mete))
         _esegui(servizi.collega_mete, impegno, mete)
-    return Status(201, _scheda(request.auth, persona))
+    return Status(201, _scheda(request, persona))
+
+
+def _leggibile(request, persona: Persona, periodo: PeriodoBranca) -> None:
+    """The CSQ has nothing to do with what is of another branch (DEC-588)."""
+    if periodo.branca != Branca.EG and not policy.vede_progressione_intera(request.auth, persona):
+        raise HttpError(404, "Non trovato.")
 
 
 MODELLI = {"mete": Obiettivo, "impegni": Impegno}
@@ -994,6 +1050,7 @@ def _oggetto(request, tipo: str, oggetto_id: int):
         and not policy.vede_mete_riservate(request.auth, persona)
     ):
         raise HttpError(404, "Non trovato.")
+    _leggibile(request, persona, oggetto.periodo)
     return oggetto, persona
 
 
@@ -1027,7 +1084,7 @@ def riformula(request, tipo: str, oggetto_id: int, dati: RiformulaIn):
             oggetto.save(update_fields=["riservata", "aggiornato_il"])
         if isinstance(oggetto, Impegno) and dati.mete is not None:
             _esegui(servizi.collega_mete, oggetto, list(Obiettivo.objects.filter(pk__in=dati.mete)))
-    return _scheda(request.auth, persona)
+    return _scheda(request, persona)
 
 
 class AzioneIn(Schema):
@@ -1065,7 +1122,7 @@ def azione(request, tipo: str, oggetto_id: int, azione: str, dati: AzioneIn):
         sede_descrizione=dati.sede_descrizione,
         motivo=dati.motivo,
     )
-    return _scheda(request.auth, persona)
+    return _scheda(request, persona)
 
 
 # --- The reparto at a glance (DEC-72: a unit view, no ranking, DEC-71) ---------------------
@@ -1368,7 +1425,7 @@ def nuova_competenza(request, persona_id: int, dati: CompetenzaIn):
             else policy.puo_segnalare_distintivi(request.auth, persona)
         ),
     )
-    return Status(201, _scheda(request.auth, persona))
+    return Status(201, _scheda(request, persona))
 
 
 def _competenza(request, competenza_id: int) -> PercorsoCompetenza:
@@ -1381,6 +1438,7 @@ def _competenza(request, competenza_id: int) -> PercorsoCompetenza:
         persona = _persona(request, percorso.periodo.persona_id)
         if visibilita.nascosta(percorso, request.auth, persona):
             raise HttpError(404, "Non trovato.")
+        _leggibile(request, persona, percorso.periodo)
     elif not policy.e_capo_censito(request.auth):
         raise HttpError(404, "Non trovato.")
     return percorso
@@ -1405,7 +1463,7 @@ def _proponente_competenza(request, percorso: PercorsoCompetenza) -> None:
 
 def _dopo_competenza(request, percorso: PercorsoCompetenza):
     if percorso.periodo_id:
-        return _scheda(request.auth, percorso.periodo.persona)
+        return _scheda(request, percorso.periodo.persona)
     return _imprese(request.auth, percorso.squadriglia.unita)
 
 
@@ -2168,7 +2226,7 @@ def carica_allegato(request, tipo: str, voce_id: int, titolo: Form[str], file: F
     setattr(allegato, {"mete": "obiettivo", "impegni": "impegno"}.get(tipo, "competenza"), voce)
     _esegui(allegato.full_clean)
     allegato.save()
-    return Status(201, _scheda(request.auth, persona))
+    return Status(201, _scheda(request, persona))
 
 
 def _allegato(request, allegato_id: int) -> tuple[AllegatoPP, Persona]:
@@ -2186,6 +2244,8 @@ def _allegato(request, allegato_id: int) -> tuple[AllegatoPP, Persona]:
     else:
         tipo = "mete" if allegato.obiettivo_id else "impegni"
         _, persona = _oggetto(request, tipo, allegato.voce.pk)
+    if not policy.vede_progressione_intera(request.auth, persona):
+        raise HttpError(404, "Non trovato.")  # not among what the CSQ reads (DEC-588)
     return allegato, persona
 
 
@@ -2214,7 +2274,7 @@ def togli_allegato(request, allegato_id: int):
         raise HttpError(403, "Lo toglie chi l'ha caricato o lo staff.")
     allegato.file.delete(save=False)
     allegato.delete()
-    return _scheda(request.auth, persona)
+    return _scheda(request, persona)
 
 
 # --- Carta di clan (DEC-227…DEC-229) -------------------------------------------------------

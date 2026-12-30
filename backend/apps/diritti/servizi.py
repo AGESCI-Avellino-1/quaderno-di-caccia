@@ -620,7 +620,7 @@ def _progressione(persona: Persona) -> dict:
                     if r.rettificata_il
                     else r.passaggio.get_stato_display()
                 ),
-                "Sintesi per i nuovi capi": r.sintesi,
+                # Without the summary for the new capi: only the capi read it (DEC-588).
             }
             for r in PassaggioPersona.objects.filter(persona=persona).select_related(
                 "passaggio__unita_origine", "passaggio__unita_destinazione"

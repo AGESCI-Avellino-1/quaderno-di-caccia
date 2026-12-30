@@ -181,14 +181,14 @@ class ConsegnaIn(DataIn):
 def consegna(request, tipo: str, oggetto_id: int, dati: ConsegnaIn):
     voce = _voce(request, tipo, oggetto_id)
     _esegui(consegne.consegna, voce, dati.modo, _quando(dati), request.auth)
-    return _scheda(request.auth, voce.persona)
+    return _scheda(request, voce.persona)
 
 
 @router.post("/distintivi/{tipo}/{oggetto_id}/annulla", response=SchedaOut)
 def annulla(request, tipo: str, oggetto_id: int):
     voce = _voce(request, tipo, oggetto_id)
     _esegui(consegne.annulla, voce, request.auth)
-    return _scheda(request.auth, voce.persona)
+    return _scheda(request, voce.persona)
 
 
 class ComunicaIn(Schema):
@@ -199,4 +199,4 @@ class ComunicaIn(Schema):
 def comunica(request, tipo: str, oggetto_id: int, dati: ComunicaIn):
     voce = _voce(request, tipo, oggetto_id)
     _esegui(consegne.comunica, voce, dati.comunicato)
-    return _scheda(request.auth, voce.persona)
+    return _scheda(request, voce.persona)

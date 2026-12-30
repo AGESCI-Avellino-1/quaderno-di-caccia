@@ -95,9 +95,10 @@ def test_allegati_alla_progressione(capo, csq, ragazza, genitore, estraneo, impe
     assert voce["titolo"] == "Progetto del forno"
     assert "Rossi" not in AllegatoPP.objects.get().file.name
     scarica = f"/api/v1/allegati-pp/{voce['id']}"
-    for chi in (capo, ragazza, genitore, csq):
+    for chi in (capo, ragazza, genitore):
         assert _client(chi).get(scarica).status_code == 200
-    assert _client(estraneo).get(scarica).status_code == 404
+    for chi in (csq, estraneo):  # not among what the CSQ reads (DEC-588)
+        assert _client(chi).get(scarica).status_code == 404
     assert _client(genitore).delete(scarica).status_code in (403, 404)
     assert _client(capo).delete(scarica).status_code == 200
     assert not AllegatoPP.objects.exists()

@@ -55,6 +55,12 @@ def _visibili(user):
     return movimenti if unita is None else movimenti.filter(unita_id__in=unita)
 
 
+def _coperto(user, m: Movimento) -> bool:
+    """A refund to a capo, or its reversal, for who sees only the amount (DEC-586)."""
+    originale = m.storno_di if m.storno_di_id else m
+    return hasattr(originale, "spesa_anticipata") and not policy.vede_rimborsi_ai_capi(user)
+
+
 def _guardia(request) -> None:
     if not policy.puo_vedere_cassa(request.auth):
         raise HttpError(403, "La prima nota la vedono la Co.Ca. e i tesorieri.")
@@ -98,12 +104,12 @@ class CassaOut(Schema):
     nome: str
     tipo: TipoCassa
     unita_id: int | None
-    saldo_iniziale: Decimal
+    saldo_iniziale: Decimal | None  # hidden with `saldo`
     data_saldo_iniziale: date
     attiva: bool
     # With movements the initial balance is corrected only with a reason (DEC-491).
     ha_movimenti: bool = False
-    saldo: Decimal | None  # hidden from an R/S treasurer on the shared bank account
+    saldo: Decimal | None  # hidden from an R/S treasurer on the group's accounts
     puo_registrare: bool
     senza_giustificativo: int
     # Of the balance, what is still the families': their credits (DEC-553).
@@ -111,7 +117,7 @@ class CassaOut(Schema):
 
 
 def _cassa_out(user, cassa: Cassa, crediti: dict | None = None) -> dict:
-    tutto = policy.unita_cassa_visibili(user) is None
+    vede_saldo = policy.vede_saldo(user, cassa)
     if crediti is None:
         crediti = servizi.crediti_per_cassa()
     return {
@@ -119,17 +125,17 @@ def _cassa_out(user, cassa: Cassa, crediti: dict | None = None) -> dict:
         "nome": cassa.nome,
         "tipo": cassa.tipo,
         "unita_id": cassa.unita_id,
-        "saldo_iniziale": cassa.saldo_iniziale,
+        "saldo_iniziale": cassa.saldo_iniziale if vede_saldo else None,
         "data_saldo_iniziale": cassa.data_saldo_iniziale,
         "attiva": cassa.attiva,
         "ha_movimenti": cassa.movimenti.exists() or cassa.giroconti_ricevuti.exists(),
-        "saldo": cassa.saldo() if tutto or cassa.unita_id else None,
-        "crediti": crediti.get(cassa.pk, Decimal("0")) if tutto or cassa.unita_id else None,
+        "saldo": cassa.saldo() if vede_saldo else None,
+        "crediti": crediti.get(cassa.pk, Decimal("0")) if vede_saldo else None,
         "puo_registrare": policy.puo_registrare_in_cassa(user, cassa),
         "senza_giustificativo": sum(
             1
             for m in _visibili(user).filter(cassa=cassa, tipo=TipoMovimento.USCITA)
-            if m.senza_giustificativo and not hasattr(m, "storno")
+            if m.senza_giustificativo and not hasattr(m, "storno") and not _coperto(user, m)
         ),
     }
 
@@ -253,6 +259,12 @@ class MovimentoOut(Schema):
     avviso: str | None = None
 
 
+def _descrizione(m: Movimento, coperto: bool) -> str:
+    if not coperto:
+        return m.descrizione
+    return "Storno: Rimborso di una spesa" if m.storno_di_id else "Rimborso di una spesa"
+
+
 def _movimento_out(m: Movimento, user=None, pagamenti_visibili: dict | None = None) -> dict:
     pagamento = m.pagamento if m.pagamento_id else None
     visibile = False
@@ -261,12 +273,13 @@ def _movimento_out(m: Movimento, user=None, pagamenti_visibili: dict | None = No
         if pagamento.pk not in cache:
             cache[pagamento.pk] = policy.puo_vedere_pagamento(user, pagamento)
         visibile = cache[pagamento.pk]
+    coperto = _coperto(user, m)
     return {
         "pagamento_id": pagamento.pk if pagamento else None,
         "ricevuta": pagamento.numero if pagamento else None,
         "metodo_nome": pagamento.get_metodo_display() if pagamento else None,
         "puo_vedere_pagamento": visibile,
-        "motivo_spostamento": m.motivo_spostamento,
+        "motivo_spostamento": "" if coperto else m.motivo_spostamento,
         "spostabile": user is not None
         and policy.puo_spostare_movimenti(user)
         and servizi.spostabile(m),
@@ -285,20 +298,21 @@ def _movimento_out(m: Movimento, user=None, pagamenti_visibili: dict | None = No
         "data": m.data,
         "importo": m.importo,
         "effetto": m.effetto,
-        "descrizione": m.descrizione,
+        "descrizione": _descrizione(m, coperto),
         "voce_riga": m.voce_riga,
         "voce_nome": m.voce_nome,
         "unita_id": m.unita_id,
         "cassa_destinazione": m.cassa_destinazione.nome if m.cassa_destinazione else None,
-        "ha_giustificativo": bool(m.giustificativo),
-        "senza_giustificativo": m.senza_giustificativo and not hasattr(m, "storno"),
+        "ha_giustificativo": bool(m.giustificativo) and not coperto,
+        "senza_giustificativo": m.senza_giustificativo and not hasattr(m, "storno") and not coperto,
         "storno_di": m.storno_di_id,
         "stornato": hasattr(m, "storno"),
-        "motivo_storno": m.motivo_storno,
+        "motivo_storno": "" if coperto else m.motivo_storno,
         "da_quote": m.pagamento_id is not None,
         "evento_id": m.evento_id,
         "evento": m.evento.titolo if m.evento_id else None,
-        "registrato_da": _nome_utente(m.registrato_da),
+        # Often the capo refunded, or who refunded them.
+        "registrato_da": None if coperto else _nome_utente(m.registrato_da),
         "creato_il": m.creato_il,
     }
 
@@ -314,7 +328,14 @@ def movimenti(request, cassa: int | None = None, anno: int | None = None, unita:
         # Two linked units with shared cash: their movements together (DEC-288).
         elenco = elenco.filter(unita_id__in=servizi.coppia(unita))
     elenco = elenco.select_related(
-        "cassa", "cassa_destinazione", "registrato_da__persona", "evento", "pagamento", "storno"
+        "cassa",
+        "cassa_destinazione",
+        "registrato_da__persona",
+        "evento",
+        "pagamento",
+        "storno",
+        "spesa_anticipata",
+        "storno_di__spesa_anticipata",
     )
     visibili: dict[int, bool] = {}
     return [_movimento_out(m, request.auth, visibili) for m in elenco.order_by("-data", "-pk")]
@@ -444,6 +465,8 @@ def aggiungi_giustificativo(request, movimento_id: int, dati: Giustificativo):
     movimento = _movimento(request, movimento_id)
     if not policy.puo_registrare_movimenti(request.auth, movimento.unita_id):
         raise HttpError(403, "Non puoi modificare questo movimento.")
+    if _coperto(request.auth, movimento):
+        raise HttpError(403, "I giustificativi dei rimborsi li vedono i capi.")
     if movimento.giustificativo:
         raise HttpError(400, "Il movimento ha già il suo giustificativo.")
     try:
@@ -502,7 +525,10 @@ def _file(campo):
 
 @router.get("/movimenti/{movimento_id}/giustificativo")
 def giustificativo(request, movimento_id: int):
-    return _file(_movimento(request, movimento_id).giustificativo)
+    movimento = _movimento(request, movimento_id)
+    if _coperto(request.auth, movimento):
+        raise HttpError(404, "Nessun giustificativo.")
+    return _file(movimento.giustificativo)
 
 
 # --- Cash checks (DEC-11) ----------------------------------------------------------------------
@@ -549,6 +575,8 @@ def _cassa_verificabile(request, cassa_id: int) -> Cassa:
 def verifiche(request, cassa_id: int):
     _guardia(request)
     cassa = get_object_or_404(_casse_visibili(request.auth), pk=cassa_id)
+    if not policy.vede_saldo(request.auth, cassa):
+        raise HttpError(403, "Le verifiche dei conti del gruppo le vedono i capi.")
     return [_verifica_out(v) for v in cassa.verifiche.select_related("registrata_da__persona")]
 
 
@@ -637,10 +665,16 @@ def spese_anticipate(request):
 def registra_spesa(request, dati: SpesaIn):
     utente = request.auth
     capo = (
-        get_object_or_404(Persona, pk=dati.capo_id) if dati.capo_id else policy.persona_di(utente)
+        Persona.objects.filter(pk=dati.capo_id).first()
+        if dati.capo_id
+        else policy.persona_di(utente)
     )
-    if capo is None or not policy.puo_registrare_spesa_anticipata(utente, capo):
-        raise HttpError(403, "Le spese anticipate le registra il capo che le ha pagate.")
+    if capo is None or not policy.puo_registrare_spesa_anticipata(utente, capo, dati.unita_id):
+        # The same answer for any id: it never tells whose it is (DEC-587).
+        raise HttpError(
+            403,
+            "Una spesa la registra il capo che l'ha pagata, o chi può rimborsarla per quell'unità.",
+        )
     if dati.data > date.today():
         raise HttpError(400, "La data non può essere nel futuro.")
     if dati.importo <= 0:
@@ -654,7 +688,7 @@ def registra_spesa(request, dati: SpesaIn):
         data=dati.data,
         importo=dati.importo,
         descrizione=dati.descrizione.strip(),
-        unita=Unita.objects.filter(pk=dati.unita_id).first() if dati.unita_id else None,
+        unita=get_object_or_404(Unita, pk=dati.unita_id) if dati.unita_id else None,
         evento=(
             get_object_or_404(policy.eventi_visibili(utente), pk=dati.evento_id)
             if dati.evento_id

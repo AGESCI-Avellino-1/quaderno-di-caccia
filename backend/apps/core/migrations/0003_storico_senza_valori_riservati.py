@@ -41,6 +41,8 @@ IN_CHIARO = {
 # (app, model): only these fields are emptied.
 SOLO = {
     ("eventi", "partecipazione"): {"motivo"},
+    ("progressione", "obiettivo"): {"testo"},
+    ("progressione", "passaggiopersona"): {"sintesi"},
     ("buonacaccia", "iscrizionebuonacaccia"): {"risposte", "presentazione"},
 }
 # Their description was the value itself.

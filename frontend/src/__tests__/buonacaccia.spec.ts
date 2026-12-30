@@ -60,6 +60,8 @@ function iscrizione(altro: Partial<IscrizioneBC> = {}): IscrizioneBC {
     foto: false,
     presentazione: null,
     scheda_inviata_il: null,
+    scheda_pdf: false,
+    vede_scheda_pdf: false,
     pagata_il: null,
     quota: null,
     puo_gestire: false,
@@ -106,5 +108,17 @@ describe('RisposteSchedaBC', () => {
     expect(pagina.find('form').exists()).toBe(false)
     expect(pagina.text()).toContain('le risposte non si cambiano più')
     expect(pagina.text()).toContain('Taglia')
+  })
+
+  it('says where the answers are once the PDF took their place', () => {
+    const pagina = mount(RisposteSchedaBC, {
+      props: {
+        iscrizione: iscrizione({ scheda_inviata_il: '2026-11-03', scheda_pdf: true, risposte: {} }),
+        scheda,
+        modifica: true,
+      },
+    })
+    expect(pagina.text()).toContain('Le risposte sono nella scheda in PDF')
+    expect(pagina.text()).not.toContain('Taglia')
   })
 })

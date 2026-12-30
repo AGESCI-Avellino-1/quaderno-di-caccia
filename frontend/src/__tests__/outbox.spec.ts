@@ -72,6 +72,21 @@ describe('coda offline', () => {
     ])
   })
 
+  it("fermata da un'impersonazione che la pagina non sa ancora: resta in attesa", async () => {
+    await accoda(nuova('a'), database)
+    await accoda(nuova('b'), database)
+    fetchFinto.mockImplementation(async () =>
+      risposta(403, { detail: 'No.', codice: 'impersonazione' }),
+    )
+
+    const esito = await inviaCoda(database)
+
+    expect(esito).toEqual({ inviate: 0, errori: 0, interrotto: true })
+    expect(fetchFinto).toHaveBeenCalledTimes(1)
+    const rimaste = await database.coda.toArray()
+    expect(rimaste.map((o) => o.stato)).toEqual(['in_attesa', 'in_attesa'])
+  })
+
   it("un 4xx diventa 'errore' da rivedere e non blocca le successive", async () => {
     await accoda(nuova('rifiutata'), database)
     await accoda(nuova('buona'), database)

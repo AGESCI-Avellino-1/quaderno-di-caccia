@@ -8,6 +8,7 @@ import {
   fileFotoBC,
   fileLiberatoria,
   fileLiberatoriaFirmata,
+  fileSchedaBC,
   type IscrizioneBC,
   type PassiBC,
   type RiepilogoBC,
@@ -79,6 +80,14 @@ async function carica(evento: Event, firmata: boolean) {
   )
   input.value = ''
 }
+
+async function caricaSchedaPdf(evento: Event) {
+  const input = evento.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (file && (await fai(() => api.caricaSchedaPdfBC(i.value.id, file)))) riepilogo.value = null
+  input.value = ''
+}
+const togliSchedaPdf = () => fai(() => api.togliSchedaPdfBC(i.value.id))
 
 const valida = () => fai(() => api.esitoLiberatoriaBC(i.value.id, 'VALIDATA'))
 const salvaPresentazione = () => fai(() => api.presentazioneBC(i.value.id, modifica.presentazione))
@@ -387,6 +396,9 @@ const scaduta = computed(
         :modifica="i.puo_scrivere_scheda"
         @cambiata="emit('cambiata', $event)"
       />
+      <p v-if="i.vede_scheda_pdf" class="small mb-1">
+        <a :href="fileSchedaBC(i.id)">Scheda compilata (PDF)</a>
+      </p>
       <template v-if="i.puo_gestire">
         <form class="mt-3" @submit.prevent="salvaPresentazione()">
           <label class="form-label small" :for="`pres-${i.id}`">
@@ -428,6 +440,33 @@ const scaduta = computed(
         <p v-if="i.foto && !i.scheda_inviata_il" class="small fg-2 mb-0 mt-1">
           Scarica prima la foto: quando segni la scheda compilata, l'app la cancella.
         </p>
+        <div class="small mt-3">
+          <label class="form-label small mb-0" :for="`scheda-pdf-${i.id}`">
+            {{ i.scheda_pdf ? 'Sostituisci' : 'Carica' }} la scheda completa in PDF, come la dà
+            BuonaCaccia (facoltativa, la vedono solo i capi)
+          </label>
+          <p :id="`scheda-pdf-nota-${i.id}`" class="fg-2 mb-1">
+            Resta nel fascicolo al posto delle risposte scritte qui, che l'app cancella.
+          </p>
+          <input
+            :id="`scheda-pdf-${i.id}`"
+            type="file"
+            accept="application/pdf"
+            class="form-control form-control-sm"
+            :aria-describedby="`scheda-pdf-nota-${i.id}`"
+            :disabled="inCorso"
+            @change="caricaSchedaPdf"
+          />
+          <button
+            v-if="i.scheda_pdf"
+            type="button"
+            class="btn btn-sm btn-link p-0 mt-1"
+            :disabled="inCorso"
+            @click="togliSchedaPdf"
+          >
+            Togli il PDF
+          </button>
+        </div>
         <div v-if="riepilogo" class="card card-body mt-3 small">
           <div v-for="r in riepilogo.righe" :key="r.domanda" class="mb-3">
             <div class="fg-2">{{ r.domanda }}</div>

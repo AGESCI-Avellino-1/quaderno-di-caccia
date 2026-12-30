@@ -71,11 +71,14 @@ def coppia_sciolta(lista: Lista) -> bool:
 
 
 def _con_incarico(ruoli, **filtri) -> list[Incarico]:
-    return list(
-        Incarico.objects.attivi()
+    """Only the roles that count (DEC-574): a capo who waits for BuonaStrada manages nothing."""
+    return [
+        i
+        for i in Incarico.objects.attivi()
         .filter(ruolo__in=ruoli, **filtri)
         .select_related("persona__utente")
-    )
+        if policy.incarichi_validi_di(i.persona).filter(pk=i.pk).exists()
+    ]
 
 
 def _ragazzi(unita_ids: list[int] | None) -> list[Persona]:

@@ -529,6 +529,53 @@ def test_la_famiglia_risponde_e_lo_staff_ricopia(
     assert _json(genitore, "put", f"{url}/risposte", {"risposte": {taglia: "S"}}).status_code == 400
 
 
+def test_la_scheda_in_pdf_prende_il_posto_delle_risposte(
+    capo,
+    altro_capo,
+    genitore,
+    estraneo,
+    ragazza,
+    piccole_orme,
+    django_capture_on_commit_callbacks,
+):
+    scheda = _scheda(capo, piccole_orme)
+    taglia = scheda["ultima"]["domande"][0]["id"]
+    iscrizione = _iscrivi(capo, piccole_orme, ragazza)
+    url = f"/api/v1/buonacaccia/iscrizioni/{iscrizione.pk}"
+    _json(genitore, "put", f"{url}/risposte", {"risposte": {taglia: "M"}})
+    _json(capo, "put", f"{url}/presentazione", {"testo": "Attenta."})
+
+    def carica(chi, contenuto=b"%PDF-1.7 scheda"):
+        return _client(chi).post(
+            f"{url}/scheda-pdf", {"file": SimpleUploadedFile("Giulia.pdf", contenuto)}
+        )
+
+    assert carica(genitore).status_code == 403
+    assert carica(altro_capo).status_code == 403
+    assert carica(capo, b"\x89PNG....").status_code == 400
+    dopo = carica(capo).json()
+    assert dopo["scheda_pdf"] and dopo["scheda_inviata_il"] == OGGI.isoformat()
+    assert dopo["risposte"] == {} and dopo["risposte_mancanti"] == []
+    assert dopo["presentazione"] == "Attenta."
+    iscrizione.refresh_from_db()
+    deposito, nome = iscrizione.scheda_pdf.storage, iscrizione.scheda_pdf.name
+    assert "Giulia" not in nome
+    # Every capo reads it, logged; never the family.
+    letture = AccessoDatoSensibile.objects.filter(categoria=Categoria.BUONACACCIA)
+    prima = letture.count()
+    assert _client(altro_capo).get(f"{url}/scheda-pdf").status_code == 200
+    assert letture.count() == prima + 1
+    assert _client(genitore).get(f"{url}/scheda-pdf").status_code == 403
+    assert _client(estraneo).get(f"{url}/scheda-pdf").status_code in (403, 404)
+    della_famiglia = _client(genitore).get(f"/api/v1/buonacaccia/eventi/{piccole_orme.pk}").json()
+    assert della_famiglia["iscrizioni"][0]["vede_scheda_pdf"] is False
+    # The step stays while the PDF is there; taken away, its file goes too.
+    assert _json(capo, "put", f"{url}/passi", {"scheda_inviata_il": None}).status_code == 400
+    with django_capture_on_commit_callbacks(execute=True):
+        assert _client(capo).delete(f"{url}/scheda-pdf").json()["scheda_pdf"] is False
+    assert not deposito.exists(nome)
+
+
 # --- Reminders (DEC-158, DEC-160) --------------------------------------------------------
 
 

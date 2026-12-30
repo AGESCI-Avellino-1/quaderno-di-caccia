@@ -16,6 +16,13 @@
     SSLCertificateKeyFile /etc/letsencrypt/live/${QDC_DOMAIN}/privkey.pem
     # HSTS is set by the app container (frontend/docker/qdc-sicurezza.conf) and Django.
 
+    # Addresses that carry a secret (calendar, invitations, personal links) are marked, so that
+    # the log can leave them out: add env=!qdc_segreto at the end of every CustomLog line of this
+    # virtual host. Without a CustomLog of its own, add one like the example (on Rocky, Alma and
+    # RHEL the folder is logs/).
+    SetEnvIf Request_URI "^/(invito|attiva|iscrizione|lista-attesa|account/verifica-email|account/reimposta-password|api/v1/(calendario|attivazione|iscrizione|lista-attesa|impostazioni/gmail/ritorno))(/.|$)" qdc_segreto
+    SetEnvIf Referer "^https?://[^/]+/(invito|attiva|iscrizione|lista-attesa|account/verifica-email|account/reimposta-password|api/v1/(calendario|attivazione|iscrizione|lista-attesa|impostazioni/gmail/ritorno))/." qdc_segreto
+    # CustomLog ${APACHE_LOG_DIR}/qdc-access.log combined env=!qdc_segreto
     LimitRequestBody 20971520
     ProxyPreserveHost On
     ProxyTimeout 120

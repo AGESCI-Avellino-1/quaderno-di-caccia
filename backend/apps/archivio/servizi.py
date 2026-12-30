@@ -144,6 +144,7 @@ def _anni_nel_gruppo(persona: Persona) -> list[int]:
 def prepara(request, persona: Persona) -> bytes:
     """The ZIP: the whole file as JSON, one PDF per year in the group, the capi's file,
     and the files (photos, attachments, signed forms)."""
+    from apps.buonacaccia.models import IscrizioneBuonaCaccia
     from apps.diritti.servizi import fascicolo
     from apps.fascicolo import capi, servizi, stampa, trasferimento
     from apps.iscrizioni.models import AllegatoIscrizione
@@ -201,6 +202,11 @@ def prepara(request, persona: Persona) -> bytes:
         for a in AllegatoIscrizione.objects.filter(richiesta__persona=persona):
             with a.file.open("rb") as f:
                 archivio.writestr(f"moduli/{a.pk}-{a.file.name.rsplit('/', 1)[-1]}", f.read())
+        for i in IscrizioneBuonaCaccia.objects.filter(partecipazione__persona=persona).exclude(
+            scheda_pdf=""
+        ):
+            with i.scheda_pdf.open("rb") as f:
+                archivio.writestr(f"buonacaccia/{i.pk}-scheda.pdf", f.read())
         # The signed privacy forms, the proof of the consents (DEC-447).
         for f in persona.privacy_firmate.all():
             with f.file.open("rb") as file:

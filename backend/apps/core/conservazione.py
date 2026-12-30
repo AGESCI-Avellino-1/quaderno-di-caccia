@@ -691,7 +691,7 @@ REGOLE: tuple[Regola, ...] = (
     ),
     Regola(
         "risposte_buonacaccia",
-        "Risposte e presentazione per la scheda di BuonaCaccia",
+        "Risposte e presentazione per la scheda di BuonaCaccia, o la scheda compilata in PDF",
         "Come l'anagrafica: restano nel fascicolo personale",
         "Un capogruppo, con l'archiviazione",
         "Fanno parte del cammino di ciascuno.",

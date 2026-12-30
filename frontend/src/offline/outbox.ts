@@ -96,6 +96,11 @@ export function inviaCoda(database: DatabaseQdc = dbPredefinito): Promise<EsitoI
   return invioInCorso
 }
 
+function bloccataDaImpersonazione(errore: ErroreApi): boolean {
+  const dati = errore.dati as { codice?: string } | null | undefined
+  return errore.stato === 403 && dati?.codice === 'impersonazione'
+}
+
 async function svuota(database: DatabaseQdc): Promise<EsitoInvio> {
   const esito: EsitoInvio = { inviate: 0, errori: 0, interrotto: false }
   // The queue holds the capo's own writes: not sent while acting as someone else.
@@ -114,6 +119,11 @@ async function svuota(database: DatabaseQdc): Promise<EsitoInvio> {
       await database.coda.delete(operazione.id!)
       esito.inviate++
     } catch (errore) {
+      // The server knows of an impersonation before this page does: not refused, only not now.
+      if (errore instanceof ErroreApi && bloccataDaImpersonazione(errore)) {
+        esito.interrotto = true
+        break
+      }
       if (
         errore instanceof ErroreApi &&
         errore.stato >= 400 &&

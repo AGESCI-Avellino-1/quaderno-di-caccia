@@ -403,6 +403,7 @@ def elimina(iscrizione: IscrizioneBuonaCaccia) -> None:
         iscrizione.liberatoria_da_firmare,
         iscrizione.liberatoria_firmata,
         iscrizione.foto,
+        iscrizione.scheda_pdf,
     ):
         if file:
             file.delete(save=False)
@@ -637,20 +638,53 @@ def segna_passi(iscrizione: IscrizioneBuonaCaccia, utente=None, cassa=None, **da
         raise ValidationError("Prima segna che la liberatoria è arrivata.")
     if iscrizione.esito_liberatoria and not iscrizione.liberatoria_caricata_il:
         iscrizione.esito_liberatoria = ""
+    if iscrizione.scheda_pdf and not iscrizione.scheda_inviata_il:
+        raise ValidationError("Prima togli il PDF della scheda compilata.")
     iscrizione.save()
     if iscrizione.scheda_inviata_il:
         togli_foto(iscrizione)
 
 
+@transaction.atomic
+def carica_scheda_pdf(iscrizione: IscrizioneBuonaCaccia, file) -> None:
+    """The form filled in, as BuonaCaccia gives it back (DEC-597): it stays in the personal
+    file in place of the answers, which go with the photo. The presentation stays."""
+    if dettagli(iscrizione.partecipazione.evento).scheda is None:
+        raise ValidationError("L'evento non ha una scheda.")
+    file, _ = _file_con_nome_casuale(
+        file, {"application/pdf": ".pdf"}, "Carica il PDF della scheda ricevuto da BuonaCaccia."
+    )
+    _togli_file(iscrizione.scheda_pdf)
+    iscrizione.scheda_pdf = file
+    iscrizione.scheda_inviata_il = iscrizione.scheda_inviata_il or oggi()
+    iscrizione.risposte = {}
+    iscrizione.save()
+    togli_foto(iscrizione)
+
+
+@transaction.atomic
+def togli_scheda_pdf(iscrizione: IscrizioneBuonaCaccia) -> None:
+    """Uploaded by mistake (another person's, for example)."""
+    _togli_file(iscrizione.scheda_pdf)
+    iscrizione.scheda_pdf = ""
+    iscrizione.save(update_fields=["scheda_pdf", "aggiornato_il"])
+
+
+def _togli_file(file) -> None:
+    """From the disk only once the change is saved for good."""
+    nome, deposito = file.name, file.storage
+    if nome:
+        transaction.on_commit(lambda: deposito.delete(nome))
+
+
 def togli_foto(iscrizione: IscrizioneBuonaCaccia) -> None:
     """The photo is only to be uploaded on BuonaCaccia: once the form is filled in there it
     goes; answers and presentation stay in the personal file (DEC-584)."""
-    nome, deposito = iscrizione.foto.name, iscrizione.foto.storage
-    if not nome:
+    if not iscrizione.foto:
         return
+    _togli_file(iscrizione.foto)
     iscrizione.foto = ""
     iscrizione.save(update_fields=["foto", "aggiornato_il"])
-    transaction.on_commit(lambda: deposito.delete(nome))
 
 
 def _anticipo(iscrizione: IscrizioneBuonaCaccia, pagata_il, utente, cassa) -> None:
@@ -814,7 +848,7 @@ def rispondi(iscrizione: IscrizioneBuonaCaccia, risposte: dict, utente) -> None:
 def risposte_mancanti(iscrizione: IscrizioneBuonaCaccia) -> list[str]:
     """The required questions still without an answer (the photo included)."""
     scheda = dettagli(iscrizione.partecipazione.evento).scheda
-    if scheda is None:
+    if scheda is None or iscrizione.scheda_pdf:
         return []
     mancanti = []
     for d in scheda.domande:

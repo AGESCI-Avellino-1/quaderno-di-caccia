@@ -38,4 +38,5 @@ FROM nginx:stable-alpine
 # The official image renders /etc/nginx/templates/*.template into conf.d at start-up.
 COPY frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY frontend/docker/qdc-locations.conf frontend/docker/qdc-sicurezza.conf /etc/nginx/qdc/
+COPY frontend/docker/qdc-log.conf /etc/nginx/conf.d/00-qdc-log.conf
 COPY --from=build /app/frontend/dist /usr/share/nginx/html

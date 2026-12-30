@@ -162,8 +162,11 @@ def incarichi_validi(user) -> QuerySet[Incarico]:
     registered (DEC-123, DEC-400): until then it is shown but opens nothing. A ragazzo's
     role, and the unit treasurer's (also an R/S, DEC-11), need an active membership."""
     persona = persona_di(user)
-    if persona is None:
-        return Incarico.objects.none()
+    return Incarico.objects.none() if persona is None else incarichi_validi_di(persona)
+
+
+def incarichi_validi_di(persona: Persona) -> QuerySet[Incarico]:
+    """As `incarichi_validi`, for a person, with an account or without."""
     attive = Appartenenza.objects.attive().filter(persona=persona)
     da_capo = attive.filter(ruolo=RuoloAppartenenza.CAPO)
     dei_ragazzi = Q(ruolo__in=RUOLI_DEI_RAGAZZI) & Exists(attive)
@@ -410,7 +413,7 @@ def puo_vedere_scheda(user, persona: Persona) -> bool:
 
 
 def vede_consensi_e_privacy(user, persona: Persona) -> bool:
-    """The consents and where the privacy form stands, on the person's page: who sees their
+    """The date of birth, the consents and where the privacy form stands, on the person's page: who sees their
     file, except a capo waiting for BuonaStrada, who reads those of their own family only
     (DEC-123)."""
     if e_capo_in_attesa(user) and _livello_personale(user, persona) == LivelloAccesso.NESSUNO:
@@ -3033,10 +3036,8 @@ def puo_pubblicare_avviso(
 
 
 def puo_modificare_avviso(user, avviso) -> bool:
-    """The author and the capigruppo."""
-    if e_capo_in_attesa(user):
-        return False
-    return avviso.autore_id == user.pk or e_capogruppo(user)
+    """The author, while a capo (DEC-589), and the capigruppo."""
+    return e_capo_censito(user) and (avviso.autore_id == user.pk or e_capogruppo(user))
 
 
 def avvisi_visibili(user, *, scaduti: bool = False):

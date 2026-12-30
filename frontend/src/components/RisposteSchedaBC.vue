@@ -89,8 +89,11 @@ const testo = (valore: RispostaScheda | undefined) =>
       cambiano più.
     </p>
 
+    <p v-if="iscrizione.scheda_pdf" class="small mb-0">
+      Le risposte sono nella scheda in PDF, conservata nel fascicolo e visibile ai capi.
+    </p>
     <!-- Read only: capi who do not manage, or a closed form. -->
-    <dl v-if="!modifica || chiusa()" class="small mb-0">
+    <dl v-else-if="!modifica || chiusa()" class="small mb-0">
       <template v-for="d in scheda.domande" :key="d.id">
         <dt>{{ d.testo }}</dt>
         <dd v-if="d.tipo === 'FOTO'">

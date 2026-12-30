@@ -168,6 +168,8 @@ def _schede_buonacaccia(request, persona: Persona, dal: date, al: date) -> list:
             for r in riepilogo(i)
             if r["risposta"] and r["tipo"] != "FOTO"
         ]
+        if i.scheda_pdf and policy.vede_presentazione_buonacaccia(request.auth):
+            voci.append((f"{titolo}: scheda compilata", "In PDF, nella pagina dell'evento"))
         if i.presentazione and policy.vede_presentazione_buonacaccia(request.auth):
             voci.append((f"{titolo}: presentazione dello staff", i.presentazione))
             presentata = True
@@ -319,7 +321,7 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
         from apps.iscrizioni.models import AllegatoIscrizione
 
         voci = [
-            ("Modulo firmato", f"{a.nome_file}, caricato il {_g(a.creato_il)}")
+            ("Modulo firmato", f"caricato il {_g(a.creato_il)}")
             for a in AllegatoIscrizione.objects.filter(
                 richiesta__persona=persona, creato_il__date__range=(dal, al)
             )

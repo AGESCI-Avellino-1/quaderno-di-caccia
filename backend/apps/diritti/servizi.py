@@ -920,6 +920,7 @@ def _iscrizione_buonacaccia(i: IscrizioneBuonaCaccia) -> dict:
             f"{r['domanda']}: {r['risposta']}" for r in riepilogo(i) if r["risposta"]
         ),
         "Presentazione dello staff": i.presentazione,
+        "Scheda compilata in PDF": "Sì: chiedi una copia ai capigruppo" if i.scheda_pdf else "No",
     }
 
 
@@ -967,7 +968,7 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         "Motivi scritti quando non partecipa a un evento",
         "Account, dispositivi, notifiche, inviti e link personali",
         "Iscrizioni dall'app e moduli firmati caricati",
-        "Iscrizioni agli eventi su BuonaCaccia: liberatorie, risposte, foto e presentazione "
+        "Iscrizioni agli eventi su BuonaCaccia: liberatorie, risposte, foto, scheda e presentazione "
         "(le quote restano)",
         "Persone da iscrivere su BuonaCaccia, con l'esito, e scelta come capo unità o come "
         "destinatario dei promemoria",

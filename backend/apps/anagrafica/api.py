@@ -207,7 +207,6 @@ def dettaglio_persona(request, persona_id: int):
         dati["unita"] = [str(a.unita) for a in attive]
     if scheda:
         dati |= {
-            "data_nascita": persona.data_nascita,
             "codice_socio": persona.codice_socio,
             "codice_provvisorio": servizi.e_codice_provvisorio(persona.codice_socio),
             "iscrizione_sospesa": persona.iscrizioni.filter(stato="SOSPESA").exists(),
@@ -223,7 +222,11 @@ def dettaglio_persona(request, persona_id: int):
             ),
         }
     if policy.vede_consensi_e_privacy(request.auth, persona):
-        dati |= {"consenso_foto": persona.consenso_foto, "privacy": _privacy(persona)}
+        dati |= {
+            "data_nascita": persona.data_nascita,
+            "consenso_foto": persona.consenso_foto,
+            "privacy": _privacy(persona),
+        }
     if policy.puo_vedere_dati_sensibili(request.auth, persona):
         dati |= {
             "puo_cambiare_email": "email" in policy.campi_correggibili(request.auth, persona),

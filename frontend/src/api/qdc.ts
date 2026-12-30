@@ -4383,6 +4383,9 @@ export interface IscrizioneBC {
   // Piccole Orme: what does not fit (lived before, not in Responsabilità, too short).
   avvisi: string[]
   scheda_inviata_il: string | null
+  /** The filled-in form in PDF took the place of the answers (DEC-597): capi only. */
+  scheda_pdf: boolean
+  vede_scheda_pdf: boolean
   pagata_il: string | null
   quota: QuotaIscrizioneBC | null
   puo_gestire: boolean
@@ -5245,6 +5248,7 @@ const bc = (iscrizione: number, resto = '') =>
 export const fileLiberatoria = (iscrizione: number) => bc(iscrizione, '/liberatoria')
 export const fileLiberatoriaFirmata = (iscrizione: number) => bc(iscrizione, '/liberatoria-firmata')
 export const fileFotoBC = (iscrizione: number) => bc(iscrizione, '/foto')
+export const fileSchedaBC = (iscrizione: number) => bc(iscrizione, '/scheda-pdf')
 /** The whole group's census in Excel, for the Comunità Capi (DEC-536). */
 export const FILE_CENSIMENTO = '/api/v1/censimento.xlsx'
 /** Fees, forms and account of each member in PDF, by unit or for the group (DEC-551). */
@@ -7135,6 +7139,10 @@ export const api = {
     }),
   risposteBC: (id: number, risposte: Record<string, RispostaScheda>) =>
     richiesta<IscrizioneBC>(bc(id, '/risposte'), { metodo: 'PUT', corpo: { risposte } }),
+  caricaSchedaPdfBC: (id: number, file: File) =>
+    richiesta<IscrizioneBC>(bc(id, '/scheda-pdf'), { metodo: 'POST', corpo: conFile({}, file) }),
+  togliSchedaPdfBC: (id: number) =>
+    richiesta<IscrizioneBC>(bc(id, '/scheda-pdf'), { metodo: 'DELETE' }),
   caricaFotoBC: (id: number, file: File) =>
     richiesta<IscrizioneBC>(bc(id, '/foto'), { metodo: 'POST', corpo: conFile({}, file) }),
   usaFotoProfiloBC: (id: number) =>

@@ -136,7 +136,7 @@ def test_dal_link_all_account_e_genitori_avvisati(capo, senza_account):
     utente = User.objects.create_user(email="leo@example.invalid", password="x")  # noqa: S106
     richiesta = RequestFactory().post("/")
     richiesta.session = {CHIAVE_SESSIONE_INVITO: invito.token}
-    collega_invito(richiesta, utente)
+    collega_invito(richiesta, utente, nuovo=True)
     senza_account.refresh_from_db()
     assert senza_account.utente == utente
     assert LinkAttivazione.objects.get().usato_il is not None

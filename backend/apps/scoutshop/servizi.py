@@ -52,8 +52,9 @@ LINK_STAFF = "/scoutshop/gestione"
 
 
 def staff_da_avvisare(unita_id: int | None) -> list[Persona]:
-    """The unit's staff (capo unità included); without a unit, the capigruppo."""
-    from apps.permessi.policy import STAFF_DI_UNITA
+    """The unit's staff (capo unità included); without a unit, the capigruppo. Only who may
+    handle the request."""
+    from apps.permessi.policy import STAFF_DI_UNITA, chi_puo, puo_gestire_shop
 
     if unita_id is None:
         incarichi = Incarico.objects.attivi().filter(
@@ -61,8 +62,10 @@ def staff_da_avvisare(unita_id: int | None) -> list[Persona]:
         )
     else:
         incarichi = Incarico.objects.attivi().filter(unita_id=unita_id, ruolo__in=STAFF_DI_UNITA)
-    persone = {i.persona_id: i.persona for i in incarichi.select_related("persona__utente")}
-    return [p for p in persone.values() if p.utente_id and p.utente.is_active]
+    return chi_puo(
+        (i.persona for i in incarichi.select_related("persona__utente")),
+        lambda user: puo_gestire_shop(user, unita_id),
+    )
 
 
 def famiglia_da_avvisare(persona: Persona) -> list[Persona]:

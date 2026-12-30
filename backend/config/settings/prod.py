@@ -31,6 +31,16 @@ MAILERS["reale"] = {
     },
 }
 
+# Shared by the processes of gunicorn: with Django's default each has its own, and the limits on
+# requests (ninja's throttles, allauth's) would count apart. The table is made at start-up.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "qdc_cache",
+        "OPTIONS": {"MAX_ENTRIES": 5000},
+    }
+}
+
 # Always behind at least the app container's nginx: the client IP comes from
 # X-Forwarded-For (apps.core.proxy).
 QDC_PROXY_COUNT = env.int("QDC_PROXY_COUNT", default=1)

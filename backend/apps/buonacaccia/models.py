@@ -446,6 +446,9 @@ class IscrizioneBuonaCaccia(ModelloTracciato):
     scheda_inviata_il = models.DateField(
         null=True, blank=True, help_text="Scheda compilata su BuonaCaccia."
     )
+    # The whole form as BuonaCaccia gives it back: it takes the place of the answers
+    # (DEC-597). It may hold the staff's presentation: capi only.
+    scheda_pdf = models.FileField(upload_to="buonacaccia/schede/", blank=True)
     # Payment on BuonaCaccia and the family's fee (DEC-163).
     pagata_il = models.DateField(null=True, blank=True, help_text="Pagata su BuonaCaccia.")
     quota = models.OneToOneField(

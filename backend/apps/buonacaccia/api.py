@@ -487,6 +487,9 @@ class IscrizioneOut(Schema):
     # Piccole Orme: what does not fit (lived before, not in Responsabilità, too short).
     avvisi: list[str]
     scheda_inviata_il: date | None
+    # The filled-in form in PDF took the place of the answers (DEC-597); who may read it.
+    scheda_pdf: bool
+    vede_scheda_pdf: bool
     pagata_il: date | None
     quota: QuotaIscrizione | None
     puo_gestire: bool
@@ -548,6 +551,8 @@ def _iscrizione_out(request, i: IscrizioneBuonaCaccia, con_presentazione: bool =
         "foto": bool(i.foto),
         "presentazione": i.presentazione if con_presentazione else None,
         "scheda_inviata_il": i.scheda_inviata_il,
+        "scheda_pdf": bool(i.scheda_pdf),
+        "vede_scheda_pdf": bool(i.scheda_pdf) and policy.vede_presentazione_buonacaccia(user),
         "pagata_il": i.pagata_il,
         "quota": _quota_out(i.quota),
         "puo_gestire": gestisce,
@@ -1343,6 +1348,35 @@ def presentazione(request, iscrizione_id: int, dati: TestoIn):
     iscrizione.presentazione = dati.testo.strip()
     iscrizione.save(update_fields=["presentazione", "aggiornato_il"])
     return _iscrizione_out(request, iscrizione)
+
+
+@router.post("/buonacaccia/iscrizioni/{iscrizione_id}/scheda-pdf", response=IscrizioneOut)
+def carica_scheda_pdf(request, iscrizione_id: int, file: File[UploadedFile]):
+    iscrizione = _da_gestire(request, iscrizione_id)
+    _esegui(servizi.carica_scheda_pdf, iscrizione, file)
+    return _iscrizione_out(request, iscrizione)
+
+
+@router.delete("/buonacaccia/iscrizioni/{iscrizione_id}/scheda-pdf", response=IscrizioneOut)
+def togli_scheda_pdf(request, iscrizione_id: int):
+    iscrizione = _da_gestire(request, iscrizione_id)
+    _esegui(servizi.togli_scheda_pdf, iscrizione)
+    return _iscrizione_out(request, iscrizione)
+
+
+@router.get("/buonacaccia/iscrizioni/{iscrizione_id}/scheda-pdf")
+def scarica_scheda_pdf(request, iscrizione_id: int):
+    """Read like the staff's presentation, which may be in it (DEC-597)."""
+    iscrizione = _iscrizione(request, iscrizione_id)
+    if not policy.vede_presentazione_buonacaccia(request.auth):
+        raise HttpError(403, "La scheda in PDF la vedono solo i capi.")
+    if not iscrizione.scheda_pdf:
+        raise HttpError(404, "Nessun file.")
+    persona = iscrizione.partecipazione.persona
+    registra_letture(request, [persona], Categoria.BUONACACCIA)
+    return FileResponse(
+        iscrizione.scheda_pdf.open("rb"), content_type="application/pdf", filename="scheda.pdf"
+    )
 
 
 class RigaRiepilogo(Schema):

@@ -3,6 +3,7 @@ that already exists without a person is linked by the same invitation (DEC-575).
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -24,13 +25,16 @@ def invito_in_sessione(request) -> Invito | None:
 
 
 @transaction.atomic
-def collega_invito(request, user) -> bool:
+def collega_invito(request, user, nuovo: bool = False) -> bool:
     """Link the account to the invited Persona and consume the invitation. Never an account
     with another address, one that already has a person or one whose address still waits for
-    its confirmation, nor a person who has an account (DEC-575). True: linked."""
+    its confirmation, nor a person who has an account (DEC-575). `nuovo`: created just now
+    with this invitation. True: linked."""
     invito = invito_in_sessione(request)
     if invito is None or not _collegabile(invito, user):
         return False
+    if not nuovo:
+        _solo_chi_e_entrato(request, user)
     persona = invito.persona
     persona.utente = user
     persona.save(update_fields=["utente", "aggiornato_il"])
@@ -50,6 +54,34 @@ def collega_invito(request, user) -> bool:
     # confirmation email and the new account is logged in at once.
     DefaultAccountAdapter().stash_verified_email(request, user.email)
     return True
+
+
+def _solo_chi_e_entrato(request, user) -> None:
+    """An account that was there before the invitation may have been prepared by somebody else
+    with the address of the person invited: of the ways in, only the one used now stays. The
+    password, passkeys, second factor, linked accounts, other addresses and sessions go
+    (DEC-575). Who chose the password and used another way in sets a new one."""
+    from allauth.account.authentication import get_authentication_records
+    from allauth.account.models import EmailAddress
+    from allauth.mfa.models import Authenticator
+    from allauth.socialaccount.models import SocialAccount
+
+    from apps.dispositivi.servizi import chiudi_sessioni
+
+    usati = get_authentication_records(request)
+    modi = {u["method"] for u in usati}
+    mfa = [u["id"] for u in usati if u["method"] == "mfa" and "id" in u]
+    esterni = {(u["provider"], u["uid"]) for u in usati if u["method"] == "socialaccount"}
+    Authenticator.objects.filter(user=user).exclude(pk__in=mfa).delete()
+    EmailAddress.objects.filter(user=user).exclude(email__iexact=user.email).delete()
+    for account in SocialAccount.objects.filter(user=user):
+        if (account.provider, account.uid) not in esterni:
+            account.delete()
+    if not modi & {"password", "password_reset"} and user.has_usable_password():
+        user.set_unusable_password()
+        user.save(update_fields=["password"])
+        update_session_auth_hash(request, user)
+    chiudi_sessioni(user, tranne=request.session.session_key)
 
 
 def _collegabile(invito: Invito, user) -> bool:
@@ -154,7 +186,7 @@ class AccountAdapter(DefaultAccountAdapter):
         from apps.iscrizioni.servizi import richiesta_da_sessione
 
         user = super().save_user(request, user, form, commit=commit)
-        if commit and not collega_invito(request, user):
+        if commit and not collega_invito(request, user, nuovo=True):
             richiesta_da_sessione(request, user)
         return user
 
@@ -169,5 +201,5 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
 
     def save_user(self, request, sociallogin, form=None):
         user = super().save_user(request, sociallogin, form=form)
-        collega_invito(request, user)
+        collega_invito(request, user, nuovo=True)
         return user

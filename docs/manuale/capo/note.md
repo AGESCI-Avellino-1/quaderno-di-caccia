@@ -34,8 +34,15 @@ cambiato o cancellato una nota e quando.
 Ogni nota mostra chi l'ha scritta, quando e chi la legge: «solo la Co.Ca.», oppure in
 giallo chi altro la legge.
 
+Ogni lettura delle note di staff resta nel registro degli accessi (vedi [Chi ha visto i dati
+delicati](persone.md#chi-ha-visto-i-dati-delicati)); non quella del socio e dei genitori.
+
 ## Cambiarla o cancellarla
 
-Solo chi ha scritto una nota la può cambiare (**Modifica**) o cancellare (**Cancella**). Le
-note del capo squadriglia le leggi, e puoi decidere se mostrarle anche al socio o ai
+Solo chi ha scritto una nota la può cambiare (**Modifica**) o cancellare (**Cancella**),
+finché è un capo del gruppo, anche se cambia unità. Quando non lo è più, la nota resta con il
+suo nome e la gestiscono lo staff dell'unità e i capigruppo. Lo stesso vale per le note del
+capo squadriglia, quando lascia il reparto.
+
+Le note del capo squadriglia le leggi, e puoi decidere se mostrarle anche al socio o ai
 genitori con **Cambia chi la legge**, senza cambiarne il testo.

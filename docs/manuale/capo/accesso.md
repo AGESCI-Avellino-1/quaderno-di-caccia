@@ -19,7 +19,8 @@ e sicurezza** su un altro dispositivo, o chiedi a un capogruppo di farlo.
 
 Se ti sei iscritto dall'app e non sei ancora in BuonaStrada, nella Home vedi «Sei iscritto
 dall'app e non ancora in BuonaStrada…». Fino ad allora vedi l'organizzazione e i nomi, ma
-non i contatti, i dati sanitari, le regole sul rapporto con i minori e le note dei soci,
+non i contatti, i dati sanitari, le regole sul rapporto con i minori, le note dei soci e il
+motivo per cui qualcuno non è invitato a un evento,
 e non puoi scaricare i dati per il campo. Tutto si sblocca da solo quando i capigruppo
 importano il tuo codice da BuonaStrada.
 

@@ -12,7 +12,8 @@ Nella pagina dell'unità tocca **Passaggi**.
 2. Scegli **Verso** (l'unità della branca successiva), **Dal** (la data del passaggio), la data
    della **Decisione della Co.Ca.** e, se è un altro giorno, quella della **Cerimonia**.
 3. Spunta chi passa e, per ognuno, scrivi la **sintesi per i nuovi capi**: esperienze,
-   competenze, interessi, quello che serve a chi lo accoglie.
+   competenze, interessi, quello che serve a chi lo accoglie. La leggono solo i capi, mai il
+   ragazzo/a, i genitori o il capo squadriglia.
 4. Tocca **Salva**.
 
 :::{container} schermate
@@ -27,8 +28,8 @@ motivo). Per ogni ragazzo/a c'è anche il **report** in PDF.
 
 Dal giorno del passaggio tocca **Esegui…**: l'app ti mostra chi passa e dove, e che si
 chiude il percorso nella branca di oggi e se ne apre uno nuovo; cambiano unità, squadriglia
-e incarichi di squadriglia. Tocca **Confermo, esegui**. La sintesi compare nella pagina del
-ragazzo/a nella nuova branca.
+e incarichi di squadriglia. Tocca **Confermo, esegui**. La sintesi compare ai capi
+nella pagina del ragazzo/a nella nuova branca.
 
 ## Se hai sbagliato
 

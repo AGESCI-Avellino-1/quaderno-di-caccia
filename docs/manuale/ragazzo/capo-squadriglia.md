@@ -99,7 +99,8 @@ vedi la tappa, quanti impegni ha in corso e quante specialità ha. La pagina fun
 :::
 
 Tocca un nome per aprire il suo Sentiero: mete, impegni, specialità e
-brevetti, tranne quello che ha segnato come riservato. Puoi toccare **Pronto per la
+brevetti, tranne quello che ha segnato come riservato. Le tappe passate, la Promessa, gli
+allegati e il cammino nelle altre branche restano tra lui o lei, i genitori e i capi. Puoi toccare **Pronto per la
 verifica** anche al suo posto, quando ne avete parlato.
 
 Puoi anche aggiungere le sue specialità e i suoi brevetti, sia quelli da conquistare sia quelli

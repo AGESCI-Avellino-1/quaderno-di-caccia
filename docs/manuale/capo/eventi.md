@@ -86,7 +86,8 @@ leggono) e conferma.
 
 Nella pagina dell'evento, il riquadro **Partecipanti** mostra tutti gli invitati. Chi la
 famiglia ha detto che non viene ha **Non partecipa**. Se un ragazzo/a non deve partecipare,
-tocca **Non invitare…** e scrivi il motivo (la famiglia lo legge); **Invita di nuovo** lo
+tocca **Non invitare…** e scrivi il motivo (lo leggono la famiglia e i capi, mai il
+capo squadriglia); **Invita di nuovo** lo
 riporta tra gli invitati.
 
 ## Segnare le presenze

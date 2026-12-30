@@ -86,4 +86,53 @@ describe('ImportazioneView', () => {
     })
     expect(vista.text()).toContain('Importazione applicata')
   })
+
+  it('keeps a missing parent unless removed and lists the roles that end', async () => {
+    const corpi: string[] = []
+    const genitore = {
+      persona: 'Rossi Giulia',
+      campo: 'Genitore',
+      valore_app: 'Rossi Mario',
+      valore_buonastrada: 'De Luca Anna Maria',
+      motivo: 'Non è più in BuonaStrada: resta genitore nell’app.',
+      chiave: '5:genitore:9',
+      data_app: null,
+      proposta: 'APP',
+      scelta: 'APP',
+      tipo: 'GENITORE_MANCANTE',
+    }
+    const dati = {
+      ...riepilogo,
+      incarichi_chiusi: ['Verdi Laura — Capogruppo'],
+      differenze: [genitore],
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (url.endsWith('/applica')) corpi.push(opzioni?.body as string)
+        const stato = url.endsWith('/applica') ? 'APPLICATA' : 'ANTEPRIMA'
+        return risposta(201, { id: 3, stato, dati_aggiornati_al: null, riepilogo: dati })
+      }),
+    )
+    const vista = mount(ImportazioneView)
+    const input = vista.get('#file-export')
+    Object.defineProperty(input.element, 'files', { value: [new File(['x'], 'RicercaSoci.csv')] })
+    await input.trigger('change')
+    const tocca = async (testo: string) => {
+      await vista
+        .findAll('button')
+        .find((b) => b.text().startsWith(testo))!
+        .trigger('click')
+      await flushPromises()
+    }
+    await tocca('Anteprima')
+    expect(vista.text()).toContain('Verdi Laura — Capogruppo')
+    expect(vista.find('.badge').exists()).toBe(false)
+    expect(vista.get<HTMLInputElement>('#scelta-0-APP').element.checked).toBe(true)
+    expect(vista.get('label[for="scelta-0-BUONASTRADA"]').text()).toBe('Togli')
+
+    await vista.get('#scelta-0-BUONASTRADA').setValue(true)
+    await tocca('Applica')
+    expect(JSON.parse(corpi[0]!)).toEqual({ scelte: { '5:genitore:9': 'BUONASTRADA' } })
+  })
 })

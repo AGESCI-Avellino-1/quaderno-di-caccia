@@ -8,7 +8,7 @@ class OrganizzazioneConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
-        from . import models
+        from . import models, segnali  # noqa: F401  the receivers connect on import
 
         for modello in (
             models.Gruppo,

@@ -17,7 +17,8 @@ Rules:
     asked at upload; on the same day the app (DEC-130). Choosing
     BuonaStrada closes the
     correction as superseded;
-  * guardians are deduplicated by codice fiscale (DEC-32, DEC-33);
+  * guardians are deduplicated by codice fiscale (DEC-32, DEC-33); one the export no longer
+    brings is a difference, kept until someone chooses to remove them (DEC-579);
   * an export with several years (history) brings only the members active in its last
     year; their past years become closed periods in the units, and units seen only in
     the past are created inactive. Rows of other groups are skipped (DEC-271, DEC-273);
@@ -31,6 +32,7 @@ Rules:
 from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import date
+from hashlib import sha256
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -62,7 +64,12 @@ from apps.core.anno import AnnoAssociativo
 from apps.core.models import FonteDato
 from apps.iscrizioni.servizi import recepisci
 from apps.organizzazione.models import BRANCA_DEL_TIPO, Ambiente, Branca, Gruppo, TipoUnita, Unita
-from apps.organizzazione.servizi import esci_dal_reparto, ripristina_unita, ripristina_unita_di
+from apps.organizzazione.servizi import (
+    chiudi_incarichi_senza_titolo,
+    esci_dal_reparto,
+    ripristina_unita,
+    ripristina_unita_di,
+)
 
 from .buonastrada import Genitore, RigaSocio, RisultatoParsing
 
@@ -73,6 +80,7 @@ class GruppoNonCorrispondente(ValueError):
 
 APP = "APP"
 BUONASTRADA = "BUONASTRADA"
+GENITORE_MANCANTE = "GENITORE_MANCANTE"
 
 
 @dataclass
@@ -88,6 +96,8 @@ class Differenza:
     data_app: str | None = None  # ISO date of the change made in the app
     proposta: str = APP  # the more recent of the two
     scelta: str = APP  # what this run did
+    # Which kind, when the page words it differently: GENITORE_MANCANTE.
+    tipo: str = ""
 
 
 @dataclass
@@ -98,6 +108,8 @@ class Riepilogo:
     unita_create: list[str] = field(default_factory=list)
     appartenenze_aperte: list[str] = field(default_factory=list)
     appartenenze_chiuse: list[str] = field(default_factory=list)
+    # Roles that end with the membership (DEC-591).
+    incarichi_chiusi: list[str] = field(default_factory=list)
     # Past periods in the units from an export with several years (DEC-271).
     periodi_passati: list[str] = field(default_factory=list)
     # Years in other groups of the members imported, kept as text (DEC-287).
@@ -229,6 +241,7 @@ def _esegui_anno(gruppo: Gruppo, righe: list[RigaSocio], r: Riepilogo, oggi: dat
             _appartenenza(persona, unita, riga, r, oggi)
         for genitore in riga.genitori:
             _genitore(persona, genitore, riga, r)
+        _genitori_mancanti(persona, riga, r)
 
 
 def _righe_del_gruppo(righe: list[RigaSocio], r: Riepilogo) -> list[RigaSocio]:
@@ -333,6 +346,7 @@ def _esegui_storico(
             _appartenenza(persona, unita, attuale, r, oggi, dal_anno=inizio)
         for genitore in attuale.genitori:
             _genitore(persona, genitore, attuale, r)
+        _genitori_mancanti(persona, attuale, r)
 
 
 def _chiave(riga: RigaSocio) -> tuple:
@@ -792,6 +806,8 @@ def _appartenenza(
         persona=persona, unita=unita, ruolo=ruolo, data_inizio=inizio, fonte=FonteDato.BUONASTRADA
     )
     r.appartenenze_aperte.append(f"{persona} — {unita}")
+    if altre:
+        r.incarichi_chiusi += chiudi_incarichi_senza_titolo(persona.pk)
 
 
 def _resta_uscito(persona: Persona, unita: Unita, riga: RigaSocio, r: Riepilogo) -> bool:
@@ -860,6 +876,7 @@ def _chiudi_decaduto(riga: RigaSocio, r: Riepilogo, oggi: date) -> None:
     _recepisci_uscita(persona, r)
     for appartenenza in Appartenenza.objects.attive(oggi).filter(persona=persona):
         _chiudi_appartenenza(appartenenza, r, oggi)
+    r.incarichi_chiusi += chiudi_incarichi_senza_titolo(persona.pk)
     if persona.stato_socio != "D":
         persona.stato_socio = "D"
         persona.save(update_fields=["stato_socio", "aggiornato_il"])
@@ -895,5 +912,61 @@ def _genitore(minore: Persona, dati: Genitore, riga: RigaSocio, r: Riepilogo) ->
     RelazioneTutela.objects.update_or_create(
         tutore=tutore,
         minore=minore,
-        defaults={"tipo": tipo, "fonte": FonteDato.BUONASTRADA},
+        defaults={"tipo": tipo, "fonte": FonteDato.BUONASTRADA, "tenuto_con": ""},
     )
+
+
+def _genitori_mancanti(minore: Persona, riga: RigaSocio, r: Riepilogo) -> None:
+    """Parents the app has and the export no longer brings for this child (DEC-579): a
+    difference, proposed as keeping them, and nothing changes until someone chooses. Kept once,
+    it is asked again only when the parents in the export change.
+
+    Not asked: for an adult, whose parents BuonaStrada may stop bringing [da verificare]; when a
+    parent in the export could not be read; for a parent added in the app while BuonaStrada has
+    none at all for the child."""
+    if riga.genitori_illeggibili or not minore.e_minorenne():
+        return
+    codici = sorted(g.codice_fiscale for g in riga.genitori)
+    impronta = sha256(" ".join([str(minore.pk), *codici]).encode()).hexdigest()
+    mancanti = (
+        RelazioneTutela.objects.filter(minore=minore, responsabilita_genitoriale=True)
+        .exclude(tutore__codice_fiscale__in=codici)
+        .exclude(tenuto_con=impronta)
+        .select_related("tutore")
+        .order_by("pk")
+    )
+    if not codici:
+        mancanti = mancanti.exclude(fonte=FonteDato.APP)
+    for relazione in mancanti:
+        chiave = f"{minore.pk}:genitore:{relazione.tutore_id}"
+        # A member may have more than one row, one for each role.
+        if any(d.chiave == chiave for d in r.differenze):
+            continue
+        scelta = r.scelte.get(chiave, APP)
+        r.differenze.append(
+            Differenza(
+                riga.codice_socio,
+                str(minore),
+                "Genitore",
+                str(relazione.tutore),
+                ", ".join(f"{g.cognome} {g.nome}".strip() for g in riga.genitori)
+                or "nessun genitore",
+                (
+                    "Non è più in BuonaStrada: resta genitore nell'app."
+                    if scelta == APP
+                    else "Non è più in BuonaStrada: tolto dai genitori, non vede più i dati."
+                ),
+                chiave=chiave,
+                proposta=APP,
+                scelta=scelta,
+                tipo=GENITORE_MANCANTE,
+            )
+        )
+        if scelta == BUONASTRADA:
+            if minore.telefono_squadriglia_da_id == relazione.tutore_id:
+                minore.telefono_squadriglia_da = None
+                minore.save(update_fields=["telefono_squadriglia_da", "aggiornato_il"])
+            relazione.delete()
+        elif chiave in r.scelte:  # chosen, not only proposed
+            relazione.tenuto_con = impronta
+            relazione.save(update_fields=["tenuto_con", "aggiornato_il"])

@@ -264,6 +264,9 @@ class RelazioneTutela(ModelloTracciato):
     # A parent without parental responsibility has no account (DEC-16).
     responsabilita_genitoriale = models.BooleanField(default=True)
     fonte = models.CharField(max_length=12, choices=FonteDato.choices, default=FonteDato.APP)
+    # Kept by whoever imported although BuonaStrada no longer has them (DEC-579): fingerprint
+    # of the parents the export had, so the same export does not ask again.
+    tenuto_con = models.CharField(max_length=64, blank=True, editable=False)
 
     class Meta:
         verbose_name = "relazione di tutela"
@@ -651,8 +654,8 @@ class VisibilitaGenitori(ModelloTracciato):
     """What the parents of an adult member still see (DEC-26).
 
     At 18 the R/S decides, by category, for all parents alike; until they do, the
-    parents keep seeing everything (DEC-119). Parents never write the
-    data of an adult.
+    parents keep seeing everything for six months, then the fees only (DEC-119, DEC-581:
+    `policy.genitori_vedono`). Parents never write the data of an adult.
     """
 
     persona = models.OneToOneField(

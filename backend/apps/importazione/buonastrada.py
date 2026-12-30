@@ -116,6 +116,8 @@ class RigaSocio:
     gruppo: DatiGruppo
     tipo_responsabilita: str
     genitori: list[Genitore] = field(default_factory=list)
+    # A parent is there but could not be read: who is missing cannot be told (DEC-579).
+    genitori_illeggibili: bool = False
 
 
 @dataclass(slots=True)
@@ -445,8 +447,10 @@ def _costruisci_riga(
         ),
         tipo_responsabilita=v.get("RESP.GENITORIALE TIPO", ""),
         genitori=genitori,
+        genitori_illeggibili=bool(illeggibili),
     )
     _scarta_non_validi(riga, avvisa)
+    riga.genitori_illeggibili |= any(not g.codice_fiscale for g in genitori)
     return riga
 
 

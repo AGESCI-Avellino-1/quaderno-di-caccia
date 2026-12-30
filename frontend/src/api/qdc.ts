@@ -1742,6 +1742,8 @@ export interface EsitoImportazione {
     unita_create: string[]
     appartenenze_aperte: string[]
     appartenenze_chiuse: string[]
+    /** Roles that end with the membership. Missing in older imports. */
+    incarichi_chiusi?: string[]
     /** Past periods in the units, from an export with several years (DEC-271). Missing in older imports. */
     periodi_passati?: string[]
     /** Years in other groups of the members imported (DEC-287). Missing in older imports. */
@@ -1766,6 +1768,8 @@ export interface EsitoImportazione {
       data_app?: string | null
       proposta?: Lato
       scelta?: Lato
+      /** GENITORE_MANCANTE: a parent the export no longer has, to keep or remove. */
+      tipo?: string
     }[]
     avvisi: { gravita: string; messaggio: string; riga: number | null }[]
   }
@@ -2085,6 +2089,8 @@ export interface SceltaVisibilita {
 
 export interface VisibilitaGenitori extends SceltaVisibilita {
   decisa_il: string | null
+  /** Not chosen yet: from this day the parents see the fees only; null when already so. */
+  fino_al: string | null
   /** Names of the parents concerned. */
   genitori: string[]
 }

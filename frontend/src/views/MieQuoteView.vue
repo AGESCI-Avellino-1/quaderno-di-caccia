@@ -369,8 +369,8 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               <span :class="{ 'fg-danger': Number(q.residuo) > 0 && q.scadenza < oggi }">{{
                 data(q.scadenza)
               }}</span>
-              · quota {{ euro(q.importo) }}
-              <template v-if="Number(q.sconto)"> · sconto famiglia {{ euro(q.sconto) }}</template>
+              · quota {{ euro(q.importo!) }}
+              <template v-if="Number(q.sconto)"> · sconto famiglia {{ euro(q.sconto!) }}</template>
               <template v-if="q.agevolazione">
                 · coperto dal gruppo {{ euro(q.agevolazione.importo) }}</template
               >
@@ -391,7 +391,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               <span
                 >{{ data(pg.data) }} · {{ euro(totaleRicevuta(pg)) }} · {{ pg.metodo_nome }}</span
               >
-              <a :href="ricevutaPdf(pg.id)" class="small">Scarica</a>
+              <a v-if="!pg.altre_quote" :href="ricevutaPdf(pg.id)" class="small">Scarica</a>
             </div>
             <div v-for="r in pg.righe" :key="r.quota_id" class="small fg-2">
               {{ r.persona }} · {{ r.descrizione }}: {{ euro(r.importo) }}
@@ -399,7 +399,14 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
             <div v-if="Number(pg.costi_paypal)" class="small fg-2">
               Costi di PayPal: {{ euro(pg.costi_paypal!) }}
             </div>
-            <div v-if="pg.annullato" class="small">Annullata: {{ pg.motivo_annullamento }}</div>
+            <div v-if="pg.altre_quote" class="small fg-2">
+              La ricevuta paga anche quote di altre persone, che non puoi vedere.
+            </div>
+            <div v-if="pg.annullato" class="small">
+              Annullata<template v-if="pg.motivo_annullamento"
+                >: {{ pg.motivo_annullamento }}</template
+              >
+            </div>
           </li>
         </ul>
       </section>

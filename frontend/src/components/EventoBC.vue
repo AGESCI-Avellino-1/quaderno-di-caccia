@@ -196,7 +196,7 @@ const vincoliTesto = computed(() => {
         Pagina dell'evento su BuonaCaccia
       </a>
     </p>
-    <template v-if="dettaglio.puo_gestire && !dettaglio.annullato">
+    <template v-if="dettaglio.puo_modificare && !dettaglio.annullato">
       <button
         v-if="!inModifica"
         type="button"

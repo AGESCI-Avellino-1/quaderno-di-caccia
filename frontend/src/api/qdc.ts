@@ -2472,11 +2472,12 @@ export interface Quota {
   categoria: CategoriaQuota
   periodo: string
   scadenza: string
-  importo: string
-  sconto: string
+  /** Hidden, with `sconto` and `dovuto`, from an R/S treasurer (DEC-586). */
+  importo: string | null
+  sconto: string | null
   /** Seen by the Co.Ca. and by the family on its own fees; the note only by the Co.Ca. */
   agevolazione: { importo: string; decisa_il: string; nota: string } | null
-  dovuto: string
+  dovuto: string | null
   pagato: string
   residuo: string
   annullata: boolean
@@ -2604,6 +2605,8 @@ export interface Pagamento {
   dall_app?: boolean
   /** What the family paid on top for PayPal, in the receipt's total (DEC-540). */
   costi_paypal?: string
+  /** It pays fees of others too, which the reader may not see: only their lines are here. */
+  altre_quote?: boolean
 }
 
 export interface RestituzioneIn {
@@ -2774,7 +2777,8 @@ export interface ImpostazioniPagamenti {
 export interface RigaSituazione {
   persona_id: number
   persona: string
-  dovuto: string
+  /** Hidden from an R/S treasurer (DEC-586). */
+  dovuto: string | null
   pagato: string
   residuo: string
   scadute: number
@@ -2958,9 +2962,10 @@ export interface CassaIn {
   motivo_saldo?: string
 }
 
-export interface Cassa extends CassaIn {
+export interface Cassa extends Omit<CassaIn, 'saldo_iniziale'> {
   id: number
-  /** Hidden from an R/S treasurer on the shared bank account. */
+  /** Hidden, with `saldo`, from an R/S treasurer on the group's accounts (DEC-586). */
+  saldo_iniziale: string | null
   saldo: string | null
   puo_registrare: boolean
   senza_giustificativo: number
@@ -3567,6 +3572,8 @@ export interface Evento {
   /** The user's own, apart from what they only see (DEC-432). */
   mio?: boolean
   puo_gestire: boolean
+  /** Fee, budget and accounts: the capi only (DEC-585). */
+  puo_gestire_soldi?: boolean
   /** The event's fee, also in instalments (DEC-77); null: no fee. */
   quota: QuotaEvento | null
   /** Of people chosen (DEC-531): its cash, and whether it may still change (no money yet). */
@@ -4459,6 +4466,8 @@ export interface DettaglioBC extends VincoliBC {
   iscrizioni: IscrizioneBC[]
   adulti: AdultoBC[]
   puo_gestire: boolean
+  /** Also who created it and is not a capo: title, dates and page only (DEC-585). */
+  puo_modificare: boolean
   puo_iscrivere: boolean
   puo_partecipare: boolean
 }

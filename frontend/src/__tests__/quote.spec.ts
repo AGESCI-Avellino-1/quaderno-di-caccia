@@ -143,6 +143,59 @@ describe('QuotePersona', () => {
 })
 
 // DEC-553: who paid an event and no longer takes part.
+// DEC-586: an R/S treasurer never gets the amounts, nor the receipts of people they cannot see.
+describe('fees for an R/S treasurer', () => {
+  it('shows only what is paid and what is left, and no receipt with other fees', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('/pagamenti')
+          ? risposta(200, [
+              {
+                id: 7,
+                numero: '2025-26/001',
+                data: '2026-01-15',
+                importo: '20.00',
+                metodo: 'BONIFICO',
+                metodo_nome: 'Bonifico',
+                versato_da: 'Mario Rossi',
+                note: '',
+                righe: [],
+                registrato_da: null,
+                ricevuta_inviata_il: null,
+                annullato: false,
+                motivo_annullamento: '',
+                puo_annullare: false,
+                altre_quote: true,
+              },
+            ])
+          : risposta(200, {
+              ...datiPersona,
+              quote: [
+                quota({
+                  importo: null,
+                  sconto: null,
+                  dovuto: null,
+                  pagato: '20.00',
+                  residuo: '15.00',
+                }),
+              ],
+            }),
+      ),
+    )
+    const pannello = mount(QuotePersona, { props: { id: 1 } })
+    await flushPromises()
+    const intestazioni = pannello.findAll('th').map((t) => t.text())
+    expect(intestazioni).toEqual(['Quota', 'Scadenza', 'Pagato', 'Resta'])
+    expect(pannello.get('tbody').text()).toContain('20,00 €')
+    expect(pannello.get('tbody').text()).toContain('15,00 €')
+    expect(pannello.text()).not.toContain('Sconto famiglia')
+    expect(pannello.text()).toContain('anche quote di altre persone')
+    expect(pannello.find('a[href="/api/v1/pagamenti/7/ricevuta.pdf"]').exists()).toBe(false)
+    expect(pannello.text()).not.toContain('Invia di nuovo')
+  })
+})
+
 describe('credits', () => {
   const credito = {
     id: 5,

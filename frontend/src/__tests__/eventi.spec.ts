@@ -71,6 +71,24 @@ describe('EventoView', () => {
     },
   )
 
+  // DEC-585: who manages the event and is not a capo (a CSQ) never sets its fee.
+  it('offers the fee only to who may manage the money', async () => {
+    for (const puo of [true, false]) {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (url: string) =>
+          String(url).endsWith('/eventi/5')
+            ? risposta(200, evento({ puo_gestire: true, puo_gestire_soldi: puo }))
+            : risposta(404, { detail: 'Non trovato' }),
+        ),
+      )
+      const pagina = mount(EventoView, { props: { id: 5 } })
+      await flushPromises()
+      expect(pagina.text().includes('Fissa una quota')).toBe(puo)
+      pagina.unmount()
+    }
+  })
+
   it('lets the family say their child will not take part, and shows a staff exclusion', async () => {
     const corpi: unknown[] = []
     vi.stubGlobal(

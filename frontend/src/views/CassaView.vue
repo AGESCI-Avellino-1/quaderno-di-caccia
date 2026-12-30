@@ -558,7 +558,12 @@ const saldoCorretto = computed(
 )
 function apriCassa(c: Cassa | null) {
   modificaCassa.value = c
-    ? { ...c, saldoPrima: c.saldo_iniziale, motivo_saldo: '' }
+    ? {
+        ...c,
+        saldo_iniziale: c.saldo_iniziale ?? '',
+        saldoPrima: c.saldo_iniziale ?? '',
+        motivo_saldo: '',
+      }
     : {
         id: null,
         nome: '',
@@ -1201,7 +1206,9 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
             <div v-if="m.motivo_spostamento" class="small fg-2">
               Spostato: {{ m.motivo_spostamento }}
             </div>
-            <div v-if="m.storno_di" class="small">Storno: {{ m.motivo_storno }}</div>
+            <div v-if="m.storno_di" class="small">
+              Storno<template v-if="m.motivo_storno">: {{ m.motivo_storno }}</template>
+            </div>
             <div class="d-flex flex-wrap align-items-center gap-3 small">
               <a v-if="m.ha_giustificativo" :href="giustificativoMovimento(m.id)" target="_blank">
                 Giustificativo
@@ -1587,8 +1594,11 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
           <span>
             {{ c.nome }}
             <span class="small fg-2">
-              · {{ c.tipo === 'CONTANTI' ? etichettaUnita(c.unita_id) : nomeTipo(c.tipo) }} · saldo
-              iniziale {{ euro(c.saldo_iniziale) }} al {{ data(c.data_saldo_iniziale) }}
+              · {{ c.tipo === 'CONTANTI' ? etichettaUnita(c.unita_id) : nomeTipo(c.tipo) }}
+              <template v-if="c.saldo_iniziale !== null"
+                >· saldo iniziale {{ euro(c.saldo_iniziale) }} al
+                {{ data(c.data_saldo_iniziale) }}</template
+              >
             </span>
           </span>
           <button type="button" class="btn btn-sm btn-link" @click="apriCassa(c)">Modifica</button>

@@ -91,6 +91,8 @@ const totale = computed(() =>
 const sceltaInVerifica = computed(() =>
   aperte.value.some((q) => q.in_verifica && q.id in modulo.importi),
 )
+// An R/S treasurer sees what is paid and what is left, never the amounts (DEC-586).
+const conImporti = computed(() => dati.value?.quote.every((q) => q.dovuto !== null) ?? true)
 const scaduta = (q: Quota) => Number(q.residuo) > 0 && q.scadenza < oggi()
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 
@@ -286,8 +288,11 @@ async function reinvia(id: number) {
             <!-- On a phone the due date goes under the fee and the amount before
                  discounts is left out: the table fits the screen. -->
             <th class="d-none md:d-table-cell">Scadenza</th>
-            <th class="d-none md:d-table-cell text-end">Importo</th>
-            <th class="text-end">Da pagare</th>
+            <template v-if="conImporti">
+              <th class="d-none md:d-table-cell text-end">Importo</th>
+              <th class="text-end">Da pagare</th>
+            </template>
+            <th v-else class="text-end">Pagato</th>
             <th class="text-end">Resta</th>
             <th v-if="dati.puo_gestire || dati.puo_agevolare"></th>
           </tr>
@@ -305,19 +310,26 @@ async function reinvia(id: number) {
                   Entro il {{ data(q.scadenza) }}
                 </div>
                 <div v-if="Number(q.sconto)" class="small fg-2">
-                  Sconto famiglia {{ euro(q.sconto) }}
+                  Sconto famiglia {{ euro(q.sconto!) }}
                 </div>
                 <div v-if="q.agevolazione" class="small fg-2">
                   Agevolazione {{ euro(q.agevolazione.importo) }}
                   <template v-if="q.agevolazione.nota"> · {{ q.agevolazione.nota }}</template>
                 </div>
-                <div v-if="q.annullata" class="small">Annullata: {{ q.motivo_annullamento }}</div>
+                <div v-if="q.annullata" class="small">
+                  Annullata<template v-if="q.motivo_annullamento"
+                    >: {{ q.motivo_annullamento }}</template
+                  >
+                </div>
               </td>
               <td class="d-none md:d-table-cell" :class="{ 'fg-danger': scaduta(q) }">
                 {{ data(q.scadenza) }}
               </td>
-              <td class="d-none md:d-table-cell text-end">{{ euro(q.importo) }}</td>
-              <td class="text-end">{{ euro(q.dovuto) }}</td>
+              <template v-if="conImporti">
+                <td class="d-none md:d-table-cell text-end">{{ euro(q.importo!) }}</td>
+                <td class="text-end">{{ euro(q.dovuto!) }}</td>
+              </template>
+              <td v-else class="text-end">{{ euro(q.pagato) }}</td>
               <td class="text-end">
                 <strong v-if="Number(q.residuo) > 0">{{ euro(q.residuo) }}</strong>
                 <span v-else-if="!q.annullata" class="badge theme-success">Pagata</span>
@@ -608,9 +620,9 @@ async function reinvia(id: number) {
               >Ricevuta {{ p.numero }}</strong
             >
             <span>{{ data(p.data) }} · {{ euro(totaleRicevuta(p)) }} · {{ p.metodo_nome }}</span>
-            <a :href="ricevutaPdf(p.id)" class="small">Scarica</a>
+            <a v-if="!p.altre_quote" :href="ricevutaPdf(p.id)" class="small">Scarica</a>
             <button
-              v-if="dati.puo_registrare && !p.annullato"
+              v-if="dati.puo_registrare && !p.annullato && !p.altre_quote"
               type="button"
               class="btn btn-sm btn-link"
               @click="reinvia(p.id)"
@@ -734,7 +746,12 @@ async function reinvia(id: number) {
           <div v-if="Number(p.costi_paypal)" class="small">
             Costi di PayPal: {{ euro(p.costi_paypal!) }}
           </div>
-          <div v-if="p.annullato" class="small">Annullato: {{ p.motivo_annullamento }}</div>
+          <div v-if="p.altre_quote" class="small fg-2">
+            La ricevuta paga anche quote di altre persone, che non puoi vedere.
+          </div>
+          <div v-if="p.annullato" class="small">
+            Annullato<template v-if="p.motivo_annullamento">: {{ p.motivo_annullamento }}</template>
+          </div>
         </li>
       </ul>
     </template>

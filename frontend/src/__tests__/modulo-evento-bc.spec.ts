@@ -2,7 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { EventoBCIn, TipologiaBC } from '@/api/qdc'
+import type { DettaglioBC, EventoBCIn, TipologiaBC } from '@/api/qdc'
 import ModuloEventoBC from '@/components/ModuloEventoBC.vue'
 import { useSessioneStore } from '@/stores/sessione'
 
@@ -140,5 +140,53 @@ describe('modulo di un evento su BuonaCaccia', () => {
     expect(dati).not.toHaveProperty('soci')
     expect(dati.apertura_iscrizioni).toBeNull()
     w.unmount()
+  })
+
+  // DEC-585: who created the event and is not a capo.
+  it('changes only title, dates and page for who does not manage it', async () => {
+    risposte()
+    const evento = {
+      id: 5,
+      titolo: 'Capi Squadriglia',
+      tipo: 'CAMPO',
+      inizio: '2027-01-10T09:00:00+01:00',
+      fine: '2027-01-11T17:00:00+01:00',
+      senza_ora_inizio: false,
+      senza_ora_fine: false,
+      luogo: '',
+      descrizione: '',
+      link: '',
+      tipologia_id: 3,
+      tipologia: 'Capi Squadriglia',
+      branche: ['EG'],
+      eta_minima: 12,
+      eta_massima: 16,
+      livello_minimo: null,
+      massimo_per_unita: 2,
+      massimo_per_gruppo: null,
+      solo_soci_scelti: false,
+      soci: [],
+      apertura_iscrizioni: null,
+      chiusura_iscrizioni: null,
+      puo_gestire: false,
+      puo_modificare: true,
+    } as Partial<DettaglioBC> as DettaglioBC
+    const w = mount(ModuloEventoBC, { props: { etichetta: 'Salva', evento } })
+    await flushPromises()
+    expect(w.find('#bc-tipologia').exists()).toBe(false)
+    expect(w.text()).toContain('li cambiano i capi')
+    await w.get('#bc-titolo').setValue('Capi Squadriglia di Zona')
+    await w.get('form').trigger('submit')
+    const [dati] = w.emitted('salva')![0] as [EventoBCIn]
+    // Sent back as they were: the server refuses any change.
+    expect(dati).toMatchObject({
+      titolo: 'Capi Squadriglia di Zona',
+      tipo: 'CAMPO',
+      tipologia_id: 3,
+      branche: ['EG'],
+      eta_minima: 12,
+      massimo_per_unita: 2,
+    })
+    expect(dati).not.toHaveProperty('soci')
   })
 })

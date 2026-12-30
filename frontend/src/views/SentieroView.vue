@@ -411,7 +411,7 @@ async function salvaNuova() {
 // The page in groups (DEC-426): the tappe (passi, momenti) first; a group whose parts all hide
 // themselves does not show.
 useGruppiPagina('sentiero', () => [
-  'tappe',
+  ...(scheda.value?.ridotta ? [] : ['tappe']),
   'mete',
   'specialita',
   'distintivi',
@@ -488,7 +488,12 @@ useGruppiPagina('sentiero', () => [
       Gli strumenti per il percorso di questa branca arriveranno nei prossimi aggiornamenti.
     </p>
     <div class="accordion" data-gruppi>
-      <GruppoPagina v-if="periodo" chiave="tappe" :titolo="rs ? 'Passi' : lc ? 'Momenti' : 'Tappe'">
+      <!-- The CSQ does not read tappe, Promessa and imprese of the patrol (DEC-588). -->
+      <GruppoPagina
+        v-if="periodo && !scheda.ridotta"
+        chiave="tappe"
+        :titolo="rs ? 'Passi' : lc ? 'Momenti' : 'Tappe'"
+      >
         <!-- Tappe, Promessa, badges -->
         <section v-if="periodo" class="card card-body mb-5">
           <h2 class="h5">{{ rs ? 'Passi' : lc ? 'Momenti' : 'Tappe' }}</h2>
@@ -497,7 +502,7 @@ useGruppiPagina('sentiero', () => [
               Passaggio da {{ periodo.passaggio.da }} il
               {{ new Date(periodo.passaggio.data).toLocaleDateString('it-IT') }}.
               <template v-if="periodo.passaggio.sintesi">
-                Sintesi per i nuovi capi:
+                Sintesi per i nuovi capi (la leggono solo i capi):
                 <span class="testo-a-capo">{{ periodo.passaggio.sintesi }}</span>
               </template>
             </div>
@@ -1273,7 +1278,11 @@ useGruppiPagina('sentiero', () => [
             </ul>
           </section>
         </GruppoPagina>
-        <GruppoPagina chiave="altro" :titolo="lc ? 'Piccole Orme e imprese' : 'Imprese'">
+        <GruppoPagina
+          v-if="!scheda.ridotta"
+          chiave="altro"
+          :titolo="lc ? 'Piccole Orme e imprese' : 'Imprese'"
+        >
           <section v-if="lc && scheda.piccole_orme.length" class="mb-5">
             <h2 class="h5">Piccole Orme</h2>
             <ul class="small">

@@ -541,6 +541,8 @@ def annulla_evento(request, evento_id: int, dati: Motivo):
     evento = _evento(request, evento_id)
     if not policy.puo_gestire_evento(request.auth, evento):
         raise HttpError(403, "Non puoi annullare questo evento.")
+    if not policy.puo_annullare_evento(request.auth, evento):
+        raise HttpError(403, "L'evento ha una quota: lo annullano i capi.")
     try:
         servizi.annulla(evento, dati.motivo)
     except ValidationError as errore:
@@ -557,7 +559,7 @@ class PartecipanteOut(Schema):
     cognome: str
     nome: str
     stato: StatoPartecipazione
-    motivo: str
+    motivo: str | None  # None: not for this user
     presenza: StatoPresenza | None
 
 
@@ -606,6 +608,8 @@ class DettaglioOut(EventoOut):
     puo_stampare_schede: bool = False
     # The envelope for the hospital (DEC-595), for who manages a camp or an outing.
     busta: BustaEvento | None = None
+    # With a fee only the capi (DEC-585).
+    puo_annullare: bool = False
     puo_non_invitare: bool
     # Of people chosen one by one, who is invited (DEC-430).
     puo_scegliere: bool = False
@@ -625,7 +629,11 @@ def _dettaglio(utente, evento: Evento) -> dict:
                 "cognome": p.persona.cognome,
                 "nome": p.persona.nome,
                 "stato": p.stato,
-                "motivo": p.motivo,
+                "motivo": (
+                    p.motivo
+                    if p.motivo and policy.vede_motivo_partecipazione(utente, p.persona)
+                    else None
+                ),
                 "presenza": presenze.get(p.persona_id),
             }
             for p in evento.partecipazioni.select_related("persona").order_by(
@@ -643,6 +651,7 @@ def _dettaglio(utente, evento: Evento) -> dict:
         and riepilogo_quote.ha_quote(evento),
         "puo_stampare_schede": policy.puo_stampare_schede_evento(utente, evento),
         "busta": _busta(utente, evento),
+        "puo_annullare": policy.puo_annullare_evento(utente, evento),
         "puo_non_invitare": policy.puo_non_invitare(utente, evento),
         "puo_scegliere": evento.cerchia == Cerchia.SCELTI
         and policy.puo_gestire_evento(utente, evento),

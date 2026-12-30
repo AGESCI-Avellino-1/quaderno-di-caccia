@@ -231,7 +231,8 @@ scrivere**. Tocca il titolo per aprire la riunione.
 | Riunione di staff | lo staff | gli invitati e i capigruppo |
 
 1. Per affidarlo a qualcuno, in **Chi lo scrive** scegli una persona tra gli invitati o i capi e
-   tocca **Indica**. Può scrivere solo il verbale di questa riunione.
+   tocca **Indica**. Può scrivere solo il verbale di questa riunione, finché è nel gruppo (per la
+   Comunità capi e le riunioni di staff, finché è un capo): poi lo continua chi l'ha indicato.
 2. Tocca **Scrivi il verbale**, scrivi il testo con l'editor e tocca **Salva la bozza**. La bozza la
    vedono chi la scrive, chi l'ha indicato e i capi. Sopra il testo trovi i dati che puoi inserire
    con un tocco, come **[Data]** o **[Indirizzo]**: li vedi tra parentesi quadre mentre scrivi e con
@@ -251,7 +252,10 @@ sono definitivi, una settimana dopo la riunione arriva un promemoria a chi può 
 alla persona indicata, poi ogni settimana, al massimo tre volte. Se per quella riunione il verbale non
 c'è, spunta **Per questa riunione il verbale non c'è**.
 
-Di quello di Comunità capi resta registrata ogni lettura: i capigruppo la vedono in **Chi l'ha letto**.
+Dei verbali di Comunità capi, di staff e delle riunioni con partecipanti selezionati resta registrato
+quali capi li leggono: i capigruppo lo vedono in **Chi l'ha letto**.
+
+Chi lascia il gruppo non vede più le riunioni e i verbali, neanche quelli passati a cui era invitato.
 
 Quando cambiano i capi gruppo, il rappresentante legale o la sede, i capigruppo compilano anche il
 [verbale collegato](../gruppo/assemblea.md#il-verbale-su-capi-gruppo-rappresentante-legale-e-sede).

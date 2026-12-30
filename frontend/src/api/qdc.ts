@@ -3780,7 +3780,8 @@ export interface Partecipante {
   cognome: string
   nome: string
   stato: StatoPartecipazione
-  motivo: string
+  /** Null: not for this user, only for the family and the capi. */
+  motivo: string | null
   presenza: StatoPresenza | null
 }
 
@@ -3794,6 +3795,8 @@ export interface DettaglioEvento extends Evento {
   puo_eliminare?: boolean
   si_perde?: string[]
   /** The participants' medical forms (DEC-195). */
+  /** With a fee only the capi (DEC-585). */
+  puo_annullare?: boolean
   puo_stampare_schede?: boolean
   /** The envelope for the hospital, for who manages a camp or an outing (DEC-595): the first
    * and the last day (ISO dates), and whether today is among them. */
@@ -4375,7 +4378,7 @@ export interface IscrizioneBC {
   /** Still to do on BuonaCaccia: liberatoria, scheda, pagamento (DEC-394). */
   mancanti: string[]
   foto: boolean
-  /** Capi only. */
+  /** Capi only; null also in the list of the registrations to follow (DEC-592). */
   presentazione: string | null
   // Piccole Orme: what does not fit (lived before, not in Responsabilità, too short).
   avvisi: string[]
@@ -4880,7 +4883,8 @@ export interface PeriodoBranca {
     da: string
     a: string
     data_cerimonia: string | null
-    sintesi: string
+    /** Null for who may not read it: it is for the capi only (DEC-588). */
+    sintesi: string | null
   } | null
   promessa: DataParziale | null
   immagine_promessa?: string
@@ -5121,6 +5125,9 @@ export interface DistintiviSquadriglia {
 export interface SchedaProgressione {
   persona_id: number
   persona: string
+  /** What the CSQ reads of the others of the patrol: no tappe, Promessa or other branches
+   * (DEC-588). */
+  ridotta?: boolean
   periodi: PeriodoBranca[]
   mete: MetaEG[]
   impegni: ImpegnoEG[]

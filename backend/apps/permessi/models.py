@@ -17,7 +17,10 @@ class Categoria(models.TextChoices):
     MODULI = "MODULI", "Moduli firmati"
     ISCRIZIONI = "ISCRIZIONI", "Dati per BuonaStrada"
     REGOLE_MINORE = "REGOLE", "Regole sul rapporto con il minore"
-    VERBALI = "VERBALI", "Verbali della Comunità capi"
+    VERBALI = "VERBALI", "Verbali delle riunioni"
+    NOTE = "NOTE", "Note dello staff"
+    BUONACACCIA = "BUONACACCIA", "Foto e presentazione per BuonaCaccia"
+    PUNTO_STRADA = "PUNTO_STRADA", "Punto della Strada, parte riservata"
 
 
 class Azione(models.TextChoices):
@@ -108,7 +111,8 @@ def _per_conto_di(request, impersonatore):
 
 
 def registra_accesso_verbale(request, verbale, azione: str) -> None:
-    """Who read the minutes of the Co.Ca. (DEC-329): they may speak of anyone."""
+    """Who read the minutes of the Co.Ca. (DEC-329), of a staff or of people chosen
+    (DEC-592): they may speak of anyone."""
     AccessoDatoSensibile.objects.create(
         **_chi(request),
         verbale=verbale,
@@ -132,3 +136,13 @@ def registra_accessi(request, persone, categoria: str, azione: str) -> None:
         )
         for persona in persone
     )
+
+
+def registra_letture(request, persone, categoria: str, azione: str = Azione.LETTURA) -> None:
+    """Like `registra_accessi`, but not when the person or a parent reads (DEC-592). When the
+    app is used as someone else it is always written."""
+    from . import policy
+
+    if getattr(request, "impersonatore", None) is None:
+        persone = [p for p in persone if not policy.lettura_di_famiglia(request.auth, p)]
+    registra_accessi(request, persone, categoria, azione)

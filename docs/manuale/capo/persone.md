@@ -106,7 +106,9 @@ scheda e, nel riquadro **Uscita dal gruppo**, tocca **Ha lasciato il gruppo…**
 
 Da quel giorno esce dalle unità, dalla squadriglia e dagli incarichi, e non è più invitato alle
 attività che verranno. Il suo account e quelli dei genitori restano: vedono i propri dati, i
-pagamenti e le quote da pagare, ma niente dell'unità. L'uscita di un capo la registrano i
+pagamenti e le quote da pagare, ma niente dell'unità, nemmeno gli eventi e i verbali passati. Un
+genitore che ha un altro figlio nel gruppo continua a vedere gli eventi di quel figlio e le riunioni
+dei genitori. L'uscita di un capo la registrano i
 capigruppo, che la registrano anche per chiunque altro.
 
 L'uscita arriva ai capigruppo tra le correzioni da inoltrare alla segreteria. Se è stato un
@@ -251,7 +253,10 @@ figlio).
 
 Nel gruppo **Account e gestione** della scheda, **Chi ha visto i dati delicati** è il registro di ogni lettura, stampa
 o scaricamento dei suoi dati delicati: dati sanitari, regole sul rapporto con il minore,
-eccezioni sulle squadriglie, moduli firmati, fascicolo completo. Tocca **Mostra il
+eccezioni sulle squadriglie, moduli firmati, fascicolo completo, note dello staff, foto e
+presentazione per BuonaCaccia, parte riservata del Punto della Strada. Quando li apre la persona
+stessa o un genitore non si segna; si segna sempre, invece, quando un capo usa l'app al posto loro.
+Tocca **Mostra il
 registro**: per ognuno vedi quando, chi, cosa ha fatto e da quale dispositivo. Lo vedono i
 capi; ai genitori, se lo chiedono, lo mostrano i capigruppo (è anche nel fascicolo completo).
 

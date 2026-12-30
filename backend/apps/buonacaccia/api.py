@@ -22,7 +22,7 @@ from apps.eventi import avvisi as avvisi_eventi
 from apps.eventi.models import Evento, Livello, StatoPartecipazione, TipoEvento
 from apps.organizzazione.models import Branca, TipoUnita
 from apps.permessi import policy
-from apps.permessi.models import Azione, Categoria, registra_accessi
+from apps.permessi.models import Categoria, registra_letture
 
 from . import archivio, avvisi, da_iscrivere, servizi
 from .models import (
@@ -481,7 +481,9 @@ class IscrizioneOut(Schema):
     # What is still to do on BuonaCaccia: liberatoria, scheda, pagamento (DEC-394).
     mancanti: list[str]
     foto: bool
-    presentazione: str | None  # None: capi only
+    # None: capi only, and not in the list of the registrations to follow, which does not
+    # show it: every reading goes to the access log (DEC-592).
+    presentazione: str | None
     # Piccole Orme: what does not fit (lived before, not in Responsabilità, too short).
     avvisi: list[str]
     scheda_inviata_il: date | None
@@ -507,8 +509,12 @@ def _quota_out(quota) -> dict | None:
     }
 
 
-def _iscrizione_out(user, i: IscrizioneBuonaCaccia) -> dict:
+def _iscrizione_out(request, i: IscrizioneBuonaCaccia, con_presentazione: bool = True) -> dict:
+    user = request.auth
     persona = i.partecipazione.persona
+    con_presentazione = con_presentazione and policy.vede_presentazione_buonacaccia(user)
+    if con_presentazione and i.presentazione:
+        registra_letture(request, [persona], Categoria.BUONACACCIA)  # DEC-592
     evento = i.partecipazione.evento
     gestisce = policy.puo_gestire_iscrizione_buonacaccia(user, persona)
     return {
@@ -540,7 +546,7 @@ def _iscrizione_out(user, i: IscrizioneBuonaCaccia) -> dict:
         "risposte_mancanti": servizi.risposte_mancanti(i),
         "mancanti": servizi.mancanti(i),
         "foto": bool(i.foto),
-        "presentazione": (i.presentazione if policy.vede_presentazione_buonacaccia(user) else None),
+        "presentazione": i.presentazione if con_presentazione else None,
         "scheda_inviata_il": i.scheda_inviata_il,
         "pagata_il": i.pagata_il,
         "quota": _quota_out(i.quota),
@@ -678,7 +684,10 @@ def _dettaglio(request, evento: Evento) -> dict:
                 "persona_id": p.persona_id,
                 "persona": _nome(p.persona),
                 "partecipa": p.stato == StatoPartecipazione.INVITATO,
-                "quota_versata": quota.importo if quota else None,
+                # Not what others paid, for a capo in attesa (DEC-149) [da verificare].
+                "quota_versata": (
+                    quota.importo if quota and policy.puo_vedere_quote(user, p.persona) else None
+                ),
                 "pagata_dal_gruppo": bool(quota and quota.uscita_id),
                 "puo_far_pagare_al_gruppo": policy.puo_gestire_casse(user),
                 "puo_modificare": policy.puo_segnare_partecipazione_esterna(user, p.persona),
@@ -722,7 +731,7 @@ def _dettaglio(request, evento: Evento) -> dict:
             servizi.motivo_esclusione(evento, propria) if propria is not None else None
         ),
         "scheda": _versione_out(dettagli.scheda) if dettagli.scheda else None,
-        "iscrizioni": [_iscrizione_out(user, i) for i in _iscrizioni_visibili(user, evento)],
+        "iscrizioni": [_iscrizione_out(request, i) for i in _iscrizioni_visibili(user, evento)],
         "adulti": adulti,
         "puo_gestire": policy.puo_gestire_evento_buonacaccia(user, evento),
         "puo_modificare": policy.puo_modificare_evento_buonacaccia(user, evento),
@@ -1045,7 +1054,7 @@ def iscrivi_insieme(request, evento_id: int, dati: IscrizioniIn):
                 raise HttpError(400, f"{_nome(persona)}: {' '.join(errore.messages)}") from errore
     for iscrizione in fatte:
         transaction.on_commit(lambda i=iscrizione: avvisi.iscritto(i))
-    return Status(201, [_iscrizione_out(request.auth, i) for i in fatte])
+    return Status(201, [_iscrizione_out(request, i) for i in fatte])
 
 
 @router.post("/buonacaccia/eventi/{evento_id}/iscrizioni", response={201: IscrizioneOut})
@@ -1063,7 +1072,7 @@ def iscrivi(request, evento_id: int, dati: IscrizioneIn):
             **dati.dict(exclude={"persona_id"}),
         )
     transaction.on_commit(lambda: avvisi.iscritto(iscrizione))
-    return Status(201, _iscrizione_out(request.auth, iscrizione))
+    return Status(201, _iscrizione_out(request, iscrizione))
 
 
 def _iscrizione(request, iscrizione_id: int) -> IscrizioneBuonaCaccia:
@@ -1103,7 +1112,7 @@ def da_seguire(request, tutte: bool = False):
             partecipazione__evento__fine__gte=timezone.now(),
         )
     risultato = [
-        _iscrizione_out(request.auth, i)
+        _iscrizione_out(request, i, con_presentazione=False)
         for i in elenco
         if policy.puo_gestire_iscrizione_buonacaccia(request.auth, i.partecipazione.persona)
     ]
@@ -1128,7 +1137,7 @@ def aggiorna(request, iscrizione_id: int, dati: AggiornaIn):
     if dati.scadenza_liberatoria_predefinita:
         iscrizione.scadenza_liberatoria = None
         iscrizione.save(update_fields=["scadenza_liberatoria", "aggiornato_il"])
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 class ChiudiIn(Schema):
@@ -1141,7 +1150,7 @@ def chiudi(request, iscrizione_id: int, dati: ChiudiIn):
     """Cancelled on BuonaCaccia, or not admitted."""
     iscrizione = _da_gestire(request, iscrizione_id)
     _esegui(servizi.chiudi, iscrizione, dati.stato, dati.il, request.auth)
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 class QuotaIn(Schema):
@@ -1153,7 +1162,7 @@ class QuotaIn(Schema):
 def quota(request, iscrizione_id: int, dati: QuotaIn):
     iscrizione = _da_gestire(request, iscrizione_id)
     _esegui(servizi.imposta_quota, iscrizione, dati.importo, dati.scadenza, request.auth)
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 @router.post("/buonacaccia/iscrizioni/{iscrizione_id}/togli-quota", response=IscrizioneOut)
@@ -1161,7 +1170,7 @@ def togli_quota(request, iscrizione_id: int):
     iscrizione = _da_gestire(request, iscrizione_id)
     _esegui(servizi.togli_quota, iscrizione, request.auth)
     iscrizione.quota.refresh_from_db()
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 class PassiIn(Schema):
@@ -1189,7 +1198,7 @@ def passi(request, iscrizione_id: int, dati: PassiIn):
     date_ = dati.dict(exclude_unset=True)
     cassa = _cassa_di_gruppo(date_.pop("cassa_id", None))
     _esegui(servizi.segna_passi, iscrizione, request.auth, cassa, **date_)
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 class EsitoIn(Schema):
@@ -1203,7 +1212,7 @@ def esito(request, iscrizione_id: int, dati: EsitoIn):
     _esegui(servizi.esito_liberatoria, iscrizione, dati.esito, dati.motivo)
     if dati.esito == EsitoLiberatoria.RIGETTATA:
         transaction.on_commit(lambda: avvisi.liberatoria_rigettata(iscrizione))
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 # --- Release form files (DEC-160) ----------------------------------------------------------
@@ -1215,7 +1224,7 @@ def carica_da_firmare(request, iscrizione_id: int, file: File[UploadedFile]):
     iscrizione = _da_gestire(request, iscrizione_id)
     _esegui(servizi.carica_da_firmare, iscrizione, file)
     transaction.on_commit(lambda: avvisi.liberatoria_da_firmare(iscrizione))
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 @router.post("/buonacaccia/iscrizioni/{iscrizione_id}/liberatoria-firmata", response=IscrizioneOut)
@@ -1228,7 +1237,7 @@ def carica_firmata(request, iscrizione_id: int, file: File[UploadedFile]):
     ):
         raise HttpError(403, "La liberatoria firmata la carica la famiglia.")
     _esegui(servizi.carica_firmata, iscrizione, file)
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 def _scarica(request, iscrizione: IscrizioneBuonaCaccia, campo: str, nome: str, tipo: str):
@@ -1239,8 +1248,7 @@ def _scarica(request, iscrizione: IscrizioneBuonaCaccia, campo: str, nome: str, 
     file = getattr(iscrizione, campo)
     if not file:
         raise HttpError(404, "Nessun file.")
-    if not famiglia:
-        registra_accessi(request, [persona], Categoria.MODULI, Azione.LETTURA)
+    registra_letture(request, [persona], Categoria.MODULI)  # DEC-592
     return FileResponse(file.open("rb"), content_type=tipo, filename=nome)
 
 
@@ -1286,7 +1294,7 @@ def risposte(request, iscrizione_id: int, dati: RisposteIn):
     iscrizione = _iscrizione(request, iscrizione_id)
     _famiglia(request, iscrizione)
     _esegui(servizi.rispondi, iscrizione, dati.risposte, request.auth)
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 @router.post("/buonacaccia/iscrizioni/{iscrizione_id}/foto", response=IscrizioneOut)
@@ -1294,7 +1302,7 @@ def carica_foto(request, iscrizione_id: int, file: File[UploadedFile]):
     iscrizione = _iscrizione(request, iscrizione_id)
     _famiglia(request, iscrizione)
     _esegui(servizi.carica_foto, iscrizione, file, request.auth)
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 @router.post("/buonacaccia/iscrizioni/{iscrizione_id}/foto-profilo", response=IscrizioneOut)
@@ -1310,7 +1318,7 @@ def usa_foto_profilo(request, iscrizione_id: int):
         _esegui(servizi.carica_foto, iscrizione, attuale.file, request.auth)
     finally:
         attuale.file.close()
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 @router.get("/buonacaccia/iscrizioni/{iscrizione_id}/foto")
@@ -1320,6 +1328,7 @@ def scarica_foto(request, iscrizione_id: int):
     if not iscrizione.foto:
         raise HttpError(404, "Nessuna foto.")
     persona = iscrizione.partecipazione.persona
+    registra_letture(request, [persona], Categoria.BUONACACCIA)  # DEC-592
     nome = f"foto-{persona.cognome}-{persona.nome}.jpg".replace(" ", "-").lower()
     return FileResponse(iscrizione.foto.open("rb"), content_type="image/jpeg", filename=nome)
 
@@ -1333,7 +1342,7 @@ def presentazione(request, iscrizione_id: int, dati: TestoIn):
     iscrizione = _da_gestire(request, iscrizione_id)
     iscrizione.presentazione = dati.testo.strip()
     iscrizione.save(update_fields=["presentazione", "aggiornato_il"])
-    return _iscrizione_out(request.auth, iscrizione)
+    return _iscrizione_out(request, iscrizione)
 
 
 class RigaRiepilogo(Schema):
@@ -1353,6 +1362,8 @@ class RiepilogoOut(Schema):
 def riepilogo(request, iscrizione_id: int):
     """Answers and presentation to copy on BuonaCaccia in one go (DEC-161)."""
     iscrizione = _da_gestire(request, iscrizione_id)
+    if iscrizione.presentazione:
+        registra_letture(request, [iscrizione.partecipazione.persona], Categoria.BUONACACCIA)
     return {
         "persona": _nome(iscrizione.partecipazione.persona),
         "righe": servizi.riepilogo(iscrizione),

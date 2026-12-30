@@ -14,7 +14,7 @@ from apps.buonacaccia.archivio import senza_archiviati
 from apps.organizzazione.models import Branca, TipoUnita
 from apps.permessi import policy
 
-from .models import Cerchia, Evento, Livello, Modalita, StatoPartecipazione
+from .models import Evento, Livello, Modalita, StatoPartecipazione
 
 # A capo chooses among these views, the first by default (DEC-143, DEC-334); everyone else
 # has one. A feed without a view keeps giving "unita": links people already subscribed to.
@@ -75,9 +75,9 @@ def _eventi_della_vista(utente, vista: str) -> QuerySet[Evento]:
                 | Q(livello=Livello.BRANCA, branca=Branca.COCA)
             )
     eventi = Evento.objects.filter(filtro).distinct().order_by("inizio")
-    # People chosen one by one: not for the parents of an adult (DEC-430).
-    riservate = policy.eventi_visibili(utente).filter(cerchia=Cerchia.SCELTI)
-    return eventi.exclude(Q(cerchia=Cerchia.SCELTI) & ~Q(pk__in=riservate.values("pk")))
+    # Of people chosen one by one, not for the parents of an adult (DEC-430); nothing for who
+    # left the group, whose link goes on answering (DEC-590).
+    return eventi.filter(pk__in=policy.eventi_visibili(utente).values("pk"))
 
 
 def _testo(valore: str) -> str:

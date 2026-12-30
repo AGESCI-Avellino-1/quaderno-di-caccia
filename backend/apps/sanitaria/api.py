@@ -478,9 +478,9 @@ def modulo(request, persona_id: int):
 @router.get("/eventi/{evento_id}/schede-sanitarie.pdf")
 def schede_evento(request, evento_id: int):
     """Every participant's form with the contact given for the event (DEC-53, DEC-195)."""
-    from apps.eventi.models import Evento, StatoPartecipazione
+    from apps.eventi.models import StatoPartecipazione
 
-    evento = get_object_or_404(Evento, pk=evento_id)
+    evento = get_object_or_404(policy.eventi_visibili(request.auth), pk=evento_id)
     if not policy.puo_stampare_schede_evento(request.auth, evento):
         raise HttpError(403, "Le stampano i capi che gestiscono l'evento.")
     persone = [

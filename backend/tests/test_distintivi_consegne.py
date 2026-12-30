@@ -167,7 +167,8 @@ def test_conquista_registrata_dallo_staff_nascosta(
     for chi in (ragazza, genitore, csq):
         scheda = _scheda(chi, ragazza)
         assert scheda["competenze"] == []
-        assert [d["tipo"] for d in scheda["distintivi"]] == ["TAPPA"]
+        # The tappe are not among what the CSQ reads (DEC-588).
+        assert [d["tipo"] for d in scheda["distintivi"]] == ([] if chi == csq else ["TAPPA"])
         assert _chiama(chi, "put", f"/competenze/{pk}", {"carta": "x"}).status_code == 404
         if chi != csq:  # who does not read the file of the year
             anno = _ok(_chiama(chi, "get", f"/persone/{ragazza.pk}/fascicolo-anno"))

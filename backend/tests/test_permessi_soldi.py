@@ -180,6 +180,16 @@ def test_il_csq_non_tocca_i_soldi_dell_evento(di_squadriglia, csq, ragazza, capo
     assert q.importo == Decimal("20.00")
 
 
+def test_con_una_quota_il_csq_non_annulla_l_evento(di_squadriglia, csq, capo):
+    url = f"/eventi/{di_squadriglia.pk}"
+    assert _client(csq).get(f"/api/v1{url}").json()["puo_annullare"]
+    assert _json(capo, "put", f"{url}/quota", _quota()).status_code == 200
+    assert not _client(csq).get(f"/api/v1{url}").json()["puo_annullare"]
+    assert _json(csq, "post", f"{url}/annulla", {"motivo": "Piove"}).status_code == 403
+    assert _client(capo).get(f"/api/v1{url}").json()["puo_annullare"]
+    assert _json(capo, "post", f"{url}/annulla", {"motivo": "Piove"}).status_code == 200
+
+
 def test_chi_gestisce_i_soldi_di_un_evento(
     di_squadriglia, csq, ragazza, genitore, estraneo, capo, capogruppo, senza_servizio
 ):

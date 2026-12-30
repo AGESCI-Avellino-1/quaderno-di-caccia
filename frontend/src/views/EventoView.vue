@@ -795,7 +795,9 @@ useGruppiPagina('evento', () => {
                     {{ STATI.find(([s]) => s === p.presenza)?.[1] }}
                   </span>
                 </div>
-                <div v-if="p.stato === 'NON_INVITATO'" class="small fg-2">{{ p.motivo }}</div>
+                <div v-if="p.stato === 'NON_INVITATO' && p.motivo" class="small fg-2">
+                  {{ p.motivo }}
+                </div>
                 <div v-if="evento.puo_non_invitare && !evento.annullato" class="small">
                   <button
                     v-if="p.stato === 'NON_INVITATO'"

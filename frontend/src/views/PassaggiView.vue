@@ -210,6 +210,10 @@ const COLORI: Record<string, string> = {
         </div>
         <fieldset class="mt-3">
           <legend class="form-label small">Chi passa, con la sintesi per i nuovi capi</legend>
+          <p id="pa-sintesi-chi" class="small fg-2 mb-3">
+            La sintesi la leggono solo i capi: non la vedono il ragazzo/a, i genitori e il capo
+            squadriglia.
+          </p>
           <div v-for="r in dati.ragazzi" :key="r.id" class="mb-3">
             <div class="form-field mb-1">
               <input
@@ -227,6 +231,7 @@ const COLORI: Record<string, string> = {
               class="form-control form-control-sm"
               rows="2"
               :aria-label="`Sintesi per i nuovi capi: ${r.nome}`"
+              aria-describedby="pa-sintesi-chi"
               placeholder="Esperienze, competenze, interessi: ciò che serve ai nuovi capi"
             />
           </div>

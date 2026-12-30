@@ -523,8 +523,8 @@
  "puo_caricare_allegato_pp": {
   "capo_in_attesa": "capo_in_attesa",
   "capo_senza_servizio": "capo_senza_servizio",
-  "ex_socio": "ex_socio",
-  "genitore": "genitore",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
   "ragazzo": "capo_unita staff ragazzo",
   "ragazzo_altra_unita": "staff_altra_unita",
   "rs_maggiorenne": "staff_clan rs_maggiorenne",
@@ -874,7 +874,7 @@
   "reparto": "capogruppo ae_gruppo capo_unita staff"
  },
  "puo_gestire_tipologie_buonacaccia": {
-  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
  },
  "puo_gestire_turni": {
   "branco": "capogruppo ae_gruppo staff_altra_unita",
@@ -1051,7 +1051,7 @@
   "staff_altra_unita": "capogruppo ae_gruppo amministratore_capo amministratore"
  },
  "puo_moderare_immagini_totem": {
-  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
  },
  "puo_modificare_animali": {
   "": "capogruppo ae_gruppo capo_unita staff"

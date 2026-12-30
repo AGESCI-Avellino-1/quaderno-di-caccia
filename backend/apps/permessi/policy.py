@@ -2374,9 +2374,9 @@ def puo_creare_evento_buonacaccia(user) -> bool:
 
 
 def puo_gestire_tipologie_buonacaccia(user) -> bool:
-    """The types of BuonaCaccia events and their default constraints: every capo, whatever
-    their role (DEC-398)."""
-    return e_capo(user)
+    """The types of BuonaCaccia events and their default constraints: every capo already in
+    BuonaStrada, whatever their role (DEC-398, DEC-574)."""
+    return e_capo_censito(user)
 
 
 def puo_eliminare_riunione(user, evento) -> bool:
@@ -2878,10 +2878,10 @@ def vede_storico_foto(user, persona: Persona) -> bool:
 
 
 def puo_caricare_allegato_pp(user, persona: Persona) -> bool:
-    """The staff and the ragazzo (DEC-202)."""
+    """The staff and the ragazzo, while an active member (DEC-202)."""
     if puo_gestire_progressione(user, persona):
         return True
-    return _livello_personale(user, persona) == LivelloAccesso.PROPRIO
+    return _livello_personale(user, persona) == LivelloAccesso.PROPRIO and _socio_attivo(persona)
 
 
 def puo_vedere_fascicolo_anno(user, persona: Persona) -> bool:
@@ -3478,8 +3478,8 @@ def immagine_totem_da_approvare(user) -> bool:
 
 
 def puo_moderare_immagini_totem(user) -> bool:
-    """Approve, refuse or take away an image: any capo."""
-    return e_capo(user)
+    """Approve, refuse or take away an image: any capo already in BuonaStrada (DEC-574)."""
+    return e_capo_censito(user)
 
 
 def puo_modificare_tutela(user) -> bool:

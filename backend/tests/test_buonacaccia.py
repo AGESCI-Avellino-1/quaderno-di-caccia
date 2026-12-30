@@ -25,6 +25,7 @@ from apps.buonacaccia.models import (
     tipologia_altro,
 )
 from apps.cassa.models import Movimento
+from apps.core.anno import AnnoAssociativo
 from apps.eventi.avvisi import _quando as quando_in_email
 from apps.eventi.calendario import ics
 from apps.eventi.models import Evento, Livello, Partecipazione, StatoPartecipazione, TipoEvento
@@ -469,7 +470,9 @@ def _foto_grande() -> SimpleUploadedFile:
     return SimpleUploadedFile("IMG_0001.png", buffer.getvalue())
 
 
-def test_la_famiglia_risponde_e_lo_staff_ricopia(capo, altro_capo, genitore, ragazza, piccole_orme):
+def test_la_famiglia_risponde_e_lo_staff_ricopia(
+    capo, altro_capo, genitore, ragazza, piccole_orme, django_capture_on_commit_callbacks
+):
     scheda = _scheda(capo, piccole_orme)
     taglia, perche, nuoto, _foto = (d["id"] for d in scheda["ultima"]["domande"])
     iscrizione = _iscrivi(capo, piccole_orme, ragazza)
@@ -505,8 +508,24 @@ def test_la_famiglia_risponde_e_lo_staff_ricopia(capo, altro_capo, genitore, rag
         "Foto pronta",
     ]
     assert riepilogo["presentazione"] == "Giulia è attenta e curiosa."
-    # Filled in on BuonaCaccia: the answers are closed.
-    _json(capo, "put", f"{url}/passi", {"scheda_inviata_il": OGGI.isoformat()})
+    # Filled in on BuonaCaccia: the answers are closed and the photo goes (DEC-584).
+    iscrizione.refresh_from_db()
+    deposito, nome = iscrizione.foto.storage, iscrizione.foto.name
+    with django_capture_on_commit_callbacks(execute=True):
+        _json(capo, "put", f"{url}/passi", {"scheda_inviata_il": OGGI.isoformat()})
+    iscrizione.refresh_from_db()
+    assert not iscrizione.foto and not deposito.exists(nome)
+    assert servizi.risposte_mancanti(iscrizione) == []
+    # Answers in the personal file of the year; the presentation for the capi only.
+    anno = AnnoAssociativo.da_data(timezone.localdate(piccole_orme.inizio))
+    for chi, vede in ((genitore, False), (capo, True)):
+        testo = (
+            _client(chi)
+            .get(f"/api/v1/persone/{ragazza.pk}/fascicolo-anno?anno={anno.anno_fine}")
+            .content.decode()
+        )
+        assert "Mi piace cucinare" in testo
+        assert ("attenta e curiosa" in testo) == vede
     assert _json(genitore, "put", f"{url}/risposte", {"risposte": {taglia: "S"}}).status_code == 400
 
 
@@ -558,8 +577,6 @@ def test_formazione_capi_per_la_zona(capogruppo, capo, altro_capo):
         {"persona_id": altro_capo.pk, "quota_versata": "120.00"},
     )
     assert risposta.status_code == 200
-    from apps.core.anno import AnnoAssociativo
-
     anno = AnnoAssociativo.da_data(OGGI + timedelta(days=5)).anno_fine
     assert _client(capo).get(f"/api/v1/buonacaccia/formazione?anno={anno}").status_code == 403
     (riga,) = _client(capogruppo).get(f"/api/v1/buonacaccia/formazione?anno={anno}").json()

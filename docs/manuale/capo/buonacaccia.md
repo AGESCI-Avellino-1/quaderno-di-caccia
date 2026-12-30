@@ -217,7 +217,8 @@ quella di oggi, poi tocca **Segna**; se hai sbagliato, accanto alla data trovi *
   famiglia riceve un'email e ne firma una nuova).
 - **Scheda dell'evento**: quando la famiglia ha risposto, apri **Riepilogo da ricopiare su
   BuonaCaccia**: ogni risposta ha **Copia**, la foto è già pronta (JPG, al massimo 1 MB).
-  Poi tocca **Segna compilata su BuonaCaccia**. Puoi scrivere anche una
+  Poi tocca **Segna compilata su BuonaCaccia**: da quel momento l'app cancella la foto, mentre
+  le risposte restano nel fascicolo del ragazzo/a. Puoi scrivere anche una
   **Presentazione dello staff**, che vedono solo i capi.
 - **Quota**: quando hai pagato BuonaCaccia tocca **Segna pagata su BuonaCaccia**. Se c'è la
   quota per la famiglia, l'app registra da sola l'uscita in prima nota, dal conto PayPal del

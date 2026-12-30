@@ -425,6 +425,9 @@ const scaduta = computed(
           :in-corso="inCorso"
           @scegli="passo({ scheda_inviata_il: $event })"
         />
+        <p v-if="i.foto && !i.scheda_inviata_il" class="small fg-2 mb-0 mt-1">
+          Scarica prima la foto: quando segni la scheda compilata, l'app la cancella.
+        </p>
         <div v-if="riepilogo" class="card card-body mt-3 small">
           <div v-for="r in riepilogo.righe" :key="r.domanda" class="mb-3">
             <div class="fg-2">{{ r.domanda }}</div>

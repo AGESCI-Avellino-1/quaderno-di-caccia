@@ -1,8 +1,8 @@
 """The retention table at work (DEC-584, `apps.core.conservazione`). By default it only counts
 what is past its term: numbers, never names. With --applica it removes it, for good.
 
-NOT in the crontab and not to be run with --applica until the maintainer has approved the
-terms [da verificare]."""
+On a server already in use, read the count before the first --applica and before adding the
+line of deploy/cron/qdc.crontab."""
 
 from django.core.management.base import BaseCommand
 

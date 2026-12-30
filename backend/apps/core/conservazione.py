@@ -5,8 +5,8 @@ removes it only with `--applica`.
 Every model of the app is either in a rule or in `ESENTI` (tests/test_conservazione.py): a
 new one with personal data must say here how long it lasts.
 
-[da verificare] The terms marked `DA_APPROVARE` are only proposed: until the maintainer
-approves them the command must not be scheduled nor run with `--applica`.
+The terms marked `APPROVATA` were approved by the maintainer on 30/12/2026. On a server already
+in use the first run with `--applica` comes only after reading the count.
 """
 
 from collections.abc import Callable
@@ -21,7 +21,7 @@ from django.utils import timezone
 
 from . import storico
 
-DA_APPROVARE = "da approvare"
+APPROVATA = "approvata il 30/12/2026"
 IN_VIGORE = "già in vigore"
 
 GIORNO = timedelta(days=1)
@@ -277,48 +277,32 @@ def _reperibilita(adesso):
     return ReperibilitaEvento.objects.filter(evento__fine__lt=adesso - MESE)
 
 
-def _schede_buonacaccia(adesso):
+def _foto_buonacaccia(adesso):
+    """Removed when the form is marked as filled in on BuonaCaccia
+    (`buonacaccia.servizi.segna_passi`): here those from before, or never marked."""
     from apps.buonacaccia.models import IscrizioneBuonaCaccia
 
     return IscrizioneBuonaCaccia.objects.filter(
-        partecipazione__evento__fine__lt=adesso - ANNO
-    ).exclude(risposte={}, foto="", presentazione="", link_gestione="")
+        Q(scheda_inviata_il__isnull=False) | Q(partecipazione__evento__fine__lt=adesso - ANNO)
+    ).exclude(foto="")
 
 
-def _svuota_schede(righe) -> int:
+def _togli_foto_buonacaccia(righe) -> int:
+    from apps.buonacaccia.servizi import togli_foto
+
     quante = 0
     for iscrizione in righe:
-        nome, deposito = iscrizione.foto.name, iscrizione.foto.storage
-        with disable_auditlog():
-            type(iscrizione).objects.filter(pk=iscrizione.pk).update(
-                risposte={}, foto="", presentazione="", link_gestione=""
-            )
-        if nome:
-            deposito.delete(nome)
+        togli_foto(iscrizione)
         quante += 1
     return quante
 
 
-def _archivi(adesso):
-    from apps.archivio.models import Archiviazione
+def _link_buonacaccia(adesso):
+    from apps.buonacaccia.models import IscrizioneBuonaCaccia
 
-    return Archiviazione.objects.filter(creato_il__lt=adesso - 10 * ANNO).exclude(file_drive="")
-
-
-def _elimina_archivi(righe) -> int:
-    """The ZIP leaves the Drive; name, years and the fingerprint that recognises who comes
-    back stay (DEC-44, DEC-217). One the Drive does not delete waits for the next time."""
-    from apps.archivio import drive
-
-    quanti = 0
-    for archiviazione in righe:
-        try:
-            drive.cancella(archiviazione.file_drive)
-        except drive.ErroreDrive, OSError:  # requests' errors are OSError
-            continue
-        type(archiviazione).objects.filter(pk=archiviazione.pk).update(file_drive="")
-        quanti += 1
-    return quanti
+    return IscrizioneBuonaCaccia.objects.filter(
+        partecipazione__evento__fine__lt=adesso - ANNO
+    ).exclude(link_gestione="")
 
 
 def _senza_legami(adesso):
@@ -437,7 +421,7 @@ REGOLE: tuple[Regola, ...] = (
         "Serve a non registrare due volte la stessa modifica; dopo 14 giorni senza rete il "
         "telefono cancella tutto, quindi oltre non serve più.",
         ("core.RichiestaIdempotente",),
-        DA_APPROVARE,
+        APPROVATA,
         _risposte_offline,
         _elimina_senza_storico,
     ),
@@ -448,7 +432,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "È il file con più dati di tutta l'app e un'anteprima si applica subito o si rifà.",
         ("importazione.ImportazioneBuonaStrada",),
-        DA_APPROVARE,
+        APPROVATA,
         _anteprime_buonastrada,
         _elimina_anteprime,
     ),
@@ -460,7 +444,7 @@ REGOLE: tuple[Regola, ...] = (
         "L'ultimo serve per confrontare i dati con BuonaStrada; gli altri contengono anche chi "
         "è stato cancellato. Un mese basta per accorgersi di un'importazione sbagliata.",
         ("importazione.ImportazioneBuonaStrada",),
-        DA_APPROVARE,
+        APPROVATA,
         _export_superati,
         _svuota_export,
     ),
@@ -472,7 +456,7 @@ REGOLE: tuple[Regola, ...] = (
         "Serve a rispondere ai genitori e all'autorità giudiziaria: dieci anni è il termine "
         "ordinario entro cui si può chiedere conto di un danno.",
         ("permessi.AccessoDatoSensibile",),
-        DA_APPROVARE,
+        APPROVATA,
         _letture,
         _elimina_senza_storico,
     ),
@@ -484,7 +468,7 @@ REGOLE: tuple[Regola, ...] = (
         "Serve a ricostruire un errore: copre l'anno in corso e i due dopo i quali chi esce "
         "viene archiviato.",
         ("auditlog.LogEntry",),
-        DA_APPROVARE,
+        APPROVATA,
         _storico,
         _elimina_senza_storico,
     ),
@@ -495,7 +479,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come le scritture contabili, che si conservano per dieci anni, più l'anno in corso.",
         ("auditlog.LogEntry",),
-        DA_APPROVARE,
+        APPROVATA,
         _storico_contabile,
         _elimina_senza_storico,
     ),
@@ -506,7 +490,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come lo storico delle modifiche.",
         ("admin.LogEntry",),
-        DA_APPROVARE,
+        APPROVATA,
         _storico_amministrazione,
         _elimina_senza_storico,
     ),
@@ -517,7 +501,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Una sessione scaduta non serve a niente e può contenere i dati di un modulo iniziato.",
         ("sessions.Session",),
-        DA_APPROVARE,
+        APPROVATA,
         _sessioni,
         _elimina_senza_storico,
     ),
@@ -528,7 +512,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Servono a bloccare chi prova le password e a capire un attacco.",
         ("axes.AccessAttempt", "axes.AccessAttemptExpiration"),
-        DA_APPROVARE,
+        APPROVATA,
         _tentativi("AccessAttempt"),
         _elimina_senza_storico,
     ),
@@ -539,7 +523,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come i tentativi falliti.",
         ("axes.AccessFailureLog",),
-        DA_APPROVARE,
+        APPROVATA,
         _tentativi("AccessFailureLog"),
         _elimina_senza_storico,
     ),
@@ -550,7 +534,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come i tentativi falliti.",
         ("axes.AccessLog",),
-        DA_APPROVARE,
+        APPROVATA,
         _tentativi("AccessLog"),
         _elimina_senza_storico,
     ),
@@ -563,7 +547,7 @@ REGOLE: tuple[Regola, ...] = (
         "Dopo servono solo a vedere chi è stato invitato; il consenso del genitore invece è una "
         "prova.",
         ("accounts.Invito",),
-        DA_APPROVARE,
+        APPROVATA,
         _inviti,
         _elimina,
     ),
@@ -574,7 +558,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Durano 30 giorni; dopo servono solo a capire chi li ha creati.",
         ("accounts.LinkAttivazione",),
-        DA_APPROVARE,
+        APPROVATA,
         _link_personali,
         _elimina,
     ),
@@ -586,7 +570,7 @@ REGOLE: tuple[Regola, ...] = (
         "Copre l'anno delle ammissioni, se la famiglia chiede spiegazioni; poi sono dati di chi "
         "non è mai entrato.",
         ("iscrizioni.RichiestaIscrizione", "iscrizioni.AllegatoIscrizione"),
-        DA_APPROVARE,
+        APPROVATA,
         _iscrizioni_rifiutate,
         _elimina_richieste,
     ),
@@ -598,7 +582,7 @@ REGOLE: tuple[Regola, ...] = (
         "Chi esce dalla lista d'attesa non lascia dati; un mese per rifare il codice a chi è in "
         "ritardo.",
         ("iscrizioni.CodiceIscrizione",),
-        DA_APPROVARE,
+        APPROVATA,
         _dati_dei_codici,
         lambda righe: righe.update(dati_proposti={}),
     ),
@@ -609,7 +593,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Contengono il messaggio intero; dopo un mese non avrebbe più senso mandarle.",
         ("impostazioni.EmailInCoda",),
-        DA_APPROVARE,
+        APPROVATA,
         _email_ferme,
         _elimina_senza_storico,
     ),
@@ -628,7 +612,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Una notifica vecchia di una settimana non serve più.",
         ("notifiche.PushInCoda",),
-        DA_APPROVARE,
+        APPROVATA,
         _notifiche_ferme,
         _elimina_senza_storico,
     ),
@@ -648,7 +632,7 @@ REGOLE: tuple[Regola, ...] = (
         "Per rispondere a chi chiede quando è stato scollegato un telefono perso. Un telefono "
         "riacceso dopo si cancella lo stesso.",
         ("dispositivi.Dispositivo",),
-        DA_APPROVARE,
+        APPROVATA,
         _dispositivi_revocati,
         _elimina,
     ),
@@ -659,7 +643,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Spesso parla di salute e serve solo a organizzare quell'evento.",
         ("eventi.Partecipazione",),
-        DA_APPROVARE,
+        APPROVATA,
         _motivi_assenze,
         lambda righe: righe.update(motivo=""),
     ),
@@ -678,33 +662,49 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Nome e telefono di una persona spesso estranea al gruppo, validi per quei giorni.",
         ("sanitaria.ReperibilitaEvento",),
-        DA_APPROVARE,
+        APPROVATA,
         _reperibilita,
         _elimina,
     ),
     Regola(
-        "schede_buonacaccia",
-        "Risposte, foto, presentazione e link di gestione delle iscrizioni su BuonaCaccia",
-        "1 anno dalla fine dell'evento; restano iscrizione, date e quota",
-        COMANDO,
-        "Servono per iscrivere; le risposte possono parlare di salute.",
+        "foto_buonacaccia",
+        "Foto per la scheda di BuonaCaccia",
+        "Fino a quando la scheda è segnata compilata su BuonaCaccia; se nessuno lo segna, 1 anno "
+        "dalla fine dell'evento",
+        "L'app quando si segna la scheda compilata; per le altre la pulizia automatica",
+        "Serve solo per caricarla su BuonaCaccia.",
         ("buonacaccia.IscrizioneBuonaCaccia",),
-        DA_APPROVARE,
-        _schede_buonacaccia,
-        _svuota_schede,
+        APPROVATA,
+        _foto_buonacaccia,
+        _togli_foto_buonacaccia,
+    ),
+    Regola(
+        "link_buonacaccia",
+        "Link di gestione delle iscrizioni su BuonaCaccia",
+        "1 anno dalla fine dell'evento",
+        COMANDO,
+        "Serve per seguire l'iscrizione.",
+        ("buonacaccia.IscrizioneBuonaCaccia",),
+        APPROVATA,
+        _link_buonacaccia,
+        lambda righe: righe.update(link_gestione=""),
+    ),
+    Regola(
+        "risposte_buonacaccia",
+        "Risposte e presentazione per la scheda di BuonaCaccia",
+        "Come l'anagrafica: restano nel fascicolo personale",
+        "Un capogruppo, con l'archiviazione",
+        "Fanno parte del cammino di ciascuno.",
+        ("buonacaccia.IscrizioneBuonaCaccia",),
     ),
     Regola(
         "archivi_drive",
         "Archivio (ZIP) sul Drive del gruppo di chi è uscito, scheda sanitaria compresa",
-        "10 anni dall'archiviazione; restano nome, anni nel gruppo e l'impronta per "
-        "riconoscere chi rientra",
-        COMANDO,
-        "Permette di riprendere il percorso di chi rientra, anche da capo, e copre il termine "
-        "ordinario per chiedere conto di un danno.",
+        "Senza scadenza, finché qualcuno non lo cancella dal Drive; nell'app restano nome, anni "
+        "nel gruppo e l'impronta per riconoscere chi rientra",
+        "Chi gestisce il Drive del gruppo, a mano",
+        "Permette di riprendere il percorso di chi rientra, anche da capo.",
         ("archivio.Archiviazione",),
-        DA_APPROVARE,
-        _archivi,
-        _elimina_archivi,
     ),
     Regola(
         "senza_legami",
@@ -713,7 +713,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "L'archiviazione non le trova mai; un anno per correggere un genitore tolto per errore.",
         ("anagrafica.Persona",),
-        DA_APPROVARE,
+        APPROVATA,
         _senza_legami,
         _anonimizza,
     ),
@@ -724,7 +724,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Non aprono niente; un anno come per le richieste non accolte.",
         ("accounts.User",),
-        DA_APPROVARE,
+        APPROVATA,
         _account_senza_persona,
         _elimina,
     ),
@@ -735,7 +735,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come lo storico delle modifiche.",
         ("accounts.AzioneAccount",),
-        DA_APPROVARE,
+        APPROVATA,
         _da_tre_anni("accounts.AzioneAccount"),
         _elimina,
     ),
@@ -746,7 +746,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come lo storico delle modifiche: la persona può chiedere chi ha agito al suo posto.",
         ("impersonazione.Impersonazione",),
-        DA_APPROVARE,
+        APPROVATA,
         _da_tre_anni("impersonazione.Impersonazione"),
         _elimina,
     ),
@@ -757,7 +757,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Come gli usi al posto di un altro.",
         ("impersonazione.Visione",),
-        DA_APPROVARE,
+        APPROVATA,
         _da_tre_anni("impersonazione.Visione"),
         _elimina,
     ),
@@ -768,7 +768,7 @@ REGOLE: tuple[Regola, ...] = (
         COMANDO,
         "Prova che il gruppo ha risposto in tempo: cinque anni è il termine per una sanzione.",
         ("diritti.RichiestaDiritti",),
-        DA_APPROVARE,
+        APPROVATA,
         _richieste_diritti,
         _elimina,
     ),
@@ -1049,7 +1049,7 @@ def applica(adesso: datetime | None = None) -> list[tuple[Regola, int]]:
 
 
 def tabella() -> str:
-    """The table in Markdown, to read and approve it."""
+    """The table in Markdown, to read it."""
     righe = ["| Dato | Quanto | Chi lo toglie | Perché | Stato |", "| --- " * 5 + "|"]
     righe += [f"| {r.dato} | {r.quanto} | {r.chi} | {r.perche} | {r.stato} |" for r in REGOLE]
     return "\n".join(righe)

@@ -151,6 +151,31 @@ def _nome_percorso(user, persona: Persona, al: date) -> str:
     return {"EG": "Sentiero", "RS": "Strada"}.get(branca, "Il mio percorso")
 
 
+def _schede_buonacaccia(request, persona: Persona, dal: date, al: date) -> list:
+    """The answers given for the events' forms; the staff's presentation for the capi only
+    (DEC-161, DEC-584)."""
+    from apps.buonacaccia.models import IscrizioneBuonaCaccia
+    from apps.buonacaccia.servizi import riepilogo
+
+    voci = []
+    presentata = False
+    for i in IscrizioneBuonaCaccia.objects.filter(
+        partecipazione__persona=persona, partecipazione__evento__inizio__date__range=(dal, al)
+    ).select_related("partecipazione__evento"):
+        titolo = i.partecipazione.evento.titolo
+        voci += [
+            (f"{titolo}: {r['domanda']}", r["risposta"])
+            for r in riepilogo(i)
+            if r["risposta"] and r["tipo"] != "FOTO"
+        ]
+        if i.presentazione and policy.vede_presentazione_buonacaccia(request.auth):
+            voci.append((f"{titolo}: presentazione dello staff", i.presentazione))
+            presentata = True
+    if presentata:
+        registra_letture(request, [persona], Categoria.BUONACACCIA)
+    return voci
+
+
 def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
     """Every section the user may read, for the year (DEC-38): the reads of special
     data go into the access log (DEC-101)."""
@@ -256,6 +281,10 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
             )
             voci.append((f"Liberatoria: {i.partecipazione.evento.titolo}", esito))
         sezioni.append(_sezione("Autorizzazioni", voci))
+
+        voci = _schede_buonacaccia(request, persona, dal, al)
+        if voci:
+            sezioni.append(_sezione("Schede degli eventi su BuonaCaccia", voci))
 
     if policy.puo_vedere_progressione(user, persona):
         sezioni.append(

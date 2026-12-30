@@ -21,6 +21,8 @@
 #   aggiorna_catalogo_scoutshop  the ScoutShop catalog follows the site's prices and availability
 #   aggiorna_gruppi_google the mailing lists on Google follow the app: every quarter of an hour
 #                          where something changed, at night all of them (nothing if off)
+#   applica_conservazione  deletes what is past its retention term, once a week. For good: on a
+#                          server already in use first read the count, without --applica
 #   backup-db.sh           database and uploaded files, kept 30 days (copy them elsewhere,
 #                          encrypted: a backup on the same server is lost with it)
 #
@@ -44,4 +46,5 @@
 10 3 * * *  cd /srv/qdc && docker compose exec -T web python manage.py pulisci_documenti
 50 3 * * *  cd /srv/qdc && docker compose exec -T web python manage.py allinea_inviti
 0 8 * * *   cd /srv/qdc && docker compose exec -T web python manage.py avvisa_compleanni
+30 4 * * 0  cd /srv/qdc && docker compose exec -T web python manage.py applica_conservazione --applica
 30 2 * * *  cd /srv/qdc && KEEP_DAYS=30 scripts/backup-db.sh > /dev/null

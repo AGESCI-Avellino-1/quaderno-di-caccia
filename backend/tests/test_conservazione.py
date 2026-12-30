@@ -3,7 +3,6 @@
 import json
 from datetime import date, timedelta
 from io import StringIO
-from pathlib import Path
 
 import pytest
 from auditlog.models import LogEntry
@@ -17,8 +16,7 @@ from django.utils import timezone
 
 from apps.accounts.models import Invito, LinkAttivazione, User
 from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela
-from apps.archivio import drive
-from apps.archivio.models import Archiviazione
+from apps.buonacaccia.models import IscrizioneBuonaCaccia
 from apps.core import conservazione
 from apps.core.models import RichiestaIdempotente
 from apps.dispositivi.models import Dispositivo
@@ -88,17 +86,8 @@ def test_ogni_regola_e_spiegata():
     for r in conservazione.REGOLE:
         assert r.dato and r.quanto and r.chi and r.perche and r.modelli
         assert (r.scaduti is None) == (r.togli is None)
-        # What the command would remove is still to be approved.
-        assert (r.stato == conservazione.DA_APPROVARE) == (r.scaduti is not None)
+        assert (r.stato == conservazione.APPROVATA) == (r.scaduti is not None)
     assert conservazione.tabella().count("\n") == len(REGOLE) + 1
-
-
-def test_non_e_programmato():
-    """Until the terms are approved."""
-    cartella_deploy = Path(__file__).resolve().parents[2] / "deploy"
-    for file in cartella_deploy.rglob("*"):
-        if file.is_file():
-            assert "applica_conservazione" not in file.read_text(errors="ignore"), file
 
 
 # --- The command --------------------------------------------------------------------------------
@@ -335,33 +324,40 @@ def test_contatto_di_un_evento(ragazza):
     assert _togli("reperibilita") == 1
 
 
-def test_archivi_sul_drive(monkeypatch):
-    """The Drive refuses one: it waits, the others go. The name stays to recognise them."""
-    tolti = []
+def test_buonacaccia_restano_le_risposte(ragazza):
+    """The photo goes once used, or a year after; the link a year after; the answers stay."""
 
-    def cancella(file_id):
-        if file_id == "rotto":
-            raise drive.ErroreDrive("No.")
-        tolti.append(file_id)
-
-    monkeypatch.setattr(drive, "cancella", cancella)
-    for file_id, giorni in (("vecchio", 3700), ("rotto", 3700), ("recente", 3000)):
-        _invecchia(
-            Archiviazione.objects.create(
-                nome="Piera Uscita", file_drive=file_id, nome_file="a.zip", md5="x", dimensione=1
-            ),
-            "creato_il",
-            giorni,
+    def iscrizione(giorni, **campi):
+        p = Partecipazione.objects.create(evento=_evento(giorni), persona=ragazza)
+        i = IscrizioneBuonaCaccia.objects.create(
+            partecipazione=p,
+            iscritto_il=date.today(),
+            stato="AMMESSA",
+            risposte={"a": "Mi piace"},
+            presentazione="Attenta",
+            link_gestione="https://example.org/x",
+            **campi,
         )
-    regola = REGOLE["archivi_drive"]
-    assert regola.togli(regola.scaduti(timezone.now())) == 1
-    assert tolti == ["vecchio"]
-    assert Archiviazione.objects.filter(nome="Piera Uscita").count() == 3
-    assert set(Archiviazione.objects.values_list("file_drive", flat=True)) == {
-        "",
-        "rotto",
-        "recente",
-    }
+        i.foto.save("foto.jpg", ContentFile(b"x"))
+        return i
+
+    vecchia, usata, attesa = (
+        iscrizione(400),
+        iscrizione(10, scheda_inviata_il=date.today()),
+        iscrizione(10),
+    )
+    assert _togli("foto_buonacaccia") == 2
+    assert _togli("link_buonacaccia") == 1
+    for i in (vecchia, usata, attesa):
+        i.refresh_from_db()
+        assert i.risposte == {"a": "Mi piace"} and i.presentazione == "Attenta"
+    assert not vecchia.foto and not usata.foto and attesa.foto
+    assert not vecchia.link_gestione and usata.link_gestione
+
+
+def test_gli_archivi_sul_drive_restano():
+    """Only who manages the Drive deletes them, by hand."""
+    assert REGOLE["archivi_drive"].scaduti is None
 
 
 def test_persone_senza_legami(ragazza, genitore, capo, reparto):

@@ -396,8 +396,8 @@ implements them:
   email confirmation after an invitation (DEC-118); non-medical dietary needs with the
   health data (DEC-135). Not built yet: capi training entered by hand (DEC-134, phase 5).
 - How long data stay (DEC-584): `core/conservazione.py`, every model in a rule or in `ESENTI`;
-  `manage.py applica_conservazione` only counts, and never runs with `--applica` nor from the cron
-  until the maintainer approves the terms.
+  `manage.py applica_conservazione` only counts, `--applica` removes for good (weekly cron; terms approved
+  on 30/12/2026; in production only after the maintainer has seen the count).
 - Data subjects' rights (DEC-102, DEC-136): `apps/diritti`, capigruppo
   only. Erasure removes the app-only data and their audit history; an ex member who is
   not a parent of a member is anonymised, keeping the periods in units; the access log

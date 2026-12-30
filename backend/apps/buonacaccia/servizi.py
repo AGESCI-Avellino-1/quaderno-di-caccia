@@ -638,6 +638,19 @@ def segna_passi(iscrizione: IscrizioneBuonaCaccia, utente=None, cassa=None, **da
     if iscrizione.esito_liberatoria and not iscrizione.liberatoria_caricata_il:
         iscrizione.esito_liberatoria = ""
     iscrizione.save()
+    if iscrizione.scheda_inviata_il:
+        togli_foto(iscrizione)
+
+
+def togli_foto(iscrizione: IscrizioneBuonaCaccia) -> None:
+    """The photo is only to be uploaded on BuonaCaccia: once the form is filled in there it
+    goes; answers and presentation stay in the personal file (DEC-584)."""
+    nome, deposito = iscrizione.foto.name, iscrizione.foto.storage
+    if not nome:
+        return
+    iscrizione.foto = ""
+    iscrizione.save(update_fields=["foto", "aggiornato_il"])
+    transaction.on_commit(lambda: deposito.delete(nome))
 
 
 def _anticipo(iscrizione: IscrizioneBuonaCaccia, pagata_il, utente, cassa) -> None:
@@ -808,7 +821,7 @@ def risposte_mancanti(iscrizione: IscrizioneBuonaCaccia) -> list[str]:
         if not d.get("obbligatoria"):
             continue
         data = (
-            bool(iscrizione.foto)
+            bool(iscrizione.foto or iscrizione.scheda_inviata_il)  # it goes once used
             if d["tipo"] == TipoDomanda.FOTO
             else not _vuota(iscrizione.risposte.get(d["id"]))
         )
@@ -876,7 +889,8 @@ def riepilogo(iscrizione: IscrizioneBuonaCaccia) -> list[dict]:
     righe = []
     for d in scheda.domande:
         if d["tipo"] == TipoDomanda.FOTO:
-            risposta = "Foto pronta" if iscrizione.foto else ""
+            usata = "Già usata su BuonaCaccia" if iscrizione.scheda_inviata_il else ""
+            risposta = "Foto pronta" if iscrizione.foto else usata
         else:
             risposta = testo_risposta(d, iscrizione.risposte.get(d["id"]))
         righe.append({"domanda": d["testo"], "tipo": d["tipo"], "risposta": risposta})

@@ -154,6 +154,27 @@ def cartella(nome: str, genitore: str) -> str:
     return creata.json()["id"]
 
 
+def trova(nome: str, genitore: str) -> list[str]:
+    """The ids of the files with exactly this name inside `genitore`, the newest first
+    (DEC-595: scans saved before the app kept their id)."""
+    cercato = nome.replace("\\", "\\\\").replace("'", "\\'")
+    risposta = requests.get(
+        FILE,
+        params={
+            "q": f"name = '{cercato}' and '{genitore}' in parents and trashed = false",
+            "supportsAllDrives": "true",
+            "includeItemsFromAllDrives": "true",
+            "orderBy": "createdTime desc",
+            "fields": "files(id,name)",
+        },
+        headers=_autorizzazione(),
+        timeout=30,
+    )
+    if risposta.status_code != 200:
+        raise ErroreDrive("Il Drive del gruppo non risponde: riprova più tardi.")
+    return [f["id"] for f in risposta.json().get("files", []) if f.get("name") == nome]
+
+
 def apri_caricamento(nome: str, tipo: str, dimensione: int, genitore: str) -> str:
     """A resumable upload: big files go piece by piece through the app (DEC-330). The
     address returned is a secret: it stays on the server."""

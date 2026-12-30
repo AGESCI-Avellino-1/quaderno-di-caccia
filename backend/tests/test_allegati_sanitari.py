@@ -76,9 +76,12 @@ def test_scheda_firmata_porta_la_data_della_firma(genitore, ragazza, capo):
 def test_sul_drive_del_gruppo(genitore, ragazza, capo):
     _carica(genitore, ragazza)
     allegato = AllegatoSanitario.objects.get()
-    with mock.patch("apps.archivio.drive.carica") as carica:
+    with mock.patch("apps.archivio.drive.carica", return_value={"id": "abc123"}) as carica:
         risposta = _post(capo, f"/api/v1/allegati-sanitari/{allegato.pk}/drive")
     assert risposta.status_code == 200, risposta.content
+    # Where it is on the Drive, for the envelope for the hospital (DEC-595).
+    allegato.refresh_from_db()
+    assert allegato.id_drive == "abc123"
     nome, contenuto, tipo = carica.call_args.args
     assert contenuto == PDF and tipo == "application/pdf"
     assert nome.startswith("Esploratrice Giulia - Tessera sanitaria")
@@ -114,7 +117,7 @@ def test_scheda_firmata_senza_scheda_nell_app(genitore, ragazza, capo):
     assert allegato.file and allegato.verificato_il is None
     # Transcribed by the capo: now the signature lands on it.
     InformazioniSanitarie.objects.create(persona=ragazza, inserite_da="CAPO")
-    with mock.patch("apps.archivio.drive.carica") as carica:
+    with mock.patch("apps.archivio.drive.carica", return_value={"id": "abc123"}) as carica:
         risposta = _post(capo, f"/api/v1/allegati-sanitari/{allegato.pk}/drive", giorno)
     assert risposta.status_code == 200, risposta.content
     carica.assert_called_once()

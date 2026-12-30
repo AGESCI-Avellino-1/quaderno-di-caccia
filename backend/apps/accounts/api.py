@@ -10,6 +10,7 @@ from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 from apps.anagrafica.models import Persona
 from apps.iscrizioni.models import DA_COMPLETARE, RichiestaIscrizione, StatoIscrizione
 from apps.permessi import policy
+from apps.permessi.impronta import impronta_permessi
 from apps.progressione.api import ambiente
 
 from . import senza_email
@@ -170,6 +171,8 @@ class Profilo(Schema):
     verbali: bool = False
     # The buttons next to phone numbers (DEC-301): "chiama", "whatsapp", "sms".
     pulsanti_telefono: list[str] = ["chiama", "whatsapp"]
+    # Changes with roles, units served and children: the PWA then empties its copies (DEC-594).
+    impronta_permessi: str
 
 
 @router.get("/io", response=Profilo)
@@ -257,6 +260,7 @@ def profilo(request):
         "tribu": policy.vede_tribu(user),
         "verbali": policy.vede_verbali(user),
         "immagini_totem_da_approvare": _immagini_totem_da_approvare(user),
+        "impronta_permessi": impronta_permessi(user),
         **_privacy(user, persona),
         **_funzioni(user),
     }

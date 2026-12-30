@@ -77,12 +77,11 @@ def rifiuta(allegato: AllegatoSanitario, utente, motivo: str) -> None:
 
 
 def nome_sul_drive(allegato: AllegatoSanitario) -> str:
+    """The name when it is saved, today; of a document already saved, the one it was given."""
     p = allegato.persona
     estensione = ESTENSIONI.get(allegato.tipo_contenuto, "")
-    return (
-        f"{p.cognome} {p.nome} - {allegato.get_tipo_display()} - "
-        f"{timezone.localdate():%Y-%m-%d}{estensione}"
-    )
+    giorno = timezone.localdate(allegato.verificato_il or timezone.now())
+    return f"{p.cognome} {p.nome} - {allegato.get_tipo_display()} - {giorno:%Y-%m-%d}{estensione}"
 
 
 SCHEDA_NON_IN_APP = (
@@ -108,7 +107,11 @@ def _controlla_firma(allegato: AllegatoSanitario, firmata_il: date | None):
 
 @transaction.atomic
 def conferma(
-    allegato: AllegatoSanitario, utente, salvato_su: str, firmata_il: date | None = None
+    allegato: AllegatoSanitario,
+    utente,
+    salvato_su: str,
+    firmata_il: date | None = None,
+    id_drive: str = "",
 ) -> AllegatoSanitario:
     """The capo saved the document: the server forgets the file. For the signed form the
     date of the signature goes on the medical form (DEC-52)."""
@@ -124,6 +127,7 @@ def conferma(
     allegato.verificato_il = timezone.now()
     allegato.verificato_da = utente
     allegato.salvato_su = salvato_su
+    allegato.id_drive = id_drive
     allegato.save()
     return allegato
 
@@ -139,7 +143,7 @@ def salva_sul_drive(allegato: AllegatoSanitario, utente, firmata_il: date | None
     with allegato.file.open("rb") as f:
         contenuto = f.read()
     try:
-        drive.carica(nome_sul_drive(allegato), contenuto, allegato.tipo_contenuto)
+        salvato = drive.carica(nome_sul_drive(allegato), contenuto, allegato.tipo_contenuto)
     except drive.ErroreDrive as errore:
         raise ValidationError(str(errore)) from errore
-    return conferma(allegato, utente, SalvatoSu.DRIVE, firmata_il)
+    return conferma(allegato, utente, SalvatoSu.DRIVE, firmata_il, salvato["id"])

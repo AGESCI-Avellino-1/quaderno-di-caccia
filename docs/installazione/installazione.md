@@ -47,6 +47,10 @@ la usa già un altro programma propone la prima libera (o, lanciato senza termin
 indica e si ferma). Con `nginx-host` e `apache-host` segui i comandi
 che lo script stampa per installare il virtual host e prendere il certificato con certbot.
 
+Il virtual host per nginx lascia già fuori dal log gli indirizzi che contengono un codice segreto
+(il calendario, gli inviti, i link personali). Con Apache, nel file generato, togli il `#` alla
+riga `CustomLog`; se ne hai già una tua, aggiungi in fondo `env=!qdc_segreto`.
+
 Quando l'app non risponde (per esempio durante un aggiornamento) il reverse proxy mostra una
 pagina che lo spiega con l'aspetto dell'app, presa dalla cartella dell'installazione
 (`frontend/public/errori/`): nginx o Apache devono poterla leggere. Se sposti l'installazione,
@@ -74,9 +78,14 @@ nuovo: basta aggiungere a quello che c'è le direttive che mandano tutto all'app
 3. Copia la prima parte del file (fino a «Inside `<VirtualHost *:80>`») dentro il virtual host
    **HTTPS** (porta 443) del dominio, in fondo alle direttive che ci sono già. In Virtualmin:
    **Web Configuration → Configure SSL Website → Edit Directives**.
-4. Se il pannello non reindirizza già da HTTP a HTTPS (in Virtualmin è un'opzione del sito),
+4. Alcuni indirizzi dell'app contengono un codice segreto (il calendario, gli inviti, i link
+   personali) e non devono restare nei log di Apache. Le righe `SetEnvIf` del file li
+   riconoscono: metti le stesse righe anche nel virtual host della porta 80 e aggiungi
+   `env=!qdc_segreto` in fondo a ogni riga `CustomLog` dei due virtual host, per esempio
+   `CustomLog /var/log/virtualmin/qdc.esempio.org_access_log combined env=!qdc_segreto`.
+5. Se il pannello non reindirizza già da HTTP a HTTPS (in Virtualmin è un'opzione del sito),
    aggiungi al virtual host della porta 80 le ultime tre righe del file, senza il `#`.
-5. Controlla che i moduli `proxy`, `proxy_http` e `headers` di Apache siano attivi, poi
+6. Controlla che i moduli `proxy`, `proxy_http` e `headers` di Apache siano attivi, poi
    ricarica Apache:
 
    ```bash

@@ -75,7 +75,7 @@ async function apri(s: ScansioneBusta) {
         {{ new Date(busta.scaricata_il).toLocaleString('it-IT') }} · resta su questo dispositivo
         fino al {{ ultimoGiorno }}
       </p>
-      <div v-if="mancanti.length" class="alert theme-warning">
+      <div v-if="mancanti.length" class="alert theme-warning mb-3">
         <div>
           <strong>Documenti che mancano.</strong> Chiedi alla famiglia di caricarli di nuovo nella
           scheda sanitaria, poi aggiorna la busta.

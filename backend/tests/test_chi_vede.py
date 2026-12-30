@@ -59,7 +59,8 @@ def test_la_risposta_segue_la_matrice(monkeypatch):
 
 
 def test_chi_cambia_solo_in_parte_lo_dice():
-    voce = _voce("Un ragazzo o una ragazza minorenne", "Nome, data di nascita e unità")
+    voce = _voce("Un ragazzo o una ragazza minorenne", "Data di nascita")
+    assert "i capi non ancora registrati su BuonaStrada" not in voce["legge"]
     assert "lo staff dell'unità (solo in parte)" in voce["cambia"]
 
 

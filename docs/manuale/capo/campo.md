@@ -70,6 +70,11 @@ Ti serve la protezione con il PIN su quel telefono (vedi [Accesso e uso senza re
    caricarlo di nuovo nella scheda sanitaria.
 4. Quando i documenti ci sono, tocca **Aggiorna la busta**.
 
+:::{container} schermate
+![La busta per l'ospedale sul telefono](../img/capo/busta-ospedale-telefono.png){.telefono width="30%"}
+![La busta per l'ospedale sul computer](../img/capo/busta-ospedale-computer.png){.computer width="65%"}
+:::
+
 Al campo, anche senza rete, apri la busta dalla pagina dell'evento o da **Al campo**, cerca la
 persona e tocca il nome. Con **Mostra** apri un documento.
 

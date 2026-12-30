@@ -80,8 +80,13 @@ SEZIONI: list[tuple[str, str, list[Voce]]] = [
         "L'esempio è un socio minorenne di un reparto.",
         [
             Voce(
-                "Nome, data di nascita e unità",
+                "Nome e unità",
                 ("puo_vedere_scheda", "ragazzo"),
+                ("campi_correggibili", "ragazzo → i dati di identità"),
+            ),
+            Voce(
+                "Data di nascita",
+                ("vede_consensi_e_privacy", "ragazzo"),
                 ("campi_correggibili", "ragazzo → i dati di identità"),
             ),
             Voce(

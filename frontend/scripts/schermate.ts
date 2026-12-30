@@ -1173,6 +1173,14 @@ const SCENE: Scena[] = [
     intera: true,
   },
   {
+    // The envelope for the hospital, on the page of the outing (DEC-595).
+    nome: 'capo/busta-ospedale',
+    chi: 'capoReparto',
+    percorso: '/eventi',
+    prepara: apri('Uscita di reparto'),
+    mostra: "Busta per l'ospedale",
+  },
+  {
     // After the camp download and the year's file: their reads are in the log.
     nome: 'capo/registro-accessi',
     chi: 'capoReparto',
@@ -1207,6 +1215,8 @@ const SCENE: Scena[] = [
       await pagina.getByLabel('Ruolo').selectOption({ label: 'Genitore di un ragazzo/a' })
     },
   },
+  // Who reads and who changes what (DEC-596).
+  { nome: 'gruppo/chi-vede-cosa', chi: 'capogruppo', percorso: '/chi-vede-cosa' },
   {
     nome: 'gruppo/solo-visione',
     chi: 'capogruppo',
@@ -1721,6 +1731,20 @@ function esegui(comando: string, argomenti: string[], cartella: string, env = {}
   })
 }
 
+/** Nothing asked to the server for half a second: `networkidle` counts only when a page is
+ *  opened, not when the app moves to another one by itself. */
+async function tranquilla(pagina: Page): Promise<void> {
+  const ultima = () => pagina.evaluate(() => performance.getEntriesByType('resource').length)
+  let prima = await ultima()
+  for (let ferma = 0, giri = 0; ferma < 3 && giri < 40; giri++) {
+    await pagina.waitForTimeout(200)
+    const ora = await ultima()
+    const attesa = await pagina.getByText(/^Caricamento/).count()
+    ferma = ora === prima && !attesa ? ferma + 1 : 0
+    prima = ora
+  }
+}
+
 async function attendi(url: string): Promise<void> {
   for (let tentativo = 0; tentativo < 120; tentativo++) {
     try {
@@ -1899,6 +1923,7 @@ async function fotografa(browser: Browser, formato: Formato, scene: Scena[]): Pr
           window.scrollBy(0, -80)
         })
     }
+    await tranquilla(pagina)
     await pagina.mouse.move(0, 0) // no hover highlight left on a button
     await pagina.waitForTimeout(300)
     // Only the content scrolls (DEC-241), so `fullPage` would stop at one screen: a
@@ -1931,7 +1956,8 @@ async function principale(): Promise<void> {
   const scelte = process.argv.slice(2)
   const scene = scelte.length ? SCENE.filter((s) => scelte.includes(s.nome)) : SCENE
   await avviaServer()
-  const browser = await chromium.launch()
+  // On Linux the language of the date fields comes from here, not from the page's locale.
+  const browser = await chromium.launch({ env: { ...process.env, LANGUAGE: 'it' } })
   try {
     for (const formato of FORMATI) await fotografa(browser, formato, scene)
   } finally {

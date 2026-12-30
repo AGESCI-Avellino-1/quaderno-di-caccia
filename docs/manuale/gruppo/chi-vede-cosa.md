@@ -9,6 +9,11 @@ aprono i capigruppo, l'assistente ecclesiastico di gruppo e l'amministratore tec
    gli eventi e i verbali, la bacheca, i soldi, il gruppo.
 3. Sotto il nome del dato leggi, a sinistra, **Chi legge** e, a destra, **Chi cambia**.
 
+:::{container} schermate
+![Chi vede cosa sul telefono](../img/gruppo/chi-vede-cosa-telefono.png){.telefono width="30%"}
+![Chi vede cosa sul computer](../img/gruppo/chi-vede-cosa-computer.png){.computer width="65%"}
+:::
+
 La pagina si legge soltanto: non contiene nomi né dati di nessuno e da qui non si cambiano i
 permessi. Le risposte vengono dalle regole che l'app applica davvero, quindi restano giuste anche
 dopo un aggiornamento.

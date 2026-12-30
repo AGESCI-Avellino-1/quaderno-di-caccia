@@ -1,0 +1,2326 @@
+{
+ "aggiungibili_alle_voci": {
+  "csq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "tesoriere_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "vcsq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan"
+ },
+ "alte_per_voci": {
+  "alta_squadriglia": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "altre_unita_progressione": {
+  "branco": "capogruppo ae_gruppo capo_unita staff staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "cerchio_collegato": "capogruppo ae_gruppo capo_unita staff staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "reparto": "capogruppo ae_gruppo staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "avvisi_visibili": {
+  "archivio → a tutti, bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "archivio → a tutti, di ex_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore",
+  "archivio → a tutti, scaduto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "archivio → ai capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "archivio → alle famiglie del reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo genitore",
+  "in bacheca → a tutti, bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "in bacheca → a tutti, di ex_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore",
+  "in bacheca → ai capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "in bacheca → alle famiglie del reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo genitore"
+ },
+ "bozze_dei_capi_squadriglia": {
+  "aperta, mostrata al csq": "csq"
+ },
+ "calendario_attivo": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne"
+ },
+ "campi_correggibili": {
+  "capo_in_attesa → gli altri dati": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "capo_in_attesa → i consensi": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_in_attesa → i contatti": "capogruppo ae_gruppo amministratore_capo capo_in_attesa amministratore",
+  "capo_in_attesa → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "capo_in_attesa → la professione": "capogruppo ae_gruppo amministratore_capo",
+  "capo_senza_servizio → gli altri dati": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "capo_senza_servizio → i consensi": "capogruppo ae_gruppo capo_senza_servizio",
+  "capo_senza_servizio → i contatti": "capogruppo ae_gruppo capo_senza_servizio amministratore_capo amministratore",
+  "capo_senza_servizio → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "capo_senza_servizio → la professione": "capogruppo ae_gruppo amministratore_capo",
+  "ex_socio → gli altri dati": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "ex_socio → i consensi": "capogruppo ae_gruppo ex_socio",
+  "ex_socio → i contatti": "capogruppo ae_gruppo amministratore_capo amministratore ex_socio",
+  "ex_socio → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "ex_socio → la professione": "capogruppo ae_gruppo amministratore_capo",
+  "genitore → gli altri dati": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "genitore → i consensi": "capogruppo ae_gruppo genitore",
+  "genitore → i contatti": "capogruppo ae_gruppo amministratore_capo amministratore genitore",
+  "genitore → i contatti (in parte)": "capo_unita staff",
+  "genitore → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "genitore → la professione": "capogruppo ae_gruppo amministratore_capo",
+  "ragazzo → gli altri dati": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore genitore",
+  "ragazzo → i consensi": "capogruppo ae_gruppo capo_unita staff genitore",
+  "ragazzo → i contatti": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore genitore",
+  "ragazzo → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "ragazzo → i dati di identità (in parte)": "capo_unita staff",
+  "ragazzo → la professione": "capogruppo ae_gruppo capo_unita staff amministratore_capo",
+  "ragazzo_altra_unita → gli altri dati": "capogruppo ae_gruppo staff_altra_unita amministratore_capo amministratore",
+  "ragazzo_altra_unita → i consensi": "capogruppo ae_gruppo staff_altra_unita",
+  "ragazzo_altra_unita → i contatti": "capogruppo ae_gruppo staff_altra_unita amministratore_capo amministratore",
+  "ragazzo_altra_unita → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "ragazzo_altra_unita → i dati di identità (in parte)": "staff_altra_unita",
+  "ragazzo_altra_unita → la professione": "capogruppo ae_gruppo staff_altra_unita amministratore_capo",
+  "rs_maggiorenne → gli altri dati": "capogruppo ae_gruppo staff_clan amministratore_capo amministratore",
+  "rs_maggiorenne → i consensi": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "rs_maggiorenne → i contatti": "capogruppo ae_gruppo staff_clan amministratore_capo amministratore rs_maggiorenne",
+  "rs_maggiorenne → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "rs_maggiorenne → i dati di identità (in parte)": "staff_clan",
+  "rs_maggiorenne → la professione": "capogruppo ae_gruppo staff_clan amministratore_capo",
+  "squadrigliere_senza_account → gli altri dati": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore",
+  "squadrigliere_senza_account → i consensi": "capogruppo ae_gruppo capo_unita staff",
+  "squadrigliere_senza_account → i contatti": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore",
+  "squadrigliere_senza_account → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "squadrigliere_senza_account → i dati di identità (in parte)": "capo_unita staff",
+  "squadrigliere_senza_account → la professione": "capogruppo ae_gruppo capo_unita staff amministratore_capo",
+  "staff_altra_unita → gli altri dati": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "staff_altra_unita → i consensi": "capogruppo ae_gruppo staff_altra_unita",
+  "staff_altra_unita → i contatti": "capogruppo ae_gruppo staff_altra_unita amministratore_capo amministratore",
+  "staff_altra_unita → i dati di identità": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "staff_altra_unita → la professione": "capogruppo ae_gruppo amministratore_capo"
+ },
+ "candidati_scambio": {
+  "del gruppo → ae_gruppo": "capogruppo ae_gruppo",
+  "del gruppo → amministratore_capo": "capogruppo ae_gruppo",
+  "del gruppo → capo_in_attesa": "capogruppo ae_gruppo",
+  "del gruppo → capo_senza_servizio": "capogruppo ae_gruppo",
+  "del gruppo → capo_unita": "capogruppo ae_gruppo",
+  "del gruppo → capogruppo": "capogruppo ae_gruppo",
+  "del gruppo → csq": "capogruppo ae_gruppo",
+  "del gruppo → delegato_censimenti": "capogruppo ae_gruppo",
+  "del gruppo → ragazzo": "capogruppo ae_gruppo",
+  "del gruppo → ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "del gruppo → rs_maggiorenne": "capogruppo ae_gruppo",
+  "del gruppo → squadrigliere_senza_account": "capogruppo ae_gruppo",
+  "del gruppo → staff": "capogruppo ae_gruppo",
+  "del gruppo → staff_altra_unita": "capogruppo ae_gruppo",
+  "del gruppo → staff_clan": "capogruppo ae_gruppo",
+  "del gruppo → tesoriere_gruppo": "capogruppo ae_gruppo",
+  "del gruppo → tesoriere_rs": "capogruppo ae_gruppo",
+  "del gruppo → vcsq": "capogruppo ae_gruppo",
+  "del reparto → ae_gruppo": "capogruppo ae_gruppo",
+  "del reparto → amministratore_capo": "capogruppo ae_gruppo",
+  "del reparto → capo_in_attesa": "capogruppo ae_gruppo capo_unita staff",
+  "del reparto → capo_senza_servizio": "capogruppo ae_gruppo",
+  "del reparto → capo_unita": "capogruppo ae_gruppo capo_unita staff",
+  "del reparto → capogruppo": "capogruppo ae_gruppo",
+  "del reparto → csq": "capogruppo ae_gruppo capo_unita staff",
+  "del reparto → delegato_censimenti": "capogruppo ae_gruppo",
+  "del reparto → ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "del reparto → ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "del reparto → rs_maggiorenne": "capogruppo ae_gruppo",
+  "del reparto → squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "del reparto → staff": "capogruppo ae_gruppo capo_unita staff",
+  "del reparto → staff_altra_unita": "capogruppo ae_gruppo",
+  "del reparto → staff_clan": "capogruppo ae_gruppo",
+  "del reparto → tesoriere_gruppo": "capogruppo ae_gruppo",
+  "del reparto → tesoriere_rs": "capogruppo ae_gruppo",
+  "del reparto → vcsq": "capogruppo ae_gruppo capo_unita staff",
+  "della squadriglia → ae_gruppo": "capogruppo ae_gruppo",
+  "della squadriglia → amministratore_capo": "capogruppo ae_gruppo",
+  "della squadriglia → capo_in_attesa": "capogruppo ae_gruppo capo_unita staff",
+  "della squadriglia → capo_senza_servizio": "capogruppo ae_gruppo",
+  "della squadriglia → capo_unita": "capogruppo ae_gruppo capo_unita staff",
+  "della squadriglia → capogruppo": "capogruppo ae_gruppo",
+  "della squadriglia → csq": "capogruppo ae_gruppo capo_unita staff csq",
+  "della squadriglia → delegato_censimenti": "capogruppo ae_gruppo",
+  "della squadriglia → ragazzo": "capogruppo ae_gruppo capo_unita staff csq",
+  "della squadriglia → ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "della squadriglia → rs_maggiorenne": "capogruppo ae_gruppo",
+  "della squadriglia → squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff csq",
+  "della squadriglia → staff": "capogruppo ae_gruppo capo_unita staff",
+  "della squadriglia → staff_altra_unita": "capogruppo ae_gruppo",
+  "della squadriglia → staff_clan": "capogruppo ae_gruppo",
+  "della squadriglia → tesoriere_gruppo": "capogruppo ae_gruppo",
+  "della squadriglia → tesoriere_rs": "capogruppo ae_gruppo",
+  "della squadriglia → vcsq": "capogruppo ae_gruppo capo_unita staff csq"
+ },
+ "chiede_allo_shop": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne genitore"
+ },
+ "compila_privacy": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo ex_socio",
+  "genitore": "capogruppo ae_gruppo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "compleanni_notificati": {
+  "ae_gruppo": "capogruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "amministratore_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti capo_in_attesa",
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_unita": "capogruppo ae_gruppo staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "capogruppo": "ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "csq": "capo_unita staff vcsq ragazzo",
+  "delegato_censimenti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo amministratore_capo capo_in_attesa",
+  "ragazzo": "capo_unita staff csq vcsq",
+  "ragazzo_altra_unita": "staff_altra_unita",
+  "rs_maggiorenne": "staff_clan tesoriere_rs",
+  "squadrigliere_senza_account": "capo_unita staff csq vcsq ragazzo",
+  "staff": "capogruppo ae_gruppo capo_unita staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne",
+  "tesoriere_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio delegato_censimenti amministratore_capo capo_in_attesa",
+  "tesoriere_rs": "staff_clan rs_maggiorenne",
+  "vcsq": "capo_unita staff csq ragazzo"
+ },
+ "compleanni_visibili": {
+  "ae_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "amministratore_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "capogruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "csq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "delegato_censimenti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne",
+  "tesoriere_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "tesoriere_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne",
+  "vcsq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo"
+ },
+ "documenti_visibili": {
+  "per i genitori, di ex_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "per i ragazzi del reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo",
+  "per la Co.Ca.": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "e_amministratore": {
+  "": "amministratore_capo amministratore"
+ },
+ "e_capo": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "e_capo_censito": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "e_capo_in_attesa": {
+  "": "capo_in_attesa"
+ },
+ "e_capo_unita": {
+  "branco": "nessuno",
+  "cerchio_collegato": "nessuno",
+  "clan": "nessuno",
+  "coca": "nessuno",
+  "reparto": "capo_unita"
+ },
+ "e_capogruppo": {
+  "": "capogruppo ae_gruppo"
+ },
+ "e_delegato_censimenti": {
+  "": "delegato_censimenti"
+ },
+ "e_redattore": {
+  "assemblea definitivo": "nessuno",
+  "assemblea in bozza": "nessuno",
+  "consiglio_capi definitivo": "nessuno",
+  "consiglio_capi in bozza": "nessuno",
+  "riunione_coca definitivo": "nessuno",
+  "riunione_coca in bozza": "nessuno",
+  "riunione_genitori definitivo": "nessuno",
+  "riunione_genitori in bozza": "nessuno",
+  "riunione_scelti definitivo": "nessuno",
+  "riunione_scelti in bozza": "nessuno",
+  "riunione_squadriglia definitivo": "vcsq",
+  "riunione_squadriglia in bozza": "vcsq",
+  "riunione_staff definitivo": "nessuno",
+  "riunione_staff in bozza": "nessuno"
+ },
+ "e_staff": {
+  "branco": "staff_altra_unita",
+  "cerchio_collegato": "staff_altra_unita",
+  "clan": "staff_clan",
+  "coca": "nessuno",
+  "reparto": "capo_unita staff"
+ },
+ "e_tesoriere": {
+  "": "tesoriere_gruppo tesoriere_rs"
+ },
+ "eventi_visibili": {
+  "assemblea": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne genitore",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ragazzo genitore",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne csq vcsq ragazzo genitore",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo genitore",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "riunione_scelti": "capogruppo ae_gruppo capo_senza_servizio ragazzo genitore",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo genitore",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff capo_senza_servizio",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq ragazzo genitore"
+ },
+ "figli_visibili": {
+  "contatti → ragazzo": "genitore",
+  "quote → ragazzo": "genitore",
+  "quote → rs_maggiorenne": "genitore_di_maggiorenne",
+  "sanitarie → ragazzo": "genitore",
+  "scheda → ragazzo": "genitore"
+ },
+ "immagine_totem_da_approvare": {
+  "": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo"
+ },
+ "impersonabili_senza_account": {
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita amministratore_capo",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff amministratore_capo"
+ },
+ "imprese_visibili": {
+  "reparto → del reparto, con il ragazzo nel consiglio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo",
+  "reparto → della squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq"
+ },
+ "incarichi_validi": {
+  "incarico AE_GRUPPO": "ae_gruppo",
+  "incarico AMMINISTRATORE": "amministratore_capo",
+  "incarico CAPOGRUPPO": "capogruppo",
+  "incarico CAPO_UNITA": "capo_unita",
+  "incarico CSQ": "csq",
+  "incarico DELEGATO_CENSIMENTI": "delegato_censimenti",
+  "incarico STAFF": "staff staff_altra_unita staff_clan",
+  "incarico TESORIERE_GRUPPO": "tesoriere_gruppo",
+  "incarico TESORIERE_UNITA": "tesoriere_rs",
+  "incarico VCSQ": "vcsq"
+ },
+ "lettura_di_famiglia": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "ragazzo genitore",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "livello_accesso": {
+  "capo_in_attesa → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_in_attesa → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo",
+  "capo_senza_servizio → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo",
+  "ex_socio → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ex_socio → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne estraneo",
+  "ex_socio → proprio": "ex_socio",
+  "genitore → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "genitore → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore_di_maggiorenne ex_socio estraneo",
+  "genitore → proprio": "genitore",
+  "ragazzo → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ragazzo → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne vcsq genitore_di_maggiorenne ex_socio estraneo",
+  "ragazzo → proprio": "ragazzo",
+  "ragazzo → squadriglia": "csq",
+  "ragazzo → tutore": "genitore",
+  "ragazzo_altra_unita → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ragazzo_altra_unita → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo",
+  "rs_maggiorenne → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne → nessuno": "ex_capo amministratore tesoriere_rs csq vcsq ragazzo genitore ex_socio estraneo",
+  "rs_maggiorenne → proprio": "rs_maggiorenne",
+  "rs_maggiorenne → tutore": "genitore_di_maggiorenne",
+  "squadrigliere_senza_account → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "squadrigliere_senza_account → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo",
+  "squadrigliere_senza_account → squadriglia": "csq",
+  "staff_altra_unita → completo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_altra_unita → nessuno": "ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo"
+ },
+ "modo_consensi": {
+  "capo_in_attesa → diretto": "capo_in_attesa",
+  "capo_in_attesa → modulo": "capogruppo ae_gruppo",
+  "capo_senza_servizio → diretto": "capo_senza_servizio",
+  "capo_senza_servizio → modulo": "capogruppo ae_gruppo",
+  "ex_socio → diretto": "ex_socio",
+  "ex_socio → modulo": "capogruppo ae_gruppo",
+  "genitore → diretto": "genitore",
+  "genitore → modulo": "capogruppo ae_gruppo",
+  "ragazzo → diretto": "genitore",
+  "ragazzo → modulo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita → modulo": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne → diretto": "rs_maggiorenne",
+  "rs_maggiorenne → modulo": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account → modulo": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita → diretto": "staff_altra_unita",
+  "staff_altra_unita → modulo": "capogruppo ae_gruppo"
+ },
+ "note_visibili": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo → del csq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq",
+  "ragazzo → dello staff, per tutti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq ragazzo genitore",
+  "ragazzo → dello staff, riservata": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ragazzo → di ex_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "persone_selezionabili": {
+  "ae_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "amministratore_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capo_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capogruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "csq": "capogruppo ae_gruppo capo_unita staff",
+  "delegato_censimenti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "staff_clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "tesoriere_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "tesoriere_rs": "capogruppo ae_gruppo staff_clan",
+  "vcsq": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "persone_visibili": {
+  "ae_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "amministratore_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capogruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "csq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq",
+  "delegato_censimenti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "estraneo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa estraneo",
+  "ex_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "genitore_di_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore_di_maggiorenne",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq",
+  "staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "tesoriere_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "tesoriere_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs",
+  "vcsq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq vcsq"
+ },
+ "puo_abilitare_come_censito": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_aggiornare_catalogo_shop": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan"
+ },
+ "puo_aggiornare_immagini_progressione": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_aggiornare_server": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_annullare_evento": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff csq",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_annullare_pagamento": {
+  "del ragazzo, registrato da ex_capo": "capogruppo ae_gruppo tesoriere_gruppo",
+  "del ragazzo, registrato dallo staff": "capogruppo ae_gruppo staff tesoriere_gruppo",
+  "di rs_maggiorenne": "capogruppo ae_gruppo tesoriere_gruppo tesoriere_rs"
+ },
+ "puo_annullare_passaggio_in_coca": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_annullare_uscita": {
+  "di un capo": "capogruppo ae_gruppo",
+  "di un ragazzo del clan": "capogruppo ae_gruppo staff_clan"
+ },
+ "puo_approvare_carta_clan": {
+  "branco": "nessuno",
+  "cerchio_collegato": "nessuno",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "nessuno",
+  "reparto": "nessuno"
+ },
+ "puo_approvare_iscrizione": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_assegnare_parti_del_conto": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_assegnare_totem": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_attivare_funzioni": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_attivare_modifica_totem": {
+  "capo_in_attesa": "capo_senza_servizio",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "capo_senza_servizio",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "capo_senza_servizio",
+  "squadrigliere_senza_account": "capo_senza_servizio",
+  "staff_altra_unita": "capo_senza_servizio"
+ },
+ "puo_cambiare_moduli_privacy": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_cambiare_visibilita_nota": {
+  "del csq": "capogruppo ae_gruppo capo_unita staff csq",
+  "dello staff, per tutti": "staff",
+  "dello staff, riservata": "staff",
+  "di ex_capo": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_cancellare_movimenti": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_caricare_allegato_pp": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "capo_unita staff ragazzo",
+  "ragazzo_altra_unita": "staff_altra_unita",
+  "rs_maggiorenne": "staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capo_unita staff",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_caricare_documento": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_caricare_foto": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo ex_socio",
+  "genitore": "capogruppo ae_gruppo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_caricare_immagine_totem": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_cercare_assistenti": {
+  "": "capogruppo ae_gruppo capo_unita"
+ },
+ "puo_chiedere_per_unita_shop": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff",
+  "tutto il gruppo": "capogruppo ae_gruppo"
+ },
+ "puo_chiedere_shop": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "genitore",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "rs_maggiorenne",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_chiudere_shop": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan"
+ },
+ "puo_collegare_paypal": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo amministratore_capo amministratore"
+ },
+ "puo_completare_iscrizione": {
+  "completata, chiesta da estraneo": "capogruppo ae_gruppo capo_unita staff",
+  "da accogliere, chiesta da estraneo": "capogruppo ae_gruppo capo_unita staff estraneo"
+ },
+ "puo_condividere_lista_attesa": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo"
+ },
+ "puo_configurare_carte": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_configurare_smtp": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_creare_codici": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_creare_evento": {
+  "con partecipanti scelti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "del reparto": "capogruppo ae_gruppo capo_unita staff",
+  "di branca": "capogruppo ae_gruppo capo_unita staff",
+  "di gruppo": "capogruppo ae_gruppo",
+  "missione di squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione di gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione di squadriglia": "capogruppo ae_gruppo capo_unita staff csq",
+  "riunione di staff del reparto": "capogruppo ae_gruppo capo_unita staff",
+  "su BuonaCaccia": "nessuno"
+ },
+ "puo_creare_evento_buonacaccia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne"
+ },
+ "puo_creare_impresa": {
+  "del reparto": "capo_unita staff",
+  "della squadriglia": "capo_unita staff csq"
+ },
+ "puo_definire_incarichi": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_delegare": {
+  "aquile": "capo_unita staff csq",
+  "lupi": "capo_unita staff",
+  "provvisoria": "capo_unita staff"
+ },
+ "puo_eliminare_riunione": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "capogruppo ae_gruppo",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capogruppo ae_gruppo",
+  "riunione_staff": "capogruppo ae_gruppo",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_equiparare_csq": {
+  "aquile": "capo_unita staff",
+  "lupi": "capo_unita staff",
+  "provvisoria": "capo_unita staff"
+ },
+ "puo_esportare_incarichi": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_fissare_scadenza_privacy": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_generare_link_attivazione": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff csq",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_gestire_account": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_gestire_casse": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_gestire_censimento": {
+  "": "capogruppo ae_gruppo delegato_censimenti"
+ },
+ "puo_gestire_convocazione": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "capo_unita staff",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capo_unita staff csq",
+  "riunione_staff": "capo_unita staff",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_gestire_correzioni": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_gestire_criteri": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_da_iscrivere": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_gestire_deroghe_squadriglia": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_diritti": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_eccezione_unita": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "capogruppo ae_gruppo delegato_censimenti",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo delegato_censimenti",
+  "rs_maggiorenne": "capogruppo ae_gruppo delegato_censimenti",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo delegato_censimenti",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_gestire_email_di_prova": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_gestire_estratto_conto": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_gestire_evento": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff csq",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_evento_buonacaccia": {
+  "assemblea": "capogruppo ae_gruppo staff_clan",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_clan",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_staff": "capogruppo ae_gruppo",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_fine_anno": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_gruppi_google": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_gestire_iscrizione_buonacaccia": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_iscrizioni_buonastrada": {
+  "": "capogruppo ae_gruppo delegato_censimenti"
+ },
+ "puo_gestire_kit_shop": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff",
+  "tutto il gruppo": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_lista_attesa": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_manutenzione": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_gestire_modulistica": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_passaggi": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_peg": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_posti": {
+  "del reparto, con il ragazzo nel consiglio": "capo_unita staff ragazzo",
+  "della squadriglia": "capo_unita staff csq"
+ },
+ "puo_gestire_privacy": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_progressione": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "capo_unita staff",
+  "ragazzo_altra_unita": "staff_altra_unita",
+  "rs_maggiorenne": "staff_clan",
+  "squadrigliere_senza_account": "capo_unita staff",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_gestire_quote": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_gestire_quote_esterne": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_gestire_reparto_progressione": {
+  "reparto": "capo_unita staff"
+ },
+ "puo_gestire_scambio": {
+  "del gruppo": "capogruppo ae_gruppo",
+  "del reparto": "capogruppo ae_gruppo capo_unita staff",
+  "della squadriglia": "capogruppo ae_gruppo capo_unita staff csq"
+ },
+ "puo_gestire_schede_buonacaccia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_gestire_selezionati": {
+  "ex_capo": "capogruppo ae_gruppo",
+  "staff": "capogruppo ae_gruppo staff"
+ },
+ "puo_gestire_shop": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff",
+  "tutto il gruppo": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_soldi_evento": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_squadriglie": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_tipologie_buonacaccia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_gestire_turni": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_gestire_turni_gruppo": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_gestire_unita": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_gestire_unita_progressione": {
+  "branco": "staff_altra_unita",
+  "cerchio_collegato": "staff_altra_unita",
+  "clan": "staff_clan",
+  "coca": "nessuno",
+  "reparto": "capo_unita staff"
+ },
+ "puo_gestire_verbale_collegato": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "capo_unita staff",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capo_unita staff csq",
+  "riunione_staff": "capo_unita staff",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_impersonare": {
+  "amministratore": "capogruppo ae_gruppo amministratore_capo",
+  "capogruppo": "ae_gruppo",
+  "genitore": "capogruppo ae_gruppo capo_unita staff amministratore_capo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan amministratore_capo",
+  "staff": "capogruppo ae_gruppo amministratore_capo"
+ },
+ "puo_impersonare_qualcuno": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan amministratore_capo"
+ },
+ "puo_importare": {
+  "": "capogruppo ae_gruppo delegato_censimenti amministratore_capo amministratore"
+ },
+ "puo_impostare_telefono_squadriglia": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo ex_socio",
+  "genitore": "capogruppo ae_gruppo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_indicare_presenze": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "nessuno",
+  "riunione_genitori": "nessuno",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "nessuno",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_indicare_redattore": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "capo_unita staff",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capo_unita staff csq",
+  "riunione_staff": "capo_unita staff",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_invitare": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo capo_unita",
+  "ragazzo": "capogruppo ae_gruppo capo_unita",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "rs_maggiorenne": "capogruppo ae_gruppo",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_lasciare_credito": {
+  "assemblea": "capogruppo ae_gruppo tesoriere_gruppo",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo tesoriere_gruppo",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo tesoriere_gruppo",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "evento_di_gruppo": "capogruppo ae_gruppo tesoriere_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "riunione_coca": "capogruppo ae_gruppo tesoriere_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "riunione_scelti": "capogruppo ae_gruppo tesoriere_gruppo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo"
+ },
+ "puo_leggere_bozza_squadriglie": {
+  "aperta, mostrata al csq": "capogruppo ae_gruppo capo_unita staff csq"
+ },
+ "puo_leggere_convocazione": {
+  "assemblea": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne genitore",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne csq vcsq ragazzo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo"
+ },
+ "puo_leggere_ordine_del_giorno": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "riunione_scelti": "capogruppo ae_gruppo capo_senza_servizio ragazzo genitore",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff capo_senza_servizio",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_leggere_verbale": {
+  "assemblea definitivo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne genitore",
+  "assemblea in bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "consiglio_capi definitivo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq",
+  "consiglio_capi in bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_coca definitivo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_coca in bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_genitori definitivo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "riunione_genitori in bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_scelti definitivo": "capogruppo ae_gruppo capo_senza_servizio ragazzo genitore",
+  "riunione_scelti in bozza": "capogruppo ae_gruppo",
+  "riunione_squadriglia definitivo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo genitore",
+  "riunione_squadriglia in bozza": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq",
+  "riunione_staff definitivo": "capogruppo ae_gruppo capo_unita staff capo_senza_servizio",
+  "riunione_staff in bozza": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_leggere_verbale_collegato": {
+  "riunione_coca bozza": "capogruppo ae_gruppo",
+  "riunione_coca definitivo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_mandare_nuova_password": {
+  "capo_in_attesa": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "capo_senza_servizio": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "ex_socio": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "genitore": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan amministratore_capo amministratore",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_moderare_immagini_totem": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_modificare_animali": {
+  "": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_modificare_auguri": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_modificare_avviso": {
+  "a tutti, bozza": "capogruppo ae_gruppo staff",
+  "a tutti, di ex_capo": "capogruppo ae_gruppo",
+  "a tutti, scaduto": "capogruppo ae_gruppo staff",
+  "ai capi": "capogruppo ae_gruppo capo_senza_servizio",
+  "alle famiglie del reparto": "capogruppo ae_gruppo staff"
+ },
+ "puo_modificare_documento": {
+  "per i genitori, di ex_capo": "capogruppo ae_gruppo",
+  "per i ragazzi del reparto": "capogruppo ae_gruppo staff",
+  "per la Co.Ca.": "capogruppo ae_gruppo capo_senza_servizio"
+ },
+ "puo_modificare_eta_branche": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_modificare_eta_unita": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_modificare_evento_buonacaccia": {
+  "assemblea": "capogruppo ae_gruppo staff_clan",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_clan",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_staff": "capogruppo ae_gruppo",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_modificare_fascicolo_capo": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_modificare_impostazioni": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_modificare_impresa": {
+  "del reparto, con il ragazzo nel consiglio": "capo_unita staff",
+  "della squadriglia": "capo_unita staff csq"
+ },
+ "puo_modificare_nota": {
+  "del csq": "csq",
+  "dello staff, per tutti": "staff",
+  "dello staff, riservata": "staff",
+  "di ex_capo": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_modificare_percorso": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "rs_maggiorenne": "capogruppo ae_gruppo",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_modificare_sanitarie": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo ex_socio",
+  "genitore": "capogruppo ae_gruppo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_modificare_telefono_fisso": {
+  "genitore": "capogruppo ae_gruppo capo_unita staff genitore"
+ },
+ "puo_modificare_tribu": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_modificare_tutela": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_modificare_volantino_attesa": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_nominare": {
+  "AE_GRUPPO": "capogruppo ae_gruppo",
+  "AE_UNITA": "capogruppo ae_gruppo capo_unita",
+  "AMMINISTRATORE": "capogruppo ae_gruppo",
+  "A_DISPOSIZIONE": "capogruppo ae_gruppo",
+  "CAPOGRUPPO": "capogruppo ae_gruppo",
+  "CAPO_UNITA": "capogruppo ae_gruppo",
+  "CASSIERE": "capo_unita staff csq",
+  "CONSIGLIO_ANZIANI": "staff_altra_unita",
+  "CSQ": "capo_unita staff",
+  "DEFINITO": "capogruppo ae_gruppo",
+  "DELEGATO_CENSIMENTI": "capogruppo ae_gruppo",
+  "STAFF": "capogruppo ae_gruppo",
+  "SUPPORTO_EDUCATIVO": "capogruppo ae_gruppo",
+  "SUPPORTO_GRUPPO": "capogruppo ae_gruppo",
+  "TESORIERE_GRUPPO": "capogruppo ae_gruppo",
+  "TESORIERE_UNITA": "capogruppo ae_gruppo capo_unita",
+  "VCSQ": "capo_unita staff"
+ },
+ "puo_nominare_fiamma": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_non_invitare": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_organizzare_scambi": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan csq"
+ },
+ "puo_portare_in_coca": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_preparare_busta": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "nessuno",
+  "riunione_genitori": "nessuno",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "nessuno",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_proporre_carta_clan": {
+  "branco": "nessuno",
+  "cerchio_collegato": "nessuno",
+  "clan": "capogruppo ae_gruppo staff_clan tesoriere_rs rs_maggiorenne",
+  "coca": "nessuno",
+  "reparto": "csq vcsq ragazzo"
+ },
+ "puo_proporre_competenza": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "csq ragazzo",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "rs_maggiorenne",
+  "squadrigliere_senza_account": "csq",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_proporre_percorsi": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "capo_unita staff ragazzo",
+  "ragazzo_altra_unita": "staff_altra_unita",
+  "rs_maggiorenne": "staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capo_unita staff",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_proporre_verifica": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "capo_unita staff csq ragazzo",
+  "ragazzo_altra_unita": "staff_altra_unita",
+  "rs_maggiorenne": "staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capo_unita staff csq",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_provare_notifiche": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_pubblicare_avviso": {
+  "a branco e cerchio": "capogruppo ae_gruppo staff_altra_unita",
+  "al gruppo": "capogruppo ae_gruppo",
+  "al reparto": "capogruppo ae_gruppo capo_unita staff",
+  "alla Co.Ca.": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_registrare_agevolazioni": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_registrare_firma_sanitaria": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_registrare_in_cassa": {
+  "cassa del clan": "capogruppo ae_gruppo tesoriere_gruppo tesoriere_rs",
+  "cassa del reparto": "capogruppo ae_gruppo capo_unita tesoriere_gruppo",
+  "contanti del gruppo": "capogruppo ae_gruppo tesoriere_gruppo",
+  "conto del gruppo": "capogruppo ae_gruppo capo_unita tesoriere_gruppo tesoriere_rs"
+ },
+ "puo_registrare_iscrizioni_buonacaccia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan"
+ },
+ "puo_registrare_movimenti": {
+  "branco": "capogruppo ae_gruppo tesoriere_gruppo",
+  "clan": "capogruppo ae_gruppo tesoriere_gruppo tesoriere_rs",
+  "coca": "capogruppo ae_gruppo tesoriere_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita tesoriere_gruppo",
+  "tutto il gruppo": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_registrare_pagamenti": {
+  "capo_in_attesa": "capogruppo ae_gruppo tesoriere_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo tesoriere_gruppo",
+  "ex_socio": "capogruppo ae_gruppo tesoriere_gruppo",
+  "genitore": "capogruppo ae_gruppo tesoriere_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita tesoriere_gruppo",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan tesoriere_gruppo tesoriere_rs",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "staff_altra_unita": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_registrare_spesa_anticipata": {
+  "capo_senza_servizio, branco": "capogruppo ae_gruppo capo_senza_servizio tesoriere_gruppo",
+  "capo_senza_servizio, clan": "capogruppo ae_gruppo capo_senza_servizio tesoriere_gruppo",
+  "capo_senza_servizio, coca": "capogruppo ae_gruppo capo_senza_servizio tesoriere_gruppo",
+  "capo_senza_servizio, reparto": "capogruppo ae_gruppo capo_unita capo_senza_servizio tesoriere_gruppo",
+  "capo_senza_servizio, tutto il gruppo": "capogruppo ae_gruppo capo_senza_servizio tesoriere_gruppo",
+  "ex_capo, branco": "nessuno",
+  "ex_capo, clan": "nessuno",
+  "ex_capo, coca": "nessuno",
+  "ex_capo, reparto": "nessuno",
+  "ex_capo, tutto il gruppo": "nessuno"
+ },
+ "puo_registrare_uscita": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_restituire_quota": {
+  "del ragazzo, registrato da ex_capo": "capogruppo ae_gruppo tesoriere_gruppo",
+  "del ragazzo, registrato dallo staff": "capogruppo ae_gruppo tesoriere_gruppo",
+  "di rs_maggiorenne": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_revocare_dispositivi_altrui": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_rimborsare_credito": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_rimborsare_spesa": {
+  "branco": "capogruppo ae_gruppo tesoriere_gruppo",
+  "clan": "capogruppo ae_gruppo tesoriere_gruppo",
+  "coca": "capogruppo ae_gruppo tesoriere_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita tesoriere_gruppo",
+  "tutto il gruppo": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_rimborsare_spese": {
+  "": "capogruppo ae_gruppo capo_unita tesoriere_gruppo"
+ },
+ "puo_rispondere_scheda": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "ragazzo genitore",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "rs_maggiorenne",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_sbloccare_accessi": {
+  "": "amministratore_capo amministratore"
+ },
+ "puo_scaricare_bozza_squadriglie": {
+  "aperta, mostrata al csq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_scaricare_busta": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "nessuno",
+  "riunione_genitori": "nessuno",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "nessuno",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_scaricare_campo": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_scaricare_riepilogo_censimento": {
+  "del reparto": "capogruppo ae_gruppo capo_unita staff delegato_censimenti",
+  "tutto il gruppo": "capogruppo ae_gruppo delegato_censimenti"
+ },
+ "puo_scegliere_alta_squadriglia": {
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_scegliere_animale": {
+  "aquile": "nessuno",
+  "lupi": "nessuno",
+  "provvisoria": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_scegliere_destinatari_email": {
+  "": "capogruppo ae_gruppo amministratore_capo amministratore"
+ },
+ "puo_scegliere_soci_buonacaccia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_scegliere_visibilita_genitori": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "rs_maggiorenne",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_scrivere_codice_socio": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_scrivere_nota_csq": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "csq",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "csq",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_scrivere_nota_staff": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_scrivere_ordine_del_giorno": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "nessuno",
+  "missione_squadriglia": "nessuno",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto": "nessuno"
+ },
+ "puo_scrivere_progetto_capo": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_scrivere_proprio_totem": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_scrivere_regole_rapporto": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_scrivere_scheda": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo ex_socio",
+  "genitore": "capogruppo ae_gruppo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_scrivere_verbale": {
+  "assemblea definitivo": "nessuno",
+  "assemblea in bozza": "capogruppo ae_gruppo",
+  "consiglio_capi definitivo": "nessuno",
+  "consiglio_capi in bozza": "capo_unita staff",
+  "riunione_coca definitivo": "nessuno",
+  "riunione_coca in bozza": "capogruppo ae_gruppo",
+  "riunione_genitori definitivo": "nessuno",
+  "riunione_genitori in bozza": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti definitivo": "nessuno",
+  "riunione_scelti in bozza": "capogruppo ae_gruppo",
+  "riunione_squadriglia definitivo": "nessuno",
+  "riunione_squadriglia in bozza": "capo_unita staff csq vcsq",
+  "riunione_staff definitivo": "nessuno",
+  "riunione_staff in bozza": "capo_unita staff"
+ },
+ "puo_scrivere_voce": {
+  "del gruppo, con il ragazzo aggiunto": "capogruppo ae_gruppo",
+  "del reparto, vissuta da rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff",
+  "della squadriglia": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_scrivere_voce_punto_strada": {
+  "capo_in_attesa": "capo_in_attesa",
+  "capo_senza_servizio": "capo_senza_servizio",
+  "ex_socio": "ex_socio",
+  "genitore": "genitore",
+  "ragazzo": "ragazzo",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "rs_maggiorenne",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "staff_altra_unita"
+ },
+ "puo_scrivere_voci": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan"
+ },
+ "puo_segnalare_assenza": {
+  "ragazzo a assemblea": "nessuno",
+  "ragazzo a buonacaccia_di_un_rs": "nessuno",
+  "ragazzo a evento_di_gruppo": "capogruppo ae_gruppo genitore",
+  "ragazzo a uscita_reparto": "capogruppo ae_gruppo capo_unita staff genitore",
+  "rs_maggiorenne a assemblea": "nessuno",
+  "rs_maggiorenne a buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "rs_maggiorenne a evento_di_gruppo": "capogruppo ae_gruppo rs_maggiorenne",
+  "rs_maggiorenne a uscita_reparto": "capogruppo ae_gruppo capo_unita staff rs_maggiorenne"
+ },
+ "puo_segnalare_distintivi": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "csq",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "csq",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_segnare_autoiscrizione": {
+  "capo_in_attesa": "nessuno",
+  "capo_senza_servizio": "nessuno",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "nessuno"
+ },
+ "puo_segnare_partecipazione_esterna": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "puo_segnare_presenze": {
+  "assemblea": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "capogruppo ae_gruppo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_scelti": "capogruppo ae_gruppo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff csq",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_spostare_movimenti": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "puo_stampare_quote_evento": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan tesoriere_gruppo",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "capogruppo ae_gruppo tesoriere_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo",
+  "riunione_coca": "nessuno",
+  "riunione_genitori": "nessuno",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "nessuno",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo"
+ },
+ "puo_stampare_schede_evento": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo staff_clan",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "capogruppo ae_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "nessuno",
+  "riunione_genitori": "nessuno",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "nessuno",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_unire_casse": {
+  "branco": "capogruppo ae_gruppo",
+  "cerchio_collegato": "capogruppo ae_gruppo",
+  "clan": "nessuno",
+  "coca": "nessuno",
+  "reparto": "nessuno"
+ },
+ "puo_usare_deposito_shop": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_usare_rubrica": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq"
+ },
+ "puo_vedere_accessi_verbale": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_vedere_accesso_app": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo staff_altra_unita",
+  "rs_maggiorenne": "capogruppo ae_gruppo staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_vedere_agevolazione_di": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_agevolazioni": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_animali": {
+  "": "capogruppo ae_gruppo capo_unita staff csq vcsq ragazzo"
+ },
+ "puo_vedere_carta_clan": {
+  "branco": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "cerchio_collegato": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne",
+  "coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_vedere_cassa": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo tesoriere_rs"
+ },
+ "puo_vedere_chi_vede_cosa": {
+  "": "capogruppo ae_gruppo amministratore_capo"
+ },
+ "puo_vedere_come": {
+  "capo_in_attesa": "capogruppo ae_gruppo",
+  "capo_senza_servizio": "capogruppo ae_gruppo",
+  "ex_socio": "capogruppo ae_gruppo",
+  "genitore": "capogruppo ae_gruppo",
+  "ragazzo": "capogruppo ae_gruppo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "rs_maggiorenne": "capogruppo ae_gruppo",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo",
+  "staff_altra_unita": "capogruppo ae_gruppo"
+ },
+ "puo_vedere_consegne_unita": {
+  "branco": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "cerchio_collegato": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "coca": "nessuno",
+  "reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_dati_sensibili": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_deroghe_squadriglia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_fascicolo_anno": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_fascicolo_capo": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "nessuno",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "nessuno",
+  "squadrigliere_senza_account": "nessuno",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_formazione_capi": {
+  "": "capogruppo ae_gruppo"
+ },
+ "puo_vedere_foto": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_gruppi_google": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita amministratore_capo amministratore",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita amministratore_capo amministratore",
+  "clan": "capogruppo ae_gruppo staff_clan amministratore_capo amministratore",
+  "coca": "capogruppo ae_gruppo amministratore_capo amministratore",
+  "reparto": "capogruppo ae_gruppo capo_unita staff amministratore_capo amministratore"
+ },
+ "puo_vedere_impersonazioni": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_incarichi_di_gruppo": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa amministratore"
+ },
+ "puo_vedere_incarichi_squadriglia": {
+  "aquile": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo genitore",
+  "lupi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "provvisoria": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_iscrizione_buonacaccia": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_modulistica_privacy": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_organizzazione": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_vedere_pagamento": {
+  "del ragazzo, registrato da ex_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "del ragazzo, registrato dallo staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "di rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo tesoriere_rs rs_maggiorenne genitore_di_maggiorenne"
+ },
+ "puo_vedere_partecipanti": {
+  "assemblea": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_vedere_progressione": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_quote": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo tesoriere_rs rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_registro_accessi": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_regole_rapporto": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_sanitarie": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita"
+ },
+ "puo_vedere_scheda": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_vedere_serie": {
+  "STAFF": "capogruppo ae_gruppo capo_unita staff capo_senza_servizio",
+  "TUTTI": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "puo_vedere_situazione_quote": {
+  "branco": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "cerchio_collegato": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo tesoriere_rs",
+  "coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_soldi_evento": {
+  "assemblea": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "puo_vedere_storico_peg": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore"
+ },
+ "puo_vedere_tabella_partecipanti": {
+  "assemblea": "nessuno",
+  "buonacaccia_di_un_minore": "nessuno",
+  "buonacaccia_di_un_rs": "nessuno",
+  "consiglio_capi": "nessuno",
+  "evento_di_gruppo": "capogruppo ae_gruppo",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff",
+  "riunione_coca": "nessuno",
+  "riunione_genitori": "nessuno",
+  "riunione_scelti": "nessuno",
+  "riunione_squadriglia": "nessuno",
+  "riunione_staff": "nessuno",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "puo_verificare_segnalazione": {
+  "del genitore": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo"
+ },
+ "regali_da_fare": {
+  "il regalo del ragazzo": "ragazzo genitore"
+ },
+ "reparti_storia_squadriglie": {
+  "reparto": "csq vcsq ragazzo"
+ },
+ "reparto_imprese": {
+  "reparto": "csq ragazzo"
+ },
+ "riceve_compleanni": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa tesoriere_rs rs_maggiorenne csq vcsq ragazzo"
+ },
+ "riunioni_dei_verbali": {
+  "assemblea": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne genitore ex_socio",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore ex_socio",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo csq vcsq ragazzo genitore",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_capo"
+ },
+ "rubrica_squadriglia": {
+  "csq": "csq",
+  "genitore": "csq",
+  "ragazzo": "csq",
+  "squadrigliere_senza_account": "csq",
+  "vcsq": "csq"
+ },
+ "sanitarie_leggibili": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita"
+ },
+ "sanitarie_nel_campo": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_senza_servizio",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo staff_altra_unita"
+ },
+ "scambio_del_csq": {
+  "del gruppo": "capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo",
+  "del reparto": "staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo",
+  "della squadriglia": "staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo"
+ },
+ "scheda_apribile": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa csq",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "schede_stampabili": {
+  "evento_di_gruppo → capo_in_attesa": "capogruppo ae_gruppo",
+  "evento_di_gruppo → capo_senza_servizio": "capogruppo ae_gruppo",
+  "evento_di_gruppo → ex_socio": "capogruppo ae_gruppo",
+  "evento_di_gruppo → genitore": "capogruppo ae_gruppo",
+  "evento_di_gruppo → ragazzo": "capogruppo ae_gruppo",
+  "evento_di_gruppo → ragazzo_altra_unita": "capogruppo ae_gruppo",
+  "evento_di_gruppo → rs_maggiorenne": "capogruppo ae_gruppo",
+  "evento_di_gruppo → squadrigliere_senza_account": "capogruppo ae_gruppo",
+  "evento_di_gruppo → staff_altra_unita": "capogruppo ae_gruppo",
+  "riunione_coca": "nessuno",
+  "uscita_reparto → capo_in_attesa": "capogruppo ae_gruppo",
+  "uscita_reparto → capo_senza_servizio": "capogruppo ae_gruppo",
+  "uscita_reparto → ex_socio": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto → genitore": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto → ragazzo": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto → ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto → rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto → squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff",
+  "uscita_reparto → staff_altra_unita": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "segnabili_nel_registro": {
+  "ae_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "amministratore_capo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capo_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "capogruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "csq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "delegato_censimenti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "staff_clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "tesoriere_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "tesoriere_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan",
+  "vcsq": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan"
+ },
+ "squadriglie_delegate": {
+  "": "nessuno"
+ },
+ "squadriglie_di": {
+  "aquile": "csq vcsq ragazzo"
+ },
+ "squadriglie_guidate": {
+  "aquile": "csq"
+ },
+ "squadriglie_per_voci": {
+  "aquile": "capogruppo ae_gruppo capo_unita staff",
+  "lupi": "capogruppo ae_gruppo capo_unita staff",
+  "provvisoria": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "tutelati": {
+  "ragazzo": "genitore",
+  "rs_maggiorenne": "genitore_di_maggiorenne"
+ },
+ "unita_cassa_sceglibili": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "unita_cassa_visibili": {
+  "clan": "tesoriere_rs",
+  "tutte": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "unita_censimento": {
+  "branco": "staff_altra_unita",
+  "cerchio_collegato": "staff_altra_unita",
+  "clan": "staff_clan",
+  "reparto": "capo_unita staff",
+  "tutte": "capogruppo ae_gruppo delegato_censimenti"
+ },
+ "unita_da_approvare": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "unita_dei_rimborsi": {
+  "reparto": "capo_unita",
+  "tutte": "capogruppo ae_gruppo tesoriere_gruppo"
+ },
+ "unita_distintivi_da_consegnare": {
+  "branco": "staff_altra_unita",
+  "cerchio_collegato": "staff_altra_unita",
+  "clan": "staff_clan",
+  "reparto": "capo_unita staff"
+ },
+ "unita_per_scambi": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "unita_per_voci": {
+  "branco": "capogruppo ae_gruppo staff_altra_unita",
+  "cerchio_collegato": "capogruppo ae_gruppo staff_altra_unita",
+  "clan": "capogruppo ae_gruppo staff_clan",
+  "coca": "capogruppo ae_gruppo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff"
+ },
+ "unita_progressione": {
+  "branco": "staff_altra_unita",
+  "cerchio_collegato": "staff_altra_unita",
+  "clan": "staff_clan",
+  "reparto": "capo_unita staff"
+ },
+ "unita_shop": {
+  "branco": "staff_altra_unita",
+  "cerchio_collegato": "staff_altra_unita",
+  "clan": "staff_clan",
+  "reparto": "capo_unita staff",
+  "tutte": "capogruppo ae_gruppo"
+ },
+ "unita_situazione_quote": {
+  "branco": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "cerchio_collegato": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo tesoriere_rs",
+  "coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_abbinamenti_in_admin": {
+  "": "amministratore_capo amministratore"
+ },
+ "vede_avvisi_sulle_persone": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_babbo_natale": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan csq ragazzo genitore"
+ },
+ "vede_consensi_e_privacy": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_di_chi_e_totem": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne"
+ },
+ "vede_distintivi_da_comunicare": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_eccezione_unita": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_equiparazione_csq": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "vede_eta_future": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_importi_quota": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne genitore_di_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_impostazioni": {
+  "": "capogruppo ae_gruppo tesoriere_gruppo amministratore_capo amministratore"
+ },
+ "vede_lista_attesa": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_mete_riservate": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_motivo_partecipazione": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_note_genitori": {
+  "assemblea": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "buonacaccia_di_un_minore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "buonacaccia_di_un_rs": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "consiglio_capi": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "evento_di_gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "missione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "riunione_coca": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "riunione_genitori": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "riunione_scelti": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "riunione_squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore",
+  "riunione_staff": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "uscita_reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa genitore"
+ },
+ "vede_percorso": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_presentazione_buonacaccia": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_professione": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_progressione_intera": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo genitore",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_recapiti_del_genitore": {
+  "genitore, ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore"
+ },
+ "vede_registro_voce": {
+  "del gruppo, con il ragazzo aggiunto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "del reparto, vissuta da rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "della squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "vede_rimborsi_ai_capi": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_riservato_punto_strada": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ex_socio",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo genitore",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo ragazzo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_saldo": {
+  "cassa del clan": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo tesoriere_rs",
+  "cassa del reparto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "contanti del gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "conto del gruppo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_sintesi_passaggio": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_storico_foto": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ex_socio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "genitore": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "ragazzo_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo"
+ },
+ "vede_totem_altrui": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne"
+ },
+ "vede_totem_persona": {
+  "capo_in_attesa": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "capo_senza_servizio": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ex_socio": "nessuno",
+  "genitore": "nessuno",
+  "ragazzo": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "ragazzo_altra_unita": "nessuno",
+  "rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "squadrigliere_senza_account": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa",
+  "staff_altra_unita": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ },
+ "vede_tribu": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne"
+ },
+ "vede_verbali": {
+  "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo rs_maggiorenne csq vcsq ragazzo genitore"
+ },
+ "voci_visibili": {
+  "del gruppo, con il ragazzo aggiunto": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ragazzo",
+  "del reparto, vissuta da rs_maggiorenne": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa rs_maggiorenne",
+  "della squadriglia": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa"
+ }
+}

@@ -290,6 +290,13 @@ const router = createRouter({
       component: () => import('@/views/DirittiView.vue'),
     },
     {
+      // Capigruppo and administrators who are capi: the API decides (DEC-596).
+      path: '/chi-vede-cosa',
+      name: 'chi-vede-cosa',
+      component: () => import('@/views/ChiVedeCosaView.vue'),
+      meta: { richiede: 'capo' },
+    },
+    {
       path: '/persone/:id(\\d+)/fascicolo',
       name: 'fascicolo',
       component: () => import('@/views/FascicoloView.vue'),

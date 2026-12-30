@@ -116,6 +116,8 @@ class Profilo(Schema):
     puo_impersonare: bool
     # Looking at the app as someone else, view only: the capigruppo (DEC-528).
     puo_vedere_come: bool = False
+    # The page «Chi vede cosa»: capigruppo, administrators who are capi (DEC-596).
+    vede_chi_vede_cosa: bool = False
     # An account without an email (DEC-530): one logs in with this codice socio; in R/S
     # the app asks for an email.
     senza_email: bool = False
@@ -238,6 +240,7 @@ def profilo(request):
         ),
         "impersonazione": _impersonazione(request),
         "puo_vedere_come": policy.puo_vedere_come(getattr(request, "impersonatore", None) or user),
+        "vede_chi_vede_cosa": policy.puo_vedere_chi_vede_cosa(user),
         "senza_email": senza_email.e_interno(user.email),
         "codice_socio": (
             (persona.codice_socio or "")

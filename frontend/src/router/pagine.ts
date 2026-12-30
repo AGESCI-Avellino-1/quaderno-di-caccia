@@ -65,6 +65,7 @@ export const PAGINE: Record<string, Pagina> = {
   modulistica: { titolo: 'Modulistica' },
   iscrizioni: { titolo: 'Richieste di iscrizione' },
   diritti: { titolo: 'Richieste privacy' },
+  'chi-vede-cosa': { titolo: 'Chi vede cosa' },
   squadriglia: { titolo: 'La mia squadriglia' },
   'sentiero-squadriglia': { titolo: 'Il Sentiero della mia squadriglia' },
   'storia-squadriglie': { titolo: 'Storia delle squadriglie' },

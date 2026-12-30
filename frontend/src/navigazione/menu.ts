@@ -557,6 +557,12 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           to: '/diritti',
           descrizione: 'Accesso, copia e cancellazione dei dati',
         },
+        p.vede_chi_vede_cosa && {
+          nome: 'Chi vede cosa',
+          icona: 'eye',
+          to: '/chi-vede-cosa',
+          descrizione: "Chi legge e chi cambia i dati nell'app",
+        },
         p.gruppi_google && {
           nome: 'Mailing list',
           icona: 'envelope-at',

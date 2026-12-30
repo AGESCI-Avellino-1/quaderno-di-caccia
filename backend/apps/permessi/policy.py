@@ -2544,6 +2544,12 @@ def puo_vedere_come(user, persona: Persona | None = None) -> bool:
     return persona is None or persona.pk != getattr(persona_di(user), "pk", None)
 
 
+def puo_vedere_chi_vede_cosa(user) -> bool:
+    """The page that says who reads and changes what (DEC-596): the capigruppo and the
+    technical administrator, if a capo in BuonaStrada."""
+    return e_capo_censito(user) and (e_capogruppo(user) or e_amministratore(user))
+
+
 def puo_vedere_impersonazioni(user) -> bool:
     """The whole list of who used the app in someone else's place: the Co.Ca."""
     return e_capo_censito(user)
@@ -3876,12 +3882,12 @@ def compila_privacy(user, persona: Persona) -> bool:
         return True
     if Appartenenza.objects.attive().filter(persona=persona, ruolo=RuoloAppartenenza.CAPO).exists():
         return False
-    from apps.iscrizioni.models import NON_RECEPITE, RichiestaIscrizione
+    from apps.iscrizioni.models import DA_COMPLETARE, RichiestaIscrizione
 
-    # Who asked to join from the app, while the request is open: a suspended one too, which
-    # hides the member from the family until it is completed (DEC-127).
+    # Who asked to join from the app, while the request is to complete (DEC-573): a suspended
+    # one too, which hides the member from the family until it is completed (DEC-127).
     if RichiestaIscrizione.objects.filter(
-        persona=persona, utente=user, stato__in=NON_RECEPITE
+        persona=persona, utente=user, stato__in=DA_COMPLETARE
     ).exists():
         return True
     if persona.e_minorenne():

@@ -1163,8 +1163,8 @@ const SCENE: Scena[] = [
     chi: 'capoReparto',
     percorso: '/impersonazioni',
     prepara: async (pagina) => {
-      // The results appear while one writes (DEC-397).
-      await pagina.getByLabel('Nome, cognome o email').fill('Rossi')
+      // The results appear while one writes (DEC-397), with who has no account (DEC-572).
+      await pagina.getByLabel('Nome, cognome o email').fill('Mar')
       await pagina
         .getByRole('button', { name: /^Impersona / })
         .first()

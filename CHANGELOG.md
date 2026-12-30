@@ -5,6 +5,48 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.36.0 — 30 dicembre 2026
+
+### Novità
+
+**Permessi e privacy, revisione generale**: ognuno vede e cambia solo quello che gli serve per il ruolo che ha oggi. Un incarico rimasto aperto non conta più quando la persona lascia il gruppo, e un capo non ancora registrato su BuonaStrada non apre dati riservati.
+
+**Chi vede cosa**: in **Amministrazione** i capigruppo trovano, per ogni tipo di dato, chi lo legge e chi lo cambia. Le risposte vengono dalle regole che l'app applica davvero.
+
+**Busta per l'ospedale**: chi gestisce un campo o un'uscita scarica sul telefono, da tre giorni prima, le schede sanitarie complete dei partecipanti e le scansioni di tessera sanitaria e documento dei ragazzi. Si legge senza rete e si cancella da sola il giorno dopo la fine.
+
+**Scheda sanitaria dei capi**: la leggono il capo stesso, i capigruppo e, nei giorni di un campo o di un'uscita, chi li gestisce. Non più tutta la Comunità capi.
+
+**Famiglie**: ogni genitore vede e cambia solo i propri recapiti; dell'altro vede il nome. Se un figlio maggiorenne non sceglie che cosa mostrare ai genitori, sei mesi dopo i 18 anni questi vedono solo le quote.
+
+**Importazione da BuonaStrada**: se un genitore non è più nell'esportazione, l'app chiede se tenerlo o toglierlo. L'anteprima elenca anche gli incarichi che finiscono.
+
+**Consensi**: li scrivono i genitori o il maggiorenne; lo staff solo indicando la data del modulo firmato.
+
+**Conservazione dei dati**: ogni dato ha una durata scritta, e un lavoro settimanale toglie quelli scaduti.
+
+**Scheda di BuonaCaccia in PDF**: dopo averla compilata su BuonaCaccia puoi caricare il PDF nell'iscrizione. Resta nel fascicolo, al posto delle risposte scritte nell'app.
+
+**Impersona**: sotto i risultati compare chi non ha ancora un account, con lo stato dell'invito.
+
+### Aggiornare
+
+- Il link del calendario ora cambia quando scolleghi un dispositivo o cambi la password: se il calendario sul telefono smette di aggiornarsi, aggiungilo di nuovo dalla pagina **Calendario**.
+- Le copie salvate sui telefoni si svuotano una volta: con la rete, riscarica **Al campo**. Le modifiche non ancora inviate restano.
+- La prima importazione da BuonaStrada può elencare genitori non più presenti: scegli per ognuno.
+- La pulizia dei dati scaduti cancella per sempre: prima di aggiungerla ai lavori programmati, lancia `applica_conservazione` senza `--applica` e guarda quanti dati toglierebbe.
+- L'aggiornamento toglie dallo storico delle modifiche i valori riservati già scritti: non si può tornare indietro. Conserva il backup fatto prima.
+- Sono cambiati i modelli per il reverse proxy (`nginx-host`, `apache-host`, `apache-vhost`): i link segreti restano fuori dai log. Rilancia `scripts/configure-prod.sh` e confronta il file.
+- I testi delle email che hai personalizzato restano come li hai scritti.
+
+Dalla pagina **Aggiornamenti**, oppure dal terminale:
+
+```bash
+scripts/aggiorna.sh v2.36.0
+```
+
+Provata con i test, anche su PostgreSQL, e nel browser. Se qualcosa non va, segnalalo con una issue.
+
 ## 2.35.1 — 28 dicembre 2026
 
 ### Correzioni

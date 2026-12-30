@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 30/12/2026 (ultima versione: v2.35.1). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 30/12/2026 (ultima versione: v2.36.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -31,11 +31,11 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN                                        | Difetto  | Medio   | Bassa      | VER    |
 | [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà            | Difetto  | Alto    | Media      | VER    |
 | [#224](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/224) | Impersona: dire chi non compare perché non ha un account                                   | Funzione | Medio   | Bassa      | VER    |
-| [#225](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/225) | Permessi e privacy: revisione generale                                                     | Funzione | Alto    | Alta       | WIP    |
+| [#225](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/225) | Permessi e privacy: revisione generale                                                     | Funzione | Alto    | Alta       | VER    |
 
-**#225. Permessi e privacy: revisione generale** (maintainer, 30/12; in lavorazione). Una regola unica su chi è l'utente in quel momento, poi iscrizioni, account, famiglie, soldi, attività, dati sanitari, conservazione dei dati e la pagina «Chi vede cosa». L'elenco delle parti è nella issue; esce tutto insieme, con la #224, in un'unica versione.
+**#225. Permessi e privacy: revisione generale** (maintainer, 30/12; sviluppata il 30/12, nella v2.36.0). Decisioni da DEC-573 a DEC-597. Una regola unica su chi è l'utente in quel momento, poi iscrizioni, account, famiglie, soldi, attività, dati sanitari, conservazione dei dati e la pagina «Chi vede cosa». L'elenco delle parti è nella issue.
 
-**#224. Impersona: chi non ha un account** (maintainer, 29/12; sviluppata il 29/12, su `main`). Sotto i risultati, le persone cercate senza account, con lo stato dell'invito per chi può invitarle e il collegamento alla scheda. Decisione in DEC-572. La release aspetta altre novità: allora vanno aggiunti la voce in `CHANGELOG.md` e la nuova schermata `capo/impersona`.
+**#224. Impersona: chi non ha un account** (maintainer, 29/12; sviluppata il 29/12, nella v2.36.0). Sotto i risultati, le persone cercate senza account, con lo stato dell'invito per chi può invitarle e il collegamento alla scheda. Decisione in DEC-572.
 
 **#223. Mailing list: tre punti deboli** (maintainer, 28/12; sviluppata il 28/12, nella v2.35.1). Decisione in DEC-571. Riprodotti con il Google simulato; in produzione nessun caso. Proposte nella issue: confronto sull'id di Google e senza i punti per Gmail; fermarsi anche se una lista piccola resterebbe vuota; impostazioni da applicare segnate prima di creare il gruppo. Provato il 28/12 su un gruppo vero temporaneo, poi eliminato: alla seconda grafia (senza punti, o `googlemail.com`) Google risponde 409 e la modifica dà lo stesso id, quindi il difetto era reale e le due protezioni valgono. Chi entra per la prima volta torna senza id: lo scrive il controllo della notte.
 

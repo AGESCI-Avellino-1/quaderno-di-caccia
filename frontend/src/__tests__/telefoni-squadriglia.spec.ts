@@ -108,6 +108,23 @@ describe('TelefonoSquadriglia', () => {
     expect(pannello.html()).not.toContain('Telefono in squadriglia')
   })
 
+  it("shows the other parent's choice by name, without offering it for the other children", async () => {
+    stubFetch({
+      ...impostazione,
+      genitore_id: 8,
+      genitori: [
+        { valore: '8', etichetta: 'Lucia Prova', scelto_da_altri: true },
+        ...impostazione.genitori,
+      ],
+    })
+    const pannello = mount(TelefonoSquadriglia, { props: { id: 2 } })
+    await flushPromises()
+    expect(pannello.find('#telefono-per-tutti').exists()).toBe(false)
+    expect(pannello.text()).toContain('puoi lasciarlo, mettere il tuo')
+    await pannello.get('select').setValue('9')
+    expect(pannello.find('#telefono-per-tutti').exists()).toBe(true)
+  })
+
   it("chooses a parent's phone and hides it", async () => {
     const chiamate: Chiamata[] = []
     stubFetch(impostazione, 200, chiamate)

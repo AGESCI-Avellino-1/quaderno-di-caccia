@@ -550,6 +550,9 @@ class CorrezioneAnagrafica(ModelloTracciato):
         related_name="+",
     )
     motivo_scarto = models.TextField(blank=True)
+    # A consent written by the staff or a capogruppo: the date of the signed form it comes
+    # from (DEC-582); who wrote it is `richiesta_da`.
+    modulo_firmato_il = models.DateField(null=True, blank=True)
     # Set when the daily summary email to the capigruppo has mentioned it.
     segnalata_il = models.DateTimeField(null=True, blank=True)
 

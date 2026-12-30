@@ -124,6 +124,8 @@ class GenitoreScheda(Schema):
     cellulare: str
     telefono_fisso: str
     puo_modificare: bool
+    # False: the other parent's numbers, never sent to this one (DEC-580).
+    vede_recapiti: bool = True
 
 
 class SanitarieOut(Schema):
@@ -260,20 +262,24 @@ def _persona_visibile(request, persona_id: int) -> Persona:
 
 
 def _genitori(request, persona: Persona) -> list[dict]:
-    """The parents of a minor with their phones (DEC-289); none for an adult, who signs
-    the form themself."""
+    """The parents of a minor with their phones (DEC-289), of the other parent the name only
+    (DEC-580); none for an adult, who signs the form themself."""
     if not persona.e_minorenne():
         return []
-    return [
-        {
-            "id": r.tutore.pk,
-            "nome": f"{r.tutore.nome} {r.tutore.cognome}",
-            "cellulare": r.tutore.cellulare,
-            "telefono_fisso": r.tutore.telefono_fisso,
-            "puo_modificare": policy.puo_modificare_telefono_fisso(request.auth, r.tutore),
-        }
-        for r in RelazioneTutela.objects.filter(minore=persona).select_related("tutore")
-    ]
+    righe = []
+    for r in RelazioneTutela.objects.filter(minore=persona).select_related("tutore"):
+        vede = policy.vede_recapiti_del_genitore(request.auth, r.tutore, persona)
+        righe.append(
+            {
+                "id": r.tutore.pk,
+                "nome": f"{r.tutore.nome} {r.tutore.cognome}",
+                "cellulare": r.tutore.cellulare if vede else "",
+                "telefono_fisso": r.tutore.telefono_fisso if vede else "",
+                "puo_modificare": policy.puo_modificare_telefono_fisso(request.auth, r.tutore),
+                "vede_recapiti": vede,
+            }
+        )
+    return righe
 
 
 def _con_permessi(request, persona: Persona, info) -> dict:
@@ -458,10 +464,17 @@ def _pdf(contenuto: bytes, nome: str) -> HttpResponse:
 
 @router.get("/persone/{persona_id}/sanitarie/modulo.pdf")
 def modulo(request, persona_id: int):
-    """The AGESCI form filled in, to sign (DEC-51). The file name carries no name."""
+    """The AGESCI form filled in, to sign (DEC-51); the other parent's numbers are left to
+    write by hand (DEC-580). The file name carries no name."""
     persona = _persona_visibile(request, persona_id)
     registra_accessi(request, [persona], Categoria.SANITARIE, Azione.STAMPA)
-    return _pdf(stampa.pdf([persona]), f"scheda-sanitaria-{persona.pk}.pdf")
+    contenuto = stampa.pdf(
+        [persona],
+        vede_recapiti=lambda genitore: policy.vede_recapiti_del_genitore(
+            request.auth, genitore, persona
+        ),
+    )
+    return _pdf(contenuto, f"scheda-sanitaria-{persona.pk}.pdf")
 
 
 @router.get("/eventi/{evento_id}/schede-sanitarie.pdf")
@@ -508,6 +521,8 @@ def scrivi_reperibilita(request, evento_id: int, persona_id: int, dati: Reperibi
 
     persona = get_object_or_404(Persona, pk=persona_id)
     if not policy.puo_modificare_sanitarie(request.auth, persona):
+        if policy.livello_accesso(request.auth, persona) == policy.LivelloAccesso.NESSUNO:
+            raise HttpError(404, "Persona non trovata.")
         raise HttpError(403, "La reperibilità la indicano i genitori o il maggiorenne.")
     evento = get_object_or_404(Evento, pk=evento_id)
     if not evento.partecipazioni.filter(persona=persona).exists():

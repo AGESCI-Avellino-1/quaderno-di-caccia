@@ -551,7 +551,7 @@ def scegli(request, dati: SceltaIn):
 @router.post("/io/gruppi-google/buonastrada", response=MieListe)
 def in_buonastrada(request):
     """Only when asked: the address also becomes the app's email, as a correction to forward."""
-    from apps.anagrafica.servizi import correggi_campo
+    from apps.anagrafica.servizi import EMAIL_NON_USABILE, EmailGiaUsata, correggi_campo
 
     persona = _mia(request)
     if not _mie(request, persona)["puo_buonastrada"]:
@@ -562,7 +562,9 @@ def in_buonastrada(request):
                 persona, "email", persona.scelta_gruppi_google.indirizzo, richiesta_da=request.auth
             )
     except ValidationError as errore:
-        raise _errore(errore) from errore
+        if isinstance(errore, EmailGiaUsata) and not policy.e_capo_censito(request.auth):
+            errore = ValidationError(EMAIL_NON_USABILE)
+        raise _errore(errore) from None
     persona.refresh_from_db()
     return _mie(request, persona)
 

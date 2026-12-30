@@ -1,5 +1,7 @@
 """Domain services for people. Views, API and imports call these, never the ORM ad hoc."""
 
+from datetime import date
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import QuerySet
@@ -122,14 +124,26 @@ def _valida(persona: Persona, campo: str) -> None:
     persona.full_clean(exclude=altri)
 
 
+EMAIL_NON_USABILE = (
+    "Questa email non si può usare: controlla di averla scritta bene, oppure indicane un'altra."
+)
+
+
+class EmailGiaUsata(ValidationError):
+    """Told only to the capi: anyone else would learn who is in the registry."""
+
+
 @transaction.atomic
-def correggi_campo(persona: Persona, campo: str, valore, richiesta_da=None):
+def correggi_campo(
+    persona: Persona, campo: str, valore, richiesta_da=None, modulo_firmato_il: date | None = None
+):
     """Apply a correction to a BuonaStrada-owned field and track it (DEC-31).
 
     `valore` may be text from the API: it is converted to the field type and validated
     (ValidationError). A second correction of the same field updates the open one and
     needs forwarding again; going back to BuonaStrada's value withdraws it. Returns the
-    open correction, or None when nothing is left to forward.
+    open correction, or None when nothing is left to forward. `modulo_firmato_il`: the
+    signed form a consent comes from (DEC-582), kept also when nothing is to forward.
     """
     if campo not in CAMPI_BUONASTRADA:
         raise ValidationError(f"Il campo {campo} non è gestito da BuonaStrada.")
@@ -148,7 +162,7 @@ def correggi_campo(persona: Persona, campo: str, valore, richiesta_da=None):
         and Persona.objects.exclude(pk=persona.pk).filter(email__iexact=valore).exists()
     ):
         # One email per person, so each may have an account (DEC-116, DEC-490).
-        raise ValidationError(
+        raise EmailGiaUsata(
             "Questa email è già di un'altra persona: ogni account ha bisogno di un'email sua."
         )
 
@@ -156,11 +170,20 @@ def correggi_campo(persona: Persona, campo: str, valore, richiesta_da=None):
         persona=persona, campo=campo, stato__in=STATI_APERTI
     ).first()
     if aperta is not None and aperta.valore_precedente == come_testo(valore):
-        aperta.delete()  # back to what BuonaStrada has: nothing to forward
+        # Back to what BuonaStrada has: nothing to forward.
+        if modulo_firmato_il is None:
+            aperta.delete()
+        else:
+            aperta.valore_precedente = come_testo(attuale)
+            aperta.valore_corretto = come_testo(valore)
+            aperta.richiesta_da = richiesta_da
+            aperta.modulo_firmato_il = modulo_firmato_il
+            recepisci_correzione(aperta)
         correzione = None
     elif aperta is not None:
         aperta.valore_corretto = come_testo(valore)
         aperta.richiesta_da = richiesta_da
+        aperta.modulo_firmato_il = modulo_firmato_il
         aperta.stato = StatoCorrezione.IN_ATTESA
         aperta.inoltrata_il = aperta.inoltrata_da = aperta.segnalata_il = None
         aperta.save()
@@ -172,6 +195,7 @@ def correggi_campo(persona: Persona, campo: str, valore, richiesta_da=None):
             valore_precedente=come_testo(attuale),
             valore_corretto=come_testo(valore),
             richiesta_da=richiesta_da,
+            modulo_firmato_il=modulo_firmato_il,
         )
     persona.save(update_fields=[campo, "aggiornato_il"])
     return correzione
@@ -265,21 +289,57 @@ def telefono_in_squadriglia(persona: Persona) -> tuple[str, Persona | None]:
     return "", None
 
 
+def _per_tutti_i_figli(persona: Persona, genitore: Persona, gestibile) -> bool:
+    """The parent's mobile for every child of theirs without a phone. True when it becomes the
+    family number: only if whoever chooses may do it for all of them, and for all the children
+    of the other parents who stop being it; otherwise it is written on the children they may
+    manage, one by one, leaving a different choice already made for a child (DEC-580)."""
+
+    def figli_di(chi: Persona) -> list[Persona]:
+        return list(Persona.objects.filter(tutori__tutore=chi).distinct())
+
+    figli = figli_di(genitore)
+    altri = Persona.objects.filter(tutele__minore__in=figli, telefono_per_i_figli=True).exclude(
+        pk=genitore.pk
+    )
+    altri = list(altri.distinct())
+    coinvolti = {f.pk: f for f in [*figli, *(f for altro in altri for f in figli_di(altro))]}
+    if all(gestibile(f) for f in coinvolti.values()):
+        for altro in altri:
+            altro.telefono_per_i_figli = False
+            altro.save(update_fields=["telefono_per_i_figli", "aggiornato_il"])
+        genitore.telefono_per_i_figli = True
+        genitore.save(update_fields=["telefono_per_i_figli", "aggiornato_il"])
+        return True
+    for figlio in figli:
+        if (
+            figlio.pk != persona.pk
+            and figlio.telefono_squadriglia_da_id is None
+            and gestibile(figlio)
+        ):
+            figlio.telefono_squadriglia_da = genitore
+            figlio.save(update_fields=["telefono_squadriglia_da", "aggiornato_il"])
+    return False
+
+
 @transaction.atomic
 def imposta_telefono_squadriglia(
-    persona: Persona, genitore: Persona | None, nascosto: bool, per_tutti_i_figli: bool = False
+    persona: Persona,
+    genitore: Persona | None,
+    nascosto: bool,
+    per_tutti_i_figli: bool = False,
+    gestibile=lambda figlio: True,
 ) -> None:
-    """`per_tutti_i_figli`: the parent's mobile becomes the family number, for every
-    child of theirs without a phone (the other guardians stop being it)."""
+    """`per_tutti_i_figli`: the parent's mobile also for their other children without one,
+    among those whoever chooses may manage (`gestibile`)."""
     genitori = genitori_con_telefono(persona)
     if genitore is not None and not genitori.filter(pk=genitore.pk).exists():
         raise ValidationError("Si può scegliere solo il cellulare di un genitore o tutore.")
-    if per_tutti_i_figli and genitore is not None:
-        figli = Persona.objects.filter(tutori__tutore=genitore)
-        Persona.objects.filter(tutele__minore__in=figli).exclude(pk=genitore.pk).update(
-            telefono_per_i_figli=False
-        )
-        Persona.objects.filter(pk=genitore.pk).update(telefono_per_i_figli=True)
+    if (
+        per_tutti_i_figli
+        and genitore is not None
+        and _per_tutti_i_figli(persona, genitore, gestibile)
+    ):
         genitore = None  # the family number applies
     persona.telefono_squadriglia_da = genitore
     persona.telefono_squadriglia_nascosto = nascosto

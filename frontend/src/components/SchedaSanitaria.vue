@@ -93,7 +93,10 @@ const classeGravita = {
             <Telefono v-if="g.cellulare" :numero="g.cellulare" :di="g.nome" />
             <template v-if="g.cellulare && g.telefono_fisso"> · </template>
             <Telefono v-if="g.telefono_fisso" :numero="g.telefono_fisso" :di="g.nome" />
-            <template v-if="!g.cellulare && !g.telefono_fisso">—</template>
+            <template v-if="g.vede_recapiti === false"
+              >numeri visibili solo a lui/lei e ai capi</template
+            >
+            <template v-else-if="!g.cellulare && !g.telefono_fisso">—</template>
           </li>
           <li v-if="dati.reperibilita_nome || dati.reperibilita_telefono">
             Contatto di fiducia: <strong>{{ dati.reperibilita_nome }}</strong>

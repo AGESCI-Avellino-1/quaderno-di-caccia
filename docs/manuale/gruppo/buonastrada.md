@@ -82,7 +82,9 @@ da inoltrare** (il numero dice quante sono):
 
 Si chiudono da sole quando l'importazione le ritrova in BuonaStrada. Se una correzione è
 sbagliata, **Scarta**, con il motivo (lo vede chi l'ha fatta): torna il valore di prima. Ogni
-mattina, se ce ne sono di nuove, i capigruppo ricevono un riepilogo per email.
+mattina, se ce ne sono di nuove, i capigruppo ricevono un riepilogo per email. Un consenso non si
+scarta: lo cambia la famiglia o il socio maggiorenne, oppure tu dal modulo firmato (vedi [Soci e
+genitori](../capo/persone)).
 
 Tra le correzioni c'è anche l'**Uscita dal gruppo** registrata nell'app (vedi [Soci e
 genitori](../capo/persone)): chiedi alla segreteria di registrarla. Si chiude quando

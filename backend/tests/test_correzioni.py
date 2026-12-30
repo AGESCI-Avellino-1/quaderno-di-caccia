@@ -77,8 +77,9 @@ def test_chi_corregge_i_dati_di_una_ragazza(
     campi = policy.campi_correggibili
     assert campi(capogruppo.utente, ragazza) == TUTTI
     # The profession only for who sees it, the Co.Ca. (DEC-296): not a technical
-    # administrator who is no capo, not the parents.
-    assert campi(amministratore, ragazza) == TUTTI - {"professione"}
+    # administrator who is no capo, not the parents. Nor the consents for them (DEC-582).
+    consensi = CONTATTI_E_CONSENSI - set(CAMPI_CONTATTO)
+    assert campi(amministratore, ragazza) == TUTTI - {"professione"} - consensi
     assert campi(capo.utente, ragazza) == STAFF  # capo unità of her reparto
     assert campi(staff.utente, ragazza) == STAFF
     assert campi(genitore.utente, ragazza) == SENZA_IDENTITA - {"professione"}

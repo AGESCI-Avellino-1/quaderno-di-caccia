@@ -180,8 +180,11 @@ def test_spenta_la_funzione_niente_spunta_ne_link(capo, capogruppo, piccolo):
 def test_chi_segna_l_autoiscrizione(
     capo, capogruppo, csq, ragazza, genitore, estraneo, piccolo, funzione_accesa
 ):
+    # Whoever does not even see the child is told nothing about them.
     for chi in (csq, ragazza, genitore, estraneo):
-        assert _segna(chi, piccolo).status_code == 403
+        visibile = policy.livello_accesso(chi.utente, piccolo) != policy.LivelloAccesso.NESSUNO
+        assert _segna(chi, piccolo).status_code == (403 if visibile else 404), chi
+    assert _segna(estraneo, piccolo).status_code == 404
     piccolo.refresh_from_db()
     assert piccolo.autoiscrizione_il is None
     for chi in (capo, capogruppo):

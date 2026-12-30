@@ -46,6 +46,8 @@ async function scarta(id: number) {
   await carica()
 }
 
+// The backend refuses to discard one: only the family, or a signed form, changes it (DEC-582).
+const eConsenso = (campo: string) => campo.startsWith('consenso_')
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
 </script>
 
@@ -87,6 +89,9 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
             <div class="fg-2 small">
               Corretto<template v-if="c.richiesta_da"> da {{ c.richiesta_da }}</template> il
               {{ data(c.creata_il) }}
+              <template v-if="c.modulo_firmato_il">
+                · dal modulo firmato il {{ data(c.modulo_firmato_il) }}</template
+              >
               <template v-if="c.inoltrata_il"> · inoltrata il {{ data(c.inoltrata_il) }}</template>
             </div>
             <form
@@ -118,7 +123,12 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
               >
                 Segna come inoltrata
               </button>
-              <button type="button" class="btn btn-sm btn-link" @click="chiediScarto(c.id)">
+              <button
+                v-if="!eConsenso(c.campo)"
+                type="button"
+                class="btn btn-sm btn-link"
+                @click="chiediScarto(c.id)"
+              >
                 Scarta
               </button>
             </div>

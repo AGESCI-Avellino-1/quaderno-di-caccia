@@ -408,6 +408,15 @@ def puo_vedere_scheda(user, persona: Persona) -> bool:
     return livello not in {LivelloAccesso.NESSUNO, LivelloAccesso.SQUADRIGLIA}
 
 
+def vede_consensi_e_privacy(user, persona: Persona) -> bool:
+    """The consents and where the privacy form stands, on the person's page: who sees their
+    file, except a capo waiting for BuonaStrada, who reads those of their own family only
+    (DEC-123)."""
+    if e_capo_in_attesa(user) and _livello_personale(user, persona) == LivelloAccesso.NESSUNO:
+        return False
+    return puo_vedere_scheda(user, persona)
+
+
 def puo_scegliere_visibilita_genitori(user, persona: Persona) -> bool:
     """Only the adult member themself (DEC-26)."""
     propria = persona_di(user)
@@ -627,14 +636,29 @@ def puo_modificare_sanitarie(user, persona: Persona) -> bool:
     return _staff_della_persona(user, persona)
 
 
+def vede_recapiti_del_genitore(user, genitore: Persona, figlio: Persona) -> bool:
+    """A parent's phones, email and address on the pages and the papers of a child: the
+    parent themself, the adult child, the capi. Of the other parent a parent reads only the
+    name, and never chooses their number for the patrol (DEC-580)."""
+    if e_capo_censito(user):
+        return True
+    propria = persona_di(user)
+    if propria is None:
+        return False
+    return propria.pk == genitore.pk or (propria.pk == figlio.pk and not figlio.e_minorenne())
+
+
 def puo_modificare_telefono_fisso(user, genitore: Persona) -> bool:
-    """A parent's landline or work number on the medical forms (DEC-289): the parent,
-    and whoever writes the medical form of one of their children."""
+    """A parent's landline or work number on the medical forms (DEC-289): the parent, and
+    the capi who write the medical form of one of their children; never the other parent
+    (DEC-580)."""
     propria = persona_di(user)
     if propria is not None and propria.pk == genitore.pk:
         return True
     figli = Persona.objects.filter(tutori__tutore=genitore)
-    return any(puo_modificare_sanitarie(user, figlio) for figlio in figli)
+    if not figli.exists():
+        return False
+    return e_capogruppo(user) or any(_staff_della_persona(user, figlio) for figlio in figli)
 
 
 def puo_registrare_firma_sanitaria(user, persona: Persona) -> bool:
@@ -715,6 +739,27 @@ def vede_professione(user, persona: Persona) -> bool:
     return e_capo(user) and not e_capo_in_attesa(user)
 
 
+class ModoConsensi(StrEnum):
+    """How someone writes a member's consents (DEC-582)."""
+
+    DIRETTO = "diretto"  # it is theirs to give: the adult member, the parents of a minor
+    MODULO = "modulo"  # from the signed form, giving its date
+
+
+def modo_consensi(user, persona: Persona) -> ModoConsensi | None:
+    """Who writes the consents (DEC-582): the parents of a minor and the adult member as
+    they choose; the staff of the person's unit and the capigruppo from the signed form;
+    nobody else, the technical administrator included."""
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE and persona.e_minorenne():
+        return ModoConsensi.DIRETTO
+    if livello == LivelloAccesso.PROPRIO and not persona.e_minorenne():
+        return ModoConsensi.DIRETTO
+    if e_capogruppo(user) or _staff_della_persona(user, persona):
+        return ModoConsensi.MODULO
+    return None
+
+
 def campi_correggibili(user, persona: Persona) -> set[str]:
     """BuonaStrada fields the user may correct in the app (DEC-31; who corrects what:
     DEC-129).
@@ -723,12 +768,14 @@ def campi_correggibili(user, persona: Persona) -> set[str]:
     staff of the person's unit: everything but name, date of birth and codice fiscale.
     The parents of a minor: everything but identity (name, sex, birth, codice
     fiscale). The adult member: their own contacts, address and consents. Parents of
-    an adult no longer write (DEC-26).
+    an adult no longer write (DEC-26). The consents ask `modo_consensi` (DEC-582).
     """
     if e_amministratore(user) or e_capogruppo(user):
         campi = set(CAMPI_BUONASTRADA)
         if not vede_professione(user, persona):
             campi.discard("professione")
+        if modo_consensi(user, persona) is None:
+            campi -= set(CAMPI_CONSENSO)
         return campi
     campi: set[str] = set()
     propria = persona_di(user)

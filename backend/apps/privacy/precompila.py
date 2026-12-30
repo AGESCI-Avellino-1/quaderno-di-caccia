@@ -175,8 +175,9 @@ def genitori(persona: Persona) -> list[Persona]:
     ]
 
 
-def compila(tipo: str, persona: Persona) -> bytes:
-    """The app's own form with the member's data (and the parents', for a minor)."""
+def compila(tipo: str, persona: Persona, vede_recapiti=None) -> bytes:
+    """The app's own form with the member's data (and the parents', for a minor): only the
+    name of a parent whose data the caller may not read (`vede_recapiti`, DEC-580)."""
     posizioni = POSIZIONI[tipo]
     pdf = pikepdf.open(FILE[tipo])
     pagina = pdf.pages[posizioni.pagina]
@@ -198,7 +199,10 @@ def compila(tipo: str, persona: Persona) -> bytes:
             persone[chiave] = genitore
     for chiave, chi in persone.items():
         righe = posizioni.persone[chiave]
-        for nome, valore in _valori(chi).items():
+        valori = _valori(chi)
+        if chi != persona and vede_recapiti is not None and not vede_recapiti(chi):
+            valori = {"nome": valori["nome"]}
+        for nome, valore in valori.items():
             _scrivi(foglio, valore, getattr(righe, nome))
     foglio.save()
     with pikepdf.open(io.BytesIO(uscita.getvalue())) as sovrapposto:

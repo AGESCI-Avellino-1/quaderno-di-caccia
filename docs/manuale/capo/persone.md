@@ -73,6 +73,11 @@ capigruppo lo mandano alla segreteria. Per i ragazzi/e della tua unità puoi cor
 tutto, anche il sesso e il luogo di nascita; nome, cognome, data di nascita e codice fiscale
 li correggono solo i capigruppo.
 
+I **consensi** (per esempio quello per le foto) li danno i genitori o il socio maggiorenne. Se
+hai il loro modulo firmato puoi scriverli tu, per i ragazzi/e della tua unità: in **Correggi un
+dato** scegli il consenso e indica in **Modulo firmato il** la data della firma. La data e il tuo
+nome restano scritti nella scheda, e li vede anche la famiglia.
+
 La **professione**, che arriva da BuonaStrada, la vedono solo la persona stessa e i capi; si
 corregge scegliendola dall'elenco di BuonaStrada.
 
@@ -141,8 +146,8 @@ restano per i capi: tocca **Foto precedenti** per vederle, con la data.
 ## Il telefono in squadriglia
 
 Per un esploratore o una guida senza cellulare, in **Telefono in squadriglia** puoi
-scegliere quale numero vedono gli altri, come fanno i genitori (vedi [Telefono in
-squadriglia](../genitore/squadriglia)).
+scegliere quale numero vedono gli altri, tra quelli di tutti e due i genitori; ogni genitore può
+invece scegliere solo il suo (vedi [Telefono in squadriglia](../genitore/squadriglia)).
 
 ## Invitare qualcuno nell'app
 

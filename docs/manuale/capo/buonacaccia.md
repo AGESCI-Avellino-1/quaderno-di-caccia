@@ -78,8 +78,8 @@ capi (CFT, CFM, CFA, CCG, i moduli formativi) vanno nell'elenco per la Zona.
 
 ### I tipi di evento
 
-Nella Home, in **Amministrazione**, tocca **Tipi di evento su BuonaCaccia**: ogni capo vede e
-cambia l'elenco. All'inizio ci sono i tipi del menu «Categoria» di BuonaCaccia, solo con la
+Nella Home, in **Amministrazione**, tocca **Tipi di evento su BuonaCaccia**: ogni capo già
+registrato su BuonaStrada vede e cambia l'elenco. All'inizio ci sono i tipi del menu «Categoria» di BuonaCaccia, solo con la
 branca come vincolo, più **Altro formazione capi** e **Altro**.
 
 :::{container} schermate

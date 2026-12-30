@@ -278,11 +278,12 @@ def test_capo_in_attesa_non_vede_consensi_privacy_e_accessi(ragazza, genitore, c
     url = f"/api/v1/persone/{ragazza.pk}"
     visto = _client(nuovo).get(url).json()
     assert visto["consenso_foto"] is None and visto["privacy"] is None
-    assert visto["data_nascita"] == ragazza.data_nascita.isoformat()
+    assert visto["data_nascita"] is None  # organisation and names only (DEC-123)
     proprio = _client(nuovo).get(f"/api/v1/persone/{nuovo.pk}").json()
     assert proprio["privacy"] is not None
     pieno = _client(capo).get(url).json()
     assert pieno["consenso_foto"] is False and pieno["privacy"] is not None
+    assert pieno["data_nascita"] == ragazza.data_nascita.isoformat()
 
     genitori = "/api/v1/persone?tipo=genitori"
     assert _client(nuovo).get(genitori).json()[0]["accesso"] is None

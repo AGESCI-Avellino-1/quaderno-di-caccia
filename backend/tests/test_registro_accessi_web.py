@@ -1,6 +1,8 @@
 """No secret of an address in the web server's log."""
 
-from config.registro import senza_segreti
+import logging
+
+from apps.core.segreti_negli_indirizzi import SenzaSegreti, senza_segreti
 
 
 def test_i_segreti_degli_indirizzi_non_si_scrivono():
@@ -16,3 +18,13 @@ def test_i_segreti_degli_indirizzi_non_si_scrivono():
         assert senza_segreti(prima) == dopo
     for uguale in ("GET /api/v1/persone/12 HTTP/1.1", "POST /api/v1/lista-attesa HTTP/1.1"):
         assert senza_segreti(uguale) == uguale
+
+
+def test_nemmeno_nei_messaggi_di_django():
+    from config.settings import base
+
+    assert base.LOGGING["handlers"]["console"]["filters"] == ["senza_segreti"]
+    voce = logging.LogRecord(
+        "django.request", logging.WARNING, "", 0, "%s: %s", ("Not Found", "/invito/abc"), None
+    )
+    assert SenzaSegreti().filter(voce) and voce.getMessage() == "Not Found: /invito/***"

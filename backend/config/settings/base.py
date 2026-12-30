@@ -299,6 +299,9 @@ QDC_PAYPAL_AVVISI_URL = env("QDC_PAYPAL_AVVISI_URL", default="")
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "filters": {
+        "senza_segreti": {"()": "apps.core.segreti_negli_indirizzi.SenzaSegreti"},
+    },
+    "handlers": {"console": {"class": "logging.StreamHandler", "filters": ["senza_segreti"]}},
     "root": {"handlers": ["console"], "level": env("DJANGO_LOG_LEVEL", default="INFO")},
 }

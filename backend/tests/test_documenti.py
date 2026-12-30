@@ -156,7 +156,7 @@ def test_genitori_di_maggiorenne_secondo_il_figlio(capo, gruppo):
     from apps.organizzazione.models import TipoUnita, Unita
 
     clan = Unita.objects.create(gruppo=gruppo, nome="Clan", tipo=TipoUnita.CLAN_FUOCO)
-    rover = crea_persona("Rino", "Rover", "rino-d@example.invalid", data_nascita=nato_anni_fa(19))
+    rover = crea_persona("Rino", "Rover", "rino-d@example.invalid", data_nascita=nato_anni_fa(18))
     Appartenenza.objects.create(
         persona=rover, unita=clan, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=INIZIO_ANNO
     )

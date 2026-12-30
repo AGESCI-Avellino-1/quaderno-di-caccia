@@ -35,9 +35,9 @@ def _contatto(persona: Persona, ruolo: str, unita: str | None = None) -> dict:
 
 
 def _unita_mie(user) -> set[int]:
-    """The units of the user, of the minors they are responsible for, and those a capo serves
+    """The units of the user, of the children they still follow, and those a capo serves
     in; the units linked to them too (DEC-279)."""
-    persone = list(policy.tutelati(user))
+    persone = list(policy.figli_visibili(user, "scheda"))
     propria = policy.persona_di(user)
     if propria is not None:
         persone.append(propria)

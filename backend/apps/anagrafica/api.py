@@ -806,6 +806,9 @@ class VisibilitaGenitoriIO(Schema):
 
 class VisibilitaGenitoriOut(VisibilitaGenitoriIO):
     decisa_il: datetime | None
+    # Not chosen yet: from this day the parents see the fees only (DEC-581); None when it is
+    # already so, or once chosen.
+    fino_al: date | None
     genitori: list[str]  # names of the parents concerned
 
 
@@ -814,13 +817,18 @@ def _visibilita(persona: Persona) -> dict:
     genitori = Persona.objects.filter(
         tutele__minore=persona, tutele__responsabilita_genitoriale=True
     ).order_by("cognome", "nome")
+    # What they see today, chosen or not (DEC-581).
+    vedono = {
+        categoria: policy.genitori_vedono(persona, categoria)
+        for categoria in ("contatti", "sanitarie", "scheda", "quote")
+    }
+    decisa_il = scelta.decisa_il if scelta else None
+    in_attesa = decisa_il is None and vedono["scheda"]
     return {
-        "contatti": scelta.contatti if scelta else True,
-        "sanitarie": scelta.sanitarie if scelta else True,
-        "scheda": scelta.scheda if scelta else True,
-        "quote": scelta.quote if scelta else True,
+        **vedono,
         "al_posto_dei_genitori": scelta.al_posto_dei_genitori if scelta else False,
-        "decisa_il": scelta.decisa_il if scelta else None,
+        "decisa_il": decisa_il,
+        "fino_al": policy.genitori_vedono_tutto_fino_al(persona) if in_attesa else None,
         "genitori": [f"{g.nome} {g.cognome}" for g in genitori],
     }
 

@@ -222,7 +222,8 @@ def test_soci_solo_rs(finto, reparto, clan, coca, capogruppo):
 
 
 def test_genitori_di_un_maggiorenne_secondo_la_sua_scelta(finto, clan, coca):
-    rover = crea_persona("Rino", "Rover", data_nascita=nato_anni_fa(19))
+    # Just 18: until they choose, or for six months, their parents are in (DEC-581).
+    rover = crea_persona("Rino", "Rover", data_nascita=nato_anni_fa(18))
     Appartenenza.objects.create(
         persona=rover, unita=clan, ruolo=RuoloAppartenenza.RAGAZZO, data_inizio=INIZIO_ANNO
     )

@@ -10,8 +10,8 @@ Se ne hai scaricato una copia prima, quella resta com'era.
 Un documento può sparire, perché è scaduto o perché i capi lo hanno tolto: se ti serve ancora, chiedilo ai
 capi.
 
-Se hai un figlio maggiorenne, vedi i documenti per i genitori della sua unità finché il figlio non sceglie
-altrimenti (vedi [Figli](figli)).
+Se hai un figlio maggiorenne, vedi i documenti per i genitori della sua unità finché vedi la sua scheda
+(vedi [Figli maggiorenni](maggiorenni)).
 
 ## Il Progetto Educativo di Gruppo
 

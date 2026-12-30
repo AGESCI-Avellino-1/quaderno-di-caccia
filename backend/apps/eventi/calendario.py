@@ -42,7 +42,7 @@ def _eventi_della_vista(utente, vista: str) -> QuerySet[Evento]:
     participation as a member of the Co.Ca. is the second view, not the first; their own
     BuonaCaccia events are in every view). "miei": what they are invited to, the units
     they serve and the Co.Ca., but no group event without an invitation (DEC-334)."""
-    persone = [p.pk for p in policy.tutelati(utente) if policy.genitori_vedono(p, "scheda")]
+    persone = [p.pk for p in policy.figli_visibili(utente, "scheda")]
     propria = policy.persona_di(utente)
     capo = propria is not None and policy.e_capo(utente)
     if propria is not None and (not capo or vista == "miei"):

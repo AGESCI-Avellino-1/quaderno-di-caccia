@@ -21,8 +21,9 @@ Da maggiorenne i tuoi dati li gestisci tu:
 - compili tu la **scheda sanitaria** e la firmi tu (vedi [Scheda sanitaria](../genitore/sanitaria): la scheda è la stessa, senza la parte dei genitori);
 - dici tu se partecipi o no a un evento;
 - nella pagina **Privacy e preferenze** scegli **cosa vedono i tuoi genitori**: contatti e indirizzo,
-  farmaci e allergie, il resto della scheda, le quote. Finché non scegli, vedono tutto come
-  prima.
+  farmaci e allergie, il resto della scheda, le quote. Se non scegli, vedono tutto come
+  prima per **sei mesi** dal compleanno, poi solo le quote; se prendi la Partenza o entri in
+  Comunità capi, solo le quote da quel giorno. Puoi scegliere, e cambiare idea, quando vuoi.
 
 Un mese prima del compleanno e il giorno dei 18 anni ti arriva un'email che te lo ricorda.
 

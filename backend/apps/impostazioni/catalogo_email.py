@@ -15,6 +15,9 @@ def _link(descrizione: str, esempio: str = "https://qdc.esempio.it/…") -> Segn
 
 PERSONA = Segnaposto("Persona", "nome e cognome della persona", "Giulia Rossi")
 NOME = Segnaposto("Nome", "il nome della persona", "Giulia")
+FINO_AL = Segnaposto(
+    "Fino al", "da quel giorno, se non sceglie, i genitori vedono solo le quote", "30/05/2027"
+)
 UNITA = Segnaposto("Unità", "l'unità", "Reparto Antares (N1)")
 EVENTO = Segnaposto("Evento", "il titolo dell'evento", "Uscita di reparto")
 RAGAZZO = Segnaposto("Ragazzo", "nome e cognome del ragazzo/a", "Giulia Rossi")
@@ -1042,11 +1045,14 @@ _TIPI = [
         "Tra un mese compi 18 anni",
         "<p>Ciao [Nome],</p><p>[Quando] compi 18 anni. Da quel giorno decidi tu cosa "
         "possono vedere i tuoi genitori nel [Nome sito]: contatti, farmaci e allergie, la "
-        "tua scheda.<br>Finché non scegli, continuano a vedere tutto.</p><p>Scegli qui "
+        "tua scheda.<br>Se non scegli, continuano a vedere tutto fino al [Fino al] e poi solo "
+        "le tue quote; se prendi la Partenza o entri in Comunità capi, solo le quote da quel "
+        "giorno. Puoi scegliere, e cambiare idea, quando vuoi.</p><p>Scegli qui "
         "(serve il tuo account; se non l'hai, chiedilo ai tuoi capi):<br>[Link]</p>",
         (
             NOME,
             Segnaposto("Quando", "il giorno del compleanno", "il 30/11/2026", True),
+            FINO_AL,
             _link("la pagina dove scegliere"),
         ),
         facoltativa=True,
@@ -1058,11 +1064,14 @@ _TIPI = [
         "Compi 18 anni: cosa vedono i tuoi genitori",
         "<p>Ciao [Nome],</p><p>[Quando] compi 18 anni. Da quel giorno decidi tu cosa "
         "possono vedere i tuoi genitori nel [Nome sito]: contatti, farmaci e allergie, la "
-        "tua scheda.<br>Finché non scegli, continuano a vedere tutto.</p><p>Scegli qui "
+        "tua scheda.<br>Se non scegli, continuano a vedere tutto fino al [Fino al] e poi solo "
+        "le tue quote; se prendi la Partenza o entri in Comunità capi, solo le quote da quel "
+        "giorno. Puoi scegliere, e cambiare idea, quando vuoi.</p><p>Scegli qui "
         "(serve il tuo account; se non l'hai, chiedilo ai tuoi capi):<br>[Link]</p>",
         (
             NOME,
             Segnaposto("Quando", "il giorno del compleanno", "oggi", True),
+            FINO_AL,
             _link("la pagina dove scegliere"),
         ),
         facoltativa=True,
@@ -1073,9 +1082,14 @@ _TIPI = [
         "Ai genitori, un mese prima e il giorno dei 18 anni del figlio.",
         "[Nome] compie 18 anni",
         "<p>Gentile genitore,</p><p>[Quando] [Nome] compie 18 anni. Da quel giorno sarà "
-        "[Nome] a decidere cosa resta visibile a voi nel [Nome sito]. Finché non sceglie, "
-        "continuate a vedere tutto come ora.</p>",
-        (NOME, Segnaposto("Quando", "il giorno del compleanno", "il 30/11/2026", True)),
+        "[Nome] a decidere cosa resta visibile a voi nel [Nome sito]. Se non sceglie, "
+        "continuate a vedere tutto come ora fino al [Fino al] e poi solo le quote; se prende "
+        "la Partenza o entra in Comunità capi, solo le quote da quel giorno.</p>",
+        (
+            NOME,
+            Segnaposto("Quando", "il giorno del compleanno", "il 30/11/2026", True),
+            FINO_AL,
+        ),
         facoltativa=True,
     ),
     # --- Summaries for the capigruppo --------------------------------------------------------

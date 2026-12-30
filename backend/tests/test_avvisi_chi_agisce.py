@@ -178,5 +178,7 @@ def test_quote_di_un_maggiorenne_ai_genitori_solo_se_le_vedono(maggiorenne, geni
 
 
 def test_gli_altri_avvisi_alle_famiglie_seguono_ancora_la_scheda(maggiorenne, genitore):
-    VisibilitaGenitori.objects.create(persona=maggiorenne, scheda=True, quote=False)
+    VisibilitaGenitori.objects.create(
+        persona=maggiorenne, scheda=True, quote=False, decisa_il=timezone.now()
+    )
     assert genitore.pk in _pk(famiglia([maggiorenne]))

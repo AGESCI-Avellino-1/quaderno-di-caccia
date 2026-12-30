@@ -19,6 +19,7 @@ from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza, Vis
 from apps.anagrafica.preferenze import accetta
 from apps.core.anno import compie_anni
 from apps.impostazioni.email import invia
+from apps.permessi.policy import genitori_vedono_tutto_fino_al
 
 ANTICIPO = timedelta(days=30)
 
@@ -73,6 +74,7 @@ class Command(BaseCommand):
             valori = {
                 "Nome": persona.nome,
                 "Quando": quando,
+                "Fino al": genitori_vedono_tutto_fino_al(persona).strftime("%d/%m/%Y"),
                 "Link": f"{settings.FRONTEND_URL}/email",
             }
             if accetta(persona, "maggiore_eta") and (email := _email(persona)):

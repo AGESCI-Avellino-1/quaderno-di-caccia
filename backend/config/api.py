@@ -35,6 +35,7 @@ from apps.notifiche.api import router as notifiche_router
 from apps.organizzazione.api import router as organizzazione_router
 from apps.organizzazione.api_animali import router as animali_router
 from apps.organizzazione.api_riorganizzazione import router as riorganizzazione_router
+from apps.permessi.api import router as permessi_router
 from apps.privacy.api import router as privacy_router
 from apps.progressione.api import router as progressione_router
 from apps.progressione.api_consegne import router as consegne_router
@@ -73,6 +74,7 @@ api.add_router("/", dispositivi_router)
 api.add_router("/", sanitaria_router)
 api.add_router("/", busta_router)
 api.add_router("/", diritti_router)
+api.add_router("/", permessi_router)
 api.add_router("/", iscrizioni_router)
 api.add_router("/", quote_router)
 api.add_router("/", paypal_router)

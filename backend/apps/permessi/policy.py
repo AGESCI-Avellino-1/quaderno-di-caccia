@@ -2541,6 +2541,12 @@ def puo_vedere_come(user, persona: Persona | None = None) -> bool:
     return persona is None or persona.pk != getattr(persona_di(user), "pk", None)
 
 
+def puo_vedere_chi_vede_cosa(user) -> bool:
+    """The page that says who reads and changes what (DEC-596): the capigruppo and the
+    technical administrator, if a capo in BuonaStrada."""
+    return e_capo_censito(user) and (e_capogruppo(user) or e_amministratore(user))
+
+
 def puo_vedere_impersonazioni(user) -> bool:
     """The whole list of who used the app in someone else's place: the Co.Ca."""
     return e_capo_censito(user)

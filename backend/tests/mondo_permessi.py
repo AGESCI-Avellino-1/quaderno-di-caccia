@@ -81,7 +81,9 @@ def crea_mondo() -> Mondo:
     imp.save()
     gruppo = Gruppo.objects.create(denominazione="Prova 1", ordinale="T9999")
     u = _unita(m, gruppo)
-    sq = m.chiama("aquile", Squadriglia.objects.create(unita=u["reparto"], nome="Aquile", sesso="F"))
+    sq = m.chiama(
+        "aquile", Squadriglia.objects.create(unita=u["reparto"], nome="Aquile", sesso="F")
+    )
     altra_sq = m.chiama(
         "lupi", Squadriglia.objects.create(unita=u["reparto"], nome="Lupi", sesso="M")
     )
@@ -139,6 +141,7 @@ def _profili(m: Mondo, gruppo, u, sq) -> dict[str, Persona]:
         ("capo_unita", "CAPO_UNITA", {"unita": reparto}),
         ("staff", "STAFF", {"unita": reparto}),
         ("staff_altra_unita", "STAFF", {"unita": u["branco"]}),
+        ("staff_clan", "STAFF", {"unita": u["clan"]}),
         ("capo_senza_servizio", None, {}),
         ("tesoriere_gruppo", "TESORIERE_GRUPPO", {"gruppo": gruppo}),
         ("delegato_censimenti", "DELEGATO_CENSIMENTI", {"gruppo": gruppo}),
@@ -169,7 +172,9 @@ def _profili(m: Mondo, gruppo, u, sq) -> dict[str, Persona]:
         )
     incarico("csq", "CSQ", squadriglia=sq)
     incarico("vcsq", "VCSQ", squadriglia=sq)
-    persona("ragazzo_altra_unita", u["branco"], anni=9, account=False, autoiscrizione_il=timezone.now())
+    persona(
+        "ragazzo_altra_unita", u["branco"], anni=9, account=False, autoiscrizione_il=timezone.now()
+    )
     persona("genitore")
     persona("genitore_di_maggiorenne")
     for tutore, figlio in (("genitore", "ragazzo"), ("genitore_di_maggiorenne", "rs_maggiorenne")):
@@ -213,9 +218,15 @@ def _eventi(m: Mondo, p, u, sq) -> dict[str, Evento]:
             invitati=[*squadra, p["staff_altra_unita"]],
         ),
         _evento(m, "evento_di_gruppo", "GRUPPO", "ALTRO", invitati=[*squadra, p["rs_maggiorenne"]]),
-        _evento(m, "missione_squadriglia", "SQUADRIGLIA", "MISSIONE", squadriglia=sq, invitati=squadra),
-        _evento(m, "riunione_squadriglia", "SQUADRIGLIA", "RIUNIONE", squadriglia=sq, invitati=squadra),
-        _evento(m, "consiglio_capi", **riunione, cerchia="CONCA", unita=reparto, invitati=[p["csq"]]),
+        _evento(
+            m, "missione_squadriglia", "SQUADRIGLIA", "MISSIONE", squadriglia=sq, invitati=squadra
+        ),
+        _evento(
+            m, "riunione_squadriglia", "SQUADRIGLIA", "RIUNIONE", squadriglia=sq, invitati=squadra
+        ),
+        _evento(
+            m, "consiglio_capi", **riunione, cerchia="CONCA", unita=reparto, invitati=[p["csq"]]
+        ),
         _evento(
             m,
             "riunione_staff",
@@ -486,9 +497,7 @@ def _bersagli(m: Mondo, p, u, sq, altra_sq) -> None:
         "provvisoria",
         Squadriglia.objects.create(unita=u["reparto"], nome="Nuova", sesso="F", provvisoria=True),
     )
-    m.chiama(
-        "alta_squadriglia", AltaSquadriglia.objects.create(reparto=u["reparto"], nome="Alta")
-    )
+    m.chiama("alta_squadriglia", AltaSquadriglia.objects.create(reparto=u["reparto"], nome="Alta"))
 
     def richiesta(stato, persona, **campi):
         return RichiestaIscrizione.objects.create(
@@ -519,7 +528,14 @@ def _bersagli(m: Mondo, p, u, sq, altra_sq) -> None:
         "capo": {n: p[n] for n in ("capo_senza_servizio", "ex_capo")},
         "bersaglio": {
             n: m.profili[n]
-            for n in ("ragazzo", "genitore", "rs_maggiorenne", "staff", "capogruppo", "amministratore")
+            for n in (
+                "ragazzo",
+                "genitore",
+                "rs_maggiorenne",
+                "staff",
+                "capogruppo",
+                "amministratore",
+            )
         },
         "unita": dict(u),
         "reparto": {"reparto": u["reparto"]},

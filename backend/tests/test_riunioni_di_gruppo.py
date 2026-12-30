@@ -71,10 +71,11 @@ def test_chi_gestisce(altro_capo, capo, capogruppo):
     assert policy.puo_gestire_evento(altro_capo.utente, evento)
     assert policy.puo_gestire_evento(capogruppo.utente, evento)
     assert not policy.puo_gestire_evento(capo.utente, evento)
-    # Any capo marks the attendance, as at a group event; the medical forms only the capigruppo.
+    # Any capo marks the attendance, as at a group event; nobody prints medical forms for a
+    # meeting, the capigruppo neither (DEC-593).
     assert policy.puo_segnare_presenze(capo.utente, evento)
     assert not policy.puo_stampare_schede_evento(altro_capo.utente, evento)
-    assert policy.puo_stampare_schede_evento(capogruppo.utente, evento)
+    assert not policy.puo_stampare_schede_evento(capogruppo.utente, evento)
 
 
 def test_serie_di_gruppo(altro_capo, capo, ragazza):

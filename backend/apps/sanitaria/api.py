@@ -254,7 +254,7 @@ def _essenziali(info: InformazioniSanitarie | None) -> dict:
 
 def _persona_visibile(request, persona_id: int) -> Persona:
     persona = get_object_or_404(Persona, pk=persona_id)
-    if not policy.puo_vedere_sanitarie(request.auth, persona):
+    if not policy.sanitarie_leggibili(request, persona):
         raise HttpError(404, "Persona non trovata.")
     return persona
 
@@ -310,11 +310,9 @@ def telefono_fisso(request, persona_id: int, dati: TelefonoFisso):
 @router.put("/persone/{persona_id}/sanitarie", response=SanitarieOut)
 def scrivi_sanitarie(request, persona_id: int, dati: SanitarieIn):
     """Whole replacement: the last write wins, as for every text (DEC-96)."""
-    persona = get_object_or_404(Persona, pk=persona_id)
+    persona = _persona_visibile(request, persona_id)
     if not policy.puo_modificare_sanitarie(request.auth, persona):
-        if policy.puo_vedere_sanitarie(request.auth, persona):
-            raise HttpError(403, "Puoi leggere queste informazioni ma non modificarle.")
-        raise HttpError(404, "Persona non trovata.")
+        raise HttpError(403, "Puoi leggere queste informazioni ma non modificarle.")
     for allergia in dati.allergie:
         # A request queued by an older app (DEC-289).
         if allergia.tipo == "ALLERGIA":
@@ -480,10 +478,18 @@ def schede_evento(request, evento_id: int):
     ]
     if not persone:
         raise HttpError(400, "Nessun partecipante.")
-    # Of an event of people chosen, the capi's only for the capigruppo (DEC-531).
-    persone = policy.schede_stampabili(request.auth, evento, persone)
+    # The capi's only for who may read them (DEC-593).
+    persone = [
+        p
+        for p in policy.schede_stampabili(request.auth, evento, persone)
+        if policy.sanitarie_leggibili(request, p)
+    ]
     if not persone:
-        raise HttpError(400, "Le schede dei capi invitati le stampano i capigruppo.")
+        raise HttpError(
+            400,
+            "Le schede dei capi le stampano i capigruppo; chi gestisce un campo o un'uscita "
+            "le ha da tre giorni prima della partenza.",
+        )
     registra_accessi(request, persone, Categoria.SANITARIE, Azione.STAMPA)
     return _pdf(stampa.pdf(persone, evento), f"schede-sanitarie-evento-{evento.pk}.pdf")
 
@@ -507,7 +513,9 @@ def scrivi_reperibilita(request, evento_id: int, persona_id: int, dati: Reperibi
     from apps.eventi.models import Evento
 
     persona = get_object_or_404(Persona, pk=persona_id)
-    if not policy.puo_modificare_sanitarie(request.auth, persona):
+    if not policy.puo_modificare_sanitarie(request.auth, persona) or not policy.sanitarie_leggibili(
+        request, persona
+    ):
         raise HttpError(403, "La reperibilità la indicano i genitori o il maggiorenne.")
     evento = get_object_or_404(Evento, pk=evento_id)
     if not evento.partecipazioni.filter(persona=persona).exists():
@@ -546,6 +554,8 @@ class SchedaCampo(Schema):
     data_nascita: date | None
     contatti: list[Contatto]
     sanitarie: SanitarieOut
+    # A capo's, for who may not read them (DEC-593): not the same as "not filled in".
+    sanitarie_riservate: bool = False
     # For the Co.Ca. only, in evidence (DEC-43, DEC-95).
     regole_rapporto: str = ""
     # A small copy of the profile photo, to recognise the ragazzi at camp (DEC-201).
@@ -585,7 +595,13 @@ def scarica_campo(request, unita_id: int):
             ),
         )
     )
-    registra_accessi(request, persone, Categoria.SANITARIE, Azione.SCARICO_OFFLINE)
+    leggibili = {p.pk for p in persone if policy.sanitarie_nel_campo(request.auth, p)}
+    registra_accessi(
+        request,
+        [p for p in persone if p.pk in leggibili],
+        Categoria.SANITARIE,
+        Azione.SCARICO_OFFLINE,
+    )
     regole = {r.persona_id: r.testo for r in RegoleRapporto.objects.filter(persona__in=persone)}
     if regole:
         registra_accessi(
@@ -627,7 +643,10 @@ def scarica_campo(request, unita_id: int):
                 "cognome": p.cognome,
                 "data_nascita": p.data_nascita,
                 "contatti": contatti(p),
-                "sanitarie": _essenziali(getattr(p, "informazioni_sanitarie", None)),
+                "sanitarie": _essenziali(
+                    getattr(p, "informazioni_sanitarie", None) if p.pk in leggibili else None
+                ),
+                "sanitarie_riservate": p.pk not in leggibili,
                 "regole_rapporto": regole.get(p.pk, ""),
                 "foto": _miniatura(p),
             }

@@ -19,9 +19,15 @@ from django.conf import settings
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
+from django.utils import timezone
 
 from apps.accounts.models import Invito, User
-from apps.anagrafica.models import AppartenenzaSquadriglia, Persona, RelazioneTutela
+from apps.anagrafica.models import (
+    AppartenenzaSquadriglia,
+    Persona,
+    RelazioneTutela,
+    VisibilitaGenitori,
+)
 from apps.buonacaccia.servizi import carica_tipologie
 from apps.core.anno import AnnoAssociativo
 from apps.documenti.criteri import MODELLO
@@ -284,6 +290,9 @@ class Command(BaseCommand):
         RelazioneTutela.objects.create(
             tutore=persona["Antonio Russo"], minore=persona["Chiara Russo"], tipo="GENITORE"
         )
+        # She chose to go on showing everything: without a choice they would see the fees
+        # only, six months after her birthday (DEC-581).
+        VisibilitaGenitori.objects.create(persona=persona["Chiara Russo"], decisa_il=timezone.now())
 
         for nome, cognome in ACCOUNT:
             indirizzo = email(nome, cognome)

@@ -115,7 +115,7 @@ async function rifiuta(s: Segnalazione) {
         <li v-for="q in s.quote" :key="q.id">
           {{ q.persona }}: {{ q.descrizione }},
           <template v-if="giaPagata(s, q.residuo)">
-            {{ euro(q.dovuto) }} <span class="badge theme-success">già pagata</span>
+            {{ euro(q.dovuto ?? q.pagato) }} <span class="badge theme-success">già pagata</span>
           </template>
           <template v-else>{{ euro(q.residuo) }}</template>
         </li>

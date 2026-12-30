@@ -274,11 +274,31 @@ def _gestore_evento(request, evento: Evento) -> None:
         raise HttpError(403, "L'evento lo gestisce chi ha iscritto i partecipanti.")
 
 
+def _solo_titolo_date_e_pagina(
+    evento: Evento, dettagli: EventoBuonaCaccia, dati: EventoBCIn
+) -> None:
+    """Who created the event and is not a capo (DEC-585): kind, type and constraints decide who
+    of the others may take part, so they stay as they are. Place, notes and the days the
+    registrations open and close count as the page's data [da verificare]."""
+    attuali = {campo: getattr(dettagli, campo) for campo in Vincoli.CAMPI_VINCOLI}
+    chiesti = {campo: getattr(dati, campo) for campo in Vincoli.CAMPI_VINCOLI}
+    if (
+        dati.tipo != evento.tipo
+        or dati.tipologia_id != dettagli.tipologia_id
+        or sorted(chiesti.pop("branche")) != sorted(attuali.pop("branche"))
+        or chiesti != attuali
+    ):
+        raise HttpError(403, "Il tipo di evento e chi può iscriversi li cambiano i capi.")
+
+
 @router.put("/buonacaccia/eventi/{evento_id}", response=EventoTrovato)
 def modifica_evento(request, evento_id: int, dati: EventoBCIn):
     evento = _evento(request, evento_id)
-    _gestore_evento(request, evento)
+    if not policy.puo_modificare_evento_buonacaccia(request.auth, evento):
+        raise HttpError(403, "L'evento lo gestisce chi ha iscritto i partecipanti.")
     dettagli = servizi.dettagli(evento)
+    if not policy.puo_gestire_evento_buonacaccia(request.auth, evento):
+        _solo_titolo_date_e_pagina(evento, dettagli, dati)
 
     def quando() -> tuple:
         return (
@@ -614,6 +634,7 @@ class DettaglioBC(Schema):
     iscrizioni: list[IscrizioneOut]
     adulti: list[AdultoOut]
     puo_gestire: bool
+    puo_modificare: bool  # title, dates and page, also who created it (DEC-585)
     puo_iscrivere: bool
     puo_partecipare: bool  # an adult may add themself
     # Who is to be registered and who gets the reminders (DEC-565): capi only.
@@ -704,6 +725,7 @@ def _dettaglio(request, evento: Evento) -> dict:
         "iscrizioni": [_iscrizione_out(user, i) for i in _iscrizioni_visibili(user, evento)],
         "adulti": adulti,
         "puo_gestire": policy.puo_gestire_evento_buonacaccia(user, evento),
+        "puo_modificare": policy.puo_modificare_evento_buonacaccia(user, evento),
         "puo_iscrivere": policy.puo_registrare_iscrizioni_buonacaccia(user),
         "puo_partecipare": (
             propria is not None and policy.puo_segnare_partecipazione_esterna(user, propria)
@@ -990,16 +1012,20 @@ class IscrizioniIn(Schema):
 def iscrivi_insieme(request, evento_id: int, dati: IscrizioniIn):
     """All or none: who is already registered is named, and nothing is saved."""
     evento = _evento(request, evento_id)
+    rifiuto = "L'iscrizione la registra lo staff dell'unità del socio."
+    if not policy.puo_registrare_iscrizioni_buonacaccia(request.auth):
+        raise HttpError(403, rifiuto)
     if not dati.persone:
         raise HttpError(400, "Scegli almeno una persona.")
     persone = list(Persona.objects.filter(pk__in=set(dati.persone)).order_by("cognome", "nome"))
     if len(persone) != len(set(dati.persone)):
         raise HttpError(404, "Persona non trovata.")
+    visibili = policy.persone_visibili(request.auth)
     for persona in persone:
         if not policy.puo_gestire_iscrizione_buonacaccia(request.auth, persona):
-            raise HttpError(
-                403, f"{_nome(persona)}: l'iscrizione la registra lo staff della sua unità."
-            )
+            # Never the name of someone the caller may not see.
+            vista = visibili.filter(pk=persona.pk).exists()
+            raise HttpError(403, f"{_nome(persona)}: {rifiuto}" if vista else rifiuto)
     gia = [
         _nome(p)
         for p in persone

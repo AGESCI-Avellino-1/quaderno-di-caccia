@@ -182,10 +182,11 @@ class QuotaOut(Schema):
     categoria: CategoriaQuota
     periodo: date
     scadenza: date
-    importo: Decimal
-    sconto: Decimal
+    # None for who sees only what was paid and what is left (DEC-586).
+    importo: Decimal | None
+    sconto: Decimal | None
     agevolazione: AgevolazioneOut | None
-    dovuto: Decimal
+    dovuto: Decimal | None
     pagato: Decimal
     residuo: Decimal
     annullata: bool
@@ -200,6 +201,7 @@ def _quota_out(user, quota: Quota) -> dict:
     agevolazione = getattr(quota, "agevolazione", None)
     coca = policy.puo_vedere_agevolazioni(user)
     vede = policy.puo_vedere_agevolazione_di(user, quota.persona)
+    importi = policy.vede_importi_quota(user, quota.persona)
     return {
         "id": quota.pk,
         "persona_id": quota.persona_id,
@@ -208,8 +210,8 @@ def _quota_out(user, quota: Quota) -> dict:
         "categoria": quota.tipo.categoria,
         "periodo": quota.periodo,
         "scadenza": quota.scadenza,
-        "importo": quota.importo,
-        "sconto": quota.sconto,
+        "importo": quota.importo if importi else None,
+        "sconto": quota.sconto if importi else None,
         "agevolazione": (
             {
                 "importo": agevolazione.importo,
@@ -219,12 +221,12 @@ def _quota_out(user, quota: Quota) -> dict:
             if agevolazione and vede
             else None
         ),
-        # Without seeing the agevolazione, the treasurer sees what is left to pay.
-        "dovuto": quota.dovuto,
+        # With it an R/S treasurer would work out the agevolazione (DEC-586).
+        "dovuto": quota.dovuto if importi else None,
         "pagato": quota.pagato,
         "residuo": quota.residuo,
         "annullata": quota.annullata_il is not None,
-        "motivo_annullamento": quota.motivo_annullamento,
+        "motivo_annullamento": quota.motivo_annullamento if importi else "",
         "arretrata": getattr(quota, "arretrata", False),
     }
 
@@ -291,11 +293,12 @@ def _credito_out(user, credito: Credito) -> dict:
 
 
 def _crediti_visibili(user, persone) -> list[dict]:
-    """Of a brother or sister too, only to who may see their fees."""
+    """Of a brother or sister too, only to who may see their fees; not to an R/S treasurer,
+    who sees only what was paid and what is left (DEC-586) [da verificare]."""
     return [
         _credito_out(user, c)
         for c in crediti.della_famiglia(persone)
-        if policy.puo_vedere_quote(user, c.persona)
+        if policy.puo_vedere_quote(user, c.persona) and policy.vede_importi_quota(user, c.persona)
     ]
 
 
@@ -450,7 +453,7 @@ def togli_agevolazione(request, quota_id: int):
 class RigaSituazione(Schema):
     persona_id: int
     persona: str
-    dovuto: Decimal
+    dovuto: Decimal | None  # None for an R/S treasurer (DEC-586)
     pagato: Decimal
     residuo: Decimal
     scadute: int  # open fees past their due date
@@ -480,7 +483,11 @@ def situazione(request, unita: int, anno: int | None = None):
             {
                 "persona_id": persona.pk,
                 "persona": f"{persona.cognome} {persona.nome}",
-                "dovuto": sum((q.dovuto for q in sue), Decimal("0")),
+                "dovuto": (
+                    sum((q.dovuto for q in sue), Decimal("0"))
+                    if policy.vede_importi_quota(request.auth, persona)
+                    else None
+                ),
                 "pagato": sum((q.pagato for q in sue), Decimal("0")),
                 "residuo": sum((q.residuo for q in sue), Decimal("0")),
                 "scadute": sum(1 for q in sue if q.residuo > 0 and q.scadenza < oggi),
@@ -532,6 +539,9 @@ class PagamentoOut(Schema):
     versato_da: str
     note: str
     righe: list[RigaOut]
+    # It pays fees of others too, which this user may not see: `importo` is then the sum of
+    # the lines shown, and the receipt itself is not theirs to open.
+    altre_quote: bool = False
     registrato_da: str | None
     ricevuta_inviata_il: datetime | None
     annullato: bool
@@ -547,15 +557,29 @@ class PagamentoOut(Schema):
 def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
     registrato = pagamento.registrato_da
     persona = getattr(registrato, "persona", None) if registrato else None
+    tutte = list(
+        pagamento.righe.select_related("quota__tipo", "quota__persona").prefetch_related(
+            "rimborsi_paypal"
+        )
+    )
+    visibili = {
+        p.pk
+        for p in {r.quota.persona for r in tutte}
+        if user is None or policy.puo_vedere_quote(user, p)
+    }
+    righe = [r for r in tutte if r.quota.persona_id in visibili]
+    altre = len(righe) < len(tutte)
     return {
         "id": pagamento.pk,
         "numero": pagamento.numero,
         "data": pagamento.data,
-        "importo": pagamento.importo,
+        "importo": (sum((r.importo for r in righe), Decimal("0")) if altre else pagamento.importo),
         "metodo": pagamento.metodo,
         "metodo_nome": pagamento.get_metodo_display(),
         "versato_da": pagamento.versato_da,
-        "note": pagamento.note,
+        # Written about the whole receipt: it may name the others.
+        "note": "" if altre else pagamento.note,
+        "altre_quote": altre,
         "righe": [
             {
                 "quota_id": r.quota_id,
@@ -568,14 +592,12 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
                     Decimal("0"),
                 ),
             }
-            for r in pagamento.righe.select_related(
-                "quota__tipo", "quota__persona"
-            ).prefetch_related("rimborsi_paypal")
+            for r in righe
         ],
         "registrato_da": f"{persona.nome} {persona.cognome}" if persona else None,
         "ricevuta_inviata_il": pagamento.ricevuta_inviata_il,
         "annullato": pagamento.annullato_il is not None,
-        "motivo_annullamento": pagamento.motivo_annullamento,
+        "motivo_annullamento": "" if altre else pagamento.motivo_annullamento,
         "puo_annullare": (
             user is not None
             and pagamento.annullato_il is None
@@ -591,7 +613,7 @@ def _pagamento_out(pagamento: Pagamento, user=None) -> dict:
         "dall_app": hasattr(pagamento, "ordine_paypal"),
         "costi_paypal": (
             ricevute.costi_paypal(pagamento)
-            if pagamento.metodo == MetodoPagamento.PAYPAL
+            if pagamento.metodo == MetodoPagamento.PAYPAL and not altre
             else Decimal("0")
         ),
     }
@@ -612,7 +634,8 @@ def registra_pagamento(request, dati: PagamentoIn):
         raise HttpError(404, "Quota non trovata.")
     for quota in quote.values():
         if not policy.puo_registrare_pagamenti(utente, quota.persona):
-            raise HttpError(403, f"Non puoi registrare pagamenti per {quota.persona.nome}.")
+            # Never the name of who an id belongs to (DEC-587).
+            raise HttpError(403, "Non puoi registrare pagamenti per una delle persone scelte.")
     cassa = None
     if dati.cassa_id is not None:
         from apps.cassa.models import Cassa
@@ -774,7 +797,8 @@ def annulla_pagamento(request, pagamento_id: int, dati: Motivo):
         raise HttpError(
             403,
             "I pagamenti li annullano i capigruppo e il tesoriere di gruppo; chi li ha "
-            "registrati, finché la cassa non è stata verificata.",
+            "registrati, finché può registrarli per tutte le persone della ricevuta e la cassa "
+            "non è stata verificata.",
         )
     try:
         servizi.annulla_pagamento(pagamento, request.auth, dati.motivo)

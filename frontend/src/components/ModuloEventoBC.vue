@@ -26,6 +26,8 @@ const ora = (iso: string) =>
   new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
 const e = props.evento
+// Who created it and is not a capo leaves type and constraints as they are (DEC-585).
+const cambiaVincoli = !e || e.puo_gestire
 const modulo = reactive({
   titolo: e?.titolo ?? props.titoloIniziale ?? '',
   giornoInizio: e ? giorno(e.inizio) : '',
@@ -133,7 +135,7 @@ function invia() {
     link: modulo.link,
     tipologia_id: tipologiaId.value!,
     ...vincoli.value,
-    ...(perSoci.value ? { branche: [] } : {}),
+    ...(perSoci.value && cambiaVincoli ? { branche: [] } : {}),
     // Who may not choose leaves the list as it is.
     ...(sceglieSoci.value ? { soci: perSoci.value ? soci.value : [] } : {}),
     apertura_iscrizioni: modulo.apertura || null,
@@ -219,7 +221,10 @@ function invia() {
           rows="2"
         />
       </div>
-      <div class="col-12">
+      <p v-if="!cambiaVincoli" class="col-12 small fg-2 mb-0">
+        Il tipo di evento e chi può iscriversi li cambiano i capi.
+      </p>
+      <div v-if="cambiaVincoli" class="col-12">
         <label class="form-label small" for="bc-tipologia">Tipo di evento</label>
         <SceltaDaElenco
           id="bc-tipologia"
@@ -257,7 +262,7 @@ function invia() {
         Su BuonaCaccia si aprono e si chiudono alle 09:00. Il giorno dell'apertura, due giorni prima
         della chiusura e la mattina della chiusura l'app lo ricorda a chi può iscriversi.
       </div>
-      <div v-if="sceglieSoci || perSoci" class="col-12">
+      <div v-if="cambiaVincoli && (sceglieSoci || perSoci)" class="col-12">
         <div class="d-flex flex-wrap gap-5">
           <div class="form-field">
             <input
@@ -298,7 +303,7 @@ function invia() {
           L'evento è solo per alcuni soci, scelti da un capo.
         </p>
       </div>
-      <div class="col-12">
+      <div v-if="cambiaVincoli" class="col-12">
         <CampiVincoliBC v-model="vincoli" :con-branche="!perSoci" />
       </div>
     </div>

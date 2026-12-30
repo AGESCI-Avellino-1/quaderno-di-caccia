@@ -641,7 +641,7 @@ useGruppiPagina('evento', () => {
             v-if="!riunione"
             :evento="evento.id"
             :quota="evento.quota"
-            :puo-gestire="evento.puo_gestire && !evento.annullato"
+            :puo-gestire="!!evento.puo_gestire_soldi && !evento.annullato"
             :in-famiglia="evento.mie.length > 0"
             @cambiata="carica"
           />
@@ -652,7 +652,7 @@ useGruppiPagina('evento', () => {
           </p>
 
           <RendicontoEvento
-            v-if="!riunione && (evento.puo_gestire || evento.partecipanti.length)"
+            v-if="!riunione && (evento.puo_gestire_soldi || evento.partecipanti.length)"
             :evento="evento.id"
             :campo="evento.tipo === 'CAMPO'"
           />

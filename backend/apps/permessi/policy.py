@@ -1445,7 +1445,8 @@ def puo_vedere_pagamento(user, pagamento) -> bool:
 
 def puo_annullare_pagamento(user, pagamento) -> bool:
     """The capigruppo and the group treasurer; who recorded it, until a cash check of
-    a box it went into (DEC-148). Never one PayPal collected inside the app (DEC-533): the
+    a box it went into (DEC-148) and only while still allowed to record payments for every
+    person of the receipt (DEC-587). Never one PayPal collected inside the app (DEC-533): the
     money is really there, it is given back; and it is recorded by the family itself."""
     if hasattr(pagamento, "ordine_paypal"):
         return False
@@ -1453,6 +1454,9 @@ def puo_annullare_pagamento(user, pagamento) -> bool:
         return True
     if pagamento.registrato_da_id is None or pagamento.registrato_da_id != user.pk:
         return False
+    persone = list(Persona.objects.filter(quote__pagamenti__pagamento=pagamento).distinct())
+    if not persone or not all(puo_registrare_pagamenti(user, p) for p in persone):
+        return False  # nobody of the registry on it (DEC-461): the group only
     from apps.cassa.models import VerificaCassa
 
     casse = pagamento.movimenti.values("cassa_id")
@@ -1497,10 +1501,20 @@ def puo_vedere_agevolazioni(user) -> bool:
 
 def puo_vedere_agevolazione_di(user, persona: Persona) -> bool:
     """The agevolazione on one member's fee: the Co.Ca., and the family on its own
-    fees (DEC-82)."""
+    fees (DEC-82), the parents of an adult while they still see them (DEC-26)."""
     if puo_vedere_agevolazioni(user):
         return True
-    return _livello_personale(user, persona) != LivelloAccesso.NESSUNO
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE:
+        return genitori_vedono(persona, "quote")
+    return livello != LivelloAccesso.NESSUNO
+
+
+def vede_importi_quota(user, persona: Persona) -> bool:
+    """Amount, discount and what is due of one member's fees. A unit treasurer who is an R/S
+    sees only what was paid and what is left: the difference would tell the agevolazione
+    (DEC-586). The same people as the agevolazione itself."""
+    return puo_vedere_agevolazione_di(user, persona)
 
 
 def puo_registrare_agevolazioni(user) -> bool:
@@ -1572,6 +1586,19 @@ def unita_cassa_visibili(user) -> set[int] | None:
     return _unita_del_tesoriere(user)
 
 
+def vede_saldo(user, cassa) -> bool:
+    """The balance of a box, today's, the initial one and the counted ones: the Co.Ca. of
+    every box; an R/S treasurer of their unit's, never of the group's accounts (DEC-586)."""
+    unita = unita_cassa_visibili(user)
+    return unita is None or (cassa.unita_id is not None and cassa.unita_id in unita)
+
+
+def vede_rimborsi_ai_capi(user) -> bool:
+    """Who was refunded an expense, for what, with which receipt: the Co.Ca.; an R/S treasurer
+    sees only the amount (DEC-586), as they never see the expenses themselves (DEC-386)."""
+    return e_capo_censito(user)
+
+
 def puo_vedere_cassa(user) -> bool:
     visibili = unita_cassa_visibili(user)
     return visibili is None or bool(visibili)
@@ -1589,14 +1616,15 @@ def puo_unire_casse(user, unita: Unita) -> bool:
     )
 
 
-def puo_registrare_spesa_anticipata(user, capo: Persona) -> bool:
-    """A capo records their own expense; the treasurers may do it for them."""
-    if e_capo_in_attesa(user):
+def puo_registrare_spesa_anticipata(user, capo: Persona, unita_id: int | None) -> bool:
+    """An active capo records their own expense; for another active capo, who may refund the
+    expenses of that unit (DEC-587). Never an R/S treasurer."""
+    if not e_capo_censito(user) or not _e_capo_attivo(capo):
         return False
     propria = persona_di(user)
-    if propria is not None and propria.pk == capo.pk and e_capo(user):
+    if propria is not None and propria.pk == capo.pk:
         return True
-    return puo_gestire_casse(user) or bool(_unita_tesoreria(user))
+    return puo_rimborsare_spesa(user, unita_id)
 
 
 def unita_dei_rimborsi(user) -> set[int] | None:
@@ -1909,6 +1937,18 @@ def puo_indicare_presenze(user, evento) -> bool:
     return evento.cerchia == "SOCI" and e_capogruppo(user)
 
 
+def puo_gestire_soldi_evento(user, evento) -> bool:
+    """The event's fee, one person's amount, the budget (DEC-585): the capi who manage the
+    event, already in BuonaStrada. Never a CSQ for the patrol's events nor an R/S for the
+    event they created."""
+    return e_capo_censito(user) and puo_gestire_evento(user, evento)
+
+
+def puo_vedere_soldi_evento(user, evento) -> bool:
+    """Who paid what, budget and accounts of an event: the Co.Ca. (DEC-92, DEC-585)."""
+    return e_capo_censito(user)
+
+
 def puo_vedere_partecipanti(user, evento) -> bool:
     """The whole list: the capi; a CSQ for their patrol's events; who marks the attendance
     of the assembly."""
@@ -2072,15 +2112,29 @@ def puo_eliminare_riunione(user, evento) -> bool:
 
 
 def puo_gestire_evento_buonacaccia(user, evento) -> bool:
-    """Title, dates, the event form: the capigruppo, who created the event, who manages
-    one of its participants."""
+    """Everything of the event, its constraints, the event form, cancelling it: the
+    capigruppo, the capo who created it, who manages one of its participants. Who created it
+    and is not a capo: `puo_modificare_evento_buonacaccia` (DEC-585)."""
     if not getattr(user, "is_authenticated", False):
         return False
-    if e_capogruppo(user) or evento.creato_da_id == user.pk:
+    if e_capogruppo(user) or (evento.creato_da_id == user.pk and e_capo_censito(user)):
         return True
     return any(
         puo_gestire_iscrizione_buonacaccia(user, p.persona)
         for p in evento.partecipazioni.select_related("persona")
+    )
+
+
+def puo_modificare_evento_buonacaccia(user, evento) -> bool:
+    """Title, dates and page of the event: who manages it, and who created it while an active
+    member, also an adult R/S (DEC-585)."""
+    if puo_gestire_evento_buonacaccia(user, evento):
+        return True
+    propria = persona_di(user)
+    return (
+        propria is not None
+        and evento.creato_da_id == user.pk
+        and Appartenenza.objects.attive().filter(persona=propria).exists()
     )
 
 
@@ -3513,10 +3567,11 @@ def puo_cambiare_moduli_privacy(user) -> bool:
 # --- ScoutShop orders (DEC-485) -------------------------------------------------------------
 
 
-def puo_chiedere_shop(user, persona: Persona) -> bool:
-    """Parents ask for their minor children, adult members for themselves; never a minor."""
+def puo_chiedere_shop(user, persona: Persona | None) -> bool:
+    """Parents ask for their minor children, adult members for themselves; never a minor.
+    `persona` None = a unit's own request (DEC-497): not the families' to touch."""
     propria = persona_di(user)
-    if propria is None:
+    if propria is None or persona is None:
         return False
     if propria.pk == persona.pk:
         return not persona.e_minorenne()

@@ -53,6 +53,8 @@ const tipi = ref<TipoQuota[]>([])
 const unita = ref<Unita[]>([])
 const unitaScelta = ref<number | null>(null)
 const situazione = ref<RigaSituazione[]>([])
+// An R/S treasurer sees what is paid and what is left, not what was asked (DEC-586).
+const conDovuto = computed(() => situazione.value.every((r) => r.dovuto !== null))
 const coniugi = ref<Coniugi[]>([])
 const persone = ref<PersonaElenco[]>([])
 const nuoviConiugi = reactive({ a: null as number | null, b: null as number | null })
@@ -209,7 +211,7 @@ const scadenzaTipo = (t: TipoQuota) =>
           <thead>
             <tr>
               <th>Socio</th>
-              <th class="text-end">Da pagare</th>
+              <th v-if="conDovuto" class="text-end">Da pagare</th>
               <th class="text-end">Pagato</th>
               <th class="text-end">Resta</th>
               <th></th>
@@ -222,7 +224,7 @@ const scadenzaTipo = (t: TipoQuota) =>
                   r.persona
                 }}</RouterLink>
               </td>
-              <td class="text-end">{{ euro(r.dovuto) }}</td>
+              <td v-if="conDovuto" class="text-end">{{ euro(r.dovuto!) }}</td>
               <td class="text-end">{{ euro(r.pagato) }}</td>
               <td class="text-end">{{ euro(r.residuo) }}</td>
               <td>

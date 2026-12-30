@@ -143,6 +143,10 @@ segnato presente. La vedono i capi che gestiscono l'evento e i capigruppo, solo 
 
 ## La quota di un evento
 
+I soldi di un evento (quota, chi ha pagato, budget e rendiconto) li gestiscono solo i capi, anche
+quando l'evento della squadriglia l'ha creato il capo squadriglia. Un capo appena entrato aspetta
+di risultare censito su BuonaStrada.
+
 Nel riquadro **Quota** tocca **Fissa una quota**:
 
 1. Scrivi il **Nome** (per esempio «Campo estivo») e, se c'è, lo **Sconto famiglia sul

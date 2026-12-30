@@ -264,6 +264,38 @@ describe('CassaView', () => {
     expect(righe[1]).toContain('900,00 €')
   })
 
+  // DEC-586: an R/S treasurer has no balance of the group's account, nor the refund's details.
+  it('shows no balance nor details when the server hides them', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.endsWith('/casse'))
+          return risposta(200, [
+            { ...contanti, tipo: 'BANCA', unita_id: null, saldo: null, saldo_iniziale: null },
+          ])
+        if (url.includes('/movimenti'))
+          return risposta(200, [
+            {
+              ...uscita,
+              descrizione: 'Storno: Rimborso di una spesa',
+              senza_giustificativo: false,
+              storno_di: 8,
+              registrato_da: null,
+            },
+          ])
+        if (url.includes('/verifiche')) return risposta(403, { detail: 'No' })
+        return risposta(200, [])
+      }),
+    )
+    const pagina = mount(CassaView)
+    await flushPromises()
+    expect(pagina.text()).toContain('Storno: Rimborso di una spesa')
+    expect(pagina.text()).not.toContain('Saldo')
+    expect(pagina.text()).not.toContain('Storno: Rimborso di una spesa:')
+    expect(pagina.text()).not.toContain('NaN')
+    pagina.unmount()
+  })
+
   it('gives a part of the account to a unit', async () => {
     const banca: Cassa = {
       ...contanti,

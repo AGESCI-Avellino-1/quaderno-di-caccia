@@ -37,6 +37,7 @@ voci **Organigramma** e **Formazione capi**.
 buonastrada
 organizzazione
 privacy
+chi-vede-cosa
 fine-anno
 impostazioni
 mailing-list

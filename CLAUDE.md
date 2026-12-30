@@ -50,7 +50,8 @@ discussions) stopped around 30/10/2026.
   DEC-39, DEC-40). Every endpoint asks the policy; the frontend only hides menu items,
   it never protects data. A new kind of data = a new policy function + tests in
   `tests/test_policy.py` and `tests/test_api.py` covering capo, capogruppo, CSQ,
-  ragazzo, genitore and an unrelated person (`estraneo`).
+  ragazzo, genitore and an unrelated person (`estraneo`) + its rows in
+  `apps/permessi/matrice.json` (DEC-596, regenerated as the failing test says: read the diff).
 - **Everything kept on a device is encrypted** (DEC-97, see "Protezione sul telefono"
   below). Offline data goes only through `leggiConCache`/`salvaInCache` and `scrivi`/
   `accoda`, never directly into IndexedDB or `localStorage`.

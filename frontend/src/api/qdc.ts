@@ -142,6 +142,8 @@ export interface Profilo {
   } | null
   /** Capigruppo: may look at the app as someone else, view only (DEC-528). */
   puo_vedere_come?: boolean
+  /** The page «Chi vede cosa»: capigruppo, administrators who are capi (DEC-596). */
+  vede_chi_vede_cosa?: boolean
   /** An account without an email: one logs in with this codice socio (DEC-530). */
   senza_email?: boolean
   codice_socio?: string
@@ -824,6 +826,13 @@ export interface Impersonazione {
   iniziata_il: string
   scade_il: string
   finita_il: string | null
+}
+
+/** «Chi vede cosa» (DEC-596): who reads and who changes each kind of data, in plain words. */
+export interface SezioneChiVede {
+  titolo: string
+  nota: string
+  voci: { nome: string; nota: string; legge: string[]; cambia: string[] }[]
 }
 
 /** Looking at the app as someone else, view only (DEC-528). */
@@ -7224,6 +7233,7 @@ export const api = {
     richiesta<{ ok: boolean }>('/api/v1/impersonazione/fine', { metodo: 'POST' }),
   impersonazioniMie: () => richiesta<Impersonazione[]>('/api/v1/impersonazioni/mie'),
   impersonazioni: () => richiesta<Impersonazione[]>('/api/v1/impersonazioni'),
+  chiVedeCosa: () => richiesta<SezioneChiVede[]>('/api/v1/chi-vede-cosa'),
   ruoliVisione: () => richiesta<RuoloVista[]>('/api/v1/visione/ruoli'),
   personeVisione: (cerca: string) =>
     richiesta<PersonaVista[]>(`/api/v1/visione/persone?cerca=${encodeURIComponent(cerca)}`),

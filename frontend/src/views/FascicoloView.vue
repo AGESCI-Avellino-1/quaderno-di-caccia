@@ -50,18 +50,68 @@ const TITOLI: Record<string, string> = {
   passaggi_di_branca: 'Passaggi di branca',
   campi_di_formazione: 'Campi di formazione capi',
   richieste_dei_diritti: 'Richieste fatte',
+  account_dal_link_personale: 'Account creato dal link personale',
+  agevolazioni: 'Agevolazioni sulle quote',
+  alta_squadriglia: 'Alta Squadriglia',
+  babbo_natale_segreto: 'Babbo Natale segreto',
+  barrette_di_squadriglia: 'Barrette di squadriglia',
+  capo_unita_indicato_su_buonacaccia: 'Capo unità indicato su BuonaCaccia',
+  censimenti: 'Censimenti',
+  cerimonie_e_tradizioni: 'Cerimonie e tradizioni',
+  cerimonie_vissute: 'Cerimonie vissute',
+  coniuge_per_lo_sconto: 'Coniuge per lo sconto famiglia',
+  crediti: 'Crediti',
+  da_iscrivere_su_buonacaccia: 'Da iscrivere su BuonaCaccia',
+  deleghe_per_le_presenze: 'Deleghe per le presenze',
+  documenti_della_scheda_sanitaria: 'Documenti della scheda sanitaria',
+  formazione_capi: 'Formazione capi',
+  foto_profilo: 'Foto del profilo',
+  inviti_agli_eventi: 'Inviti agli eventi e risposte',
+  link_personali: "Link personali per creare l'account",
+  mailing_list: 'Mailing list',
+  nome_di_totem: 'Nome di totem',
+  note: 'Note',
+  notifiche_scelte: 'Notifiche scelte',
+  ordini_scoutshop: 'Ordini ScoutShop',
+  pagamenti_con_paypal: 'Pagamenti con PayPal',
+  passaggio_in_comunita_capi: 'Passaggio in Comunità capi',
+  percorso_scout: 'Percorso scout',
+  presenze: 'Presenze',
+  presenze_degli_anni_passati: 'Presenze degli anni passati',
+  privacy: 'Moduli privacy',
+  progetto_del_capo: 'Progetto del capo',
+  promemoria_buonacaccia: 'Promemoria di BuonaCaccia',
+  regole_sul_rapporto_con_il_minore: 'Regole sul rapporto con il minore',
+  servizio_ricostruito: 'Servizio ricostruito a mano',
+  sestiglie: 'Sestiglie',
+  spese_anticipate: 'Spese anticipate',
+  uscite_dal_gruppo: 'Uscite dal gruppo',
+  usi_dell_app_al_suo_posto: "Usi dell'app al suo posto",
+  verbali_scritti: 'Verbali scritti',
 }
+// A section added on the server is shown even before it has a title here: the page says
+// it lists everything.
+const titolo = (chiave: string) =>
+  TITOLI[chiave] ?? chiave.charAt(0).toUpperCase() + chiave.slice(1).replaceAll('_', ' ')
 
 onMounted(async () => {
   fascicolo.value = (await esegui(() => api.fascicolo(props.id))) ?? null
 })
 
-const sezioni = () => Object.entries(fascicolo.value ?? {}).filter(([chiave]) => chiave in TITOLI)
+const sezioni = () =>
+  Object.entries(fascicolo.value ?? {}).filter(
+    ([chiave]) => !['generato_il', 'persona'].includes(chiave),
+  )
 
 const testo = (v: unknown): string => {
   if (v === true) return 'Sì'
   if (v === false) return 'No'
   if (v === null || v === '') return '—'
+  if (Array.isArray(v)) return v.length ? v.map(testo).join(' · ') : '—'
+  if (typeof v === 'object')
+    return Object.entries(v as object)
+      .map(([k, x]) => `${k}: ${testo(x)}`)
+      .join(', ')
   const s = String(v)
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.split('-').reverse().join('/')
   if (/^\d{4}-\d{2}-\d{2}T/.test(s)) return new Date(s).toLocaleString('it-IT')
@@ -128,7 +178,7 @@ async function cancella() {
       </div>
 
       <section v-for="[chiave, valore] in sezioni()" :key="chiave" class="mb-5">
-        <h2 class="h6">{{ TITOLI[chiave] }}</h2>
+        <h2 class="h6">{{ titolo(chiave) }}</h2>
         <p v-if="valore === null || (elenco(valore) && !valore.length)" class="small fg-2">
           Nessun dato.
         </p>

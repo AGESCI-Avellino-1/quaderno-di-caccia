@@ -200,7 +200,8 @@ def test_modulo_firmato_caricato_in_pdf_o_foto(capo, csq, ragazza, genitore):
     assert _client(genitore).get(f"/api/v1/privacy/firmate/{firmata.pk}/file").status_code == 404
     from apps.permessi.models import AccessoDatoSensibile
 
-    assert _client(capo).get(f"/api/v1/privacy/firmate/{firmata.pk}/file").status_code == 200
+    aperto = _client(capo).get(f"/api/v1/privacy/firmate/{firmata.pk}/file")
+    assert aperto.status_code == 200 and aperto["Cache-Control"] == "no-store"
     assert AccessoDatoSensibile.objects.filter(persona=ragazza, utente=capo.utente).exists()
 
 

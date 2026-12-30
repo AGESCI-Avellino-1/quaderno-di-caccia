@@ -79,6 +79,7 @@ def _tipo(tipo: str) -> str:
 def _pdf(contenuto: bytes, nome: str) -> HttpResponse:
     risposta = HttpResponse(contenuto, content_type="application/pdf")
     risposta["Content-Disposition"] = f'attachment; filename="{nome}"'
+    risposta["Cache-Control"] = "no-store"
     return risposta
 
 
@@ -126,7 +127,7 @@ def modulo_da_compilare(request, persona_id: int):
     if not persona.codice_socio:
         raise HttpError(400, "Il modulo privacy è dei soci.")
     tipo = servizi.tipo_richiesto(persona)
-    return _pdf(servizi.modulo_compilato(tipo, persona), f"privacy-{persona.cognome.lower()}.pdf")
+    return _pdf(servizi.modulo_compilato(tipo, persona), "modulo-privacy.pdf")
 
 
 # --- The signed forms (block 3) --------------------------------------------------------------
@@ -241,6 +242,7 @@ def file_firmata(request, firmata_id: int):
         contenuto = file.read()
     risposta = HttpResponse(contenuto, content_type="application/pdf")
     risposta["Content-Disposition"] = f'inline; filename="privacy-{firmata.pk}.pdf"'
+    risposta["Cache-Control"] = "no-store"
     return risposta
 
 

@@ -4,6 +4,7 @@ import pytest
 from django.test import Client
 
 from apps.accounts.models import Invito
+from tests.conftest import INIZIO_ANNO
 
 pytestmark = pytest.mark.django_db
 
@@ -25,8 +26,43 @@ def test_stessa_chiave_non_ripete_la_scrittura(capo, genitrice_senza_account):
     seconda = _invita(client, genitrice_senza_account.pk, chiave)
     assert prima.status_code == seconda.status_code == 201
     assert seconda["Idempotent-Replayed"] == "true"
-    assert seconda.json() == prima.json()
+    assert prima.json() and seconda.json() == {}  # the outcome only, never the data
     assert Invito.objects.count() == 1
+
+
+def test_la_ripetizione_non_restituisce_dati(ragazza, capo):
+    """A capo who lost the role replays an old write: no health data comes back, and none
+    was ever stored."""
+    from django.db import connection
+
+    from apps.organizzazione.models import Incarico
+
+    client = Client()
+    client.force_login(capo.utente)
+    chiave = str(uuid.uuid4())
+
+    def scrive():
+        return client.put(
+            f"/api/v1/persone/{ragazza.pk}/sanitarie",
+            {
+                "nessuna_allergia": False,
+                "nessun_farmaco": True,
+                "allergie": [{"tipo": "ALLERGIA", "sostanza": "Arachidi", "gravita": "GRAVE"}],
+                "farmaci": [],
+            },
+            content_type="application/json",
+            headers={"Idempotency-Key": chiave},
+        )
+
+    prima = scrive()
+    assert prima.status_code == 200 and "Arachidi" in prima.content.decode()
+    with connection.cursor() as cursore:
+        cursore.execute("SELECT * FROM core_richiestaidempotente")
+        assert "Arachidi" not in str(cursore.fetchall())
+    Incarico.objects.filter(persona=capo).update(data_fine=INIZIO_ANNO)
+    seconda = scrive()
+    assert seconda.status_code == 200 and seconda["Idempotent-Replayed"] == "true"
+    assert seconda.json() == {}
 
 
 def test_chiavi_diverse_scrivono_due_volte(capo, genitrice_senza_account):

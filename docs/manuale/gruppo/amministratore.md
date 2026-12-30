@@ -31,8 +31,9 @@ pannello non lo chiede e quindi non ti fa entrare.
 
 :::{warning}
 Le schede sanitarie, le note e le regole sul rapporto con i minori non sono nel pannello.
-Il **registro delle modifiche** però conserva i valori cambiati, anche dei dati sanitari: per
-questo l'amministratore tecnico è sempre un capo, o ha una delega dei capigruppo per i dati.
+Per questi dati il **registro delle modifiche** dice chi ha cambiato cosa e quando, senza i
+valori. Per gli altri dati, come i contatti, i valori ci sono: per questo l'amministratore
+tecnico è sempre un capo, o ha una delega dei capigruppo per i dati.
 :::
 
 ### Babbo Natale segreto

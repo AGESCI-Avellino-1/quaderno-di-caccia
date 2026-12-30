@@ -35,6 +35,9 @@ class AccessoDatoSensibile(models.Model):
     utente = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+"
     )
+    # Copied on the day: who read stays known when their account is gone, which is what the
+    # log is for (DEC-583). An erasure of the reader does not touch it.
+    nome_utente = models.CharField(max_length=200, blank=True)
     # Empty for what is about no one person: the minutes of the Co.Ca. (DEC-329).
     persona = models.ForeignKey(
         Persona, null=True, blank=True, on_delete=models.CASCADE, related_name="accessi_sensibili"
@@ -48,6 +51,8 @@ class AccessoDatoSensibile(models.Model):
     per_conto_di = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
+    # Copied too; it goes with the erasure of that person, who read nothing.
+    nome_per_conto_di = models.CharField(max_length=200, blank=True)
     dispositivo = models.ForeignKey(
         "dispositivi.Dispositivo",
         on_delete=models.SET_NULL,
@@ -65,6 +70,34 @@ class AccessoDatoSensibile(models.Model):
     def __str__(self) -> str:
         return f"{self.get_azione_display()} {self.get_categoria_display()} di {self.persona}"
 
+    @property
+    def chi(self) -> str:
+        """Who read, and in whose place; empty only for the entries older than the copy whose
+        account was already gone."""
+        nome = self.nome_utente or (self.utente.email if self.utente else "")
+        altro = self.nome_per_conto_di or (self.per_conto_di.email if self.per_conto_di else "")
+        return f"{nome or '?'} al posto di {altro}" if altro else nome
+
+
+def _nome(utente) -> str:
+    """Name and surname of the account's person; the address for one without."""
+    if utente is None:
+        return ""
+    persona = Persona.objects.filter(utente=utente).first()
+    return str(f"{persona.nome} {persona.cognome}" if persona else utente.email)[:200]
+
+
+def _chi(request) -> dict:
+    """Who is reading, for a row of the log."""
+    impersonatore = getattr(request, "impersonatore", None)
+    utente, per_conto_di = impersonatore or request.auth, _per_conto_di(request, impersonatore)
+    return {
+        "utente": utente,
+        "nome_utente": _nome(utente),
+        "per_conto_di": per_conto_di,
+        "nome_per_conto_di": _nome(per_conto_di),
+    }
+
 
 def _per_conto_di(request, impersonatore):
     """The account the user acted or looked as; none for the stand-in of a person without
@@ -76,10 +109,8 @@ def _per_conto_di(request, impersonatore):
 
 def registra_accesso_verbale(request, verbale, azione: str) -> None:
     """Who read the minutes of the Co.Ca. (DEC-329): they may speak of anyone."""
-    impersonatore = getattr(request, "impersonatore", None)
     AccessoDatoSensibile.objects.create(
-        utente=impersonatore or request.auth,
-        per_conto_di=_per_conto_di(request, impersonatore),
+        **_chi(request),
         verbale=verbale,
         categoria=Categoria.VERBALI,
         azione=azione,
@@ -90,11 +121,10 @@ def registra_accesso_verbale(request, verbale, azione: str) -> None:
 def registra_accessi(request, persone, categoria: str, azione: str) -> None:
     """One row per person: the Co.Ca. can answer "who saw my child's data?"."""
     dispositivo = getattr(request, "dispositivo", None)
-    impersonatore = getattr(request, "impersonatore", None)
+    chi = _chi(request)
     AccessoDatoSensibile.objects.bulk_create(
         AccessoDatoSensibile(
-            utente=impersonatore or request.auth,
-            per_conto_di=_per_conto_di(request, impersonatore),
+            **chi,
             persona=persona,
             categoria=categoria,
             azione=azione,

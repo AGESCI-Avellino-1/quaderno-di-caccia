@@ -125,7 +125,7 @@ def test_la_scheda_dice_chi_vede_registro_e_foto_precedenti(capo, genitore, raga
 def test_registro_accessi_solo_ai_capi(capo, genitore, ragazza):
     _client(genitore).get(f"/api/v1/persone/{ragazza.pk}/sanitarie")
     righe = _client(capo).get(f"/api/v1/persone/{ragazza.pk}/accessi-sensibili").json()
-    assert righe[0]["chi"] == genitore.utente.email
+    assert righe[0]["chi"] == "Mario Genitore"
     assert (
         _client(genitore).get(f"/api/v1/persone/{ragazza.pk}/accessi-sensibili").status_code == 403
     )

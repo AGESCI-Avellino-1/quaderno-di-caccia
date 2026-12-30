@@ -21,15 +21,14 @@ class FonteDato(models.TextChoices):
 
 
 class RichiestaIdempotente(models.Model):
-    """Stored response of a write sent with an Idempotency-Key (apps.core.idempotenza)."""
+    """A write already done, sent with an Idempotency-Key (apps.core.idempotenza): only the
+    outcome, never the body of the answer (DEC-583)."""
 
     utente = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     chiave = models.CharField(max_length=36)
     metodo = models.CharField(max_length=10)
     percorso = models.CharField(max_length=300)
     stato_http = models.PositiveSmallIntegerField()
-    content_type = models.CharField(max_length=100)
-    corpo = models.TextField()
     creato_il = models.DateTimeField(auto_now_add=True)
 
     class Meta:

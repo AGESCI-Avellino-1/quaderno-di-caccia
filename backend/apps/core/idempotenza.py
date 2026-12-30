@@ -2,7 +2,10 @@
 
 The PWA sends every queued write with an ``Idempotency-Key`` header (a UUID created
 when the user acted, while offline). If the same user sends the same key again, the
-stored response is returned and the write is NOT executed a second time.
+write is NOT executed a second time: the answer has the status of the first one and an
+empty body (DEC-583). The body is never stored: it may hold health data, it would outlive
+an erasure, and a replay is answered before any permission check, so it must give nothing
+back. The queue reads only the status (frontend/src/offline/outbox.ts).
 
 Scope: /api/v1/ writes by session-authenticated users. The store app (X-Session-Token)
 authenticates inside django-ninja, after middleware: extend this when that client
@@ -46,9 +49,9 @@ class IdempotenzaMiddleware:
                     {"detail": "Idempotency-Key già usata per un'altra richiesta."}, status=422
                 )
             risposta = HttpResponse(
-                precedente.corpo,
+                b"" if precedente.stato_http == 204 else b"{}",
                 status=precedente.stato_http,
-                content_type=precedente.content_type,
+                content_type="application/json",
             )
             risposta["Idempotent-Replayed"] = "true"
             return risposta
@@ -63,8 +66,6 @@ class IdempotenzaMiddleware:
                         metodo=request.method,
                         percorso=request.path,
                         stato_http=risposta.status_code,
-                        content_type=risposta.get("Content-Type", "application/json"),
-                        corpo=risposta.content.decode("utf-8", errors="replace"),
                     )
             except IntegrityError:
                 pass  # a concurrent replay stored it first: same effect

@@ -658,11 +658,7 @@ def registro_accessi(request, persona_id: int):
     return [
         {
             "quando": r.creato_il,
-            "chi": (
-                f"{r.utente.email if r.utente else '?'} al posto di {r.per_conto_di.email}"
-                if r.per_conto_di
-                else (r.utente.email if r.utente else None)
-            ),
+            "chi": r.chi or None,
             "azione": r.get_azione_display(),
             "categoria": r.get_categoria_display(),
             "dispositivo": r.dispositivo.nome if r.dispositivo else None,

@@ -149,7 +149,8 @@ class Allergia(models.Model):
         ordering = ["pk"]
 
     def __str__(self) -> str:
-        return f"{self.get_tipo_display()}: {self.sostanza}"
+        # Never what it is: this goes in the audit log as the record's description (DEC-583).
+        return "Allergia o intolleranza"
 
 
 class Farmaco(models.Model):
@@ -172,7 +173,7 @@ class Farmaco(models.Model):
         ordering = ["pk"]
 
     def __str__(self) -> str:
-        return self.nome
+        return "Farmaco"  # as Allergia: the name stays out of the audit log
 
 
 class ReperibilitaEvento(ModelloTracciato):

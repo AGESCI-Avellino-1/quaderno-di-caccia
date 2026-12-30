@@ -8,6 +8,8 @@ class EventiConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
+        from apps.core.storico import campi_riservati
+
         from . import models
 
         auditlog.register(models.Evento, exclude_fields=["ordine_del_giorno"])
@@ -19,7 +21,10 @@ class EventiConfig(AppConfig):
         auditlog.register(models.TurnoCambiato)
         auditlog.register(models.TurnoGruppo)
         auditlog.register(models.PeriodoCambiato)
-        auditlog.register(models.Partecipazione)
+        # The reason of an absence is free text, often about health (DEC-583).
+        auditlog.register(
+            models.Partecipazione, **campi_riservati(models.Partecipazione, solo=("motivo",))
+        )
         auditlog.register(models.Presenza)
         auditlog.register(models.DelegaSquadriglia)
         auditlog.register(models.MembroAltaSquadriglia)

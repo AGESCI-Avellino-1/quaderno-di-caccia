@@ -68,7 +68,7 @@ const apri = (testo: string) => async (pagina: Page) => {
   // The app changes page without loading one: wait for the address, then for its data, so the
   // next step does not act on the page left behind.
   await pagina.waitForURL((url) => url.href !== prima, { timeout: 5_000 }).catch(() => {})
-  await pagina.waitForLoadState('networkidle')
+  await tranquilla(pagina)
 }
 
 interface Scena {
@@ -1946,6 +1946,12 @@ async function fotografa(browser: Browser, formato: Formato, scene: Scena[]): Pr
     const file = join(IMMAGINI, `${scena.nome}-${formato.suffisso}.png`)
     await mkdir(dirname(file), { recursive: true })
     await writeFile(file, immagine)
+    // Looking at the app as someone else goes on in the next scenes: back to oneself.
+    const torna = pagina.getByRole('button', { name: 'Torna a te' })
+    if (await torna.isVisible()) {
+      await torna.click()
+      await torna.waitFor({ state: 'hidden' })
+    }
     await scena.dopo?.()
     console.log(`  ${scena.nome}-${formato.suffisso}.png`)
   }

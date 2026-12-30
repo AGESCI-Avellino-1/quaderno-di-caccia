@@ -98,7 +98,9 @@ const indirizzi = computed(() =>
         </button>
         <p class="form-text mb-0">
           Su Google Calendar: Altri calendari, Da URL, incolla il link. Se l'hai condiviso per
-          sbaglio, crea un link nuovo: il vecchio smette di funzionare.
+          sbaglio, crea un link nuovo: il vecchio smette di funzionare. Il link cambia da solo
+          quando scolleghi un dispositivo o cambi la password: allora torna qui a prendere quello
+          nuovo.
         </p>
       </template>
     </template>

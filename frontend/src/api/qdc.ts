@@ -41,6 +41,10 @@ export type TipoAzioneAccount =
   // The link for a new password (DEC-535): by email, or to copy.
   | 'EMAIL_PASSWORD'
   | 'LINK_PASSWORD'
+  // The emergency (DEC-577).
+  | 'NOMINA_CAPOGRUPPO'
+  // Only in the history: a new password from a personal link (DEC-576).
+  | 'PASSWORD_DA_LINK'
 
 export interface AzioneAccountFatta {
   creato_il: string
@@ -6080,6 +6084,10 @@ export const api = {
       persona: string
       senza_email?: boolean
       codice_socio?: string
+      /** An account with this address is already there: log in with it (DEC-575). */
+      account_esistente?: boolean
+      /** They were logged in with it: linked now. */
+      collegato?: boolean
     }>('/api/v1/inviti/accetta', {
       metodo: 'POST',
       corpo: { token },
@@ -6163,6 +6171,8 @@ export const api = {
     richiesta<Dispositivo>('/api/v1/dispositivi', { metodo: 'POST', corpo: dati }),
   statoDispositivo: (id: string) =>
     richiesta<{ revocato: boolean }>(`/api/v1/dispositivi/${id}/stato`),
+  esciDagliAltriDispositivi: () =>
+    richiesta<Dispositivo[]>('/api/v1/dispositivi/esci-dagli-altri', { metodo: 'POST' }),
   revocaDispositivo: (id: string) =>
     richiesta<Dispositivo>(`/api/v1/dispositivi/${id}/revoca`, { metodo: 'POST' }),
   tipiQuota: (anno?: number) =>

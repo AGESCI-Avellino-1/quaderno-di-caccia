@@ -183,7 +183,8 @@ ACCOUNT_LOGIN_BY_CODE_ENABLED = True
 ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = False
 
 HEADLESS_ONLY = True
-HEADLESS_CLIENTS = ("browser", "app")
+# Not "app": its session token skips our middlewares (see config/api.py).
+HEADLESS_CLIENTS = ("browser",)
 HEADLESS_FRONTEND_URLS = {
     "account_confirm_email": f"{FRONTEND_URL}/account/verifica-email/{{key}}",
     "account_reset_password": f"{FRONTEND_URL}/account/reimposta-password",

@@ -146,7 +146,8 @@ squadriglia](../genitore/squadriglia)).
 
 ## Invitare qualcuno nell'app
 
-Gli inviti li mandano il capo unità e i capigruppo.
+Gli inviti li mandano il capo unità e i capigruppo. Un genitore o un ragazzo/a che è anche capo
+del gruppo, o che ha un incarico (per esempio tesoriere), lo invitano solo i capigruppo.
 
 1. Nella scheda, in **Accesso all'app**, accanto alla persona (o a un genitore) tocca
    **Invita**.
@@ -157,6 +158,10 @@ Gli inviti li mandano il capo unità e i capigruppo.
 4. Tocca **Invia invito**.
 
 L'invito vale 14 giorni; finché non viene usato lo puoi **annullare**.
+
+Se la persona si è registrata nell'app per conto suo ma il suo account non è collegato a nessuna
+scheda, invitala alla stessa email: apre il link, entra con l'account che ha già e il collegamento
+si fa da solo.
 
 ### Chi ha dimenticato la password
 
@@ -181,11 +186,12 @@ Un ragazzo/a dai 14 ai 18 anni senza account può entrare anche senza che tu con
 email: nella sua scheda, in **Link personale per l'app**, tocca **Genera il link** e mandaglielo
 come vuoi (**Condividi** sul telefono, o **Copia il link**), oppure fagli inquadrare il **QR
 code** che compare sotto il link. Lo può fare lo staff della sua
-unità, un capogruppo e il suo capo squadriglia. Il ragazzo/a conferma la data di nascita, scrive
+unità, un capogruppo e il suo capo squadriglia; se il ragazzo/a ha un incarico nel gruppo (per
+esempio tesoriere), solo un capogruppo. Il ragazzo/a conferma la data di nascita, scrive
 la sua email e riceve lì l'invito; i genitori ricevono un'email quando l'account è creato.
 
 Il link vale 30 giorni e una volta sola, e lo vedi solo appena generato: se lo perdi, generane
-uno nuovo (quello di prima smette di valere). Dopo 5 date di nascita sbagliate non vale più.
+uno nuovo (quello di prima smette di valere), fino a 5 in un giorno per la stessa persona. Dopo 5 date di nascita sbagliate non vale più.
 
 Sotto i 14 anni il link c'è solo se il gruppo ha acceso la funzione nelle
 [impostazioni](../gruppo/impostazioni) e i genitori hanno autorizzato per iscritto il ragazzo/a a
@@ -197,7 +203,8 @@ più grandi, anche dal capo squadriglia. Spegnendo l'interruttore, un link già 
 un'email sceglie, dal suo link, **Non ho un'email**: entra con il suo codice socio e una password,
 oppure con l'impronta o il volto del telefono. Nel riquadro dell'account lo vedi segnato **senza
 email**. Se dimentica la password o cambia telefono, generagli un nuovo link: gli fa scegliere una
-nuova password sullo stesso account. Un invito a un'email sbagliata o inventata lo annulli con
+nuova password sullo stesso account. Questo link lo generano solo lo staff e i capigruppo, non il
+capo squadriglia, e quando la password cambia i genitori ricevono un'email. Un invito a un'email sbagliata o inventata lo annulli con
 **annulla** accanto all'invito (scegliendo «Non ho un'email» si annulla da solo). In clan e in
 noviziato serve sempre un'email: chi ci arriva senza la vede chiesta a ogni accesso, e qui lo trovi
 segnato **manca l'email**.
@@ -217,7 +224,7 @@ invitare, l'app ti dice chi e perché. I ragazzi/e minorenni non sono nell'elenc
 link personale.
 
 Sotto l'elenco, **Non si possono invitare ora** mostra chi manca e perché: un invito ancora valido,
-nessuna email, l'email già di un altro account, oppure un'email che è anche di un'altra persona.
+nessuna email, chi è capo o ha un incarico (lo invitano i capigruppo), l'email già di un altro account, oppure un'email che è anche di un'altra persona.
 In quest'ultimo caso l'app dice di chi: un figlio o una figlia, l'altro genitore, un'altra scheda
 con lo stesso nome (spesso un doppione, da segnalare a un capogruppo), un'altra persona. Ogni
 account ha la sua email: correggi l'indirizzo nella scheda, o fallo correggere, e il genitore

@@ -422,7 +422,8 @@ implements them:
   copied onto `is_staff`/`is_superuser`).
 - Using the app as another user (DEC-167;
   `apps/impersonazione`): capigruppo and technical administrators who are capi in
-  BuonaStrada act as anyone with an account; unit staff as its ragazzi and their
+  BuonaStrada act as anyone with an account (the administrators never as a capogruppo or the
+  group's AE, DEC-577); unit staff as its ragazzi and their
   parents, never capi (`policy.puo_impersonare`, checked again on every request). A
   reason is required, 30 minutes at most, never nested. `ImpersonazioneMiddleware`
   swaps `request.user` after auditlog's and the device middleware, so the audit log's
@@ -556,8 +557,16 @@ implements them:
   (`Gruppo.paypal_commissione_esatta`, `aggiunta_nell_app`, DEC-539). A payment given back
   whole from PayPal's site is recorded by itself, in part it is told to the treasurer
   (`_evento_rimborso`, DEC-538).
-- Device revocation and idempotency work with the browser session only; the store app
-  (X-Session-Token, DEC-105) will need the same checks.
+- Who gets into an account (DEC-575…DEC-578): a capo, or who has a role that is not the
+  ragazzi's, is invited only by the capigruppo (`policy.solo_i_capigruppo_invitano`); the token of
+  an invitation is only in its email; an invitation links an account already there without a person
+  (`adapters.collega_invito`, when opened or at the next login). The CSQ's personal link never gives
+  a new password. In the Django admin what gives powers is read only
+  (`accounts.amministrazione.SolaLettura`: use it for any new model of that kind); the actions of
+  `accounts/gestione.py` tell the capigruppo, and one of them appoints a capogruppo in an emergency.
+  A revoked device or a new password (`User.save`) changes the calendar's address.
+- Device revocation, impersonation and idempotency work with the browser session only: allauth's
+  "app" client and X-Session-Token are off until the store app (DEC-105) has the same checks.
 
 ## Private data
 

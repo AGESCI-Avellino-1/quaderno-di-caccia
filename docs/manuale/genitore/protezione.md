@@ -68,6 +68,12 @@ perso cancella i dati da solo.
 
 Se non riesci a entrare, chiedi a un capogruppo di scollegarlo per te.
 
+Quando scolleghi un dispositivo, o cambi la password, cambia anche il link del tuo calendario: se
+lo usavi, [aggiungilo di nuovo](eventi).
+
+Con **Esci da tutti gli altri dispositivi…**, sotto l'elenco, resti dentro solo dove sei: vale anche
+per i browser in cui sei entrato senza scegliere un PIN, che nell'elenco non ci sono.
+
 Nella stessa pagina puoi cambiare il PIN e disattivare l'impronta o il volto.
 
 L'impronta o il volto usano la **passkey di questo dispositivo**, la stessa che ti fa entrare

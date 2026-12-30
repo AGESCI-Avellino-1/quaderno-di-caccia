@@ -599,6 +599,14 @@ class CalendarioPersonale(ModelloTracciato):
         self.token = _token()
         self.save(update_fields=["token", "aggiornato_il"])
 
+    @classmethod
+    def cambia_indirizzo(cls, utente) -> None:
+        """A device was revoked or the password changed: whoever had the address loses it
+        (DEC-578). Nothing for who never asked for one."""
+        calendario = cls.objects.filter(utente=utente).first()
+        if calendario is not None:
+            calendario.rigenera()
+
 
 # --- Turns of the patrols and of the sestiglie (DEC-312) -------------------------------------
 

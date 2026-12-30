@@ -10,7 +10,9 @@ mistyped one.
 
 Without an email (DEC-530, L/C and E/G only): the invitation goes to an internal address and
 its link is returned to who opened the personal link, who goes on at once. A ragazzo/a who
-already has such an account gets, from a new personal link, a new password instead."""
+already has such an account gets, from a new personal link, a new password instead: the
+capo squadriglia cannot generate that one, the parents are told by email and it stays among
+the actions on the accounts (DEC-576)."""
 
 import hashlib
 import secrets
@@ -23,11 +25,15 @@ from django.utils import timezone
 from apps.impostazioni.email import invia
 
 from . import senza_email
-from .models import Invito, LinkAttivazione, MetodoVerificaGenitore, User
+from .models import AzioneAccount, Invito, LinkAttivazione, MetodoVerificaGenitore, User
+from .servizi import email_occupata
 
 VALIDITA = timedelta(days=30)
 # Wrong birth dates before the link is void.
 DATE_MASSIME = 5
+# Links generated for the same person in a day (DEC-576): each one gives new attempts on the
+# birth date. [da verificare] the number.
+LINK_AL_GIORNO = 5
 
 
 class LinkNonValido(Exception):
@@ -49,6 +55,18 @@ def genera(persona, da) -> tuple[str, LinkAttivazione]:
     if not persona.codice_socio:
         raise LinkNonValido("Manca il codice socio: il link si genera dopo l'iscrizione.")
     adesso = timezone.now()
+    # One at a time on the same person, so that the count holds.
+    type(persona).objects.select_for_update().get(pk=persona.pk)
+    if (
+        LinkAttivazione.objects.filter(
+            persona=persona, creato_il__gt=adesso - timedelta(days=1)
+        ).count()
+        >= LINK_AL_GIORNO
+    ):
+        raise LinkNonValido(
+            f"Per oggi sono già stati generati {LINK_AL_GIORNO} link per questa persona: "
+            "riprova domani."
+        )
     LinkAttivazione.objects.filter(
         persona=persona, usato_il__isnull=True, annullato_il__isnull=True
     ).update(annullato_il=adesso)
@@ -72,7 +90,7 @@ def attivo(persona) -> LinkAttivazione | None:
 
 def _trova(codice_socio: str, segreto: str) -> LinkAttivazione:
     voce = (
-        LinkAttivazione.objects.select_related("persona")
+        LinkAttivazione.objects.select_related("persona__utente", "creato_da")
         .filter(impronta=_impronta(segreto), persona__codice_socio=codice_socio)
         .first()
     )
@@ -83,6 +101,7 @@ def _trova(codice_socio: str, segreto: str) -> LinkAttivazione:
             voce.persona.utente_id is not None and not senza_email.account_senza_email(voce.persona)
         )
         or not _eta_ammessa(voce.persona)
+        or not _autore_ammesso(voce)
     ):
         raise LinkNonValido(
             "Questo link non vale più: chiedi ai tuoi capi o al capo squadriglia di mandartene "
@@ -98,6 +117,21 @@ def _eta_ammessa(persona) -> bool:
 
     eta = persona.eta()
     return eta is None or eta >= 14 or autoiscrizione_consentita(persona)
+
+
+def _autore_ammesso(voce: LinkAttivazione) -> bool:
+    """A link that changes the password of an account must come from who may give one today
+    (DEC-576): not one the capo squadriglia made before the account was there."""
+    from apps.permessi.policy import puo_generare_link_attivazione
+
+    if voce.persona.utente_id is None:
+        return True
+    autore = voce.creato_da
+    return (
+        autore is not None
+        and autore.is_active
+        and puo_generare_link_attivazione(autore, voce.persona)
+    )
 
 
 def controlla(codice_socio: str, segreto: str) -> LinkAttivazione:
@@ -167,7 +201,7 @@ def _crea_invito_senza_email(voce: LinkAttivazione) -> Invito:
 
 def cambia_password(codice_socio: str, segreto: str, data_nascita: date, password: str) -> None:
     """A new password for an account without an email, from a new personal link (DEC-530).
-    The link is spent."""
+    The link is spent, the change is written down and the parents are told (DEC-576)."""
     from django.contrib.auth.password_validation import validate_password
     from django.core.exceptions import ValidationError
 
@@ -188,6 +222,28 @@ def cambia_password(codice_socio: str, segreto: str, data_nascita: date, passwor
         utente.save(update_fields=["password"])
         voce.usato_il = timezone.now()
         voce.save(update_fields=["usato_il", "aggiornato_il"])
+        AzioneAccount.objects.create(
+            account_id=utente.pk,
+            email=utente.email,
+            tipo=AzioneAccount.Tipo.PASSWORD_DA_LINK,
+            motivo="Con un nuovo link personale",
+            fatta_da=voce.creato_da,
+        )
+    indirizzi = _indirizzi_genitori(voce.persona)
+    if indirizzi:
+        invia(
+            "password_figlio",
+            {
+                "Ragazzo": f"{voce.persona.nome} {voce.persona.cognome}",
+                "Capo": _nome(voce.creato_da),
+            },
+            indirizzi,
+        )
+
+
+def _nome(utente) -> str:
+    persona = getattr(utente, "persona", None)
+    return f"{persona.nome} {persona.cognome}" if persona else "un capo del gruppo"
 
 
 @transaction.atomic
@@ -199,7 +255,7 @@ def _crea_invito(voce: LinkAttivazione, email: str) -> Invito:
     email = User.objects.normalize_email(email.strip())
     if not email or "@" not in email:
         raise LinkNonValido("Scrivi la tua email.")
-    if User.objects.filter(email__iexact=email).exists():
+    if email_occupata(email):
         raise LinkNonValido("Questa email ha già un account: scrivine una tua.")
     from apps.anagrafica.models import Persona
 
@@ -247,8 +303,7 @@ class _DataSbagliata(LinkNonValido):
         )
 
 
-def avvisa_genitori(persona) -> None:
-    """The ragazzo created their account from the personal link (DEC-309)."""
+def _indirizzi_genitori(persona) -> set[str]:
     from apps.anagrafica.models import RelazioneTutela
 
     indirizzi = set()
@@ -259,5 +314,11 @@ def avvisa_genitori(persona) -> None:
         indirizzo = tutore.utente.email if tutore.utente_id else tutore.email
         if indirizzo:
             indirizzi.add(indirizzo)
+    return indirizzi
+
+
+def avvisa_genitori(persona) -> None:
+    """The ragazzo created their account from the personal link (DEC-309)."""
+    indirizzi = _indirizzi_genitori(persona)
     if indirizzi:
         invia("account_figlio", {"Ragazzo": f"{persona.nome} {persona.cognome}"}, indirizzi)

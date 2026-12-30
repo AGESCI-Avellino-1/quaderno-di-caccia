@@ -10,7 +10,7 @@ from apps.permessi import policy
 
 from .middleware import CODICE_REVOCATO
 from .models import CHIAVE_SESSIONE_DISPOSITIVO, Dispositivo
-from .servizi import revoca
+from .servizi import chiudi_sessioni, revoca
 
 router = Router(tags=["dispositivi"])
 
@@ -88,6 +88,18 @@ def revoca_dispositivo(request, dispositivo_id: uuid.UUID):
         raise HttpError(404, "Dispositivo non trovato.")
     revoca(dispositivo, da=request.auth)
     return _out(dispositivo, request)
+
+
+@router.post("/dispositivi/esci-dagli-altri", response=list[DispositivoOut])
+def esci_dagli_altri(request):
+    """Everywhere but here: one's other devices are revoked and the other browsers, also
+    those that never became a device, are logged out."""
+    corrente = request.session.get(CHIAVE_SESSIONE_DISPOSITIVO)
+    for dispositivo in Dispositivo.objects.attivi().filter(utente=request.auth):
+        if str(dispositivo.pk) != corrente:
+            revoca(dispositivo, da=request.auth)
+    chiudi_sessioni(request.auth, tranne=request.session.session_key)
+    return elenco(request)
 
 
 class StatoDispositivo(Schema):

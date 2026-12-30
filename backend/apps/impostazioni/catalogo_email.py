@@ -67,6 +67,21 @@ _TIPI = [
         (Segnaposto("Cosa", "cosa è cambiato", "ha tolto le passkey.", indispensabile=True),),
     ),
     TipoEmail(
+        "azione_amministratore",
+        "Azione dell'amministratore su un account",
+        "Ai capigruppo, a ogni azione dell'amministratore tecnico su un account.",
+        "[Nome sito]: azione dell'amministratore su un account",
+        "<p>Ciao,</p><p>[Chi], amministratore tecnico del [Nome sito], ha fatto un'azione su un "
+        "account.</p><p>Azione: [Azione]<br>Account: [Account]<br>Motivo: [Motivo]</p><p>Se non "
+        "te lo aspettavi, chiedi a chi l'ha fatta.</p><p>[Nome sito]</p>",
+        (
+            Segnaposto("Chi", "chi ha fatto l'azione", "Tea Tecnica", True),
+            Segnaposto("Azione", "che cosa ha fatto", "Email cambiata", True),
+            Segnaposto("Account", "l'indirizzo dell'account", "giulia.rossi@example.org", True),
+            Segnaposto("Motivo", "il motivo scritto", "Chiesto dalla persona"),
+        ),
+    ),
+    TipoEmail(
         "attivazione_account",
         "Attivazione dal link personale",
         "Al socio che ha aperto il suo link personale e ha scritto la sua email.",
@@ -89,6 +104,20 @@ _TIPI = [
         "personale ricevuto dai capi.</p><p>Se hai domande, scrivi ai capi "
         "dell'unità.</p><p>[Nome sito]</p>",
         (Segnaposto("Ragazzo", "nome e cognome del socio", "Giulia Rossi", True),),
+    ),
+    TipoEmail(
+        "password_figlio",
+        "Nuova password del figlio",
+        "Ai genitori, quando la password del figlio senza email cambia con un nuovo link "
+        "personale.",
+        "[Nome sito]: nuova password per [Ragazzo]",
+        "<p>Ciao,</p><p>la password dell'account di [Ragazzo] sul [Nome sito] è stata cambiata "
+        "con un nuovo link personale, generato da [Capo].</p><p>Se non ne sapevate niente, "
+        "scrivete ai capi dell'unità.</p><p>[Nome sito]</p>",
+        (
+            Segnaposto("Ragazzo", "nome e cognome del socio", "Giulia Rossi", True),
+            Segnaposto("Capo", "chi ha generato il link", "Anna Bianchi"),
+        ),
     ),
     TipoEmail(
         "reimposta_password",
@@ -1243,8 +1272,10 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "codice_accesso",
             "invito",
             "account_modificato",
+            "azione_amministratore",
             "attivazione_account",
             "account_figlio",
+            "password_figlio",
             "reimposta_password",
             "verifica_email_registrazione",
             "verifica_email",

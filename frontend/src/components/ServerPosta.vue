@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import { api, type EsitoProvaPush, type Impostazioni, type SmtpIn } from '@/api/qdc'
@@ -48,6 +48,10 @@ function leggi(imp: Impostazioni) {
 }
 leggi(props.impostazioni)
 watch(() => props.impostazioni, leggi)
+// Another server: the saved password is dropped, never sent there.
+const stessoServer = computed(
+  () => dati.host.trim().toLowerCase() === (props.impostazioni.smtp_host ?? '').toLowerCase(),
+)
 
 // Back from Google's login: say how it went, then clean the address.
 onMounted(async () => {
@@ -204,7 +208,9 @@ async function prova() {
               class="form-control-sm"
               autocomplete="new-password"
               :placeholder="
-                impostazioni.smtp_password_salvata ? 'Salvata: lascia vuoto per non cambiarla' : ''
+                impostazioni.smtp_password_salvata && stessoServer
+                  ? 'Salvata: lascia vuoto per non cambiarla'
+                  : ''
               "
             />
           </div>

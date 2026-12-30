@@ -13,9 +13,16 @@ from apps.permessi import policy
 from apps.progressione.api import ambiente
 
 from . import senza_email
-from .adapters import CHIAVE_SESSIONE_INVITO
+from .adapters import CHIAVE_SESSIONE_INVITO, collega_invito
 from .models import Invito, MetodoVerificaGenitore, User
-from .servizi import MOTIVO_MINORENNE, invia_invito, invita_molti, perche_non_invitabile
+from .servizi import (
+    MOTIVO_MINORENNE,
+    account_da_collegare,
+    email_occupata,
+    invia_invito,
+    invita_molti,
+    perche_non_invitabile,
+)
 
 router = Router(tags=["account"])
 
@@ -409,7 +416,6 @@ class NuovoInvito(Schema):
 class InvitoCreato(Schema):
     id: int
     email: str
-    token: str
     scadenza: str
 
 
@@ -439,11 +445,11 @@ def crea_invito(request, dati: NuovoInvito):
     persona = get_object_or_404(Persona, pk=dati.persona_id)
     if not policy.puo_invitare(request.auth, persona):
         raise HttpError(403, "Non puoi invitare questa persona.")
-    # An invite is consumed only by a new account linked to a Persona without one
-    # (adapters.collega_invito): anything else would create an orphan account.
+    # An invite is consumed only by an account without a Persona, new or already there
+    # (DEC-575), linked to a Persona without one (adapters.collega_invito).
     if persona.utente_id is not None:
         raise HttpError(400, "Questa persona ha già un account.")
-    if User.objects.filter(email__iexact=dati.email).exists():
+    if email_occupata(dati.email):
         raise HttpError(400, "Esiste già un account con questa email.")
     # One email per person: a child is not invited with a parent's address, which the
     # parent needs for their own account (DEC-116, refines DEC-25).
@@ -469,7 +475,6 @@ def crea_invito(request, dati: NuovoInvito):
         {
             "id": invito.pk,
             "email": invito.email,
-            "token": invito.token,
             "scadenza": invito.scadenza.isoformat(),
         },
     )
@@ -614,24 +619,44 @@ class EsitoInvito(Schema):
     # Without an email (DEC-530): one logs in with the codice socio, the address is internal.
     senza_email: bool = False
     codice_socio: str = ""
+    # An account with this address is already there, without a person (DEC-575): one logs in
+    # with it, and it is linked; `collegato`: they were already logged in, it is done.
+    account_esistente: bool = False
+    collegato: bool = False
 
 
 @router.post("/inviti/accetta", response=EsitoInvito, auth=None)
 def accetta_invito(request, dati: AccettaInvito):
     """Validate an invitation and open sign-up for this browser session (DEC-21).
 
-    The PWA then completes sign-up through allauth headless with the same email.
+    The PWA then completes sign-up through allauth headless with the same email. If an
+    account with that email exists and has no person, it is linked instead: now if it is the
+    one logged in, otherwise as soon as they log in (`adapters.collega_all_accesso`).
     """
     invito = Invito.objects.select_related("persona").filter(token=dati.token).first()
     if invito is None or not invito.valido:
         raise HttpError(404, "Invito non valido o scaduto.")
+    if invito.persona.utente_id is not None:
+        raise HttpError(409, "Questa persona ha già un account: entra con quello.")
+    if email_occupata(invito.email):
+        raise HttpError(
+            409,
+            "L'indirizzo di questo invito è già di un altro account: chiedi ai capi un invito a "
+            "un altro indirizzo.",
+        )
     request.session[CHIAVE_SESSIONE_INVITO] = invito.token
+    esistente = account_da_collegare(invito.email) is not None
+    collegato = (
+        esistente and request.user.is_authenticated and collega_invito(request, request.user)
+    )
     senza = senza_email.e_interno(invito.email)
     return {
         "email": invito.email,
         "persona": str(invito.persona),
         "senza_email": senza,
         "codice_socio": (invito.persona.codice_socio or "") if senza else "",
+        "account_esistente": esistente,
+        "collegato": collegato,
     }
 
 
@@ -696,7 +721,11 @@ def azione_account(request, account_id: int, dati: AzioneAccountIn):
 
     _gestione(request)
     utente = get_object_or_404(User, pk=account_id)
-    if dati.tipo not in AzioneAccount.Tipo.values:
+    # The new password from a personal link is only written down, by who opens it (DEC-576).
+    if (
+        dati.tipo not in AzioneAccount.Tipo.values
+        or dati.tipo == AzioneAccount.Tipo.PASSWORD_DA_LINK
+    ):
         raise HttpError(400, "Azione sconosciuta.")
     try:
         esegui(utente, dati.tipo, dati.motivo, da=request.auth, email=dati.email)

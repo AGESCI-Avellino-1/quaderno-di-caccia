@@ -18,6 +18,9 @@ indirizzo email: se scade, chiedine un altro ai capi.
    account Google o Apple con la stessa email.
 3. Sei dentro: l'app ti chiede subito di [proteggere il telefono](protezione).
 
+Se hai già un account con lo stesso indirizzo, l'app te lo dice: tocca **Entra** e accedi come
+sempre. L'account si collega da solo alla tua scheda.
+
 :::{container} schermate
 ![L'invito sul telefono](../img/comune/invito-telefono.png){.telefono width="30%"}
 ![L'invito sul computer](../img/comune/invito-computer.png){.computer width="65%"}

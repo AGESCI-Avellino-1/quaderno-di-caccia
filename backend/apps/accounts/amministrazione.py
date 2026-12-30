@@ -3,6 +3,9 @@
 Who holds the AMMINISTRATORE role, or the flag set at installation, enters the admin
 and has every model permission there, checked on every request: the role's dates count,
 and nothing is copied onto the account (`is_staff`, `is_superuser` stay as they are).
+What gives powers is read only there (DEC-577, `SolaLettura`): roles, memberships, whose an
+account is, its password, email, flags and ways in, the invitations. They change in the app,
+where the reason is asked and the capigruppo are told (`gestione.py`).
 Health data is not registered in the admin (DEC-12); acting as another user never
 reaches it (apps.impersonazione).
 """
@@ -22,14 +25,37 @@ def _amministratore(user) -> bool:
     return user._qdc_amministratore
 
 
+class SolaLettura:
+    """Mixin of the admin classes: to look at, never to add, change or delete."""
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 class ModuloAccesso(AdminAuthenticationForm):
     def confirm_login_allowed(self, user):
+        from allauth.mfa.models import Authenticator
+        from allauth.mfa.utils import is_mfa_enabled
+
         AuthenticationForm.confirm_login_allowed(self, user)
         if not (user.is_staff or _amministratore(user)):
             raise ValidationError(
                 self.error_messages["invalid_login"],
                 code="invalid_login",
                 params={"username": self.username_field.verbose_name},
+            )
+        # This page asks no second factor: who has one logs in from the app (DEC-577).
+        if is_mfa_enabled(user, [Authenticator.Type.TOTP]):
+            raise ValidationError(
+                "Il tuo account chiede anche il codice dell'app di autenticazione: accedi al "
+                "Quaderno di Caccia, poi riapri questa pagina.",
+                code="secondo_fattore",
             )
 
 

@@ -9,20 +9,25 @@ Può:
 - cambiare le **Impostazioni** del sito, i modelli delle email e le pagine legali (vedi
   [Impostazioni](impostazioni));
 - importare da BuonaStrada e gestire le correzioni (vedi [BuonaStrada](buonastrada));
-- nominare il **primo capogruppo**, quando il gruppo non ne ha (nell'**Organigramma**);
+- nominare il **primo capogruppo**, quando il gruppo non ne ha (nell'**Organigramma**), e in
+  un'emergenza un altro capogruppo, da [Gli account](#gli-account);
 - impostare il **server di posta** e aprire il **Pannello di amministrazione** e la
   **modalità di prova delle email**;
 - mettere l'app in **manutenzione** e **sbloccare gli accessi** di chi ha sbagliato la
   password troppe volte;
-- **aggiornare l'app** a una versione nuova, se cura anche il server.
+- **aggiornare l'app** a una versione nuova, se cura anche il server;
+- [usare l'app al posto di](../capo/impersona) un'altra persona, se è un capo censito, ma non di un
+  capogruppo né dell'assistente ecclesiastico di gruppo.
 
 ## Il pannello di amministrazione
 
 Apri l'app in una scheda del browser e nel menu, in **Amministrazione**, tocca **Pannello di
-amministrazione**: è il pannello tecnico, per correggere a mano un account, un invito, un'unità,
-un incarico. Usalo solo quando l'app non offre un'altra strada. Nell'app installata sul telefono
+amministrazione**: è il pannello tecnico, per correggere a mano per esempio un'unità o una
+scheda. Gli account, gli inviti, gli incarichi, le appartenenze alle unità e i genitori di un
+ragazzo/a lì si guardano e basta: si cambiano nell'app. Usalo solo quando l'app non offre un'altra strada. Nell'app installata sul telefono
 o sul computer la voce non c'è: il pannello serve per gli accessi delicati, che non si fanno
-dall'app.
+dall'app. Se il tuo account ha il secondo fattore, entra prima nell'app: la pagina di accesso del
+pannello non lo chiede e quindi non ti fa entrare.
 
 :::{warning}
 Le schede sanitarie, le note e le regole sul rapporto con i minori non sono nel pannello.
@@ -64,7 +69,7 @@ permessi delle notifiche sul dispositivo.
 - **Un altro fornitore**: i dati che ti dà per l'SMTP.
 
 Password e segreti restano cifrati sul server: dopo averli salvati non li rivedi più, puoi
-solo sostituirli.
+solo sostituirli. Se cambi il server, la password salvata si cancella: scrivi quella nuova.
 
 ## Le email un po' alla volta
 
@@ -218,14 +223,19 @@ tocca **Conferma**:
   nell'account, quindi mandalo solo alla persona. Si vede solo in quel momento, vale una volta sola
   e 3 giorni;
 - **Cambia l'email**: il nuovo indirizzo è quello con cui entra;
-- **Revoca i dispositivi**: telefoni e computer cancellano i dati al prossimo avvio;
+- **Revoca i dispositivi**: la persona esce da telefoni, computer e browser, che cancellano i dati
+  salvati al prossimo avvio;
 - **Togli le passkey** o **Togli il secondo fattore**, per chi li ha persi: entrerà con la
   password o con il codice via email;
+- **Nomina capogruppo (emergenza)**: solo se serve davvero, per esempio quando i capigruppo non
+  possono entrare. La persona dev'essere un capo già censito, non puoi scegliere te stesso e i posti
+  sono due. Di norma i capigruppo si nominano tra loro nell'**Organigramma**;
 - **Cancella l'account**: toglie solo l'accesso. La persona e i suoi dati restano; per entrare
   di nuovo serve un nuovo invito. Per cancellare i dati di una persona c'è la richiesta
   dell'interessato.
 
-Il motivo resta nel registro delle modifiche e in **Ultime azioni**, in fondo alla pagina.
+Il motivo resta nel registro delle modifiche e in **Ultime azioni**, in fondo alla pagina. A ogni
+azione i capigruppo ricevono un'email con cosa hai fatto, su quale account e perché.
 Quando cambi l'email o i modi per entrare, crei un link per la nuova password o cancelli
 l'account, la persona riceve un'email che glielo dice. Il tuo account non lo puoi disattivare né cancellare da qui. Mentre usi l'app
 al posto di un altro, la pagina non si apre.

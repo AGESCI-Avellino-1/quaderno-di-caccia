@@ -1,7 +1,8 @@
 """Every account of the platform, for the technical administrator (DEC-313): what it
 has, and what may be done to it. Every action asks a reason, is written down
 (`AzioneAccount`, in the audit log) and, when the email or the ways in change or the
-account is deleted, the person is told by email. Never the personal file: deleting an
+account is deleted, the person is told by email; the capigruppo are told of every action
+(DEC-577). One of them is the emergency appointment of a capogruppo. Never the personal file: deleting an
 account removes only the way in (the person stays, DEC-102 is for their data)."""
 
 from allauth.account.models import EmailAddress
@@ -10,7 +11,7 @@ from django.db import transaction
 from django.db.models import ProtectedError
 
 from apps.dispositivi.models import Dispositivo
-from apps.dispositivi.servizi import revoca
+from apps.dispositivi.servizi import chiudi_sessioni, revoca
 from apps.impostazioni import blocchi
 from apps.impostazioni.email import invia
 
@@ -26,6 +27,7 @@ AVVISI = {
     T.TOGLI_SECONDO_FATTORE: "ha tolto il secondo fattore (l'app di autenticazione).",
     T.LINK_PASSWORD: "ha creato un link per scegliere una nuova password, da mandarti per un "
     "altro canale. Finché non lo usi, la password di prima resta valida.",
+    T.NOMINA_CAPOGRUPPO: "ti ha dato l'incarico di capogruppo, come azione d'emergenza.",
     T.CANCELLA: "lo ha cancellato. Per entrare di nuovo serve un nuovo invito.",
 }
 
@@ -98,9 +100,48 @@ def avvisa(tipo: str, indirizzi: list[str], **valori) -> None:
     invia("account_modificato", {"Cosa": AVVISI[tipo].format(**valori)}, indirizzi)
 
 
+def capigruppo() -> set[str]:
+    """The addresses of the capigruppo in office with an account."""
+    from apps.organizzazione.models import Incarico, RuoloIncarico
+    from apps.permessi import policy
+
+    incarichi = (
+        Incarico.objects.attivi()
+        .filter(ruolo=RuoloIncarico.CAPOGRUPPO)
+        .select_related("persona__utente")
+    )
+    persone = policy.chi_puo((i.persona for i in incarichi), policy.e_capogruppo)
+    return {p.utente.email for p in persone}
+
+
+def avvisa_capigruppo(tipo: str, account: str, motivo: str, *, da: User, prima: set[str]) -> None:
+    """Every action, to every capogruppo (DEC-577): also to who was one, or had another
+    address, before it (`prima`)."""
+    persona = getattr(da, "persona", None)
+    invia(
+        "azione_amministratore",
+        {
+            "Chi": f"{persona.nome} {persona.cognome} ({da.email})" if persona else da.email,
+            "Azione": str(T(tipo).label),
+            "Account": account,
+            "Motivo": motivo.strip(),
+        },
+        prima | capigruppo(),
+    )
+
+
 def esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") -> User | None:
-    """Do `tipo` to `utente`; None when the account was deleted. The person is told
-    once it is done."""
+    """Do `tipo` to `utente`; None when the account was deleted. The person and the
+    capigruppo are told once it is done."""
+    prima, account = capigruppo(), utente.email
+    risultato = _esegui_e_avvisa(utente, tipo, motivo, da=da, email=email)
+    avvisa_capigruppo(tipo, account, motivo, da=da, prima=prima)
+    return risultato
+
+
+def _esegui_e_avvisa(
+    utente: User, tipo: str, motivo: str, *, da: User, email: str = ""
+) -> User | None:
     if tipo == T.EMAIL_PASSWORD:
         from .nuova_password import manda_email
 
@@ -149,12 +190,15 @@ def _esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") 
     elif tipo == T.REVOCA_DISPOSITIVI:
         for d in Dispositivo.objects.attivi().filter(utente=utente):
             revoca(d, da=da)
+        chiudi_sessioni(utente)  # also the browsers that never became a device
     elif tipo == T.TOGLI_PASSKEY:
         Authenticator.objects.filter(user=utente, type=Authenticator.Type.WEBAUTHN).delete()
     elif tipo == T.TOGLI_SECONDO_FATTORE:
         Authenticator.objects.filter(
             user=utente, type__in=[Authenticator.Type.TOTP, Authenticator.Type.RECOVERY_CODES]
         ).delete()
+    elif tipo == T.NOMINA_CAPOGRUPPO:
+        dettaglio = _nomina_capogruppo(utente, da)
     elif tipo == T.CANCELLA:
         for d in Dispositivo.objects.attivi().filter(utente=utente):
             revoca(d, da=da)
@@ -181,6 +225,52 @@ def _esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") 
         fatta_da=da,
     )
     return None if tipo == T.CANCELLA else utente
+
+
+def _nomina_capogruppo(utente: User, da: User) -> str:
+    """The emergency (DEC-577): the capigruppo there are cannot act, or there is none. The
+    ordinary rule stays `policy.puo_nominare`. Someone else, already a capo with full powers
+    ([da verificare]: never oneself)."""
+    from django.core.exceptions import ValidationError
+    from django.utils import timezone
+
+    from apps.organizzazione.models import Gruppo, Incarico, RuoloIncarico
+    from apps.permessi import policy
+
+    if utente.pk == da.pk:
+        raise AzioneNonPermessa("Non puoi nominare capogruppo te stesso: scegli un altro capo.")
+    if not utente.is_active or not policy.e_capo_censito(utente):
+        raise AzioneNonPermessa("Il capogruppo dev'essere un capo del gruppo già censito.")
+    oggi = timezone.localdate()
+    # A role left open by who is no longer a capo opens nothing, but would keep the seat.
+    for vecchio in Incarico.objects.attivi().filter(
+        ruolo=RuoloIncarico.CAPOGRUPPO, data_inizio__lt=oggi
+    ):
+        if not _ancora_capo(vecchio.persona_id):
+            vecchio.data_fine = oggi
+            vecchio.save(update_fields=["data_fine", "aggiornato_il"])
+    incarico = Incarico(
+        persona=utente.persona,
+        ruolo=RuoloIncarico.CAPOGRUPPO,
+        gruppo=Gruppo.objects.first(),
+        data_inizio=oggi,
+    )
+    try:
+        incarico.full_clean()
+    except ValidationError as errore:
+        raise AzioneNonPermessa(" ".join(errore.messages)) from errore
+    incarico.save()
+    return f"{utente.persona.nome} {utente.persona.cognome}"
+
+
+def _ancora_capo(persona_id: int) -> bool:
+    from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
+
+    return (
+        Appartenenza.objects.attive()
+        .filter(persona_id=persona_id, ruolo=RuoloAppartenenza.CAPO)
+        .exists()
+    )
 
 
 def storico(limite: int = 50) -> list[AzioneAccount]:

@@ -66,7 +66,9 @@ nell'assemblea, nelle note, anche l'ordine del giorno.
    **Altri calendari**, **Da URL**, e incolla il link.
 
 Il link è personale: non condividerlo. Se l'hai condiviso per sbaglio, tocca **Crea un link
-nuovo**: quello vecchio smette di funzionare.
+nuovo**: quello vecchio smette di funzionare. Il link cambia da solo quando scolleghi un
+dispositivo o cambi la password: in quel caso ripeti i due passi qui sopra. Non funziona più se né
+tu né i tuoi figli siete iscritti nel gruppo.
 
 :::{container} schermate
 ![Il link del calendario sul telefono](../img/genitore/calendario-telefono.png){.telefono width="30%"}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 
 import { api, type ServizioIA } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
@@ -24,6 +24,12 @@ onMounted(async () => {
   const s = await esegui(() => api.servizioIA())
   if (s) riempi(s)
 })
+// Another address: the server drops the saved key, it is never sent elsewhere.
+const stessoServizio = computed(
+  () =>
+    modulo.servizio === servizio.value?.servizio &&
+    (modulo.servizio !== 'openai' || modulo.indirizzo.trim() === servizio.value.indirizzo),
+)
 async function salva() {
   esito.value = ''
   const s = await esegui(() => api.salvaServizioIA({ ...modulo }))
@@ -91,8 +97,13 @@ async function salva() {
             type="password"
             autocomplete="off"
             class="form-control form-control-sm"
-            :placeholder="servizio.chiave_salvata ? 'Salvata: lascia vuoto per tenerla' : ''"
+            :placeholder="
+              servizio.chiave_salvata && stessoServizio ? 'Salvata: lascia vuoto per tenerla' : ''
+            "
           />
+          <p v-if="servizio.chiave_salvata && !stessoServizio" class="form-text mb-0">
+            Hai cambiato servizio: la chiave salvata si cancella, scrivi quella nuova.
+          </p>
         </div>
       </template>
       <div class="col-12">

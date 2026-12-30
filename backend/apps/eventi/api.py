@@ -1554,7 +1554,11 @@ def feed_calendario(request, token: str, vista: str = "unita"):
     from .models import CalendarioPersonale
 
     calendario = CalendarioPersonale.objects.filter(token=token).select_related("utente").first()
-    if calendario is None or not calendario.utente.is_active:
+    if (
+        calendario is None
+        or not calendario.utente.is_active
+        or not policy.calendario_attivo(calendario.utente)
+    ):
         raise HttpError(404, "Calendario non trovato.")
     risposta = HttpResponse(
         ics(eventi_del_calendario(calendario.utente, vista)),

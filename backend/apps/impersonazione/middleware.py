@@ -24,6 +24,8 @@ FINE = re.compile(r"^/api/v1/impersonazione/fine$")
 # The account and the person's own choices: never while acting as someone else.
 BLOCCATE = [
     (None, re.compile(r"^/admin/")),
+    (None, re.compile(r"^/mailpit(/|$)")),  # everyone's login codes (DEC-249)
+    ("scrittura", re.compile(r"^/api/v1/inviti/accetta$")),  # links an account (DEC-575)
     ("scrittura", re.compile(r"^/_allauth/")),
     (None, re.compile(r"^/api/v1/dispositivi(?!/[^/]+/stato$)")),  # devices, PIN
     (None, re.compile(r"^/api/v1/calendario(/rigenera)?$")),  # the secret feed address
@@ -47,6 +49,13 @@ BLOCCATE = [
     (None, re.compile(r"^/api/v1/aggiornamenti")),  # updating the server (DEC-446)
     (None, re.compile(r"^/api/v1/impersonazion(e|i)(?!/fine$)")),  # never nested
     (None, re.compile(r"^/api/v1/amministrazione/account")),  # DEC-313
+    # The technical administrator's own settings: mail server, maintenance, unlocking logins.
+    (
+        "scrittura",
+        re.compile(
+            r"^/api/v1/impostazioni/(smtp|gmail|email-di-prova|manutenzione|blocchi-accesso)"
+        ),
+    ),
 ]
 LETTURE = {"GET", "HEAD", "OPTIONS"}
 USCITA = re.compile(r"^/_allauth/[^/]+/v1/auth/session$")
@@ -89,7 +98,10 @@ class ImpersonazioneMiddleware:
             impersonazione.termina()
             logout(request)
             return self.get_response(request)
-        if bloccata(request.method, request.path):
+        # The PWA never replays its queue meanwhile: these are the real user's own writes, sent
+        # before it knew of the impersonation. They must not be done as someone else.
+        in_coda = "Idempotency-Key" in request.headers and request.method not in LETTURE
+        if in_coda or bloccata(request.method, request.path):
             return JsonResponse(
                 {
                     "detail": "Mentre usi l'app al posto di un'altra persona non puoi "

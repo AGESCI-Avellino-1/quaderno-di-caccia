@@ -1,5 +1,7 @@
 from django.contrib import admin
 
+from apps.accounts.amministrazione import SolaLettura
+
 from .models import AnimaleSquadriglia, Gruppo, Incarico, Squadriglia, TipoIncarico, Unita
 
 
@@ -12,6 +14,8 @@ class GruppoAdmin(admin.ModelAdmin):
 class UnitaAdmin(admin.ModelAdmin):
     list_display = ["nome", "tipo", "composizione", "codice_unita", "progressivo", "attiva"]
     list_filter = ["tipo", "attiva"]
+    # Linking two units makes their staffs one (DEC-279): in the app, by the capigruppo.
+    readonly_fields = ["collegata_a"]
 
 
 @admin.register(Squadriglia)
@@ -32,7 +36,9 @@ class TipoIncaricoAdmin(admin.ModelAdmin):
 
 
 @admin.register(Incarico)
-class IncaricoAdmin(admin.ModelAdmin):
+class IncaricoAdmin(SolaLettura, admin.ModelAdmin):
+    """Read only (DEC-577): appointed in the app."""
+
     list_display = [
         "persona",
         "ruolo",
@@ -43,4 +49,3 @@ class IncaricoAdmin(admin.ModelAdmin):
         "data_fine",
     ]
     list_filter = ["ruolo"]
-    raw_id_fields = ["persona"]

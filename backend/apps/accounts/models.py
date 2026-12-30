@@ -60,6 +60,17 @@ class User(AbstractUser):
     def __str__(self) -> str:
         return self.email
 
+    def save(self, **kwargs) -> None:
+        """A new password, however it comes (app, link, command line, administration), also
+        changes the secret address of the calendar (DEC-578). `_password` is set by
+        `set_password` only; Django clears it when it merely renews the hash at login."""
+        nuova = self._password is not None and not self._state.adding
+        super().save(**kwargs)
+        if nuova:
+            from apps.eventi.models import CalendarioPersonale
+
+            CalendarioPersonale.cambia_indirizzo(self)
+
 
 def _nuovo_token() -> str:
     return secrets.token_urlsafe(32)
@@ -184,6 +195,10 @@ class AzioneAccount(ModelloTracciato):
         # A capo too, from the person's page (DEC-535).
         EMAIL_PASSWORD = "EMAIL_PASSWORD", "Email per la nuova password mandata"
         LINK_PASSWORD = "LINK_PASSWORD", "Link per la nuova password creato"
+        # An account without an email, from the personal link a capo generated (DEC-576).
+        PASSWORD_DA_LINK = "PASSWORD_DA_LINK", "Password cambiata dal link personale"
+        # The emergency action of the technical administrator (DEC-577).
+        NOMINA_CAPOGRUPPO = "NOMINA_CAPOGRUPPO", "Capogruppo nominato d'emergenza"
 
     account_id = models.PositiveIntegerField()
     email = models.EmailField()

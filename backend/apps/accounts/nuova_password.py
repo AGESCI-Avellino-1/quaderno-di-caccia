@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from apps.impostazioni.email import invia
 
-from .gestione import AzioneNonPermessa, avvisa
+from .gestione import AzioneNonPermessa, avvisa, avvisa_capigruppo
 from .models import AzioneAccount, User
 from .senza_email import e_interno
 
@@ -75,9 +75,10 @@ def manda_email(utente: User, *, da: User, motivo: str = DALLA_SCHEDA) -> None:
 @transaction.atomic
 def crea_link(utente: User, *, da: User, motivo: str) -> tuple[str, datetime]:
     """The link and until when it is good, for the technical administrator only. No link
-    without the notice to the person."""
+    without the notice to the person and to the capigruppo (DEC-577)."""
     _controlla(utente)
     _registra(utente, AzioneAccount.Tipo.LINK_PASSWORD, motivo, da)
     avvisa(AzioneAccount.Tipo.LINK_PASSWORD, [utente.email])
+    avvisa_capigruppo(AzioneAccount.Tipo.LINK_PASSWORD, utente.email, motivo, da=da, prima=set())
     scadenza = timezone.now() + timedelta(seconds=settings.PASSWORD_RESET_TIMEOUT)
     return _link(utente), scadenza

@@ -48,6 +48,8 @@ SEMPRE = {
     "account_modificato",
     "attivazione_account",
     "account_figlio",
+    "password_figlio",  # DEC-576
+    "azione_amministratore",  # DEC-577
     "promemoria_verbale",
     "convocazione_riunione",
     "documento_in_scadenza",

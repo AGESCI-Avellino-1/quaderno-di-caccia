@@ -1,6 +1,5 @@
 """Single NinjaAPI instance. Every router enforces permissions through apps.permessi."""
 
-from allauth.headless.contrib.ninja.security import x_session_token_auth
 from django.conf import settings
 from ninja import NinjaAPI
 from ninja.security import django_auth
@@ -48,12 +47,14 @@ from apps.scoutshop.api_deposito import router as scoutshop_deposito_router
 from apps.tribu.api import router as tribu_router
 from apps.verbali.api import router as verbali_router
 
-# Browser client: session cookie + CSRF. Store app (Capacitor): X-Session-Token.
+# Session cookie + CSRF only. The store app (Capacitor, DEC-105) would come with a session
+# token, which skips the checks of the middlewares (revoked devices, impersonation, replayed
+# writes): they must move into the authentication before turning it on.
 api = NinjaAPI(
     title="Quaderno di Caccia API",
     version="1",
     urls_namespace="api",
-    auth=[django_auth, x_session_token_auth],
+    auth=django_auth,
     # Interactive docs and schema only in development: no public map of the API.
     docs_url="/docs" if settings.DEBUG else None,
     openapi_url="/openapi.json" if settings.DEBUG else None,

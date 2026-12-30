@@ -4,7 +4,7 @@ from django.conf import settings
 
 from apps.impostazioni.email import invia
 
-from .models import Invito
+from .models import Invito, User
 
 
 def link_invito(invito: Invito) -> str:
@@ -25,6 +25,23 @@ def invia_invito(invito: Invito) -> None:
     )
 
 
+def account_da_collegare(email: str) -> User | None:
+    """The active account with this address and no person: since a registration never links
+    who the app already knows (DEC-573), an invitation to it links the person (DEC-575)."""
+    from apps.permessi.policy import EMAIL_VISIONE
+
+    return (
+        User.objects.filter(email__iexact=email, is_active=True, persona__isnull=True)
+        .exclude(email=EMAIL_VISIONE)
+        .first()
+    )
+
+
+def email_occupata(email: str) -> bool:
+    """An account has this address and an invitation cannot link it."""
+    return User.objects.filter(email__iexact=email).exists() and account_da_collegare(email) is None
+
+
 # --- Several invitations at once (DEC-308) ---------------------------------------------------
 
 
@@ -38,9 +55,9 @@ def perche_non_invitabile(user, persona) -> str | None:
     from apps.anagrafica.models import Persona, RelazioneTutela
     from apps.permessi import policy
 
-    from .models import User
-
     if not policy.puo_invitare(user, persona):
+        if policy.solo_i_capigruppo_invitano(persona):
+            return "è capo o ha un incarico nel gruppo: la invitano i capigruppo"
         return "non puoi invitarla"
     if persona.utente_id is not None:
         return "ha già un account"
@@ -54,7 +71,7 @@ def perche_non_invitabile(user, persona) -> str | None:
             return MOTIVO_MINORENNE
     if any(i.valido for i in persona.inviti.all()):
         return "ha già un invito valido"
-    if User.objects.filter(email__iexact=persona.email).exists():
+    if email_occupata(persona.email):
         return "la sua email è già di un altro account"
     altri = list(Persona.objects.exclude(pk=persona.pk).filter(email__iexact=persona.email))
     if altri:

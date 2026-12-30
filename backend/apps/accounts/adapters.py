@@ -1,7 +1,9 @@
-"""Sign-up is open only through a valid invitation stored in the session (DEC-21)."""
+"""Sign-up is open only through a valid invitation stored in the session (DEC-21). An account
+that already exists without a person is linked by the same invitation (DEC-575)."""
 
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -22,18 +24,17 @@ def invito_in_sessione(request) -> Invito | None:
 
 
 @transaction.atomic
-def collega_invito(request, user) -> None:
-    """Link the new account to the invited Persona and consume the invitation."""
+def collega_invito(request, user) -> bool:
+    """Link the account to the invited Persona and consume the invitation. Never an account
+    with another address, one that already has a person or one whose address still waits for
+    its confirmation, nor a person who has an account (DEC-575). True: linked."""
     invito = invito_in_sessione(request)
-    if invito is None:
-        return
-    if invito.email.lower() != (user.email or "").lower():
-        return
+    if invito is None or not _collegabile(invito, user):
+        return False
     persona = invito.persona
-    if persona.utente_id is None:
-        persona.utente = user
-        persona.save(update_fields=["utente", "aggiornato_il"])
-        email_nella_scheda(persona, user)
+    persona.utente = user
+    persona.save(update_fields=["utente", "aggiornato_il"])
+    email_nella_scheda(persona, user)
     invito.usato_il = timezone.now()
     invito.save(update_fields=["usato_il", "aggiornato_il"])
     request.session.pop(CHIAVE_SESSIONE_INVITO, None)
@@ -48,6 +49,28 @@ def collega_invito(request, user) -> None:
     # after save_user, when the invitation is already consumed), so no second
     # confirmation email and the new account is logged in at once.
     DefaultAccountAdapter().stash_verified_email(request, user.email)
+    return True
+
+
+def _collegabile(invito: Invito, user) -> bool:
+    from allauth.account.models import EmailAddress
+
+    from apps.anagrafica.models import Persona
+
+    if invito.email.lower() != (user.email or "").lower() or not user.is_active:
+        return False
+    if invito.persona.utente_id is not None or Persona.objects.filter(utente=user).exists():
+        return False
+    # A new account is saved before its address is recorded: the invitation confirms it.
+    return not EmailAddress.objects.filter(
+        user=user, email__iexact=user.email, verified=False
+    ).exists()
+
+
+def collega_all_accesso(sender, request, user, **kwargs) -> None:
+    """Logging in after opening the invitation, in any way (DEC-575)."""
+    if request is not None and hasattr(request, "session"):
+        collega_invito(request, user)
 
 
 # allauth's emails that can be sent with our settings, and our template for each
@@ -110,21 +133,39 @@ class AccountAdapter(DefaultAccountAdapter):
 
         return invito_in_sessione(request) is not None or in_sessione(request) is not None
 
+    def clean_email(self, email):
+        """Signing up with an invitation takes the invited address only (DEC-575): with
+        another one an account without a person would be born. Not asked of the other
+        forms with an email, nor of who also has a registration code in this session."""
+        from apps.iscrizioni.servizi import in_sessione
+
+        email = super().clean_email(email)
+        if self.request is not None and self.request.path.endswith("/signup"):
+            invito = invito_in_sessione(self.request)
+            if (
+                invito is not None
+                and invito.email.lower() != email.lower()
+                and in_sessione(self.request) is None
+            ):
+                raise ValidationError("Usa l'indirizzo a cui è arrivato l'invito.")
+        return email
+
     def save_user(self, request, user, form, commit=True):
         from apps.iscrizioni.servizi import richiesta_da_sessione
 
         user = super().save_user(request, user, form, commit=commit)
-        if commit:
-            if invito_in_sessione(request) is not None:
-                collega_invito(request, user)
-            else:
-                richiesta_da_sessione(request, user)
+        if commit and not collega_invito(request, user):
+            richiesta_da_sessione(request, user)
         return user
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
     def is_open_for_signup(self, request, sociallogin) -> bool:
-        return invito_in_sessione(request) is not None
+        """Only with the invited address, as for the sign-up with a password (DEC-575)."""
+        invito = invito_in_sessione(request)
+        return invito is not None and (
+            invito.email.lower() == (sociallogin.user.email or "").lower()
+        )
 
     def save_user(self, request, sociallogin, form=None):
         user = super().save_user(request, sociallogin, form=form)

@@ -13,7 +13,7 @@ from django.test import Client
 from django.utils import timezone
 from openpyxl import load_workbook
 
-from apps.accounts.models import User
+from apps.accounts.models import Invito, User
 from apps.accounts.senza_email import nuovo_indirizzo
 from apps.accounts.servizi import email_nella_scheda
 from apps.anagrafica import eccezioni
@@ -322,7 +322,11 @@ def test_creando_l_account_dall_invito(capo, genitrice_senza_account):
         "application/json",
     )
     nuovo = Client()
-    nuovo.post("/api/v1/inviti/accetta", {"token": risposta.json()["token"]}, "application/json")
+    nuovo.post(
+        "/api/v1/inviti/accetta",
+        {"token": Invito.objects.get(pk=risposta.json()["id"]).token},
+        "application/json",
+    )
     esito = nuovo.post(
         "/_allauth/browser/v1/auth/signup",
         {"email": "altra@example.invalid", "password": "una-Password-lunga-9"},

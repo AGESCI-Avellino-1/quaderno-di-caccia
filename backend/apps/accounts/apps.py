@@ -20,3 +20,9 @@ class AccountsConfig(AppConfig):
         from .senza_email import email_confermata
 
         email_confirmed.connect(email_confermata, dispatch_uid="qdc_senza_email")
+
+        from django.contrib.auth.signals import user_logged_in
+
+        from .adapters import collega_all_accesso
+
+        user_logged_in.connect(collega_all_accesso, dispatch_uid="qdc_collega_invito")

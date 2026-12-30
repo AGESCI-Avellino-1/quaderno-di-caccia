@@ -72,7 +72,7 @@ def test_l_admin_capo_impersona_chiunque(admin_non_capo, coca, capogruppo, estra
     Appartenenza.objects.create(
         persona=admin_non_capo, unita=coca, ruolo=RuoloAppartenenza.CAPO, data_inizio=INIZIO_ANNO
     )
-    assert policy.puo_impersonare(admin_non_capo.utente, capogruppo.utente)
+    assert not policy.puo_impersonare(admin_non_capo.utente, capogruppo.utente)  # DEC-577
     assert policy.puo_impersonare(admin_non_capo.utente, estraneo.utente)
 
 

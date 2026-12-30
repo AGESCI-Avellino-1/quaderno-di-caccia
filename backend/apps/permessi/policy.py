@@ -431,11 +431,28 @@ def puo_importare(user) -> bool:
     return e_capogruppo(user) or e_amministratore(user) or e_delegato_censimenti(user)
 
 
+def solo_i_capigruppo_invitano(persona: Persona) -> bool:
+    """Whose account opens more than their own data: a capo of the group, or who holds a
+    role that is not the ragazzi's (DEC-575), today or already decided for later. Asked of
+    the person, not of an account: they do not have one yet."""
+    oggi = date.today()
+    aperti = Q(data_fine__isnull=True) | Q(data_fine__gt=oggi)
+    return (
+        Appartenenza.objects.filter(aperti, persona=persona, ruolo=RuoloAppartenenza.CAPO).exists()
+        or Incarico.objects.filter(aperti, persona=persona)
+        .exclude(ruolo__in=RUOLI_DEI_RAGAZZI)
+        .exists()
+    )
+
+
 def puo_invitare(user, persona: Persona) -> bool:
     """Invitations come from a capogruppo or a capo unità of the person's unit, or of
-    the unit of a child the person is guardian of (DEC-21)."""
+    the unit of a child the person is guardian of (DEC-21); a capo of the group, or who has
+    a group role, only from the capigruppo (DEC-575)."""
     if e_capogruppo(user):
         return True
+    if solo_i_capigruppo_invitano(persona):
+        return False
     attive = Appartenenza.objects.attive()
     unita = set(attive.filter(persona=persona).values_list("unita_id", flat=True))
     unita |= set(attive.filter(persona__tutori__tutore=persona).values_list("unita_id", flat=True))
@@ -492,7 +509,9 @@ def autoiscrizione_consentita(persona: Persona) -> bool:
 
 def puo_generare_link_attivazione(user, persona: Persona) -> bool:
     """A ragazzo under 18 without an account (DEC-309, DEC-117), under 14 only when marked
-    for it (DEC-519): the staff of their unit, the capigruppo, their capo squadriglia."""
+    for it (DEC-519): the staff of their unit, the capigruppo, their capo squadriglia. For
+    an account without an email the link gives a new password (DEC-530): never from the
+    capo squadriglia (DEC-576). Who has a group role, only from the capigruppo (DEC-575)."""
     from apps.accounts.senza_email import account_senza_email
 
     # An account without an email gets a new password from a new link (DEC-530).
@@ -507,11 +526,15 @@ def puo_generare_link_attivazione(user, persona: Persona) -> bool:
         return False
     if e_capogruppo(user):
         return True
+    if solo_i_capigruppo_invitano(persona):
+        return False
     unita = set(
         Appartenenza.objects.attive().filter(persona=persona).values_list("unita_id", flat=True)
     )
     if unita & _unita_servite(user):
         return True
+    if persona.utente_id is not None:
+        return False
     return _membri_squadriglie(squadriglie_guidate(user)).filter(pk=persona.pk).exists()
 
 
@@ -1062,6 +1085,19 @@ def puo_revocare_dispositivi_altrui(user) -> bool:
     """Capigruppo (DEC-23, DEC-97) and the technical administrator, who manages
     accounts (DEC-12)."""
     return e_capogruppo(user) or e_amministratore(user)
+
+
+def calendario_attivo(user) -> bool:
+    """The secret address of the calendar works only for an account with an active member,
+    themself or a child (DEC-578)."""
+    persona = persona_di(user)
+    if persona is None:
+        return False
+    return (
+        Appartenenza.objects.attive()
+        .filter(Q(persona=persona) | Q(persona__in=tutelati(user)))
+        .exists()
+    )
 
 
 # --- Units, staff and roles (DEC-10, DEC-11, DEC-14, DEC-18) ------------------------------
@@ -2103,17 +2139,20 @@ def puo_impersonare_qualcuno(user) -> bool:
 
 
 def puo_impersonare(user, bersaglio) -> bool:
-    """Act as the account `bersaglio`: the capigruppo and the technical administrators
-    anyone with an account; the staff of a unit its ragazzi and their parents. Always a
-    capo already in BuonaStrada, so no data beyond what a capo sees (DEC-09, DEC-12)."""
+    """Act as the account `bersaglio`: the capigruppo anyone with an account; the technical
+    administrators too, but never a capogruppo nor the group's AE (DEC-577); the staff of a
+    unit its ragazzi and their parents. Always a capo already in BuonaStrada, so no data
+    beyond what a capo sees (DEC-09, DEC-12)."""
     if not getattr(user, "is_authenticated", False) or bersaglio is None:
         return False
     if bersaglio.pk == user.pk or not bersaglio.is_active or not e_capo_censito(user):
         return False
     if bersaglio.email == EMAIL_VISIONE:  # the stand-in of DEC-528, nobody's account
         return False
-    if e_capogruppo(user) or e_amministratore(user):
+    if e_capogruppo(user):
         return True
+    if e_amministratore(user):
+        return not e_capogruppo(bersaglio)
     if bersaglio.is_superuser or e_amministratore(bersaglio):
         return False
     return _impersonabili_dallo_staff(user).filter(utente=bersaglio).exists()
@@ -2131,6 +2170,12 @@ def impersonabili_senza_account(user) -> QuerySet[Persona]:
         attivi = Appartenenza.objects.attive().values("persona_id")
         genitori = RelazioneTutela.objects.filter(minore_id__in=attivi).values("tutore_id")
         persone = Persona.objects.filter(Q(pk__in=attivi) | Q(pk__in=genitori))
+        if not e_capogruppo(user):  # never as a capogruppo (DEC-577)
+            persone = persone.exclude(
+                pk__in=Incarico.objects.attivi()
+                .filter(ruolo__in={RuoloIncarico.CAPOGRUPPO, RuoloIncarico.AE_GRUPPO})
+                .values("persona_id")
+            )
     else:
         persone = _impersonabili_dallo_staff(user)
     return persone.filter(utente=None)

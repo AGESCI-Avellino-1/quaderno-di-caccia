@@ -167,9 +167,10 @@ def test_il_link_solo_all_amministratore_tecnico(
     assert risposta.status_code == 200
     link = risposta.json()["link"]
     # The person is told, without the link; the link is written nowhere.
-    assert [m.to for m in mail.outbox] == [["genitore@example.invalid"]]
+    # So are the capigruppo.
+    assert [m.to for m in mail.outbox] == [["genitore@example.invalid"], ["cg@example.invalid"]]
     chiave = link.rsplit("/", 1)[1]
-    assert chiave not in mail.outbox[0].body
+    assert not any(chiave in m.body for m in mail.outbox)
     azione = AzioneAccount.objects.get()
     assert (azione.tipo, azione.motivo) == ("LINK_PASSWORD", "Non riceve le email")
     assert chiave not in str([v.changes for v in LogEntry.objects.get_for_object(azione)])

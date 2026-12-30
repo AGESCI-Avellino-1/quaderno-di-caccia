@@ -626,6 +626,8 @@ def salva_smtp(request, dati: SmtpIn):
         raise HttpError(403, "Il server di posta lo imposta l'amministratore tecnico.")
     _controlla_smtp(dati)
     imp = Impostazioni.carica()
+    if dati.host.strip().casefold() != imp.smtp_host.casefold():
+        imp.smtp_password = ""  # another server: never the old one's password
     imp.smtp_host = dati.host.strip()
     imp.smtp_porta = dati.porta
     imp.smtp_sicurezza = dati.sicurezza
@@ -1268,6 +1270,22 @@ def ia(request):
     return _ia_out()
 
 
+def _indirizzo_ia_ammesso(indirizzo: str) -> bool:
+    """The key and the text travel there: encrypted, except on this same machine."""
+    from urllib.parse import urlsplit
+
+    try:
+        parti = urlsplit(indirizzo)
+        nome = parti.hostname
+    except ValueError:
+        return False
+    if not nome:
+        return False
+    return parti.scheme == "https" or (
+        parti.scheme == "http" and nome in {"localhost", "127.0.0.1", "::1"}
+    )
+
+
 @router.put("/impostazioni/ia", response=IaOut)
 def salva_ia(request, dati: IaIn):
     """Claude or a service with OpenAI's interface; the key encrypted, never sent back."""
@@ -1276,15 +1294,16 @@ def salva_ia(request, dati: IaIn):
     if dati.servizio not in ("", "anthropic", "openai"):
         raise HttpError(400, "Scegli il servizio di IA.")
     indirizzo = dati.indirizzo.strip()
-    if indirizzo and not indirizzo.startswith(("https://", "http://")):
-        raise HttpError(400, "L'indirizzo del servizio comincia con https:// (o http://).")
+    if indirizzo and not _indirizzo_ia_ammesso(indirizzo):
+        raise HttpError(400, "L'indirizzo del servizio comincia con https://.")
     if dati.servizio == "openai" and not dati.modello.strip():
         raise HttpError(400, "Indica il modello del servizio.")
     imp = Impostazioni.carica()
-    if dati.servizio != imp.ia_servizio and not dati.chiave:
-        imp.ia_chiave = ""  # another service: its own key
+    nuovo_indirizzo = indirizzo[:300] if dati.servizio == "openai" else ""
+    if (dati.servizio, nuovo_indirizzo) != (imp.ia_servizio, imp.ia_indirizzo):
+        imp.ia_chiave = ""  # another service or address: its own key, written again
     imp.ia_servizio = dati.servizio
-    imp.ia_indirizzo = indirizzo[:300] if dati.servizio == "openai" else ""
+    imp.ia_indirizzo = nuovo_indirizzo
     imp.ia_modello = dati.modello.strip()[:100]
     if not dati.servizio:
         imp.ia_chiave = ""

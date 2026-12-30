@@ -109,7 +109,7 @@ def test_flusso_invito(capo, ragazza, genitrice_senza_account):
         content_type="application/json",
     )
     assert risposta.status_code == 201, risposta.content
-    token = risposta.json()["token"]
+    token = Invito.objects.get(pk=risposta.json()["id"]).token
 
     browser = Client()
     accettato = browser.post(

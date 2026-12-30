@@ -29,7 +29,10 @@ def test_invito_dall_app_parte_per_email(capo, genitrice_senza_account):
     assert risposta.status_code == 201
     [messaggio] = mail.outbox
     assert messaggio.to == ["mamma@example.invalid"]
-    assert f"/invito/{risposta.json()['token']}" in messaggio.body
+    # The link is in the email only: who invites never sees it (DEC-575).
+    invito = Invito.objects.get()
+    assert f"/invito/{invito.token}" in messaggio.body
+    assert set(risposta.json()) == {"id", "email", "scadenza"}
     assert genitrice_senza_account.nome in messaggio.body
 
 

@@ -110,7 +110,9 @@ export default defineConfig(async ({ command }) => ({
         importScripts: ['/push-sw.js'],
         // The service worker caches the app shell only. Data for offline use lives in
         // IndexedDB (src/offline), never in the HTTP cache.
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        // The .mjs is pdf.js's worker (1.2 MB): the scans in the envelope for the hospital may be
+        // PDFs, to open with no network (DEC-595).
+        globPatterns: ['**/*.{js,mjs,css,html,png,svg,woff2}'],
         // One device needs one image, and iOS keeps it by itself: not worth two more MB each.
         // The patrols' animals: only those in use reach the device (DEC-353), through this
         // cache, filled by pwa/animali.ts. Not personal data; the app's only API path here.

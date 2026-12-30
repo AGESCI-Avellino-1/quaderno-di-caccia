@@ -5,8 +5,10 @@
  * - `cache`: last server answer per read, shown when the network is missing.
  * - `protezione`: the vault configuration (wrapped keys, attempts, offline expiry).
  * - `meta`: non-personal facts about this device (its id on the server).
+ * - `buste`, `scansioni`: the envelopes for the hospital, with the moment they go, and their
+ *   scans (DEC-595, offline/buste.ts).
  *
- * Every payload in `coda` and `cache` is encrypted with the vault key
+ * Every payload in `coda`, `cache`, `buste` and `scansioni` is encrypted with the vault key
  * (src/sicurezza/cassaforte.ts): without the PIN or the fingerprint they are unreadable.
  */
 import Dexie, { type EntityTable } from 'dexie'
@@ -62,11 +64,30 @@ export interface VoceMeta {
   valore: string
 }
 
+/** The forms of an envelope. In clear only the event's number and the dates, to delete it
+ * without the key. */
+export interface VoceBusta {
+  evento: number
+  valore: Cifrato
+  scaricata_il: string
+  scade_il: string
+}
+
+/** A scan of an envelope, apart: they are big, and read one at a time. */
+export interface VoceScansione {
+  /** `busta:{event}:{file}`, numbers only: also the context of the encryption. */
+  chiave: string
+  evento: number
+  valore: Cifrato
+}
+
 export class DatabaseQdc extends Dexie {
   coda!: EntityTable<OperazioneInCoda, 'id'>
   cache!: EntityTable<VoceCache, 'chiave'>
   protezione!: EntityTable<ConfigurazioneProtezione, 'id'>
   meta!: EntityTable<VoceMeta, 'chiave'>
+  buste!: EntityTable<VoceBusta, 'evento', VoceBusta>
+  scansioni!: EntityTable<VoceScansione, 'chiave'>
 
   constructor(nome = 'qdc') {
     super(nome)
@@ -78,6 +99,10 @@ export class DatabaseQdc extends Dexie {
         await tx.table('coda').clear()
         await tx.table('cache').clear()
       })
+    // v3: the envelopes; the whole medical forms are no longer kept (DEC-594).
+    this.version(3)
+      .stores({ buste: 'evento', scansioni: 'chiave, evento' })
+      .upgrade((tx) => tx.table('cache').where('chiave').startsWith('sanitarie:').delete())
   }
 }
 
@@ -89,6 +114,8 @@ export async function svuotaDatiLocali(database: DatabaseQdc = db): Promise<void
   await Promise.all([
     database.coda.clear(),
     database.cache.clear(),
+    database.buste.clear(),
+    database.scansioni.clear(),
     database.protezione.clear(),
     svuotaImmaginiTotem(),
   ])

@@ -48,6 +48,17 @@ export function osservaRisposte(osservatore: OsservatoreRisposte): () => void {
   }
 }
 
+/** A file to keep encrypted on the device (DEC-595), whole or not at all. */
+export async function richiestaFile(percorso: string): Promise<Blob> {
+  const risposta = await fetch(percorso, { credentials: 'same-origin' })
+  const dati = risposta.ok
+    ? null
+    : leggiCorpo(await risposta.text(), risposta.headers.get('Content-Type'))
+  for (const osservatore of osservatori) await osservatore(risposta, dati)
+  if (!risposta.ok) throw new ErroreApi(risposta.status, dati)
+  return risposta.blob()
+}
+
 const METODI_SICURI = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 export interface OpzioniRichiesta {

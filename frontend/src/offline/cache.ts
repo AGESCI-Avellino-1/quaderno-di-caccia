@@ -41,6 +41,12 @@ export async function leggiDallaCache<T>(
   return { dati: await decifraValore<T>(voce.valore, chiave), copiaDel: voce.aggiornata_il }
 }
 
+/** What the user may see changed (DEC-594): every copy of answers goes. Never the queue: the
+ * changes not sent yet are the user's own, and the server decides on each. */
+export async function svuotaCache(database: DatabaseQdc = dbPredefinito): Promise<void> {
+  await database.cache.clear()
+}
+
 export const SERVER_IRRAGGIUNGIBILE = new Set([502, 503, 504])
 
 export async function leggiConCache<T>(

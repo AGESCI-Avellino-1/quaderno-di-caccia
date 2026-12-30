@@ -19,6 +19,7 @@ import {
 import ImmagineAnimale from '@/components/ImmagineAnimale.vue'
 import ConvocazioneRiunione from '@/components/ConvocazioneRiunione.vue'
 import OrdineDelGiorno from '@/components/OrdineDelGiorno.vue'
+import BustaOspedale from '@/components/BustaOspedale.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import ReperibilitaEvento from '@/components/ReperibilitaEvento.vue'
 import VerbaleRiunione from '@/components/VerbaleRiunione.vue'
@@ -724,6 +725,7 @@ useGruppiPagina('evento', () => {
                 Schede sanitarie dei partecipanti
               </a>
             </div>
+            <BustaOspedale v-if="evento.busta" :evento="evento.id" :busta="evento.busta" />
             <div v-if="evento.puo_presenze && !evento.annullato" class="d-flex gap-3 mb-3">
               <button
                 type="button"

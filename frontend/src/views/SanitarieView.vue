@@ -10,13 +10,12 @@ import {
   type Allergia,
   type Farmaco,
   type GenitoreScheda,
-  type Sanitarie,
   type SanitarieIn,
   type TipoAllergia,
 } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
 import { useNomePersona } from '@/composables/useNomePagina'
-import { leggiConCache, salvaInCache } from '@/offline/cache'
+import { leggiConCache } from '@/offline/cache'
 import { scrivi } from '@/offline/outbox'
 
 // Parents, the adult member, or a capo transcribing the signed paper form (DEC-50, DEC-55):
@@ -97,25 +96,25 @@ const fissi = reactive<Record<number, string>>({})
 onMounted(async () => {
   const [persona, sanitarie] = await Promise.all([
     esegui(() => leggiConCache(`persona:${props.id}`, () => api.persona(props.id))),
-    esegui(() => leggiConCache(`sanitarie:${props.id}`, () => api.sanitarie(props.id))),
+    // From the server only: the whole form is never kept on the device (DEC-594).
+    esegui(() => api.sanitarie(props.id)),
   ])
   if (persona) nome.value = `${persona.dati.nome} ${persona.dati.cognome}`
   if (sanitarie) {
-    if (!sanitarie.dati.puo_modificare) {
+    if (!sanitarie.puo_modificare) {
       errore.value = 'Puoi leggere queste informazioni ma non modificarle.'
       return
     }
-    modulo.nessuna_allergia = sanitarie.dati.nessuna_allergia
-    modulo.nessun_farmaco = sanitarie.dati.nessun_farmaco
-    // Copies saved before this field existed do not have it.
-    modulo.esigenze_alimentari = sanitarie.dati.esigenze_alimentari ?? ''
-    modulo.allergie = sanitarie.dati.allergie.map((a) => ({ ...a }))
-    modulo.farmaci = sanitarie.dati.farmaci.map((f) => ({ ...f }))
-    for (const campo of CAMPI_TESTO) modulo[campo] = sanitarie.dati[campo] ?? ''
-    modulo.antitetanica = sanitarie.dati.antitetanica ?? null
-    for (const campo of CAMPI_SI_NO) modulo[campo] = sanitarie.dati[campo] ?? null
-    modulo.antitetanica_data = sanitarie.dati.antitetanica_data ?? null
-    genitori.value = sanitarie.dati.genitori ?? []
+    modulo.nessuna_allergia = sanitarie.nessuna_allergia
+    modulo.nessun_farmaco = sanitarie.nessun_farmaco
+    modulo.esigenze_alimentari = sanitarie.esigenze_alimentari ?? ''
+    modulo.allergie = sanitarie.allergie.map((a) => ({ ...a }))
+    modulo.farmaci = sanitarie.farmaci.map((f) => ({ ...f }))
+    for (const campo of CAMPI_TESTO) modulo[campo] = sanitarie[campo] ?? ''
+    modulo.antitetanica = sanitarie.antitetanica ?? null
+    for (const campo of CAMPI_SI_NO) modulo[campo] = sanitarie[campo] ?? null
+    modulo.antitetanica_data = sanitarie.antitetanica_data ?? null
+    genitori.value = sanitarie.genitori ?? []
     for (const g of genitori.value) fissi[g.id] = g.telefono_fisso
     caricata.value = true
   }
@@ -177,16 +176,6 @@ async function salva() {
     }),
   )
   if (!risultato) return
-  // Keep the device copy in step, so the change is visible offline too.
-  const copia: Sanitarie = {
-    ...dati,
-    genitori: genitori.value,
-    compilate: true,
-    puo_modificare: true,
-    inserite_da: null,
-    aggiornate_il: new Date().toISOString(),
-  }
-  await salvaInCache(`sanitarie:${props.id}`, copia)
   if (risultato.inCoda) {
     esito.value = 'Salvato su questo dispositivo: verrà inviato appena c’è la rete.'
     return

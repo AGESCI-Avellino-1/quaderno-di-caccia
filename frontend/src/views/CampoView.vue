@@ -6,6 +6,7 @@ import { api, nomeUnita, type Campo, type SchedaCampo, type Unita } from '@/api/
 import SchedaSanitaria from '@/components/SchedaSanitaria.vue'
 import Telefono from '@/components/Telefono.vue'
 import { useErrore } from '@/composables/useErrore'
+import { busteSulDispositivo, type BustaSulDispositivo } from '@/offline/buste'
 import { leggiConCache, leggiDallaCache } from '@/offline/cache'
 import { protetta } from '@/sicurezza/cassaforte'
 
@@ -36,6 +37,8 @@ const haDati = (p: SchedaCampo) =>
   p.sanitarie.allergie.length > 0 ||
   p.sanitarie.farmaci.length > 0 ||
   !!p.sanitarie.esigenze_alimentari
+// A capo's is not «still to fill in»: this user may not read it (DEC-593).
+const manca = (p: SchedaCampo) => !p.sanitarie.compilate && !p.sanitarie_riservate
 const haGrave = (p: SchedaCampo) => p.sanitarie.allergie.some((a) => a.gravita === 'GRAVE')
 
 const persone = computed(() => {
@@ -43,12 +46,13 @@ const persone = computed(() => {
   return (campo.value?.persone ?? []).filter(
     (p) =>
       (!testo || `${p.cognome} ${p.nome}`.toLowerCase().includes(testo)) &&
-      (!soloConDati.value || haDati(p) || !p.sanitarie.compilate),
+      (!soloConDati.value || haDati(p) || manca(p)),
   )
 })
-const nonCompilate = computed(
-  () => (campo.value?.persone ?? []).filter((p) => !p.sanitarie.compilate).length,
-)
+const nonCompilate = computed(() => (campo.value?.persone ?? []).filter(manca).length)
+
+// The envelopes for the hospital kept on this device (DEC-595).
+const buste = ref<BustaSulDispositivo[]>([])
 
 async function mostraCopia() {
   campo.value = null
@@ -72,6 +76,7 @@ async function aggiorna() {
 }
 
 onMounted(async () => {
+  buste.value = await busteSulDispositivo().catch(() => [])
   const lette = await esegui(() => leggiConCache('unita', api.unita))
   if (lette) unita.value = lette.dati
   await mostraCopia()
@@ -94,6 +99,20 @@ watch(scelta, async (valore) => {
       </div>
     </div>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
+
+    <section v-if="buste.length" class="card card-body mb-5">
+      <h2 class="h6">Buste per l'ospedale su questo dispositivo</h2>
+      <ul class="list-unstyled mb-0">
+        <li v-for="b in buste" :key="b.evento">
+          <RouterLink :to="{ name: 'busta-ospedale', params: { id: b.evento } }">{{
+            b.titolo
+          }}</RouterLink>
+          <span class="small fg-2">
+            · scaricata il {{ new Date(b.scaricata_il).toLocaleString('it-IT') }}</span
+          >
+        </li>
+      </ul>
+    </section>
 
     <div class="row g-3 mb-5">
       <div class="col-12 md:col-5">
@@ -164,7 +183,10 @@ watch(scelta, async (valore) => {
                   <span class="testo-a-capo">{{ p.regole_rapporto }}</span>
                 </div>
               </div>
-              <SchedaSanitaria :dati="p.sanitarie" compatta />
+              <p v-if="p.sanitarie_riservate" class="fg-2 small mb-0">
+                Scheda sanitaria riservata: la leggono l'interessato e i capigruppo.
+              </p>
+              <SchedaSanitaria v-else :dati="p.sanitarie" compatta />
               <ul v-if="p.contatti.length" class="list-unstyled small mb-0 mt-3">
                 <li v-for="(c, i) in p.contatti" :key="i">
                   {{ c.nome }} ({{ c.relazione }}):

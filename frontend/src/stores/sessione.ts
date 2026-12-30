@@ -10,10 +10,20 @@ import { computed, ref, watch } from 'vue'
 
 import { allauth } from '@/api/allauth'
 import { api, type Profilo } from '@/api/qdc'
-import { leggiConCache } from '@/offline/cache'
+import { controllaBuste } from '@/offline/buste'
+import { leggiConCache, leggiDallaCache, salvabile, svuotaCache } from '@/offline/cache'
 import * as cassaforte from '@/sicurezza/cassaforte'
 import { impostaImpersonazione } from '@/sicurezza/impersonazione'
 import { dimenticaIscrizione } from '@/pwa/notifiche'
+
+/** The fingerprint of the permissions the copies on this device were made with. */
+async function improntaSalvata(): Promise<string | undefined> {
+  try {
+    return (await leggiDallaCache<Profilo>('profilo'))?.dati.impronta_permessi
+  } catch {
+    return undefined
+  }
+}
 
 export const useSessioneStore = defineStore('sessione', () => {
   const profilo = ref<Profilo | null>(null)
@@ -46,9 +56,13 @@ export const useSessioneStore = defineStore('sessione', () => {
       }
       // The flag is set before the copy would be saved: while acting as another user
       // the profile (and everything else) stays off the device.
+      const prima = await improntaSalvata()
       const letto = await leggiConCache('profilo', async () => {
         const dati = await api.profilo()
         impostaImpersonazione(!!dati.impersonazione)
+        // The roles, the units served or the children changed: the copies made with the old
+        // ones go before anything shows (DEC-594). Also those of an app older than this.
+        if (salvabile() && prima !== dati.impronta_permessi) await svuotaCache()
         return dati
       })
       // Another account on this device: the previous one's data must go (DEC-97). Not
@@ -59,6 +73,8 @@ export const useSessioneStore = defineStore('sessione', () => {
       }
       profilo.value = letto.dati
       profiloDel.value = letto.copiaDel
+      // The envelopes for the hospital whose event or role is over (DEC-595).
+      if (letto.copiaDel === null) void controllaBuste().catch(() => {})
     } catch {
       profilo.value = null
     } finally {

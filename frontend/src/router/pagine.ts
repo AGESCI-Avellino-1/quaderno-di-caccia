@@ -89,6 +89,7 @@ export const PAGINE: Record<string, Pagina> = {
   'mie-quote': { titolo: 'Le mie quote' },
   eventi: { titolo: 'Eventi' },
   evento: { titolo: 'Evento', sopra: 'eventi' },
+  'busta-ospedale': { titolo: "Busta per l'ospedale", sopra: 'evento', soloCapi: true },
   calendario: { titolo: 'Calendario', sopra: 'eventi' },
   buonacaccia: { titolo: 'Eventi su BuonaCaccia', sopra: 'eventi' },
   'da-iscrivere-bc': { titolo: 'Da iscrivere su BuonaCaccia', sopra: 'buonacaccia' },

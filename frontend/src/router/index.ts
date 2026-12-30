@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
 import { titoloPagina } from '@/navigazione/menu'
+import { eliminaScadute } from '@/offline/buste'
 import * as cassaforte from '@/sicurezza/cassaforte'
 import { controllaRevoca } from '@/sicurezza/dispositivo'
 import { useSessioneStore } from '@/stores/sessione'
@@ -477,6 +478,14 @@ const router = createRouter({
       props: (rotta) => ({ id: Number(rotta.params.id) }),
     },
     {
+      // The envelope for the hospital kept on this device, read also offline (DEC-595).
+      path: '/eventi/:id(\\d+)/busta',
+      name: 'busta-ospedale',
+      component: () => import('@/views/BustaOspedaleView.vue'),
+      props: (rotta) => ({ id: Number(rotta.params.id) }),
+      meta: { richiede: 'capo' },
+    },
+    {
       // The capi's file: the capo and the whole Co.Ca. (DEC-206, the API decides).
       path: '/persone/:id(\\d+)/fascicolo-capo',
       name: 'fascicolo-capo',
@@ -725,6 +734,7 @@ router.beforeEach(async (verso) => {
   if (!inizializzata) {
     await cassaforte.inizializza() // also wipes data past the offline expiry (DEC-97)
     await controllaRevoca() // a lost phone wipes itself here, before the PIN is asked
+    await eliminaScadute().catch(() => {}) // envelopes past their day, no key needed (DEC-595)
     inizializzata = true
     void useSitoStore().carica() // public: the login page has the title too
   }

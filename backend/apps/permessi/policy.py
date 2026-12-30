@@ -8,6 +8,7 @@ from datetime import date
 from enum import StrEnum
 
 from django.db.models import Exists, Q, QuerySet
+from django.utils import timezone
 
 from apps.anagrafica.models import (
     CAMPI_BUONASTRADA,
@@ -803,9 +804,39 @@ def puo_indicare_redattore(user, evento) -> bool:
     return bool(set(_unita_ids_evento(evento)) & _unita_servite(user))
 
 
+def _socio_attivo(persona: Persona | None) -> bool:
+    return persona is not None and Appartenenza.objects.attive().filter(persona=persona).exists()
+
+
+def _figli_attivi(user) -> QuerySet[Persona]:
+    """The children who are members today (DEC-590)."""
+    return tutelati(user).filter(pk__in=Appartenenza.objects.attive().values("persona_id"))
+
+
+def _titolo_per_riunione(user, evento) -> bool:
+    """Having been invited, or chosen to write, still counts (DEC-589, DEC-590): at the Co.Ca.
+    and at a staff meeting while a capo in BuonaStrada; at a meeting of the parents or at the
+    assembly while a member or the parent of one; elsewhere while an active member."""
+    from apps.verbali.models import TipoVerbale
+    from apps.verbali.servizi import tipo_di
+
+    tipo = tipo_di(evento)
+    if tipo in (TipoVerbale.COCA, TipoVerbale.STAFF):
+        return e_capo_censito(user)
+    if _socio_attivo(persona_di(user)):
+        return True
+    return tipo in (TipoVerbale.GENITORI, TipoVerbale.ASSEMBLEA) and _figli_attivi(user).exists()
+
+
 def e_redattore(user, verbale) -> bool:
+    """Chosen to write the minutes, while they still have to do with that meeting (DEC-589);
+    afterwards who chooses the writer goes on with them."""
     persona = persona_di(user)
-    return persona is not None and verbale.redattore_id == persona.pk
+    return (
+        persona is not None
+        and verbale.redattore_id == persona.pk
+        and _titolo_per_riunione(user, verbale.evento)
+    )
 
 
 def puo_scrivere_verbale(user, verbale) -> bool:
@@ -817,7 +848,7 @@ def puo_scrivere_verbale(user, verbale) -> bool:
 def puo_leggere_verbale(user, verbale) -> bool:
     """In draft: who writes it, who chooses and the capi. Definitive: the capi; for the
     councils also who was invited; for a patrol its members and their parents; the Co.Ca.
-    is for the capi only (DEC-323, DEC-324)."""
+    is for the capi only (DEC-323, DEC-324). Never who left the group (DEC-590)."""
     from apps.verbali.models import TipoVerbale
     from apps.verbali.servizi import tipo_di
 
@@ -836,7 +867,7 @@ def puo_leggere_verbale(user, verbale) -> bool:
         persona = persona_di(user)
         return (
             verbale.definitivo
-            and persona is not None
+            and e_capo_censito(user)
             and evento.partecipazioni.filter(persona=persona).exists()
         )
     if tipo == TipoVerbale.SCELTI:
@@ -854,14 +885,18 @@ def puo_leggere_verbale(user, verbale) -> bool:
         return False
     invitati = evento.partecipazioni.values("persona_id")
     persona = persona_di(user)
-    if persona is not None and invitati.filter(persona=persona).exists():
+    if (
+        persona is not None
+        and invitati.filter(persona=persona).exists()
+        and _titolo_per_riunione(user, evento)
+    ):
         return True
     if tipo != TipoVerbale.SQUADRIGLIA:
         return False
     if squadriglie_di(user).filter(pk=evento.squadriglia_id).exists():
         return True
     membri = AppartenenzaSquadriglia.objects.attive().filter(squadriglia=evento.squadriglia_id)
-    figli = tutelati(user).filter(
+    figli = _figli_attivi(user).filter(
         Q(pk__in=invitati.values("persona_id")) | Q(pk__in=membri.values("persona_id"))
     )
     return any(genitori_vedono(figlio, "scheda") for figlio in figli)
@@ -944,16 +979,23 @@ def puo_gestire_convocazione(user, evento) -> bool:
 
 
 def puo_leggere_convocazione(user, evento) -> bool:
-    """Attachments of the convocation: who is invited and the capi, before any minutes."""
+    """Attachments of the convocation: who is invited, while in the group (DEC-590), and the
+    capi, before any minutes."""
     if e_capo(user) and not e_capo_in_attesa(user):
         return True
     persona = persona_di(user)
-    if persona is not None and evento.partecipazioni.filter(persona=persona).exists():
+    if (
+        persona is not None
+        and evento.partecipazioni.filter(persona=persona).exists()
+        and _titolo_per_riunione(user, evento)
+    ):
         return True
     return puo_gestire_convocazione(user, evento)
 
 
 def puo_vedere_accessi_verbale(user) -> bool:
+    """Who read the minutes of the Co.Ca., of a staff or of people chosen (DEC-329,
+    DEC-592)."""
     return e_capogruppo(user)
 
 
@@ -1071,6 +1113,18 @@ def puo_revocare_dispositivi_altrui(user) -> bool:
 def puo_vedere_organizzazione(user) -> bool:
     """Units, staff and roles: any capo (DEC-09)."""
     return e_capo(user)
+
+
+def vede_avvisi_sulle_persone(user) -> bool:
+    """The warnings of the unit's page that say something of a person (their sex, their
+    birthday, no account): not a capo in attesa (DEC-123)."""
+    return e_capo_censito(user)
+
+
+def puo_cercare_assistenti(user) -> bool:
+    """Which capi are priests, from their profession: only who may appoint an assistente
+    ecclesiastico, of the group or of a unit (DEC-281, DEC-296)."""
+    return e_capogruppo(user) or e_capo_unita(user)
 
 
 def puo_esportare_incarichi(user) -> bool:
@@ -1795,7 +1849,10 @@ def eventi_visibili(user):
     involved in (invited, not taking part or not invited, with the reason). A staff
     meeting only who is invited, the staff of its units and the capigruppo (DEC-401); a
     meeting of people chosen who is invited, the parents of the minors invited, who created it
-    and the capigruppo (DEC-430)."""
+    and the capigruppo (DEC-430). Who left the group sees none, not even the past ones: one's
+    own while an active member, the children's while they are; a parent who is not a member
+    only the meetings the parents are invited to; the Co.Ca.'s and the staffs' only the capi
+    (DEC-590)."""
     from apps.eventi.models import Evento
 
     if e_capo(user):
@@ -1804,12 +1861,25 @@ def eventi_visibili(user):
         return Evento.objects.exclude(
             Q(cerchia="STAFF") & ~Q(pk__in=_riunioni_di_staff_visibili(user))
         ).exclude(Q(cerchia="SCELTI") & ~Q(pk__in=_selezionati_visibili(user)))
-    persone = [p.pk for p in tutelati(user) if genitori_vedono(p, "scheda")]
+    figli = list(_figli_attivi(user))
+    visibili = Q(
+        partecipazioni__persona_id__in=[p.pk for p in figli if genitori_vedono(p, "scheda")]
+    )
     propria = persona_di(user)
-    if propria is not None:
-        persone.append(propria.pk)
+    if _socio_attivo(propria):
+        visibili |= Q(partecipazioni__persona=propria)
+    elif propria is not None and figli:
+        visibili |= Q(partecipazioni__persona=propria, cerchia__in=("GENITORI", "SOCI"))
+    # Of the Co.Ca. alone: with another unit it is also of that unit's members.
+    con_altre = Evento.objects.filter(unita__in=Unita.objects.exclude(tipo=TipoUnita.COMUNITA_CAPI))
+    della_coca = Evento.objects.filter(
+        unita__tipo=TipoUnita.COMUNITA_CAPI, livello="UNITA", cerchia="TUTTI"
+    ).exclude(pk__in=con_altre.values("pk"))
     return (
-        Evento.objects.filter(partecipazioni__persona_id__in=persone)
+        Evento.objects.filter(visibili)
+        .exclude(cerchia="STAFF")
+        .exclude(livello="BRANCA", branca=Branca.COCA)
+        .exclude(pk__in=della_coca.values("pk"))
         .exclude(Q(cerchia="SCELTI") & ~Q(pk__in=_selezionati_visibili(user)))
         .distinct()
     )
@@ -1818,9 +1888,9 @@ def eventi_visibili(user):
 def _selezionati_visibili(user):
     from apps.eventi.models import Evento
 
-    persone = [p.pk for p in tutelati(user) if p.e_minorenne()]
+    persone = [p.pk for p in _figli_attivi(user) if p.e_minorenne()]
     propria = persona_di(user)
-    if propria is not None:
+    if _socio_attivo(propria):  # DEC-590
         persone.append(propria.pk)
     visibili = Q(partecipazioni__persona_id__in=persone)
     if e_capo_censito(user):
@@ -1882,6 +1952,17 @@ def puo_vedere_partecipanti(user, evento) -> bool:
         evento.squadriglia_id is not None
         and squadriglie_guidate(user).filter(pk=evento.squadriglia_id).exists()
     )
+
+
+def vede_motivo_partecipazione(user, persona: Persona) -> bool:
+    """Why a member was not invited or does not take part (DEC-137): the family and the capi
+    already in BuonaStrada, never the CSQ, a capo in attesa or who marks the attendance."""
+    if e_capo_censito(user):
+        return True
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE:
+        return genitori_vedono(persona, "scheda")
+    return livello == LivelloAccesso.PROPRIO
 
 
 def puo_vedere_tabella_partecipanti(user, evento) -> bool:
@@ -2040,8 +2121,10 @@ def puo_gestire_evento_buonacaccia(user, evento) -> bool:
     one of its participants."""
     if not getattr(user, "is_authenticated", False):
         return False
-    if e_capogruppo(user) or evento.creato_da_id == user.pk:
+    if e_capogruppo(user):
         return True
+    if evento.creato_da_id == user.pk and puo_creare_evento_buonacaccia(user):
+        return True  # while they could still create one (DEC-590)
     return any(
         puo_gestire_iscrizione_buonacaccia(user, p.persona)
         for p in evento.partecipazioni.select_related("persona")
@@ -2068,6 +2151,12 @@ def puo_scrivere_scheda(user, persona: Persona) -> bool:
     registration, e.g. copying a paper form for a family that does not use the app
     (DEC-169)."""
     return puo_rispondere_scheda(user, persona) or puo_gestire_iscrizione_buonacaccia(user, persona)
+
+
+def lettura_di_famiglia(user, persona: Persona) -> bool:
+    """The person or a parent reading what is about them: it does not go in the log of the
+    readings (DEC-101, DEC-592), unless the app is used as them."""
+    return _livello_personale(user, persona) != LivelloAccesso.NESSUNO
 
 
 def vede_presentazione_buonacaccia(user) -> bool:
@@ -2184,6 +2273,21 @@ def vede_mete_riservate(user, persona: Persona) -> bool:
     if livello == LivelloAccesso.TUTORE:
         return genitori_vedono(persona, "scheda")
     return livello == LivelloAccesso.PROPRIO
+
+
+def vede_progressione_intera(user, persona: Persona) -> bool:
+    """The whole Progressione: the ragazzo, the parents and the capi. The CSQ reads of their
+    patrol only mete, impegni, specialità and brevetti E/G (DEC-13, DEC-588), plus what later
+    decisions gave them: the badges told and not received (DEC-556), the current tappa in the
+    patrol's list (DEC-564)."""
+    return vede_mete_riservate(user, persona)
+
+
+def vede_sintesi_passaggio(user) -> bool:
+    """The summary written for the new capi at a passage: the capi already in BuonaStrada
+    only, never the ragazzo, the parents or the CSQ, also for those already written
+    (DEC-588)."""
+    return e_capo_censito(user)
 
 
 def vede_riservato_punto_strada(user, persona: Persona) -> bool:
@@ -2366,16 +2470,40 @@ def puo_scrivere_nota_csq(user, persona: Persona) -> bool:
     return (propria is None or propria.pk != persona.pk) and _csq_di(user, persona)
 
 
+def _autore_in_servizio(user, nota) -> bool:
+    """`user`, who wrote the note, still reads and changes it (DEC-589): a staff note while a
+    capo of the group, whatever their unit is now; a CSQ's while in the reparto they were in
+    when they wrote it ([da verificare]: the reparto of that day, the note does not keep it)."""
+    if nota.tipo == "STAFF":
+        return _capo_pieno(user)
+    persona = persona_di(user)
+    if persona is None:
+        return False
+    allora = Appartenenza.objects.attive(timezone.localdate(nota.creato_il)).filter(
+        persona=persona, unita__tipo=TipoUnita.REPARTO
+    )
+    return (
+        Appartenenza.objects.attive()
+        .filter(
+            persona=persona,
+            ruolo=RuoloAppartenenza.RAGAZZO,
+            unita__in=allora.values("unita_id"),
+        )
+        .exists()
+    )
+
+
 def note_visibili(user, persona: Persona):
     """The notes on `persona` the user may read: the Co.Ca. all of them (DEC-09); the
     ragazzo, the parents (of an adult as chosen, DEC-26) and the CSQ what was shared
-    with them (DEC-39, DEC-40); the author their own."""
+    with them (DEC-39, DEC-40); the author their own while in service (DEC-589)."""
     from apps.note.models import Nota, TipoNota
 
     note = Nota.objects.filter(persona=persona)
     if _capo_pieno(user):
         return note
-    filtro = Q(autore_id=getattr(user, "pk", None))
+    proprie = note.filter(autore_id=getattr(user, "pk", None))
+    filtro = Q(pk__in=[n.pk for n in proprie if _autore_in_servizio(user, n)])
     livello = _livello_personale(user, persona)
     if livello == LivelloAccesso.PROPRIO:
         filtro |= Q(visibile_ragazzo=True)
@@ -2387,8 +2515,12 @@ def note_visibili(user, persona: Persona):
 
 
 def puo_modificare_nota(user, nota) -> bool:
-    """Only the author changes or removes it (DEC-198)."""
-    return nota.autore_id is not None and nota.autore_id == getattr(user, "pk", None)
+    """Only the author changes or removes it (DEC-198), while in service; afterwards, or with
+    the account gone, who writes the staff notes on that person: the unit's staff and the
+    capigruppo. The author's name stays (DEC-589)."""
+    if nota.autore_id is not None and _autore_in_servizio(nota.autore, nota):
+        return nota.autore_id == getattr(user, "pk", None)
+    return puo_scrivere_nota_staff(user, nota.persona)
 
 
 def puo_cambiare_visibilita_nota(user, nota) -> bool:

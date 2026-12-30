@@ -8,12 +8,13 @@ BuonaStrada stays with the national office.
 
 from auditlog.context import disable_auditlog
 from auditlog.models import LogEntry
+from axes.models import AccessAttempt, AccessFailureLog, AccessLog
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import BooleanField, Q
 from django.utils import timezone
 
-from apps.accounts.models import Invito
+from apps.accounts.models import AzioneAccount, Invito, LinkAttivazione
 from apps.anagrafica.models import (
     CAMPI_BUONASTRADA,
     ETICHETTE_CAMPI,
@@ -26,30 +27,107 @@ from apps.anagrafica.models import (
     Persona,
     PreferenzeEmail,
     RelazioneTutela,
+    UscitaDalGruppo,
     VisibilitaGenitori,
 )
 from apps.anagrafica.servizi import come_testo, telefono_in_squadriglia
+from apps.archivio.models import Archiviazione
 from apps.buonacaccia.models import (
     EventoBuonaCaccia,
     IscrizioneBuonaCaccia,
     QuotaFormazione,
 )
+from apps.core import storico
 from apps.core.anno import AnnoAssociativo
 from apps.dispositivi.models import Dispositivo
+from apps.eventi.models import DelegaSquadriglia, MembroAltaSquadriglia, MembroSestiglia
 from apps.fascicolo.models import Formazione, ProgettoCapo, ServizioPassato
 from apps.gruppi_google.models import MembroLista, SceltaPersona, Uscita
-from apps.iscrizioni.models import RichiestaIscrizione
+from apps.impersonazione.models import Impersonazione
+from apps.iscrizioni.models import PassaggioInCoca, RichiestaIscrizione
 from apps.note.models import Nota, RegoleRapporto
+from apps.notifiche.models import PreferenzePush
 from apps.organizzazione.models import Incarico, RuoloIncarico
 from apps.permessi.models import AccessoDatoSensibile
-from apps.quote.models import Credito, OrdinePayPal, Quota
+from apps.privacy.models import CensimentoSocio
+from apps.quote.models import (
+    Agevolazione,
+    Credito,
+    LegameConiugale,
+    OrdinePayPal,
+    Quota,
+    SegnalazionePagamento,
+    StatoSegnalazione,
+)
 from apps.sanitaria.models import AllegatoSanitario, InformazioniSanitarie, ReperibilitaEvento
 from apps.scoutshop.servizi import riunisci, stato_per_la_famiglia, valide
-from apps.tribu.models import Totem
+from apps.tribu.models import ModificaTotem, Totem
 from apps.verbali.models import Verbale
 from apps.verbali.servizi import alla_cancellazione, verbali_col_nome
 
 from .models import RichiestaDiritti
+
+# Every model with a link to a person is in one of these two: which section of the export it is
+# in, or why it is not (tests/test_storico.py).
+NEL_FASCICOLO = {
+    "accounts.Invito": "inviti",
+    "accounts.LinkAttivazione": "link_personali",
+    "anagrafica.Appartenenza": "unita",
+    "anagrafica.AppartenenzaSquadriglia": "squadriglie",
+    "anagrafica.CorrezioneAnagrafica": "correzioni_ai_dati",
+    "anagrafica.DerogaSquadriglia": "eccezioni_squadriglia",
+    "anagrafica.EccezioneUnita": "eccezioni_unita",
+    "anagrafica.FotoProfilo": "foto_profilo",
+    "anagrafica.PeriodoPercorso": "percorso_scout",
+    "anagrafica.PreferenzeEmail": "email_scelte",
+    "anagrafica.RelazioneTutela": "genitori_e_tutori",
+    "anagrafica.UscitaDalGruppo": "uscite_dal_gruppo",
+    "anagrafica.VisibilitaGenitori": "visibilita_ai_genitori",
+    "babbonatale.Partecipante": "babbo_natale_segreto",
+    "buonacaccia.DaIscrivere": "da_iscrivere_su_buonacaccia",
+    "buonacaccia.EventoBuonaCaccia": "promemoria_buonacaccia",
+    "cassa.SpesaAnticipata": "spese_anticipate",
+    "cerimonie.PartecipazioneVoce": "cerimonie_vissute",
+    "cerimonie.VoceLibro": "cerimonie_e_tradizioni",
+    "diritti.RichiestaDiritti": "richieste_dei_diritti",
+    "eventi.DelegaSquadriglia": "deleghe_per_le_presenze",
+    "eventi.MembroAltaSquadriglia": "alta_squadriglia",
+    "eventi.MembroSestiglia": "sestiglie",
+    "eventi.Partecipazione": "inviti_agli_eventi",
+    "eventi.Presenza": "presenze",
+    "eventi.PresenzeAnnue": "presenze_degli_anni_passati",
+    "fascicolo.Formazione": "formazione_capi",
+    "fascicolo.ProgettoCapo": "progetto_del_capo",
+    "fascicolo.ServizioPassato": "servizio_ricostruito",
+    "gruppi_google.SceltaPersona": "mailing_list",
+    "gruppi_google.Uscita": "mailing_list",
+    "iscrizioni.PassaggioInCoca": "passaggio_in_comunita_capi",
+    "note.Nota": "note",
+    "note.RegoleRapporto": "regole_sul_rapporto_con_il_minore",
+    "notifiche.PreferenzePush": "notifiche_scelte",
+    "organizzazione.Incarico": "incarichi",
+    "permessi.AccessoDatoSensibile": "accessi_ai_dati_delicati",
+    "privacy.CensimentoSocio": "censimenti",
+    "privacy.PrivacyFirmata": "privacy",
+    "progressione.Barretta": "barrette_di_squadriglia",
+    "progressione.PassaggioPersona": "passaggi_di_branca",
+    "progressione.PeriodoBranca": "progressione_personale",
+    "progressione.PostoAzione": "posti_d_azione",
+    "quote.Credito": "crediti",
+    "quote.LegameConiugale": "coniuge_per_lo_sconto",
+    "quote.Quota": "quote",
+    "sanitaria.AllegatoSanitario": "documenti_della_scheda_sanitaria",
+    "sanitaria.InformazioniSanitarie": "informazioni_sanitarie",
+    "sanitaria.ReperibilitaEvento": "reperibilita_per_evento",
+    "scoutshop.RichiestaShop": "ordini_scoutshop",
+    "tribu.Totem": "nome_di_totem",
+    "verbali.Verbale": "verbali_scritti",
+}
+FUORI_DAL_FASCICOLO = {
+    "organizzazione.MembroInBozza": "una bozza dello staff, non ancora decisa",
+    "progressione.Impresa": "il Consiglio d'impresa: il posto d'azione è già nel fascicolo",
+    "tribu.ModificaTotem": "un interruttore, senza dati",
+}
 
 
 def _periodo(oggetto) -> dict:
@@ -423,11 +501,13 @@ def fascicolo(persona: Persona) -> dict:
         "accessi_ai_dati_delicati": [
             {
                 "Quando": a.creato_il.isoformat(),
-                "Chi": a.utente.email if a.utente else "",
+                "Chi": a.chi,
                 "Cosa": a.get_categoria_display(),
                 "Azione": a.get_azione_display(),
             }
-            for a in AccessoDatoSensibile.objects.filter(persona=persona).select_related("utente")
+            for a in AccessoDatoSensibile.objects.filter(persona=persona).select_related(
+                "utente", "per_conto_di"
+            )
         ],
         "iscrizioni_dall_app": [
             {
@@ -469,6 +549,151 @@ def fascicolo(persona: Persona) -> dict:
                 "Chiusa il": come_testo(r.evasa_il),
             }
             for r in RichiestaDiritti.objects.filter(persona=persona)
+        ],
+        **_vita_nel_gruppo(persona),
+        **_uso_dell_app(persona),
+    }
+
+
+def _vita_nel_gruppo(persona: Persona) -> dict:
+    """Invitations with the reasons of the absences, attendance, the money advanced, and the
+    small lists the person is in (DEC-583)."""
+    return {
+        "inviti_agli_eventi": [
+            {
+                "Evento": p.evento.titolo,
+                "Giorno": _giorno(p.evento.inizio),
+                "Risposta": p.get_stato_display(),
+                "Motivo": p.motivo,
+            }
+            for p in persona.partecipazioni.select_related("evento").order_by("evento__inizio")
+        ],
+        "presenze": [
+            {
+                "Evento": p.evento.titolo,
+                "Giorno": _giorno(p.evento.inizio),
+                "Presenza": p.get_stato_display(),
+            }
+            for p in persona.presenze.select_related("evento").order_by("evento__inizio")
+        ],
+        # What stays of the attendance after two years (DEC-78).
+        "presenze_degli_anni_passati": [
+            {
+                "Anno": AnnoAssociativo(p.anno).etichetta,
+                "Presente": p.presenti,
+                "Assente": p.assenti,
+                "Assente giustificato": p.giustificati,
+            }
+            for p in persona.presenze_annue.order_by("anno")
+        ],
+        "spese_anticipate": [
+            {
+                "Data": come_testo(s.data),
+                "Importo": str(s.importo),
+                "Per cosa": s.descrizione,
+                "Scontrino caricato": bool(s.giustificativo),
+                "Rimborsata il": come_testo(s.rimborso.data) if s.rimborso else "",
+                "Respinta il": _giorno(s.respinta_il),
+                "Motivo del rifiuto": s.motivo_rifiuto,
+            }
+            for s in persona.spese_anticipate.select_related("rimborso")
+        ],
+        # Why the group's cash covers a fee: about the person, also if the family reads only
+        # the amount (DEC-82, DEC-102).
+        "agevolazioni": [
+            {
+                "Quota": a.quota.descrizione,
+                "Importo": str(a.importo),
+                "Decisa il": come_testo(a.decisa_il),
+                "Nota": a.nota,
+            }
+            for a in Agevolazione.objects.filter(quota__persona=persona).select_related(
+                "quota__tipo"
+            )
+        ],
+        "coniuge_per_lo_sconto": [
+            str(legame.coniuge if legame.persona_id == persona.pk else legame.persona)
+            for legame in LegameConiugale.objects.filter(
+                Q(persona=persona) | Q(coniuge=persona)
+            ).select_related("persona", "coniuge")
+        ],
+        "uscite_dal_gruppo": [
+            {"Dal": come_testo(u.data), "Annullata il": _giorno(u.annullata_il)}
+            for u in persona.uscite.all()
+        ],
+        "censimenti": [
+            {
+                "Anno": AnnoAssociativo(c.anno).etichetta,
+                "Modo": c.get_modo_display(),
+                "Inserito su BuonaStrada": c.inserito_su_buonastrada,
+            }
+            for c in persona.censimenti.order_by("anno")
+        ],
+        "sestiglie": [
+            {"Sestiglia": str(m.sestiglia)} | _periodo(m)
+            for m in MembroSestiglia.objects.filter(persona=persona).select_related("sestiglia")
+        ],
+        "alta_squadriglia": [
+            {
+                "Alta Squadriglia": str(m.alta or m.reparto),
+                "In anticamera dal": come_testo(m.in_anticamera_dal),
+            }
+            | _periodo(m)
+            for m in MembroAltaSquadriglia.objects.filter(persona=persona).select_related(
+                "alta", "reparto"
+            )
+        ],
+        "deleghe_per_le_presenze": [
+            {
+                "Squadriglia": str(d.squadriglia),
+                "Dal": _giorno(d.creato_il),
+                "Revocata il": _giorno(d.revocata_il),
+            }
+            for d in DelegaSquadriglia.objects.filter(persona=persona).select_related("squadriglia")
+        ],
+        # Only which exchanges: to whom they give a gift is a secret (DEC-422).
+        "babbo_natale_segreto": [
+            {"Scambio": p.scambio.nome, "Consegna": come_testo(p.scambio.consegna_il)}
+            for p in persona.scambi_regali.select_related("scambio")
+        ],
+        "passaggio_in_comunita_capi": [
+            {"Il": _giorno(p.creato_il), "Annullato il": _giorno(p.annullato_il)}
+            for p in persona.passaggi_in_coca.all()
+        ],
+    }
+
+
+def _uso_dell_app(persona: Persona) -> dict:
+    """What is kept because they use the app: notifications, personal links, who used it in
+    their place (DEC-167)."""
+    preferenze = PreferenzePush.objects.filter(persona=persona).first()
+    return {
+        "notifiche_scelte": (
+            {
+                "Eventi": preferenze.eventi,
+                "Promemoria delle quote": preferenze.promemoria_quote,
+                "Riepiloghi per i capi": preferenze.riepiloghi,
+                "Avvisi della bacheca": preferenze.avvisi,
+                "Compleanni": preferenze.compleanni,
+            }
+            if preferenze
+            else None
+        ),
+        "link_personali": [
+            {
+                "Creato il": _giorno(link.creato_il),
+                "Scade il": _giorno(link.scadenza),
+                "Usato il": _giorno(link.usato_il),
+            }
+            for link in persona.link_attivazione.all()
+        ],
+        "usi_dell_app_al_suo_posto": [
+            {
+                "Quando": i.creato_il.isoformat(),
+                "Chi": i.nome_impersonatore,
+                "Motivo": i.motivo,
+            }
+            for i in Impersonazione.objects.filter(impersonato_id=persona.utente_id or 0)
         ],
     }
 
@@ -738,7 +963,8 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         "Foto profilo, anche quelle precedenti, e allegati alla Progressione",
         "Anni di servizio ricostruiti e formazione inseriti a mano",
         "Progetto del capo, con tutte le versioni",
-        "Account, dispositivi e inviti",
+        "Motivi scritti quando non partecipa a un evento",
+        "Account, dispositivi, notifiche, inviti e link personali",
         "Iscrizioni dall'app e moduli firmati caricati",
         "Iscrizioni agli eventi su BuonaCaccia: liberatorie, risposte, foto e presentazione "
         "(le quote restano)",
@@ -749,10 +975,13 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         "sintesi dei passaggi di branca",
         "Storico delle modifiche di questi dati",
     ]
+    if _senza_fisso(persona, motivo):
+        voci.append("Telefono fisso o di lavoro")
     if motivo is None:
         voci.append(
-            "Nome, codice fiscale, contatti e gli altri dati anagrafici (restano solo "
-            "i periodi nelle unità, senza nome)"
+            "Nome, codice fiscale, contatti e gli altri dati anagrafici, anche nelle "
+            "descrizioni dei movimenti di cassa e nello storico delle modifiche (restano solo "
+            "i periodi nelle unità, le presenze e i movimenti, senza nome)"
         )
     return {
         "anonimizza": motivo is None,
@@ -761,6 +990,119 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         # The free text does not change by itself: a capogruppo checks it (DEC-328).
         "verbali_col_nome": [str(v.evento) for v in verbali_col_nome(persona)],
     }
+
+
+def _senza_fisso(persona: Persona, motivo: str | None) -> bool:
+    """The landline exists only in the app (DEC-289): it goes, but for the parent of a
+    member, who is reached there for the child [da verificare]."""
+    return bool(persona.telefono_fisso) and (
+        motivo is None
+        or not Appartenenza.objects.attive().filter(persona__tutori__tutore=persona).exists()
+    )
+
+
+# --- What leaves the audit log (DEC-583) ----------------------------------------------------
+
+# The group's accounts and the register of the requests: the rows stay, and their history with
+# them, without the names.
+STORIA_DEL_GRUPPO = frozenset(
+    {
+        "quote.Quota",
+        "quote.Credito",
+        "quote.SegnalazionePagamento",
+        "cassa.SpesaAnticipata",
+        "diritti.RichiestaDiritti",
+        "archivio.Archiviazione",
+    }
+)
+# Of who is still in the registry: what an erasure does not touch keeps its history.
+STORIA_DI_CHI_RESTA = STORIA_DEL_GRUPPO | {
+    "anagrafica.Persona",
+    "anagrafica.Appartenenza",
+    "anagrafica.AppartenenzaSquadriglia",
+    "anagrafica.RelazioneTutela",
+    "anagrafica.UscitaDalGruppo",
+    "babbonatale.Partecipante",
+    "buonacaccia.QuotaFormazione",
+    "eventi.DelegaSquadriglia",
+    "eventi.MembroAltaSquadriglia",
+    "eventi.MembroSestiglia",
+    "eventi.Partecipazione",
+    "eventi.Presenza",
+    "iscrizioni.PassaggioInCoca",
+    "organizzazione.EquiparazioneCsq",
+    "organizzazione.Incarico",
+    "organizzazione.MembroInBozza",
+    "privacy.CensimentoSocio",
+    "quote.LegameConiugale",
+}
+# Free text of the accounts where a name may be written; (model, fields).
+TESTI_CONTABILI = (
+    ("cassa.Movimento", ("descrizione", "motivo_storno", "motivo_spostamento")),
+    ("cassa.SpesaAnticipata", ("descrizione", "motivo_rifiuto")),
+    ("quote.Quota", ("motivo_annullamento",)),
+    ("quote.Pagamento", ("note", "motivo_annullamento")),
+    ("quote.Restituzione", ("motivo",)),
+    ("quote.RimborsoCredito", ("motivo",)),
+)
+
+
+def _parole_di(persona: Persona) -> tuple[set[str], set[str]]:
+    """How the person may be written somewhere: names in both orders, codes and numbers, those
+    of the past too; and apart the addresses of their account. Not the address or number that
+    someone else in the registry has as well (a parent's)."""
+    valori = storico.valori_passati(
+        persona,
+        ("nome", "cognome", "codice_fiscale", "codice_socio", "email", "cellulare")
+        + ("telefono_fisso",),
+    )
+    parole = {
+        coppia
+        for nome in valori["nome"]
+        for cognome in valori["cognome"]
+        for coppia in (f"{nome} {cognome}", f"{cognome} {nome}")
+    }
+    parole |= valori["codice_fiscale"] | valori["codice_socio"]
+    altri = Persona.objects.exclude(pk=persona.pk)
+    for campo in ("email", "cellulare", "telefono_fisso"):
+        parole |= {
+            v
+            for v in valori[campo]
+            if not altri.filter(
+                Q(**{f"{campo}__iexact": v}) | Q(cellulare=v) | Q(telefono_fisso=v)
+            ).exists()
+        }
+    email = set()
+    if persona.utente_id:
+        email = storico.valori_passati(persona.utente, ("email",))["email"]
+    return parole, email
+
+
+def _togli_il_nome(persona: Persona, parole: set[str], email: set[str], tranne: tuple) -> None:
+    """Out of everything that stays though the person goes. A namesake loses theirs too in
+    those texts: better than leaving it."""
+    from django.apps import apps
+
+    for modello, campi in TESTI_CONTABILI:
+        storico.togli_parole(apps.get_model(modello).objects.order_by("pk"), campi, parole)
+    # Why the group helped them (DEC-82): the amount stays, in the accounts.
+    Agevolazione.objects.filter(quota__persona=persona).exclude(nota="").update(nota="")
+    quote = {str(pk) for pk in Quota.objects.filter(persona=persona).values_list("pk", flat=True)}
+    storico.togli_voci(
+        {Agevolazione: storico.chiavi(Agevolazione, "quota", quote)}, tranne=frozenset()
+    )
+    for indirizzo in email:
+        AzioneAccount.objects.filter(email__iexact=indirizzo).update(email="", dettaglio="")
+    storico.togli_parole(AzioneAccount.objects.order_by("pk"), ("motivo", "dettaglio"), parole)
+    # Asked for a child by them, or naming them as the other parent.
+    for campo, prefisso in (("persona_genitore", "genitore"), ("persona_altro", "altro")):
+        campi = [
+            f.name
+            for f in RichiestaIscrizione._meta.concrete_fields
+            if f.name.startswith(f"{prefisso}_") and not isinstance(f, BooleanField)
+        ]
+        RichiestaIscrizione.objects.filter(**{campo: persona}).update(**dict.fromkeys(campi, ""))
+    storico.togli_nomi(parole, email, tranne=tranne)
 
 
 def _cancella_storico(oggetti) -> None:
@@ -778,12 +1120,21 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
     stay, to recognise who comes back; the rest of the registry data goes, and so do
     fees, payments and attendance (DEC-211)."""
     esito = anteprima_cancellazione(persona)
+    senza_fisso = _senza_fisso(persona, resta_in_anagrafica(persona))
     if conserva_nome:
         esito["anonimizza"] = True
     if esito["anonimizza"] and Credito.objects.aperti().filter(persona=persona).exists():
         raise ValidationError(
             f"{persona} ha ancora un credito sulle quote: usalo o rimborsalo prima."
         )
+    segnalati = SegnalazionePagamento.objects.filter(segnalata_da=persona.utente_id or 0)
+    if segnalati.filter(stato=StatoSegnalazione.IN_VERIFICA).exists():
+        raise ValidationError(
+            f"{persona} ha segnalato un pagamento ancora da verificare: verificalo prima."
+        )
+    # Found now, while the links are there; taken away at the end (DEC-583).
+    tracce = storico.di_persona(persona, fermati_a=STORIA_DEL_GRUPPO)
+    parole, email = _parole_di(persona)
     with disable_auditlog():
         alla_cancellazione(persona)
         sanitarie = InformazioniSanitarie.objects.filter(persona=persona).first()
@@ -839,6 +1190,9 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             Invito,
             SceltaPersona,
             Uscita,
+            PreferenzePush,
+            LinkAttivazione,
+            ModificaTotem,
         ):
             oggetti = list(modello.objects.filter(persona=persona))
             _cancella_storico(oggetti)
@@ -850,6 +1204,8 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             _cancella_storico([iscrizione])
             elimina(iscrizione)
         _cancella_da_iscrivere(persona)
+        # The invitation stays, why they did not come goes: often it is about health.
+        persona.partecipazioni.exclude(motivo="").update(motivo="")
         _cancella_progressione(persona)
         firmate = list(persona.privacy_firmate.all())
         _cancella_storico(firmate)
@@ -875,6 +1231,15 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             persona.utente = None
             persona.save(update_fields=["utente"])
             _cancella_storico([utente])
+            segnalati.delete()  # the payments they led to stay
+            if esito["anonimizza"] and not conserva_nome:
+                # Who read is kept, not in whose place.
+                AccessoDatoSensibile.objects.filter(per_conto_di=utente).update(
+                    nome_per_conto_di="Persona cancellata"
+                )
+            for tentativi in (AccessAttempt, AccessFailureLog, AccessLog):
+                for indirizzo in email:
+                    tentativi.objects.filter(username__iexact=indirizzo).delete()
             utente.delete()  # devices and sessions go with it
         persona.telefono_squadriglia_da = None
         persona.telefono_squadriglia_nascosto = False
@@ -885,12 +1250,16 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             _cancella_contabilita_e_presenze(persona)
         if esito["anonimizza"]:
             nome, cognome = persona.nome, persona.cognome
-            for campo in CAMPI_BUONASTRADA:
-                field = Persona._meta.get_field(campo)
-                setattr(persona, campo, None if field.null else "")
+            # From the model, not from a list: a field added later is emptied too.
+            for field in Persona._meta.concrete_fields:
+                if field.primary_key or field.name in ("creato_il", "aggiornato_il"):
+                    continue
+                setattr(persona, field.name, None if field.null else field.get_default())
             persona.nome = nome if conserva_nome else "Persona"
             persona.cognome = cognome if conserva_nome else f"cancellata n. {persona.pk}"
-            persona.codice_socio = None
+            for modello in (UscitaDalGruppo, PassaggioInCoca, CensimentoSocio):
+                modello.objects.filter(persona=persona).delete()
+            LegameConiugale.objects.filter(Q(persona=persona) | Q(coniuge=persona)).delete()
             tutele = list(RelazioneTutela.objects.filter(tutore=persona)) + list(
                 RelazioneTutela.objects.filter(minore=persona)
             )
@@ -906,7 +1275,17 @@ def cancella(persona: Persona, *, conserva_nome: bool = False) -> dict:
             )
             for tutela in tutele:
                 tutela.delete()
+        if senza_fisso:
+            persona.telefono_fisso = ""
         persona.save()
+        storico.togli_voci(
+            tracce, tranne=STORIA_DEL_GRUPPO if esito["anonimizza"] else STORIA_DI_CHI_RESTA
+        )
+        if esito["anonimizza"]:
+            # The archive keeps the name on purpose, to find who comes back (DEC-44, DEC-217).
+            _togli_il_nome(persona, parole, email, (Archiviazione,) if conserva_nome else ())
+        elif senza_fisso:
+            storico.riserva_campo(persona, "telefono_fisso")
     return esito
 
 

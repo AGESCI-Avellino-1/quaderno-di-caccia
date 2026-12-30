@@ -54,7 +54,7 @@ def _voci_con_chiave(modello, campo: str, ids: set[str]) -> set[str]:
     return set(righe.values_list("object_pk", flat=True))
 
 
-def _ids(modello, campo: str, ids: set[str]) -> set[str]:
+def chiavi(modello, campo: str, ids: set[str]) -> set[str]:
     """Those still there and those deleted. Keys as text: some are not numbers (devices)."""
     vivi = modello._base_manager.filter(**{f"{campo}__in": ids}).values_list("pk", flat=True)
     return {str(pk) for pk in vivi} | _voci_con_chiave(modello, campo, ids)
@@ -84,7 +84,7 @@ def di_persona(persona, *, fermati_a: frozenset[str]) -> dict:
     da_vedere = [(type(persona), {str(persona.pk)})]
     # Theirs, though the link is only emptied when the person goes.
     da_vedere.append(
-        (RichiestaIscrizione, _ids(RichiestaIscrizione, "persona", {str(persona.pk)}))
+        (RichiestaIscrizione, chiavi(RichiestaIscrizione, "persona", {str(persona.pk)}))
     )
     if persona.utente_id:
         da_vedere.append((type(persona.utente), {str(persona.utente_id)}))
@@ -97,7 +97,7 @@ def di_persona(persona, *, fermati_a: frozenset[str]) -> dict:
         if modello._meta.label in fermati_a or not auditlog.contains(modello):
             continue
         for figlio, campo in _figli(modello):
-            da_vedere.append((figlio, _ids(figlio, campo, nuovi)))
+            da_vedere.append((figlio, chiavi(figlio, campo, nuovi)))
     return {m: i for m, i in trovati.items() if i}
 
 
@@ -110,17 +110,27 @@ def togli_voci(trovati: dict, *, tranne: frozenset[str]) -> None:
             LogEntry.objects.get_for_model(modello).filter(object_pk__in=ids).delete()
 
 
-def valori_passati(persona, campi: tuple[str, ...]) -> dict[str, set[str]]:
-    """The values those fields of the person have or had, from the audit log."""
+def valori_passati(oggetto, campi: tuple[str, ...]) -> dict[str, set[str]]:
+    """The values those fields of an object have or had, from the audit log."""
     from auditlog.models import LogEntry
 
-    valori = {c: {str(getattr(persona, c) or "")} for c in campi}
-    for changes in LogEntry.objects.get_for_object(persona).values_list("changes", flat=True):
+    valori = {c: {str(getattr(oggetto, c) or "")} for c in campi}
+    for changes in LogEntry.objects.get_for_object(oggetto).values_list("changes", flat=True):
         for campo in campi:
             coppia = (changes or {}).get(campo)
             if isinstance(coppia, list):
                 valori[campo] |= {str(v) for v in coppia}
     return {c: {v.strip() for v in vv} - {"", "None", RISERVATO} for c, vv in valori.items()}
+
+
+def riserva_campo(oggetto, campo: str) -> None:
+    """One field's values out of the history of an object that stays."""
+    from auditlog.models import LogEntry
+
+    voci = list(LogEntry.objects.get_for_object(oggetto).filter(changes__has_key=campo))
+    for voce in voci:
+        voce.changes[campo] = [RISERVATO, RISERVATO]
+    LogEntry.objects.bulk_update(voci, ["changes"], batch_size=_LOTTO)
 
 
 def _modello_di_ricerca(parole: set[str]) -> re.Pattern:

@@ -267,6 +267,23 @@ def test_modifica_autore_e_capogruppo(capo, capogruppo, reparto, coca):
     assert _client(capo).delete(url).status_code == 204
 
 
+def test_chi_non_e_piu_capo_non_cambia_i_propri_avvisi(capo, ragazza, reparto):
+    """Who left the Co.Ca. but is a parent of a member still reads the notice they wrote
+    (DEC-20): reading is all that is left."""
+    from datetime import date
+
+    from apps.anagrafica.models import Appartenenza, RelazioneTutela
+
+    avviso = _pubblica(capo, unita_id=reparto.pk).json()
+    RelazioneTutela.objects.create(tutore=capo, minore=ragazza, tipo="GENITORE")
+    Appartenenza.objects.filter(persona=capo).update(data_fine=date.today())
+    url = f"/api/v1/avvisi/{avviso['id']}"
+    assert _titoli(capo) == [avviso["titolo"]]
+    nuovo = {**avviso, "titolo": "Cambiato"}
+    assert _client(capo).put(url, nuovo, content_type="application/json").status_code == 403
+    assert _client(capo).delete(url).status_code == 403
+
+
 def test_email_facoltativa(capo, ragazza, genitore, genitrice_senza_account, reparto):
     _pubblica(capo, unita_id=reparto.pk)
     assert mail.outbox == []

@@ -417,3 +417,30 @@ def test_migrazione_rilegge_l_anno_dai_file(settings, tmp_path):
     importazione.refresh_from_db()
     assert giulia.censito_nel == int(righe[0]["ANNO SCOUT"])
     assert importazione.anno_scout == int(righe[0]["ANNO SCOUT"])
+
+
+def test_chi_ha_chiesto_l_iscrizione_solo_finche_e_da_completare(ragazza, genitore, estraneo):
+    """Who asked to join for someone and is not their parent (DEC-573): the privacy form only
+    while the registration is to complete; the parents always."""
+    from apps.iscrizioni.models import RichiestaIscrizione
+
+    richiesta = RichiestaIscrizione.objects.create(
+        unita=ragazza.appartenenze.get().unita,
+        nome="Giulia",
+        cognome="Esploratrice",
+        data_nascita=ragazza.data_nascita,
+        codice_fiscale="",
+        persona=ragazza,
+        utente=estraneo.utente,
+    )
+    for stato, puo in (
+        ("APPROVATA", True),
+        ("SOSPESA", True),
+        ("COMPLETATA", False),
+        ("INSERITA", False),
+        ("RECEPITA", False),
+    ):
+        richiesta.stato = stato
+        richiesta.save()
+        assert policy.compila_privacy(estraneo.utente, ragazza) is puo, stato
+        assert policy.compila_privacy(genitore.utente, ragazza), stato

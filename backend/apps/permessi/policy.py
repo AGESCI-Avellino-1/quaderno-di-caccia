@@ -3033,8 +3033,8 @@ def puo_pubblicare_avviso(
 
 
 def puo_modificare_avviso(user, avviso) -> bool:
-    """The author and the capigruppo."""
-    if e_capo_in_attesa(user):
+    """The author, while a capo already in BuonaStrada (DEC-20), and the capigruppo."""
+    if not e_capo_censito(user):
         return False
     return avviso.autore_id == user.pk or e_capogruppo(user)
 
@@ -3875,12 +3875,12 @@ def compila_privacy(user, persona: Persona) -> bool:
         return True
     if Appartenenza.objects.attive().filter(persona=persona, ruolo=RuoloAppartenenza.CAPO).exists():
         return False
-    from apps.iscrizioni.models import NON_RECEPITE, RichiestaIscrizione
+    from apps.iscrizioni.models import DA_COMPLETARE, RichiestaIscrizione
 
-    # Who asked to join from the app, while the request is open: a suspended one too, which
-    # hides the member from the family until it is completed (DEC-127).
+    # Who asked to join from the app, while the request is to complete (DEC-573): a suspended
+    # one too, which hides the member from the family until it is completed (DEC-127).
     if RichiestaIscrizione.objects.filter(
-        persona=persona, utente=user, stato__in=NON_RECEPITE
+        persona=persona, utente=user, stato__in=DA_COMPLETARE
     ).exists():
         return True
     if persona.e_minorenne():

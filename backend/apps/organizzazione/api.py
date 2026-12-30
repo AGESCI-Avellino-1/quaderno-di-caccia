@@ -448,6 +448,11 @@ def _avvisi_squadriglie(unita: Unita) -> list[str]:
     return avvisi
 
 
+def _avvisi_sulle_persone(unita: Unita) -> list[str]:
+    squadriglie = _avvisi_squadriglie(unita) if unita.tipo == TipoUnita.REPARTO else []
+    return squadriglie + _avvisi_maggiore_eta(unita)
+
+
 def _avvisi_animali(unita: Unita) -> list[str]:
     """Patrols from before the animals, whose name matched none (DEC-351)."""
     return [
@@ -586,8 +591,7 @@ def dettaglio_unita(request, unita_id: int):
         + _avvisi_collegamento(unita)
         + (_avvisi_sesso_squadriglie(unita) if unita.tipo == TipoUnita.REPARTO else [])
         + (_avvisi_animali(unita) if unita.tipo == TipoUnita.REPARTO else [])
-        + (_avvisi_squadriglie(unita) if unita.tipo == TipoUnita.REPARTO else [])
-        + _avvisi_maggiore_eta(unita),
+        + (_avvisi_sulle_persone(unita) if policy.vede_avvisi_sulle_persone(utente) else []),
         "puo_modificare": policy.puo_gestire_unita(utente),
         "puo_eliminare": policy.puo_gestire_unita(utente)
         and not unita.attiva
@@ -879,6 +883,8 @@ def elenco_capi(request, presbiteri: bool = False):
     capi = Appartenenza.objects.attive().filter(ruolo=RuoloAppartenenza.CAPO)
     persone = Persona.objects.filter(pk__in=capi.values("persona_id"))
     if presbiteri:
+        if not policy.puo_cercare_assistenti(request.auth):
+            raise HttpError(403, "Riservato a chi nomina gli assistenti ecclesiastici.")
         persone = persone.filter(
             Q(professione__icontains="presbitero") | Q(professione__icontains="sacerdote")
         )
@@ -1490,6 +1496,12 @@ class DerogheSquadriglia(Schema):
     reparti: list[Scelta]
 
 
+def _nome_di(utente) -> str | None:
+    """The name, never the email of the account."""
+    persona = getattr(utente, "persona", None)
+    return f"{persona.nome} {persona.cognome}" if persona else None
+
+
 def _deroga_out(deroga: DerogaSquadriglia, valide: set[int]) -> dict:
     return {
         "id": deroga.pk,
@@ -1498,7 +1510,7 @@ def _deroga_out(deroga: DerogaSquadriglia, valide: set[int]) -> dict:
         "squadriglie_ammesse": deroga.get_sesso_squadriglia_display(),
         "data_decisione": deroga.data_decisione,
         "motivazione": deroga.motivazione,
-        "registrata_da": deroga.registrata_da.email if deroga.registrata_da else None,
+        "registrata_da": _nome_di(deroga.registrata_da),
         "revocata_il": deroga.revocata_il,
         "valida": deroga.pk in valide,
     }

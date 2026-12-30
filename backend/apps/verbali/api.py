@@ -153,14 +153,14 @@ def _out(request, verbale: Verbale) -> dict:
     tipo = servizi.tipo_di(evento)
     indica = policy.puo_indicare_redattore(utente, evento)
     accessi = None
-    if verbale.pk and policy.puo_vedere_accessi_verbale(utente) and tipo == TipoVerbale.COCA:
+    if verbale.pk and policy.puo_vedere_accessi_verbale(utente) and tipo in CON_REGISTRO:
         accessi = [
             {
-                "chi": a.utente.email if a.utente else "—",
+                "chi": _chi_ha_letto(a),
                 "azione": a.get_azione_display(),
                 "quando": a.creato_il,
             }
-            for a in verbale.accessi.select_related("utente")[:50]
+            for a in verbale.accessi.select_related("utente__persona", "per_conto_di__persona")[:50]
         ]
     conservato = tipo in servizi.CONSERVATI_CINQUE_ANNI
     assemblea = tipo == TipoVerbale.ASSEMBLEA
@@ -221,9 +221,35 @@ def _out(request, verbale: Verbale) -> dict:
     }
 
 
+# Whose readings go to the access log (DEC-329, DEC-592).
+CON_REGISTRO = (TipoVerbale.COCA, TipoVerbale.STAFF, TipoVerbale.SCELTI)
+
+
+def _chi_ha_letto(accesso) -> str:
+    """The name, never the email of the account."""
+
+    def nome(utente) -> str:
+        persona = getattr(utente, "persona", None)
+        return f"{persona.nome} {persona.cognome}" if persona else "—"
+
+    if accesso.per_conto_di_id:
+        return f"{nome(accesso.utente)} al posto di {nome(accesso.per_conto_di)}"
+    return nome(accesso.utente)
+
+
 def _registra(request, verbale: Verbale, azione: str) -> None:
-    if verbale.pk and servizi.tipo_di(verbale.evento) == TipoVerbale.COCA and verbale.testo:
-        registra_accesso_verbale(request, verbale, azione)
+    tipo = servizi.tipo_di(verbale.evento)
+    if not verbale.pk or tipo not in CON_REGISTRO or not verbale.testo:
+        return
+    if (
+        tipo == TipoVerbale.SCELTI
+        and getattr(request, "impersonatore", None) is None
+        and not policy.e_capo(request.auth)
+    ):
+        # The ragazzi invited and their parents read what is about them (DEC-592)
+        # [da verificare]: the decision names the person and the parents, not the minutes.
+        return
+    registra_accesso_verbale(request, verbale, azione)
 
 
 @router.get("/eventi/{evento_id}/verbale", response=VerbaleOut)

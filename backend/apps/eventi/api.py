@@ -553,7 +553,7 @@ class PartecipanteOut(Schema):
     cognome: str
     nome: str
     stato: StatoPartecipazione
-    motivo: str
+    motivo: str | None  # None: not for this user
     presenza: StatoPresenza | None
 
 
@@ -604,7 +604,11 @@ def _dettaglio(utente, evento: Evento) -> dict:
                 "cognome": p.persona.cognome,
                 "nome": p.persona.nome,
                 "stato": p.stato,
-                "motivo": p.motivo,
+                "motivo": (
+                    p.motivo
+                    if p.motivo and policy.vede_motivo_partecipazione(utente, p.persona)
+                    else None
+                ),
                 "presenza": presenze.get(p.persona_id),
             }
             for p in evento.partecipazioni.select_related("persona").order_by(

@@ -14,11 +14,13 @@ from ninja.errors import HttpError
 from apps.anagrafica.models import Persona
 from apps.organizzazione.models import Branca
 from apps.permessi import policy
-from apps.permessi.models import Azione, Categoria, registra_accessi
+from apps.permessi.models import Azione, Categoria, registra_accessi, registra_letture
 
 from .models import Nota, RegoleRapporto, TipoNota
 
 router = Router(tags=["note"])
+
+CHI_LA_GESTISCE = "chi l'ha scritta; se non è più in servizio, lo staff dell'unità e i capigruppo."
 
 
 class NotaOut(Schema):
@@ -58,7 +60,9 @@ def _autore(nota: Nota) -> str:
 
 def _note(request, persona: Persona) -> dict:
     user = request.auth
-    note = policy.note_visibili(user, persona).select_related("autore__persona")
+    note = list(policy.note_visibili(user, persona).select_related("autore__persona"))
+    if any(n.tipo == TipoNota.STAFF for n in note):
+        registra_letture(request, [persona], Categoria.NOTE)
     regole = None
     regole_il = None
     if policy.puo_vedere_regole_rapporto(user, persona):
@@ -175,7 +179,7 @@ def _nota(request, nota_id: int) -> Nota:
 @router.put("/note/{nota_id}", response=NoteOut)
 def modifica_nota(request, nota_id: int, dati: NotaIn):
     """The author changes text and sharing; the staff only the sharing of a CSQ note
-    (DEC-40, DEC-198)."""
+    (DEC-40, DEC-198), and everything once the author is no longer in service (DEC-589)."""
     nota = _nota(request, nota_id)
     user = request.auth
     if policy.puo_modificare_nota(user, nota):
@@ -184,7 +188,7 @@ def modifica_nota(request, nota_id: int, dati: NotaIn):
             nota.testo = testo
             nota.testo_modificato_il = timezone.now()
     elif not policy.puo_cambiare_visibilita_nota(user, nota):
-        raise HttpError(403, "La nota la modifica chi l'ha scritta.")
+        raise HttpError(403, f"La nota la modifica {CHI_LA_GESTISCE}")
     nota.visibile_ragazzo = dati.visibile_ragazzo
     nota.visibile_genitori = dati.visibile_genitori
     nota.visibile_csq = dati.visibile_csq and nota.tipo == TipoNota.STAFF
@@ -194,13 +198,11 @@ def modifica_nota(request, nota_id: int, dati: NotaIn):
 
 @router.delete("/note/{nota_id}", response=NoteOut)
 def cancella_nota(request, nota_id: int):
-    """Removed by the author (DEC-198); the audit log keeps who and when, never the text
-    (DEC-456)."""
-    nota = Nota.objects.select_related("persona").filter(pk=nota_id).first()
-    if nota is None:
-        raise HttpError(404, "Nota non trovata.")
+    """Removed by the author, or by the staff after them (DEC-198, DEC-589); the audit log
+    keeps who and when, never the text (DEC-456)."""
+    nota = _nota(request, nota_id)
     if not policy.puo_modificare_nota(request.auth, nota):
-        raise HttpError(403, "La nota la cancella chi l'ha scritta.")
+        raise HttpError(403, f"La nota la cancella {CHI_LA_GESTISCE}")
     persona = nota.persona
     nota.delete()
     return _note(request, persona)

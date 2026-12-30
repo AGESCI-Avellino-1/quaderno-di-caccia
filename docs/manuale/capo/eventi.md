@@ -59,7 +59,9 @@ dettagli dell'evento e la puoi cambiare con **Modifica** finché non ci sono pag
 Per il resto è un evento come gli altri: quota anche a rate, budget, presenze e avvisi. Non c'è lo
 staff delle unità: contano come staff, anche nel budget, solo i capi che hai invitato. Le
 **schede sanitarie** dei ragazzi/e invitati le stampa chi gestisce l'evento; quelle dei capi
-invitati solo i capigruppo.
+invitati i capigruppo e, per un campo o un'uscita, chi lo gestisce da tre giorni prima della
+partenza al giorno dopo la fine. Per quei giorni c'è anche la
+[busta per l'ospedale](campo.md#la-busta-per-lospedale).
 
 Per aggiungere o togliere qualcuno apri l'evento e, in **Partecipanti**, tocca **Cambia i
 partecipanti**: chi aggiungi riceve la quota e, se spunti **Avvisa chi aggiungi**, l'email; a chi

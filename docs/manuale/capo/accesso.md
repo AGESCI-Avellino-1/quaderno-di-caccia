@@ -27,13 +27,14 @@ importano il tuo codice da BuonaStrada.
 
 L'app tiene sul telefono una copia cifrata delle pagine che hai già aperto con la rete. Senza
 rete, in alto vedi «Sei offline · dati del …» e le pagine mostrano «Copia salvata sul
-dispositivo il …».
+dispositivo il …». La scheda sanitaria intera non resta sul telefono e si apre solo con la rete:
+senza rete hai farmaci e allergie in [Al campo](campo) e, per i giorni di un campo, la busta per
+l'ospedale.
 
-Anche offline puoi segnare le presenze, scrivere note, aggiornare una scheda sanitaria,
-proporre impegni e fare i passi della Progressione, registrare un pagamento, un movimento
-di cassa o una spesa. Tutto si mette in coda e parte da solo quando torna la rete. Altre
-cose (mete, Promessa, tappe, regole sul rapporto con il minore, firme su carta) si fanno
-solo con la rete.
+Anche offline puoi segnare le presenze, scrivere note, proporre impegni e fare i passi della
+Progressione, registrare un pagamento, un movimento di cassa o una spesa. Tutto si
+mette in coda e parte da solo quando torna la rete. Altre cose (mete, Promessa, tappe, regole
+sul rapporto con il minore, firme su carta) si fanno solo con la rete.
 
 La coda è in **Modifiche da inviare** (nel menu del profilo, sotto il tuo nome, quando c'è
 qualcosa da inviare):

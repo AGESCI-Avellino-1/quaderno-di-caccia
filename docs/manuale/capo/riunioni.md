@@ -95,8 +95,8 @@ spunta: gli invitati ricevono la convocazione.
 
 In **Di chi** scegli **Di gruppo** per una riunione di tutto il gruppo: sono invitati tutti i soci,
 i ragazzi e le ragazze di ogni unità e i capi. I genitori dei minorenni la vedono come le altre
-riunioni dei loro figli. La crea qualunque capo; la gestiscono chi l'ha creata e i capigruppo, che
-sono anche i soli a stamparne le schede sanitarie. Le presenze le segna ogni capo.
+riunioni dei loro figli. La crea qualunque capo; la gestiscono chi l'ha creata e i capigruppo. Le
+presenze le segna ogni capo. Per le riunioni non si stampano schede sanitarie.
 
 ## Partecipanti selezionati
 

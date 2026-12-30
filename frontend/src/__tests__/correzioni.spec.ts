@@ -126,6 +126,37 @@ describe('CorrezioniPersona', () => {
     await flushPromises()
     const opzioni = pannello.findAll('#correzione-valore option').map((o) => o.text())
     expect(opzioni).toEqual(['Sì', 'No', 'Non indicato'])
+    // A parent gives it: no form is asked.
+    expect(pannello.find('#correzione-modulo').exists()).toBe(false)
+  })
+
+  it('asks a capo the date of the signed form, and shows where a consent comes from', async () => {
+    const chiamate: Chiamata[] = []
+    const dalModulo = scheda()
+    Object.assign(dalModulo.campi[1]!, {
+      serve_modulo: true,
+      dal_modulo: {
+        firmato_il: '2026-09-20',
+        scritto_da: 'Anna Capo',
+      },
+    })
+    stubFetch(() => [200, dalModulo], chiamate)
+    const pannello = mount(CorrezioniPersona, { props: { id: 3 } })
+    await flushPromises()
+    expect(pannello.text()).toContain('Dal modulo firmato il 20/09/2026, scritto da Anna Capo')
+
+    await pannello.get('button').trigger('click')
+    await pannello.get('#correzione-campo').setValue('consenso_foto')
+    await flushPromises()
+    await pannello.get('#correzione-valore').setValue('False')
+    await pannello.get('#correzione-modulo').setValue('2026-10-01')
+    await pannello.get('form').trigger('submit')
+    await flushPromises()
+    expect(chiamate[0]!.corpo).toEqual({
+      campo: 'consenso_foto',
+      valore: 'False',
+      modulo_firmato_il: '2026-10-01',
+    })
   })
 })
 
@@ -149,6 +180,17 @@ describe('CorrezioniView', () => {
     await flushPromises()
     expect(chiamate).toEqual([{ url: '/api/v1/correzioni/7/inoltra', corpo: null }])
     expect(vista.text()).toContain('Nessuna correzione da gestire')
+  })
+
+  it('does not offer to discard a consent', async () => {
+    stubFetch(() => [
+      200,
+      [{ ...elenco[0], campo: 'consenso_foto', modulo_firmato_il: '2026-09-20' }],
+    ])
+    const vista = mount(CorrezioniView, { global: { stubs: { RouterLink: RouterLinkStub } } })
+    await flushPromises()
+    expect(vista.text()).toContain('dal modulo firmato il 20/09/2026')
+    expect(vista.findAll('button').some((b) => b.text() === 'Scarta')).toBe(false)
   })
 
   it('asks a reason before discarding', async () => {

@@ -7,7 +7,8 @@ import { useErrore } from '@/composables/useErrore'
 // Two steps (DEC-33): the file is first read in preview, nothing is saved; the capogruppo
 // checks the summary and only then applies it. Where the app and BuonaStrada disagree
 // the user picks the winner; the more recent side is proposed, comparing the date of
-// the change in the app with the date the BuonaStrada data were updated (DEC-130).
+// the change in the app with the date the BuonaStrada data were updated (DEC-130). A parent
+// the export no longer has is kept unless the user removes them (DEC-579).
 const { errore, inCorso, esegui } = useErrore()
 const file = ref<File | null>(null)
 // Local date as YYYY-MM-DD (toISOString would give the UTC day around midnight).
@@ -26,6 +27,7 @@ const conteggi = computed(() => {
     ['Unità nuove', r.unita_create.length],
     ['Appartenenze aperte', r.appartenenze_aperte.length],
     ['Appartenenze chiuse', r.appartenenze_chiuse.length],
+    ['Incarichi che finiscono', r.incarichi_chiusi?.length ?? 0],
     ['Periodi passati nelle unità', r.periodi_passati?.length ?? 0],
     ['Periodi in altri gruppi', r.periodi_altri_gruppi?.length ?? 0],
     ['Appena usciti, sospesi', r.sospesi?.length ?? 0],
@@ -50,6 +52,8 @@ async function anteprima() {
       .map((d) => [d.chiave!, d.proposta!]),
   )
 }
+
+const mancante = (tipo?: string) => tipo === 'GENITORE_MANCANTE'
 
 async function applica() {
   if (!esito.value) return
@@ -128,6 +132,22 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         </tbody>
       </table>
 
+      <template v-if="esito.riepilogo.incarichi_chiusi?.length">
+        <h2 class="h6">
+          {{
+            esito.stato === 'APPLICATA'
+              ? 'Incarichi chiusi'
+              : 'Incarichi che finiscono con questa importazione'
+          }}
+        </h2>
+        <p class="small fg-2">
+          Chi non è più capo, o lascia l'unità, perde da quel giorno anche i suoi incarichi.
+        </p>
+        <ul class="small">
+          <li v-for="voce in esito.riepilogo.incarichi_chiusi" :key="voce">{{ voce }}</li>
+        </ul>
+      </template>
+
       <template v-if="esito.riepilogo.differenze.length">
         <h2 class="h6">L'app e BuonaStrada non coincidono</h2>
         <p v-if="esito.stato === 'ANTEPRIMA'" class="small fg-2">
@@ -148,6 +168,11 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
                 (cambiato nell'app il {{ data(d.data_app) }})</span
               >
             </div>
+            <p v-if="mancante(d.tipo) && esito.stato === 'ANTEPRIMA'" class="mb-1">
+              <strong>{{ d.valore_app }}</strong> è tra i genitori nell'app ma non più in
+              BuonaStrada (dove c'è: {{ d.valore_buonastrada }}). Se non cambi nulla resta, e
+              continua a vedere i dati di {{ d.persona }}.
+            </p>
             <fieldset v-if="esito.stato === 'ANTEPRIMA' && d.chiave" class="d-flex flex-wrap gap-5">
               <legend class="visually-hidden">Quale dato tenere per {{ d.persona }}</legend>
               <div v-for="lato in ['APP', 'BUONASTRADA'] as const" :key="lato" class="form-field">
@@ -159,7 +184,10 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
                   :name="`scelta-${i}`"
                   :value="lato"
                 />
-                <label :for="`scelta-${i}-${lato}`">
+                <label v-if="mancante(d.tipo)" :for="`scelta-${i}-${lato}`">
+                  {{ lato === 'APP' ? 'Tieni' : 'Togli' }}
+                </label>
+                <label v-else :for="`scelta-${i}-${lato}`">
                   {{ lato === 'APP' ? 'App' : 'BuonaStrada' }}: «{{
                     valoreLeggibile(lato === 'APP' ? d.valore_app : d.valore_buonastrada)
                   }}»
@@ -167,6 +195,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
                 </label>
               </div>
             </fieldset>
+            <div v-else-if="mancante(d.tipo)">{{ d.valore_app }}: {{ d.motivo }}</div>
             <div v-else>
               App «{{ valoreLeggibile(d.valore_app) }}», BuonaStrada «{{
                 valoreLeggibile(d.valore_buonastrada)

@@ -496,7 +496,8 @@ def mie_richieste(request):
     _attiva()
     user = request.auth
     propria = policy.persona_di(user)
-    persone = {p.pk for p in policy.tutelati(user)}
+    # A request carries the item and its fee: as the fees (DEC-581).
+    persone = {p.pk for p in policy.figli_visibili(user, "quote")}
     if propria is not None:
         persone.add(propria.pk)
     richieste = (

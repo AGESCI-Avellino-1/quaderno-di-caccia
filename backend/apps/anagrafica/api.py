@@ -116,9 +116,16 @@ def elenco_persone(
 ):
     """The people the caller sees, with their unit next to the name (DEC-395). Parents:
     only the active ones (a child in a unit today), unless `inattivi` (DEC-449)."""
-    persone = persone_visibili_in(request, unita, tipo, inattivi=inattivi)
+    persone = list(persone_visibili_in(request, unita, tipo, inattivi=inattivi))
     righe = servizi.con_unita(persone, campi=("codice_socio",))
-    if tipo == "genitori" and policy.e_capo(request.auth):
+    if not policy.e_capo(request.auth):
+        # As in the detail: the code is of the personal file, the unit also of the patrol.
+        for riga, persona in zip(righe, persone, strict=True):
+            if not policy.puo_vedere_scheda(request.auth, persona):
+                riga["codice_socio"] = None
+                if policy.livello_accesso(request.auth, persona) != LivelloAccesso.SQUADRIGLIA:
+                    riga["unita"] = ""
+    if tipo == "genitori" and policy.e_capo_censito(request.auth):
         accessi = servizi.accessi([r["id"] for r in righe])
         for riga in righe:
             riga.update(accessi.get(riga["id"], {}))
@@ -210,13 +217,13 @@ def dettaglio_persona(request, persona_id: int):
                 if persona.abilitato_come_censito_da
                 else None
             ),
-            "consenso_foto": persona.consenso_foto,
-            "privacy": _privacy(persona),
             "codice_socio_a_mano_il": persona.codice_socio_a_mano_il,
             "codice_socio_a_mano_da": (
                 str(persona.codice_socio_a_mano_da) if persona.codice_socio_a_mano_da else None
             ),
         }
+    if policy.vede_consensi_e_privacy(request.auth, persona):
+        dati |= {"consenso_foto": persona.consenso_foto, "privacy": _privacy(persona)}
     if policy.puo_vedere_dati_sensibili(request.auth, persona):
         dati |= {
             "puo_cambiare_email": "email" in policy.campi_correggibili(request.auth, persona),
@@ -259,6 +266,12 @@ def dettaglio_persona(request, persona_id: int):
         # A parent with no child in a unit today (DEC-449).
         dati["genitore_inattivo"] = not dati["figli"] and persona.tutele.exists()
     return dati
+
+
+def _solo_se_visibile(request, persona: Persona) -> None:
+    """Whoever may not see the person at all is not told they exist: 404, never 403."""
+    if policy.livello_accesso(request.auth, persona) == LivelloAccesso.NESSUNO:
+        raise HttpError(404, "Persona non trovata.")
 
 
 def _privacy(persona: Persona) -> dict | None:
@@ -341,6 +354,7 @@ def togli_eccezione_unita(request, persona_id: int):
 def _da_abilitare(request, persona_id: int) -> Persona:
     persona = get_object_or_404(Persona, pk=persona_id)
     if not policy.puo_abilitare_come_censito(request.auth, persona):
+        _solo_se_visibile(request, persona)
         raise HttpError(
             403,
             "Solo un capogruppo abilita un capo che ha ancora il codice socio provvisorio.",
@@ -383,6 +397,7 @@ def _da_segnare(request, persona_id: int) -> Persona:
     funzioni.richiedi(funzioni.AUTOISCRIZIONE)
     persona = get_object_or_404(Persona, pk=persona_id)
     if not policy.puo_segnare_autoiscrizione(request.auth, persona):
+        _solo_se_visibile(request, persona)
         raise HttpError(
             403,
             "Solo lo staff della sua unità o un capogruppo segna l'autoiscrizione, per un "
@@ -441,10 +456,17 @@ class CorrezioneOut(Schema):
     inoltrata_il: datetime | None
     chiusa_il: datetime | None
     motivo_scarto: str
+    # A consent taken from a signed form: its date (DEC-582).
+    modulo_firmato_il: date | None = None
 
 
 class CorrezioneElenco(CorrezioneOut):
     persona: PersonaBreve
+
+
+class DalModulo(Schema):
+    firmato_il: date
+    scritto_da: str | None
 
 
 class CampoCorreggibile(Schema):
@@ -454,6 +476,10 @@ class CampoCorreggibile(Schema):
     valore: str
     scelte: list[Scelta] = []
     correzione: CorrezioneOut | None = None
+    # A consent the caller writes only from the signed form, giving its date (DEC-582).
+    serve_modulo: bool = False
+    # The signed form the value of today comes from, if any.
+    dal_modulo: DalModulo | None = None
 
 
 class SchedaCorrezioni(Schema):
@@ -464,6 +490,7 @@ class SchedaCorrezioni(Schema):
 class NuovaCorrezione(Schema):
     campo: str
     valore: str
+    modulo_firmato_il: date | None = None
 
 
 class Scarto(Schema):
@@ -491,6 +518,7 @@ def _correzione_out(c: CorrezioneAnagrafica) -> dict:
         "inoltrata_il": c.inoltrata_il,
         "chiusa_il": c.chiusa_il,
         "motivo_scarto": c.motivo_scarto,
+        "modulo_firmato_il": c.modulo_firmato_il,
     }
 
 
@@ -512,6 +540,22 @@ def _tipo(campo: str, valore: str = "") -> tuple[str, list[dict]]:
     return "testo", []
 
 
+def _dal_modulo(correzioni: list[CorrezioneAnagrafica], campo: str, valore: str) -> dict | None:
+    """The form behind a consent: the last correction of it, if it was written from one and
+    the value is still that (the newest first in `correzioni`)."""
+    ultima = max(
+        (c for c in correzioni if c.campo == campo and c.stato != StatoCorrezione.SCARTATA),
+        key=lambda c: c.aggiornato_il,
+        default=None,
+    )
+    if ultima is None or ultima.modulo_firmato_il is None or ultima.valore_corretto != valore:
+        return None
+    return {
+        "firmato_il": ultima.modulo_firmato_il,
+        "scritto_da": _nome_utente(ultima.richiesta_da),
+    }
+
+
 def _scheda(user, persona: Persona) -> dict:
     ammessi = policy.campi_correggibili(user, persona)
     if not ammessi:
@@ -522,20 +566,25 @@ def _scheda(user, persona: Persona) -> dict:
         .order_by("-creato_il")
     )
     aperte = {c.campo: c for c in correzioni if c.stato in STATI_APERTI}
+    dal_modulo = policy.modo_consensi(user, persona) == policy.ModoConsensi.MODULO
     campi = []
     for campo in CAMPI_BUONASTRADA:  # model order: identity, contacts, the rest
         if campo not in ammessi:
             continue
-        tipo, scelte = _tipo(campo, servizi.come_testo(getattr(persona, campo)))
+        valore = servizi.come_testo(getattr(persona, campo))
+        tipo, scelte = _tipo(campo, valore)
+        consenso = campo in CAMPI_CONSENSO
         aperta = aperte.get(campo)
         campi.append(
             {
                 "campo": campo,
                 "etichetta": ETICHETTE_CAMPI[campo],
                 "tipo": tipo,
-                "valore": servizi.come_testo(getattr(persona, campo)),
+                "valore": valore,
                 "scelte": scelte,
                 "correzione": _correzione_out(aperta) if aperta else None,
+                "serve_modulo": consenso and dal_modulo,
+                "dal_modulo": _dal_modulo(correzioni, campo, valore) if consenso else None,
             }
         )
     chiuse = [_correzione_out(c) for c in correzioni if c.stato not in STATI_APERTI][:20]
@@ -555,15 +604,44 @@ def correggi(request, persona_id: int, dati: NuovaCorrezione):
     if not ammessi:
         raise HttpError(404, "Persona non trovata.")
     if dati.campo not in ammessi:
+        if dati.campo in CAMPI_CONSENSO:
+            raise HttpError(
+                403,
+                "I consensi li scrivono la famiglia o il socio maggiorenne; lo staff e i "
+                "capigruppo solo dal modulo firmato.",
+            )
         raise HttpError(403, "Questo dato lo possono correggere solo i capigruppo.")
     if dati.campo in CAMPI_CONSENSO and getattr(request, "impersonatore", None):
         raise HttpError(403, "I consensi li dà solo la persona, non chi usa l'app al suo posto.")
+    modulo = None
+    if (
+        dati.campo in CAMPI_CONSENSO
+        and policy.modo_consensi(request.auth, persona) == policy.ModoConsensi.MODULO
+    ):
+        modulo = dati.modulo_firmato_il
+        if modulo is None:
+            raise HttpError(
+                400, "Per scrivere un consenso indica la data del modulo firmato da cui viene."
+            )
+        if modulo > timezone.localdate():
+            raise HttpError(400, "La data del modulo firmato non può essere nel futuro.")
     nuova = dati.valore.strip()
     if dati.campo == "professione" and nuova not in (*PROFESSIONI, "", persona.professione):
         raise HttpError(400, "Scegli la professione tra quelle di BuonaStrada.")
     try:
-        servizi.correggi_campo(persona, dati.campo, dati.valore, richiesta_da=request.auth)
+        servizi.correggi_campo(
+            persona,
+            dati.campo,
+            dati.valore,
+            richiesta_da=request.auth,
+            modulo_firmato_il=modulo,
+        )
     except ValidationError as errore:
+        # The same words for an email mistyped and for one of somebody else, except to the
+        # capi: nobody learns here who is in the registry.
+        email = dati.campo == "email" and nuova != persona.email
+        if email and not policy.e_capo_censito(request.auth):
+            raise HttpError(400, servizi.EMAIL_NON_USABILE) from errore
         raise HttpError(400, " ".join(errore.messages)) from errore
     persona.refresh_from_db()
     return _scheda(request.auth, persona)
@@ -605,6 +683,13 @@ def scarta(request, correzione_id: int, dati: Scarto):
     correzione = _correzione_da_gestire(request, correzione_id)
     if not correzione.aperta:
         raise HttpError(409, "Questa correzione è già chiusa.")
+    if correzione.campo in CAMPI_CONSENSO:
+        # Discarding would write the consent back with no form behind it (DEC-582).
+        raise HttpError(
+            409,
+            "Un consenso non si scarta: lo cambia la famiglia o il socio maggiorenne, oppure lo "
+            "staff o un capogruppo con la data del modulo firmato.",
+        )
     try:
         servizi.scarta_correzione(correzione, request.auth, dati.motivo)
     except ValidationError as errore:
@@ -658,13 +743,20 @@ class MiaSquadriglia(Schema):
     simboli: dict[str, list[str]] = {}
 
 
+class GenitoreDaScegliere(Scelta):
+    """valore = parent id, etichetta = "Mario Rossi (333…)"."""
+
+    # The other parent, the choice in force: the name only, not to be chosen for others.
+    scelto_da_altri: bool = False
+
+
 class ImpostazioneTelefono(Schema):
     in_squadriglia: bool
     proprio: str  # the person's own mobile from BuonaStrada, "" if none: it wins
     genitore_id: int | None  # parent chosen for this child
     famiglia_id: int | None  # parent chosen for all the children without a phone
     nascosto: bool
-    genitori: list[Scelta]  # valore = parent id, etichetta = "Mario Rossi (333…)"
+    genitori: list[GenitoreDaScegliere]
 
 
 class NuovaImpostazioneTelefono(Schema):
@@ -754,17 +846,25 @@ def mie_squadriglie(request):
     return risultato
 
 
-def _impostazione(persona: Persona) -> dict:
+def _impostazione(user, persona: Persona) -> dict:
+    """The other parent's number stays out: a parent finds them, without it, only when they
+    are the choice in force (DEC-580)."""
+    famiglia = servizi.telefono_di_famiglia(persona)
+    in_vigore = {persona.telefono_squadriglia_da_id, getattr(famiglia, "pk", None)}
+    genitori = []
+    for g in servizi.genitori_con_telefono(persona).order_by("cognome", "nome"):
+        nome = f"{g.nome} {g.cognome}"
+        if policy.vede_recapiti_del_genitore(user, g, persona):
+            genitori.append({"valore": str(g.pk), "etichetta": f"{nome} ({g.cellulare})"})
+        elif g.pk in in_vigore:
+            genitori.append({"valore": str(g.pk), "etichetta": nome, "scelto_da_altri": True})
     return {
         "in_squadriglia": AppartenenzaSquadriglia.objects.attive().filter(persona=persona).exists(),
         "proprio": persona.cellulare,
         "genitore_id": persona.telefono_squadriglia_da_id,
-        "famiglia_id": getattr(servizi.telefono_di_famiglia(persona), "pk", None),
+        "famiglia_id": getattr(famiglia, "pk", None),
         "nascosto": persona.telefono_squadriglia_nascosto,
-        "genitori": [
-            {"valore": str(g.pk), "etichetta": f"{g.nome} {g.cognome} ({g.cellulare})"}
-            for g in servizi.genitori_con_telefono(persona).order_by("cognome", "nome")
-        ],
+        "genitori": genitori,
     }
 
 
@@ -777,20 +877,39 @@ def _persona_per_telefono(request, persona_id: int) -> Persona:
 
 @router.get("/persone/{persona_id}/telefono-squadriglia", response=ImpostazioneTelefono)
 def telefono_squadriglia(request, persona_id: int):
-    return _impostazione(_persona_per_telefono(request, persona_id))
+    return _impostazione(request.auth, _persona_per_telefono(request, persona_id))
 
 
 @router.put("/persone/{persona_id}/telefono-squadriglia", response=ImpostazioneTelefono)
 def imposta_telefono_squadriglia(request, persona_id: int, dati: NuovaImpostazioneTelefono):
     persona = _persona_per_telefono(request, persona_id)
+    user = request.auth
     genitore = Persona.objects.filter(pk=dati.genitore_id).first() if dati.genitore_id else None
+    per_tutti = dati.per_tutti_i_figli
+    if (
+        genitore is not None
+        and persona.tutori.filter(tutore=genitore).exists()
+        and not policy.vede_recapiti_del_genitore(user, genitore, persona)
+    ):
+        # The other parent's number (DEC-580): a choice already in force stays as it is.
+        famiglia = servizi.telefono_di_famiglia(persona)
+        scelto = persona.telefono_squadriglia_da_id
+        if genitore.pk != (scelto or getattr(famiglia, "pk", None)):
+            raise HttpError(
+                403, "Puoi scegliere solo il tuo numero: il suo lo sceglie l'altro genitore."
+            )
+        genitore, per_tutti = persona.telefono_squadriglia_da, False
     try:
         servizi.imposta_telefono_squadriglia(
-            persona, genitore, dati.nascosto, per_tutti_i_figli=dati.per_tutti_i_figli
+            persona,
+            genitore,
+            dati.nascosto,
+            per_tutti_i_figli=per_tutti,
+            gestibile=lambda figlio: policy.puo_impostare_telefono_squadriglia(user, figlio),
         )
     except ValidationError as errore:
         raise HttpError(400, " ".join(errore.messages)) from errore
-    return _impostazione(persona)
+    return _impostazione(user, persona)
 
 
 # --- What the parents of an adult see (DEC-26) ----------------------------------------
@@ -806,6 +925,9 @@ class VisibilitaGenitoriIO(Schema):
 
 class VisibilitaGenitoriOut(VisibilitaGenitoriIO):
     decisa_il: datetime | None
+    # Not chosen yet: from this day the parents see the fees only (DEC-581); None when it is
+    # already so, or once chosen.
+    fino_al: date | None
     genitori: list[str]  # names of the parents concerned
 
 
@@ -814,13 +936,18 @@ def _visibilita(persona: Persona) -> dict:
     genitori = Persona.objects.filter(
         tutele__minore=persona, tutele__responsabilita_genitoriale=True
     ).order_by("cognome", "nome")
+    # What they see today, chosen or not (DEC-581).
+    vedono = {
+        categoria: policy.genitori_vedono(persona, categoria)
+        for categoria in ("contatti", "sanitarie", "scheda", "quote")
+    }
+    decisa_il = scelta.decisa_il if scelta else None
+    in_attesa = decisa_il is None and vedono["scheda"]
     return {
-        "contatti": scelta.contatti if scelta else True,
-        "sanitarie": scelta.sanitarie if scelta else True,
-        "scheda": scelta.scheda if scelta else True,
-        "quote": scelta.quote if scelta else True,
+        **vedono,
         "al_posto_dei_genitori": scelta.al_posto_dei_genitori if scelta else False,
-        "decisa_il": scelta.decisa_il if scelta else None,
+        "decisa_il": decisa_il,
+        "fino_al": policy.genitori_vedono_tutto_fino_al(persona) if in_attesa else None,
         "genitori": [f"{g.nome} {g.cognome}" for g in genitori],
     }
 
@@ -990,6 +1117,7 @@ def carica_foto(request, persona_id: int, file: File[UploadedFile]):
 
     persona = get_object_or_404(Persona, pk=persona_id)
     if not policy.puo_caricare_foto(request.auth, persona):
+        _solo_se_visibile(request, persona)
         raise HttpError(403, "La foto la caricano i genitori, il maggiorenne o lo staff.")
     try:
         jpeg = prepara_foto(file)

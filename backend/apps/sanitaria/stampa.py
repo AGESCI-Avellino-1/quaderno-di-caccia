@@ -129,7 +129,7 @@ def _unita(persona: Persona) -> str:
     return str(appartenenza.unita) if appartenenza else ""
 
 
-def _scheda(persona: Persona, recapito: tuple[str, str] | None, gruppo) -> list:
+def _scheda(persona: Persona, recapito: tuple[str, str] | None, gruppo, vede_recapiti=None) -> list:
     info = (
         InformazioniSanitarie.objects.filter(persona=persona)
         .prefetch_related("allergie", "farmaci")
@@ -184,6 +184,7 @@ def _scheda(persona: Persona, recapito: tuple[str, str] | None, gruppo) -> list:
         )
         for n in range(2):
             t = tutele[n].tutore if n < len(tutele) else None
+            numeri = t if t is not None and (not vede_recapiti or vede_recapiti(t)) else None
             contatti += [
                 [
                     Paragraph(f"Genitore {n + 1} (nome e cognome)", GRASSETTO),
@@ -192,8 +193,8 @@ def _scheda(persona: Persona, recapito: tuple[str, str] | None, gruppo) -> list:
                 [
                     Paragraph("Cellulare · Fisso o lavoro", GRASSETTO),
                     Paragraph(
-                        f"{_linea(t.cellulare if t else '')} · "
-                        f"{_linea(t.telefono_fisso if t else '')}",
+                        f"{_linea(numeri.cellulare if numeri else '')} · "
+                        f"{_linea(numeri.telefono_fisso if numeri else '')}",
                         TESTO,
                     ),
                 ],
@@ -442,8 +443,9 @@ def _allegati(minore: bool) -> Table:
     return riquadro
 
 
-def pdf(persone: list[Persona], evento=None) -> bytes:
-    """One form per person; for an event, its emergency contacts (DEC-53)."""
+def pdf(persone: list[Persona], evento=None, vede_recapiti=None) -> bytes:
+    """One form per person; for an event, its emergency contacts (DEC-53). `vede_recapiti`
+    tells which parents' numbers whoever prints may read (DEC-580); all of them without."""
     gruppo = Gruppo.objects.first()
     recapiti = {}
     if evento is not None:
@@ -467,6 +469,6 @@ def pdf(persone: list[Persona], evento=None) -> bytes:
         if n:
             elementi.append(PageBreak())
         elementi += [intestazione(gruppo, LARGHEZZA), Spacer(1, 4 * mm)]
-        elementi += _scheda(persona, recapiti.get(persona.pk), gruppo)
+        elementi += _scheda(persona, recapiti.get(persona.pk), gruppo, vede_recapiti)
     documento.build(elementi, onFirstPage=pie_di_pagina, onLaterPages=pie_di_pagina)
     return uscita.getvalue()

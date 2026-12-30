@@ -45,8 +45,8 @@ Per ogni unità, per la Comunità capi e per tutti i genitori:
 Genitori e R/S non vedono chi altro c'è. Due unità collegate possono avere un prefisso in comune,
 uno per ciascuna, o tutti e due.
 
-I genitori di un R/S maggiorenne ci sono finché il figlio o la figlia non sceglie, in **Privacy e
-preferenze**, che non vedano più la sua scheda.
+I genitori di un R/S maggiorenne ci sono finché vedono la sua scheda: lo sceglie il figlio o la
+figlia, in **Privacy e preferenze**; se non sceglie, per sei mesi dal compleanno.
 
 ## Confermare chi entra e chi esce
 

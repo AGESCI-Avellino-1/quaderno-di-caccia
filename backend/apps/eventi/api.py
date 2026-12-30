@@ -196,7 +196,7 @@ def _nome_file(cosa: str, evento: Evento) -> str:
 
 
 def _mie(user, evento: Evento) -> list[dict]:
-    persone = {p.pk for p in policy.tutelati(user)}
+    persone = {p.pk for p in policy.figli_visibili(user, "scheda")}
     propria = policy.persona_di(user)
     if propria is not None:
         persone.add(propria.pk)
@@ -306,7 +306,7 @@ def _turni_out(user, evento: Evento, cache: dict | None = None) -> list[dict]:
         return []
 
     def persone():
-        ids = [p.pk for p in policy.tutelati(user) if policy.genitori_vedono(p, "scheda")]
+        ids = [p.pk for p in policy.figli_visibili(user, "scheda")]
         propria = policy.persona_di(user)
         return [*ids, propria.pk] if propria is not None else ids
 

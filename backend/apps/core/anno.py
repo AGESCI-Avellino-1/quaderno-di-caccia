@@ -5,6 +5,7 @@ calendar year in which it ends, the same convention used by BuonaStrada
 ("ANNO SCOUT 2026" = 2025/26).
 """
 
+from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date
 
@@ -81,3 +82,9 @@ def compie_anni(data_nascita: date, anni: int) -> date:
         return data_nascita.replace(year=data_nascita.year + anni)
     except ValueError:
         return date(data_nascita.year + anni, 3, 1)
+
+
+def fra_mesi(giorno: date, mesi: int) -> date:
+    """The same day `mesi` months later; the last of the month when it has no such day."""
+    anno, mese = divmod(giorno.year * 12 + giorno.month - 1 + mesi, 12)
+    return date(anno, mese + 1, min(giorno.day, monthrange(anno, mese + 1)[1]))

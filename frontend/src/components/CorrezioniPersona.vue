@@ -7,6 +7,7 @@ import { useErrore } from '@/composables/useErrore'
 // Corrections to BuonaStrada data (DEC-31): valid at once in the app, then forwarded by
 // the capigruppo to the regional office. The backend lists only the fields this user
 // may correct (404 when none). Online only: contacts are not cached for this.
+// The capi write a consent only from the signed form, giving its date (DEC-582).
 const props = defineProps<{ id: number }>()
 const emit = defineEmits<{ cambiato: [] }>()
 const { errore, inCorso, esegui } = useErrore()
@@ -14,6 +15,8 @@ const scheda = ref<SchedaCorrezioni | null>(null)
 const aperto = ref(false)
 const scelto = ref('')
 const valore = ref('')
+const modulo = ref('')
+const oggi = new Date().toLocaleDateString('sv')
 
 async function carica(id: number) {
   try {
@@ -25,6 +28,7 @@ async function carica(id: number) {
 watch(() => props.id, carica, { immediate: true })
 
 const campo = computed(() => scheda.value?.campi.find((c) => c.campo === scelto.value))
+const daModulo = computed(() => scheda.value?.campi.filter((c) => c.dal_modulo) ?? [])
 const aperte = computed(() => scheda.value?.campi.filter((c) => c.correzione) ?? [])
 // Not accepted: discarded by a capogruppo, or BuonaStrada's value chosen at import.
 const scartate = computed(
@@ -40,12 +44,17 @@ function apri(nome = '') {
   // Nothing chosen yet: a field already there looked like the only one (DEC-566).
   scelto.value = nome
   valore.value = campo.value?.valore ?? ''
+  modulo.value = ''
   aperto.value = true
 }
 
 async function salva() {
   const nuova = await esegui(() =>
-    api.correggi(props.id, { campo: scelto.value, valore: valore.value }),
+    api.correggi(props.id, {
+      campo: scelto.value,
+      valore: valore.value,
+      ...(campo.value?.serve_modulo ? { modulo_firmato_il: modulo.value } : {}),
+    }),
   )
   if (!nuova) return
   scheda.value = nuova
@@ -136,6 +145,21 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
           </template>
         </p>
       </div>
+      <div v-if="campo?.serve_modulo" class="col-12">
+        <label class="form-label small" for="correzione-modulo">Modulo firmato il</label>
+        <input
+          id="correzione-modulo"
+          v-model="modulo"
+          class="form-control form-control-sm"
+          type="date"
+          :max="oggi"
+          required
+        />
+        <p class="form-text mb-0">
+          Un consenso lo dà la famiglia o il socio maggiorenne: scrivilo solo se hai il modulo
+          firmato. La data resta scritta qui, con il tuo nome.
+        </p>
+      </div>
       <div class="col-12 d-flex gap-3">
         <button
           type="submit"
@@ -172,6 +196,15 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
           · corretto da {{ c.correzione.richiesta_da }}</template
         >
         il {{ data(c.correzione.creata_il) }}
+      </div>
+    </div>
+    <div v-for="c in daModulo" :key="`modulo-${c.campo}`" class="border-top pt-3 mt-1 small">
+      <strong>{{ c.etichetta }}</strong>
+      <div class="fg-2">
+        Dal modulo firmato il {{ data(c.dal_modulo!.firmato_il)
+        }}<template v-if="c.dal_modulo!.scritto_da"
+          >, scritto da {{ c.dal_modulo!.scritto_da }}</template
+        >
       </div>
     </div>
     <div v-for="c in scartate" :key="c.id" class="border-top pt-3 mt-1 small">

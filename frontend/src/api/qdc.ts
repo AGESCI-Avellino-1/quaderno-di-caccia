@@ -1746,6 +1746,8 @@ export interface EsitoImportazione {
     unita_create: string[]
     appartenenze_aperte: string[]
     appartenenze_chiuse: string[]
+    /** Roles that end with the membership. Missing in older imports. */
+    incarichi_chiusi?: string[]
     /** Past periods in the units, from an export with several years (DEC-271). Missing in older imports. */
     periodi_passati?: string[]
     /** Years in other groups of the members imported (DEC-287). Missing in older imports. */
@@ -1770,6 +1772,8 @@ export interface EsitoImportazione {
       data_app?: string | null
       proposta?: Lato
       scelta?: Lato
+      /** GENITORE_MANCANTE: a parent the export no longer has, to keep or remove. */
+      tipo?: string
     }[]
     avvisi: { gravita: string; messaggio: string; riga: number | null }[]
   }
@@ -1811,7 +1815,8 @@ export interface ImpostazioneTelefono {
   /** Parent or guardian chosen for all the children without a phone. */
   famiglia_id: number | null
   nascosto: boolean
-  genitori: Scelta[]
+  /** `scelto_da_altri`: the other parent, whose number is in force; without the number. */
+  genitori: (Scelta & { scelto_da_altri?: boolean })[]
 }
 
 // --- Joining from the app (registration codes) ----------------------------------------
@@ -2089,6 +2094,8 @@ export interface SceltaVisibilita {
 
 export interface VisibilitaGenitori extends SceltaVisibilita {
   decisa_il: string | null
+  /** Not chosen yet: from this day the parents see the fees only; null when already so. */
+  fino_al: string | null
   /** Names of the parents concerned. */
   genitori: string[]
 }
@@ -2156,6 +2163,8 @@ export interface Correzione {
   inoltrata_il: string | null
   chiusa_il: string | null
   motivo_scarto: string
+  /** A consent taken from a signed form: its date. */
+  modulo_firmato_il?: string | null
 }
 
 export interface CorrezioneElenco extends Correzione {
@@ -2170,6 +2179,10 @@ export interface CampoCorreggibile {
   scelte: Scelta[]
   /** The open correction, if any: the value is "in attesa di BuonaStrada". */
   correzione: Correzione | null
+  /** A consent the user writes only from the signed form, giving its date. */
+  serve_modulo?: boolean
+  /** The signed form today's value comes from. */
+  dal_modulo?: { firmato_il: string; scritto_da: string | null } | null
 }
 
 /** A correction value for people: "Sì"/"No", dd/mm/yyyy, the choice label, "—". */
@@ -2307,6 +2320,8 @@ export interface GenitoreScheda {
   cellulare: string
   telefono_fisso: string
   puo_modificare: boolean
+  /** False: the other parent, whose numbers are not sent. Missing in older copies. */
+  vede_recapiti?: boolean
 }
 
 export interface Sanitarie extends SanitarieIn {
@@ -5978,7 +5993,10 @@ export const api = {
     }),
   correzioniPersona: (persona: number) =>
     richiesta<SchedaCorrezioni>(`/api/v1/persone/${persona}/correzioni`),
-  correggi: (persona: number, dati: { campo: string; valore: string }) =>
+  correggi: (
+    persona: number,
+    dati: { campo: string; valore: string; modulo_firmato_il?: string },
+  ) =>
     richiesta<SchedaCorrezioni>(`/api/v1/persone/${persona}/correzioni`, {
       metodo: 'POST',
       corpo: dati,

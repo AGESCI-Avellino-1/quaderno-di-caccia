@@ -188,6 +188,8 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
             ]
             for t in persona.tutori.select_related("tutore"):
                 tutore = t.tutore
+                # Of the other parent a parent reads the name only (DEC-580).
+                vede = policy.vede_recapiti_del_genitore(user, tutore, persona)
                 voci.append(
                     (
                         t.get_tipo_display(),
@@ -195,8 +197,8 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
                             x
                             for x in (
                                 f"{tutore.nome} {tutore.cognome}",
-                                tutore.cellulare,
-                                tutore.email,
+                                tutore.cellulare if vede else "",
+                                tutore.email if vede else "",
                             )
                             if x
                         ),

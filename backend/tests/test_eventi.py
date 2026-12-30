@@ -333,6 +333,8 @@ def test_genitore_di_un_maggiorenne_che_non_mostra_le_attivita(clan, rover, geni
     from apps.anagrafica.models import VisibilitaGenitori
 
     RelazioneTutela.objects.create(tutore=genitore, minore=rover, tipo="GENITORE")
+    rover.data_nascita = nato_anni_fa(18)  # the time to choose is not over (DEC-581)
+    rover.save()
     evento = servizi.crea(
         Evento(
             titolo="Route",

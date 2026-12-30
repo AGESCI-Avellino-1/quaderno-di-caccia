@@ -34,6 +34,9 @@ Cosa succede:
   provvisorio;
 - chi risulta uscito esce dalle sue unità (e dalla squadriglia); nessuno viene tolto solo
   perché manca dal file;
+- chi non è più nella Comunità capi perde da quel giorno anche i suoi incarichi (capogruppo, capo
+  unità, tesoriere, amministratore tecnico…): l'anteprima li elenca in **Incarichi che finiscono
+  con questa importazione**. Vale anche per un rover o una scolta tesoriere che esce dal clan;
 - le unità nuove nascono **senza nome**: daglielo dalla pagina dell'unità;
 - chi rientra dopo essere stato archiviato viene riconosciuto (vedi [Fine anno e
   archivio](fine-anno));
@@ -41,6 +44,21 @@ Cosa succede:
   restano quelli dell'app;
 - chi arriva da un altro gruppo (in BuonaStrada «rinnovo con trasferimento») entra come un
   nuovo socio, con una nota di staff «Iscritto da altro gruppo».
+
+### Un genitore che in BuonaStrada non c'è più
+
+Se un ragazzo o una ragazza minorenne ha nell'app un genitore che nel file non risulta più,
+l'anteprima lo mostra tra le differenze e chiede cosa fare:
+
+- **Tieni:** resta genitore e continua a vedere i dati di suo figlio o sua figlia. È la scelta già
+  proposta: se non tocchi nulla, non cambia niente. L'app non te lo chiede più finché i genitori
+  nel file non cambiano.
+- **Togli:** da subito non vede più i dati di quel figlio o quella figlia (degli altri suoi figli
+  sì). Se un file successivo lo riporta, torna da solo.
+
+Prima di scegliere **Togli** chiedi alla famiglia: può essere anche un errore di BuonaStrada. Un
+genitore aggiunto dall'app non viene segnalato finché BuonaStrada non ha nessun genitore per quel
+ragazzo o quella ragazza.
 
 ### Un file con più anni
 
@@ -64,7 +82,9 @@ da inoltrare** (il numero dice quante sono):
 
 Si chiudono da sole quando l'importazione le ritrova in BuonaStrada. Se una correzione è
 sbagliata, **Scarta**, con il motivo (lo vede chi l'ha fatta): torna il valore di prima. Ogni
-mattina, se ce ne sono di nuove, i capigruppo ricevono un riepilogo per email.
+mattina, se ce ne sono di nuove, i capigruppo ricevono un riepilogo per email. Un consenso non si
+scarta: lo cambia la famiglia o il socio maggiorenne, oppure tu dal modulo firmato (vedi [Soci e
+genitori](../capo/persone)).
 
 Tra le correzioni c'è anche l'**Uscita dal gruppo** registrata nell'app (vedi [Soci e
 genitori](../capo/persone)): chiedi alla segreteria di registrarla. Si chiude quando

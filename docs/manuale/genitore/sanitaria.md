@@ -21,7 +21,8 @@ emergenze.
 1. Nel riquadro **Scheda sanitaria** tocca **Compila** (o **Modifica**).
 2. In **Contatti per le emergenze** controlla il tuo cellulare (viene da BuonaStrada) e
    scrivi, se vuoi, un **fisso o lavoro**: vale per tutti i tuoi figli. Poi un **contatto di
-   fiducia** con il telefono e il **medico** di base o il pediatra.
+   fiducia** con il telefono e il **medico** di base o il pediatra. Dell'altro genitore vedi solo
+   il nome: i suoi numeri li scrive lui/lei, e i capi li vedono tutti.
 3. In **Stato di salute** rispondi alle quattro domande; se rispondi **Sì**, spiega in
    breve.
 4. In **Allergie e intolleranze** rispondi **No** o **Sì** per ognuno dei cinque tipi
@@ -49,7 +50,8 @@ emergenze.
 La scheda va anche firmata.
 
 1. Nel riquadro **Scheda sanitaria** tocca **Stampa il modulo da firmare**: è la scheda del
-   gruppo già compilata, su carta intestata.
+   gruppo già compilata, su carta intestata. I numeri dell'altro genitore restano in bianco: li
+   aggiunge a penna.
 2. Firmala (se hai due genitori con la responsabilità genitoriale, firmate in due).
 3. In **Documenti da allegare** carica la scheda firmata e i documenti che chiede: la
    tessera sanitaria o il codice fiscale di tuo figlio, il suo documento d'identità e il

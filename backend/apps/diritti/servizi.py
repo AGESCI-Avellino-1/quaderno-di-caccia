@@ -478,6 +478,7 @@ def fascicolo(persona: Persona) -> dict:
                 "Dopo": c.valore_corretto,
                 "Stato": c.get_stato_display(),
                 "Il": _giorno(c.creato_il),
+                "Dal modulo firmato il": come_testo(c.modulo_firmato_il),
             }
             for c in CorrezioneAnagrafica.objects.filter(persona=persona)
         ],

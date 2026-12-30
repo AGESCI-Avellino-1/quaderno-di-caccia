@@ -11,6 +11,7 @@ const stato = {
   scheda: true,
   quote: true,
   decisa_il: null,
+  fino_al: '2027-05-30',
   genitori: ['Mario Rossi', 'Lucia Rossi'],
 }
 
@@ -39,11 +40,24 @@ describe('VisibilitaGenitori', () => {
     const pannello = mount(VisibilitaGenitori, { props: { id: 1 } })
     await flushPromises()
     expect(pannello.text()).toContain('Mario Rossi e Lucia Rossi')
-    expect(pannello.text()).toContain('Finché non scegli, vedono tutto')
+    expect(pannello.text()).toContain('Se non scegli, vedono tutto fino al 30/05/2027')
 
     await pannello.get('#visibile-contatti').setValue(false)
     await pannello.get('form').trigger('submit')
     await flushPromises()
     expect(corpi).toEqual([{ contatti: false, sanitarie: true, scheda: true, quote: true }])
+  })
+
+  it('says that the parents see the fees only once the time to choose is over', async () => {
+    const scaduto = { ...stato, contatti: false, sanitarie: false, scheda: false, fino_al: null }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => risposta(200, scaduto)),
+    )
+    const pannello = mount(VisibilitaGenitori, { props: { id: 1 } })
+    await flushPromises()
+    expect(pannello.text()).toContain('adesso vedono solo le tue quote')
+    expect((pannello.get('#visibile-scheda').element as HTMLInputElement).checked).toBe(false)
+    expect((pannello.get('#visibile-quote').element as HTMLInputElement).checked).toBe(true)
   })
 })

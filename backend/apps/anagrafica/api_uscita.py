@@ -11,6 +11,7 @@ from ninja.errors import HttpError
 from apps.permessi import policy
 
 from . import uscita as servizi
+from .api import _solo_se_visibile
 from .models import Persona
 
 router = Router(tags=["anagrafica"])
@@ -89,6 +90,7 @@ class UscitaIn(Schema):
 def registra(request, persona_id: int, dati: UscitaIn):
     persona = get_object_or_404(Persona, pk=persona_id)
     if not policy.puo_registrare_uscita(request.auth, persona):
+        _solo_se_visibile(request, persona)
         raise HttpError(403, "L'uscita la registrano lo staff dell'unità e i capigruppo.")
     try:
         servizi.registra(persona, dati.data, request.auth, dati.quote)
@@ -100,6 +102,7 @@ def registra(request, persona_id: int, dati: UscitaIn):
 @router.post("/persone/{persona_id}/uscita/annulla", response=UscitaOut)
 def annulla(request, persona_id: int):
     persona = get_object_or_404(Persona, pk=persona_id)
+    _solo_se_visibile(request, persona)
     attiva = servizi.attiva(persona)
     if attiva is None:
         raise HttpError(400, "Non c'è un'uscita da annullare.")

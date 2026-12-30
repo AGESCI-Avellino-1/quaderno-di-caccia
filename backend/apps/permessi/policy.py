@@ -22,6 +22,7 @@ from apps.anagrafica.models import (
     RuoloAppartenenza,
     VisibilitaGenitori,
 )
+from apps.core.anno import compie_anni, fra_mesi
 from apps.organizzazione.models import (
     INCARICHI_DI_SQUADRIGLIA,
     RUOLI_DI_SQUADRIGLIA,
@@ -251,7 +252,7 @@ def vede_equiparazione_csq(user, persona: Persona) -> bool:
     propria = persona_di(user)
     if propria is not None and propria.pk == persona.pk:
         return True
-    return tutelati(user).filter(pk=persona.pk).exists()
+    return figli_visibili(user, "scheda").filter(pk=persona.pk).exists()
 
 
 def tutelati(user) -> QuerySet[Persona]:
@@ -264,6 +265,13 @@ def tutelati(user) -> QuerySet[Persona]:
         .exclude(pk__in=_sospese(user))
         .distinct()
     )
+
+
+def figli_visibili(user, categoria: str) -> QuerySet[Persona]:
+    """The children whose `categoria` the user still sees (`genitori_vedono`): `tutelati`
+    counts the adult ones too, whatever they chose (DEC-581)."""
+    figli = tutelati(user)
+    return figli.filter(pk__in=[p.pk for p in figli if genitori_vedono(p, categoria)])
 
 
 def _membri_squadriglie(squadriglie: QuerySet[Squadriglia]) -> QuerySet[Persona]:
@@ -324,12 +332,45 @@ def scheda_apribile(request, persona_id: int) -> bool:
 
 def genitori_vedono(persona: Persona, categoria: str) -> bool:
     """Whether the parents of `persona` still see a category: always for a minor; for an
-    adult, what they chose, everything until they choose (DEC-26). `categoria` is a
-    field of VisibilitaGenitori: contatti, sanitarie, scheda, quote."""
+    adult, what they chose (DEC-26); who never chose, everything for six months, then the
+    fees only (DEC-581). `categoria` is a field of VisibilitaGenitori: contatti,
+    sanitarie, scheda, quote."""
     if persona.e_minorenne():
         return True
     scelta = VisibilitaGenitori.objects.filter(persona=persona).first()
-    return scelta is None or getattr(scelta, categoria)
+    if scelta is not None and (scelta.decisa_il is not None or not getattr(scelta, categoria)):
+        return getattr(scelta, categoria)
+    return categoria == "quote" or not _tempo_per_scegliere_finito(persona)
+
+
+MESI_PER_SCEGLIERE = 6
+
+
+def genitori_vedono_tutto_fino_al(persona: Persona) -> date | None:
+    """The first day the parents of an adult who never chose see the fees only: six months
+    after the 18th birthday (DEC-581). None when the birth date is not known: nothing says
+    they are an adult, and they stay as they are [da verificare]."""
+    if persona.data_nascita is None:
+        return None
+    return fra_mesi(compie_anni(persona.data_nascita, 18), MESI_PER_SCEGLIERE)
+
+
+def _tempo_per_scegliere_finito(persona: Persona) -> bool:
+    """The six months are over, or ended early with the Partenza or by becoming a capo
+    (DEC-581)."""
+    from apps.progressione.models import Conclusione, TipoConclusione
+
+    oggi = date.today()
+    fine = genitori_vedono_tutto_fino_al(persona)
+    if fine is not None and oggi >= fine:
+        return True
+    if Appartenenza.objects.filter(
+        persona=persona, ruolo=RuoloAppartenenza.CAPO, data_inizio__lte=oggi
+    ).exists():
+        return True
+    return Conclusione.objects.filter(
+        periodo__persona=persona, tipo=TipoConclusione.PARTENZA, data__lte=oggi
+    ).exists()
 
 
 def _livello_personale(user, persona: Persona) -> LivelloAccesso:
@@ -365,6 +406,15 @@ def puo_vedere_scheda(user, persona: Persona) -> bool:
     if livello == LivelloAccesso.TUTORE:
         return genitori_vedono(persona, "scheda")
     return livello not in {LivelloAccesso.NESSUNO, LivelloAccesso.SQUADRIGLIA}
+
+
+def vede_consensi_e_privacy(user, persona: Persona) -> bool:
+    """The consents and where the privacy form stands, on the person's page: who sees their
+    file, except a capo waiting for BuonaStrada, who reads those of their own family only
+    (DEC-123)."""
+    if e_capo_in_attesa(user) and _livello_personale(user, persona) == LivelloAccesso.NESSUNO:
+        return False
+    return puo_vedere_scheda(user, persona)
 
 
 def puo_scegliere_visibilita_genitori(user, persona: Persona) -> bool:
@@ -609,14 +659,29 @@ def puo_modificare_sanitarie(user, persona: Persona) -> bool:
     return _staff_della_persona(user, persona)
 
 
+def vede_recapiti_del_genitore(user, genitore: Persona, figlio: Persona) -> bool:
+    """A parent's phones, email and address on the pages and the papers of a child: the
+    parent themself, the adult child, the capi. Of the other parent a parent reads only the
+    name, and never chooses their number for the patrol (DEC-580)."""
+    if e_capo_censito(user):
+        return True
+    propria = persona_di(user)
+    if propria is None:
+        return False
+    return propria.pk == genitore.pk or (propria.pk == figlio.pk and not figlio.e_minorenne())
+
+
 def puo_modificare_telefono_fisso(user, genitore: Persona) -> bool:
-    """A parent's landline or work number on the medical forms (DEC-289): the parent,
-    and whoever writes the medical form of one of their children."""
+    """A parent's landline or work number on the medical forms (DEC-289): the parent, and
+    the capi who write the medical form of one of their children; never the other parent
+    (DEC-580)."""
     propria = persona_di(user)
     if propria is not None and propria.pk == genitore.pk:
         return True
     figli = Persona.objects.filter(tutori__tutore=genitore)
-    return any(puo_modificare_sanitarie(user, figlio) for figlio in figli)
+    if not figli.exists():
+        return False
+    return e_capogruppo(user) or any(_staff_della_persona(user, figlio) for figlio in figli)
 
 
 def puo_registrare_firma_sanitaria(user, persona: Persona) -> bool:
@@ -697,6 +762,27 @@ def vede_professione(user, persona: Persona) -> bool:
     return e_capo(user) and not e_capo_in_attesa(user)
 
 
+class ModoConsensi(StrEnum):
+    """How someone writes a member's consents (DEC-582)."""
+
+    DIRETTO = "diretto"  # it is theirs to give: the adult member, the parents of a minor
+    MODULO = "modulo"  # from the signed form, giving its date
+
+
+def modo_consensi(user, persona: Persona) -> ModoConsensi | None:
+    """Who writes the consents (DEC-582): the parents of a minor and the adult member as
+    they choose; the staff of the person's unit and the capigruppo from the signed form;
+    nobody else, the technical administrator included."""
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE and persona.e_minorenne():
+        return ModoConsensi.DIRETTO
+    if livello == LivelloAccesso.PROPRIO and not persona.e_minorenne():
+        return ModoConsensi.DIRETTO
+    if e_capogruppo(user) or _staff_della_persona(user, persona):
+        return ModoConsensi.MODULO
+    return None
+
+
 def campi_correggibili(user, persona: Persona) -> set[str]:
     """BuonaStrada fields the user may correct in the app (DEC-31; who corrects what:
     DEC-129).
@@ -705,12 +791,14 @@ def campi_correggibili(user, persona: Persona) -> set[str]:
     staff of the person's unit: everything but name, date of birth and codice fiscale.
     The parents of a minor: everything but identity (name, sex, birth, codice
     fiscale). The adult member: their own contacts, address and consents. Parents of
-    an adult no longer write (DEC-26).
+    an adult no longer write (DEC-26). The consents ask `modo_consensi` (DEC-582).
     """
     if e_amministratore(user) or e_capogruppo(user):
         campi = set(CAMPI_BUONASTRADA)
         if not vede_professione(user, persona):
             campi.discard("professione")
+        if modo_consensi(user, persona) is None:
+            campi -= set(CAMPI_CONSENSO)
         return campi
     campi: set[str] = set()
     propria = persona_di(user)
@@ -793,8 +881,7 @@ def puo_vedere_incarichi_squadriglia(user, squadriglia: Squadriglia) -> bool:
     if squadriglie_di(user).filter(pk=squadriglia.pk).exists():
         return True
     membri = AppartenenzaSquadriglia.objects.attive().filter(squadriglia=squadriglia)
-    figli = tutelati(user).filter(pk__in=membri.values("persona_id"))
-    return any(genitori_vedono(figlio, "scheda") for figlio in figli)
+    return figli_visibili(user, "scheda").filter(pk__in=membri.values("persona_id")).exists()
 
 
 # --- Minutes (DEC-322…DEC-331) ---------------------------------------------------------------
@@ -884,10 +971,10 @@ def puo_leggere_verbale(user, verbale) -> bool:
     if squadriglie_di(user).filter(pk=evento.squadriglia_id).exists():
         return True
     membri = AppartenenzaSquadriglia.objects.attive().filter(squadriglia=evento.squadriglia_id)
-    figli = tutelati(user).filter(
+    figli = figli_visibili(user, "scheda").filter(
         Q(pk__in=invitati.values("persona_id")) | Q(pk__in=membri.values("persona_id"))
     )
-    return any(genitori_vedono(figlio, "scheda") for figlio in figli)
+    return figli.exists()
 
 
 def puo_leggere_ordine_del_giorno(user, evento) -> bool:
@@ -930,7 +1017,7 @@ def riunioni_dei_verbali(user, riunioni):
     if e_capo(user) and not e_capo_in_attesa(user):
         return riunioni
     persona = persona_di(user)
-    persone = list(tutelati(user).values_list("pk", flat=True))
+    persone = list(figli_visibili(user, "scheda").values_list("pk", flat=True))
     if persona is not None:
         persone.append(persona.pk)
     squadriglie = set(
@@ -1868,7 +1955,7 @@ def eventi_visibili(user):
         return Evento.objects.exclude(
             Q(cerchia="STAFF") & ~Q(pk__in=_riunioni_di_staff_visibili(user))
         ).exclude(Q(cerchia="SCELTI") & ~Q(pk__in=_selezionati_visibili(user)))
-    persone = [p.pk for p in tutelati(user) if genitori_vedono(p, "scheda")]
+    persone = list(figli_visibili(user, "scheda").values_list("pk", flat=True))
     propria = persona_di(user)
     if propria is not None:
         persone.append(propria.pk)
@@ -2001,7 +2088,7 @@ def vede_note_genitori(user, evento) -> bool:
     (DEC-139)."""
     if e_capo(user):
         return True
-    figli = [p.pk for p in tutelati(user)]
+    figli = figli_visibili(user, "scheda")
     return evento.partecipazioni.filter(persona_id__in=figli).exists()
 
 
@@ -2140,17 +2227,23 @@ def puo_modificare_evento_buonacaccia(user, evento) -> bool:
 
 def puo_vedere_iscrizione_buonacaccia(user, persona: Persona) -> bool:
     """Status, deadlines, answers and photo: the capi, the member, their parents
-    (DEC-161)."""
+    (DEC-161; of an adult while they still see their activities, DEC-581)."""
     if e_capo_censito(user):
         return True
-    return _livello_personale(user, persona) in {LivelloAccesso.PROPRIO, LivelloAccesso.TUTORE}
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE:
+        return genitori_vedono(persona, "scheda")
+    return livello == LivelloAccesso.PROPRIO
 
 
 def puo_rispondere_scheda(user, persona: Persona) -> bool:
     """The participant with their own account, or a parent (DEC-161); the parents may
     always, not only when the child has no account (DEC-169). The same
-    people send the signed release form (DEC-160)."""
-    return _livello_personale(user, persona) in {LivelloAccesso.PROPRIO, LivelloAccesso.TUTORE}
+    people send the signed release form (DEC-160). Never for an adult child (DEC-581)."""
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.TUTORE:
+        return persona.e_minorenne()
+    return livello == LivelloAccesso.PROPRIO
 
 
 def puo_scrivere_scheda(user, persona: Persona) -> bool:
@@ -2636,10 +2729,11 @@ def documenti_visibili(user):
     da_ragazzo = (
         set(attive.filter(persona=persona).values_list("unita_id", flat=True)) if persona else set()
     )
-    figli = [p for p in tutelati(user) if genitori_vedono(p, "scheda")]
+    figli = figli_visibili(user, "scheda")
     da_genitore = set(attive.filter(persona__in=figli).values_list("unita_id", flat=True))
     scelta = Q(pk__in=[])
-    if figli:
+    # Parents of the group: a child who left does not count.
+    if da_genitore:
         scelta |= Q(per_genitori=True)
     if da_ragazzo:
         scelta |= Q(unita_ragazzi=True, unita__in=da_ragazzo)
@@ -2667,7 +2761,8 @@ def puo_vedere_storico_peg(user) -> bool:
     persona = persona_di(user)
     if persona is not None and Appartenenza.objects.attive().filter(persona=persona).exists():
         return True
-    return tutelati(user).exists()
+    figli = figli_visibili(user, "scheda")
+    return Appartenenza.objects.attive().filter(persona__in=figli).exists()
 
 
 # --- Notice board (DEC-03, DEC-218…DEC-220) -------------------------------------------
@@ -2720,7 +2815,7 @@ def avvisi_visibili(user, *, scaduti: bool = False):
     da_ragazzo = (
         set(attive.filter(persona=persona).values_list("unita_id", flat=True)) if persona else set()
     )
-    figli = [p for p in tutelati(user) if genitori_vedono(p, "scheda")]
+    figli = figli_visibili(user, "scheda")
     da_genitore = set(attive.filter(persona__in=figli).values_list("unita_id", flat=True))
     scelta = Q(pk__in=[])
     for unita, per in (
@@ -2783,11 +2878,7 @@ def puo_vedere_carta_clan(user, unita: Unita) -> bool:
         return True
     if unita.pk in clan_letti_da(persona_di(user)):
         return True
-    return any(
-        unita.pk in clan_letti_da(figlio)
-        for figlio in tutelati(user)
-        if genitori_vedono(figlio, "scheda")
-    )
+    return any(unita.pk in clan_letti_da(figlio) for figlio in figli_visibili(user, "scheda"))
 
 
 def puo_proporre_carta_clan(user, unita: Unita) -> bool:
@@ -3490,7 +3581,7 @@ def regali_da_fare(user) -> QuerySet:
     persona = persona_di(user)
     if persona is None:
         return Partecipante.objects.none()
-    persone = [persona.pk, *tutelati(user).values_list("pk", flat=True)]
+    persone = [persona.pk, *figli_visibili(user, "scheda").values_list("pk", flat=True)]
     return Partecipante.objects.filter(
         persona_id__in=persone,
         scambio__estratto_il__isnull=False,

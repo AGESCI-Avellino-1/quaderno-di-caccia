@@ -372,7 +372,7 @@ def miei(utente, eventi) -> set[int]:
     not say they are not coming, or it is of a unit they serve, its patrols, its branch."""
     from apps.permessi import policy
 
-    persone = [p.pk for p in policy.tutelati(utente) if policy.genitori_vedono(p, "scheda")]
+    persone = [p.pk for p in policy.figli_visibili(utente, "scheda")]
     propria = policy.persona_di(utente)
     if propria is not None:
         persone.append(propria.pk)

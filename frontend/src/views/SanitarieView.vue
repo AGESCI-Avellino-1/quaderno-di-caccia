@@ -213,10 +213,13 @@ async function salva() {
         <div class="row g-3">
           <template v-for="g in genitori" :key="g.id">
             <div class="col-12 small fw-bold">{{ g.nome }}</div>
-            <div class="col-12 md:col-6 small">
+            <div v-if="g.vede_recapiti === false" class="col-12 small fg-2">
+              I suoi numeri li vedono solo lui/lei e i capi.
+            </div>
+            <div v-if="g.vede_recapiti !== false" class="col-12 md:col-6 small">
               Cellulare: {{ g.cellulare || 'non indicato in BuonaStrada' }}
             </div>
-            <div class="col-12 md:col-6">
+            <div v-if="g.vede_recapiti !== false" class="col-12 md:col-6">
               <label class="form-label small mb-0" :for="`fisso-${g.id}`">Fisso o lavoro</label>
               <input
                 :id="`fisso-${g.id}`"

@@ -8,7 +8,7 @@ with only archived people in its history it is archived instead, and comes back 
 one of them returns (DEC-275).
 """
 
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -19,6 +19,7 @@ from apps.anagrafica.models import (
     AppartenenzaSquadriglia,
     DerogaSquadriglia,
     Persona,
+    RuoloAppartenenza,
 )
 from apps.anagrafica.preferenze import accetta
 from apps.impostazioni.email import invia
@@ -110,13 +111,61 @@ def esci_dal_reparto(persona: Persona, unita: Unita, giorno: date) -> list[str]:
     return chiusi
 
 
+# --- Roles end with the membership (DEC-591) ------------------------------------------------
+
+
+def _fine_del_titolo(incarico: Incarico) -> date | None:
+    """The day the membership a role needs ended; None while it goes on. The roles of the
+    capi need the Co.Ca.; those of the ragazzi their unit; the treasurer of an R/S unit is a
+    capo or one of its ragazzi (`Incarico._controlla_titolare`)."""
+    in_unita = models.Q(ruolo=RuoloAppartenenza.RAGAZZO)
+    if incarico.ruolo in RUOLI_DI_SQUADRIGLIA:
+        titolo = in_unita & models.Q(unita=incarico.squadriglia.unita_id)
+    elif incarico.ruolo == RuoloIncarico.CONSIGLIO_ANZIANI:
+        titolo = in_unita & models.Q(unita=incarico.unita_id)
+    else:
+        titolo = models.Q(ruolo=RuoloAppartenenza.CAPO)
+        if incarico.ruolo == RuoloIncarico.TESORIERE_UNITA:
+            titolo |= in_unita & models.Q(unita=incarico.unita_id)
+    fini = list(
+        Appartenenza.objects.filter(titolo, persona=incarico.persona_id).values_list(
+            "data_fine", flat=True
+        )
+    )
+    if None in fini:
+        return None
+    # No membership left at all: it was deleted (the entrance into the Co.Ca. undone).
+    return max(fini, default=date.today())
+
+
+def chiudi_incarichi_senza_titolo(persona_id: int) -> list[str]:
+    """Close the roles still open after the membership they need: they end the same day.
+    Returns what was closed, for the import summary."""
+    chiusi = []
+    oggi = date.today()
+    aperti = Incarico.objects.filter(
+        models.Q(data_fine__isnull=True) | models.Q(data_fine__gt=oggi), persona=persona_id
+    )
+    for incarico in aperti.select_related("persona", "unita", "squadriglia", "tipo"):
+        fine = _fine_del_titolo(incarico)
+        if fine is None or (incarico.data_fine is not None and incarico.data_fine <= fine):
+            continue
+        dove = incarico.squadriglia or incarico.unita
+        chiusi.append(
+            f"{incarico.persona} — {incarico.get_ruolo_display()}" + (f", {dove}" if dove else "")
+        )
+        if fine <= incarico.data_inizio < oggi:
+            # Given after the membership had ended: it stays in the history, for one day.
+            fine = incarico.data_inizio + timedelta(days=1)
+        _chiudi(incarico, fine)
+    return chiusi
+
+
 # --- The flame of the reparto and the symbols by the names (DEC-525, DEC-526) -------------
 
 
 def ragazzi_dei_reparti(unita: Unita) -> models.QuerySet:
     """Active E/G of a reparto and of the reparto linked to it."""
-    from apps.anagrafica.models import RuoloAppartenenza
-
     return Persona.objects.filter(
         pk__in=Appartenenza.objects.attive()
         .filter(unita__in=reparti_insieme(unita), ruolo=RuoloAppartenenza.RAGAZZO)

@@ -36,6 +36,7 @@ class Command(BaseCommand):
             ("Unità create", riepilogo.unita_create),
             ("Appartenenze aperte", riepilogo.appartenenze_aperte),
             ("Appartenenze chiuse", riepilogo.appartenenze_chiuse),
+            ("Incarichi chiusi", riepilogo.incarichi_chiusi),
             ("Periodi passati", riepilogo.periodi_passati),
             ("Periodi in altri gruppi", riepilogo.periodi_altri_gruppi),
             ("Appena usciti, sospesi", riepilogo.sospesi),

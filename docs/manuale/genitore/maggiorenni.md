@@ -8,7 +8,10 @@ nella sua pagina **Privacy e preferenze**), separatamente per:
 - il resto della scheda;
 - quote, pagamenti e ricevute.
 
-Finché non sceglie, vedi tutto come prima. Un mese prima del compleanno e il giorno dei
+Se non sceglie, vedi tutto come prima per **sei mesi** dal compleanno; poi solo le quote, i
+pagamenti e le ricevute. Se prima dei sei mesi prende la Partenza o entra in Comunità capi,
+da quel giorno vedi solo le quote. La sua scelta vale sempre più di queste scadenze, e può
+cambiarla quando vuole. Un mese prima del compleanno e il giorno dei
 18 anni a te e a tuo figlio arriva un avviso via email.
 
 Da maggiorenne, i suoi dati li scrive lui: tu non puoi più correggerli né cambiare la

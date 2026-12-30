@@ -47,6 +47,10 @@ I dati anagrafici vengono da BuonaStrada, l'anagrafe dell'AGESCI. Se uno è sbag
 cambiato (un indirizzo, un cellulare, un consenso), correggilo qui: la correzione vale
 subito nell'app, e i capigruppo la mandano alla segreteria, che aggiorna BuonaStrada.
 
+I recapiti sono di ognuno: dell'altro genitore vedi solo il nome, e i suoi dati li corregge
+lui/lei. I consensi li date voi genitori: un capo li può scrivere solo dal modulo firmato, e nel
+riquadro **Dati di BuonaStrada** vedi la data del modulo e chi l'ha scritto.
+
 1. Nella scheda, nel gruppo **Dati**, riquadro **Dati di BuonaStrada**, tocca **Correggi un dato**.
 2. In **Dato** scegli cosa correggere.
 3. In **Valore giusto** scrivi il dato corretto. Sotto vedi il valore attuale.
@@ -75,7 +79,8 @@ un'email di promemoria):
 
 1. tocca il nome: si apre **Modulo privacy**;
 2. tocca **Scarica il modulo**: è già compilato con i dati che abbiamo (codice socio, i vostri
-   dati e quelli di tuo figlio); controllali e completa quello che manca;
+   dati e quelli di tuo figlio; dell'altro genitore c'è solo il nome, il resto lo scrive
+   lui/lei); controllali e completa quello che manca;
 3. firmalo dove serve (entrambi i genitori, per foto e usi commerciali);
 4. caricalo: il PDF scansionato oppure una foto per pagina, anche dal telefono.
 

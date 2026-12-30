@@ -110,13 +110,13 @@ def modulo_vuoto(tipo: str) -> bytes:
     return FILE[tipo].read_bytes()
 
 
-def modulo_compilato(tipo: str, persona: Persona) -> bytes:
+def modulo_compilato(tipo: str, persona: Persona, vede_recapiti=None) -> bytes:
     """Filled in only on the app's own form, whose positions are known (DEC-447)."""
     from .precompila import compila
 
     if ModuloPrivacy.objects.filter(tipo=tipo).exists():
         return modulo_vuoto(tipo)
-    return compila(tipo, persona)
+    return compila(tipo, persona, vede_recapiti)
 
 
 def carica_modulo(tipo: str, contenuto: bytes, utente) -> ModuloPrivacy:

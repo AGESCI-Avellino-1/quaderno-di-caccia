@@ -137,7 +137,7 @@ def test_reperibilita_per_un_evento_e_stampa(uscita, genitore, ragazza, capo, cs
     _compila(genitore, ragazza)
     url = f"/api/v1/eventi/{uscita.pk}/reperibilita/{ragazza.pk}"
     assert _put(capo, url, {"nome": "Nonna Rosa", "telefono": "3330000000"}).status_code == 200
-    assert _put(estraneo, url, {"nome": "x", "telefono": "1"}).status_code == 403
+    assert _put(estraneo, url, {"nome": "x", "telefono": "1"}).status_code == 404
     assert _put(genitore, url, {"nome": "Nonna Rosa", "telefono": ""}).status_code == 400
     assert _put(genitore, url, {"nome": "Nonna Rosa", "telefono": "3330000000"}).json() == {
         "nome": "Nonna Rosa",

@@ -120,14 +120,20 @@ def torna_al_modulo_dell_app(request, tipo: str):
 
 @router.get("/persone/{persona_id}/privacy/modulo")
 def modulo_da_compilare(request, persona_id: int):
-    """The form the member needs, already filled in with what the app knows (DEC-447)."""
+    """The form the member needs, already filled in with what the app knows (DEC-447); the
+    other parent writes their own data by hand (DEC-580)."""
     persona = get_object_or_404(Persona, pk=persona_id)
     if not policy.compila_privacy(request.auth, persona):
         raise HttpError(404, "Persona non trovata.")
     if not persona.codice_socio:
         raise HttpError(400, "Il modulo privacy è dei soci.")
     tipo = servizi.tipo_richiesto(persona)
-    return _pdf(servizi.modulo_compilato(tipo, persona), "modulo-privacy.pdf")
+    contenuto = servizi.modulo_compilato(
+        tipo,
+        persona,
+        lambda genitore: policy.vede_recapiti_del_genitore(request.auth, genitore, persona),
+    )
+    return _pdf(contenuto, "modulo-privacy.pdf")
 
 
 # --- The signed forms (block 3) --------------------------------------------------------------

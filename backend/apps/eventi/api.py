@@ -176,6 +176,8 @@ class EventoOut(Schema):
     # The user's own, apart from what they only see (DEC-432).
     mio: bool = True
     puo_gestire: bool
+    # The event's fee and budget: capi only (DEC-585).
+    puo_gestire_soldi: bool = False
     quota: QuotaEvento | None
     # Of an event of people chosen (DEC-531): its cash, the unit's or the group's (None), and
     # whether it may still change (no payments or expenses yet).
@@ -265,6 +267,8 @@ def _evento_out(user, evento: Evento, cache: dict | None = None) -> dict:
         "mio": evento.pk
         in (cache["miei"] if cache and "miei" in cache else servizi.miei(user, [evento])),
         "puo_gestire": policy.puo_gestire_evento(user, evento),
+        "puo_gestire_soldi": evento.tipo != TipoEvento.RIUNIONE
+        and policy.puo_gestire_soldi_evento(user, evento),
         "quota": _quota_evento(evento),
         **_cassa_out(user, evento),
     }
@@ -1112,10 +1116,19 @@ class QuotaEventoIn(Schema):
 
 
 def _gestore_quote(request, evento: Evento) -> None:
-    if policy.e_capo_in_attesa(request.auth) or not policy.puo_gestire_evento(request.auth, evento):
-        raise HttpError(403, "La quota la fissano i capi dell'evento.")
+    if not policy.puo_gestire_soldi_evento(request.auth, evento):
+        raise HttpError(403, "Quote e budget li gestiscono i capi dell'evento.")
     if evento.tipo == TipoEvento.RIUNIONE:
         raise HttpError(400, "Le riunioni non hanno quote né budget.")
+
+
+def _non_su_buonacaccia(evento: Evento) -> None:
+    """There the fee belongs to each registration, managed by its own staff (DEC-585)."""
+    if evento.livello == Livello.ESTERNO:
+        raise HttpError(
+            400,
+            "Per un evento su BuonaCaccia la quota si segna nell'iscrizione di ogni partecipante.",
+        )
 
 
 @router.put("/eventi/{evento_id}/quota", response=EventoOut)
@@ -1130,6 +1143,7 @@ def fissa_quota(request, evento_id: int, dati: QuotaEventoIn):
 
     evento = _evento(request, evento_id)
     _gestore_quote(request, evento)
+    _non_su_buonacaccia(evento)
     tipo = getattr(evento, "quota", None) or TipoQuota(
         evento=evento,
         categoria=CategoriaQuota.EVENTO,
@@ -1177,6 +1191,7 @@ def togli_quota(request, evento_id: int):
 
     evento = _evento(request, evento_id)
     _gestore_quote(request, evento)
+    _non_su_buonacaccia(evento)
     tipo = getattr(evento, "quota", None)
     if tipo is None or tipo.categoria != CategoriaQuota.EVENTO:
         raise HttpError(404, "L'evento non ha una quota da togliere.")
@@ -1212,12 +1227,12 @@ class SituazioneQuote(Schema):
 
 @router.get("/eventi/{evento_id}/quote", response=list[SituazioneQuote])
 def quote_evento(request, evento_id: int):
-    """Who paid what: the event's managers and the Co.Ca. (DEC-92)."""
+    """Who paid what: the Co.Ca. (DEC-92, DEC-585)."""
     from apps.quote import servizi as quote
     from apps.quote.models import Quota
 
     evento = _evento(request, evento_id)
-    if not (policy.puo_gestire_evento(request.auth, evento) or policy.e_capo_censito(request.auth)):
+    if not policy.puo_vedere_soldi_evento(request.auth, evento):
         raise HttpError(403, "Le quote dell'evento le vedono i capi.")
     tipo = getattr(evento, "quota", None)
     if tipo is None:
@@ -1305,7 +1320,8 @@ def paga_quote_evento(request, evento_id: int, dati: PagamentiEventoIn):
         if q is None:
             raise HttpError(404, "Quota non trovata.")
         if not policy.puo_registrare_pagamenti(utente, q.persona):
-            raise HttpError(403, f"Non puoi registrare pagamenti per {q.persona.nome}.")
+            # Never the name of who an id belongs to (DEC-587).
+            raise HttpError(403, "Non puoi registrare pagamenti per una delle persone scelte.")
         if r.metodo not in MetodoPagamento.values:
             raise HttpError(400, "Modo di pagamento non valido.")
         cassa = None
@@ -1346,6 +1362,7 @@ def importo_persona(request, evento_id: int, quota_id: int, dati: ImportoIn):
 
     evento = _evento(request, evento_id)
     _gestore_quote(request, evento)
+    _non_su_buonacaccia(evento)
     q = get_object_or_404(Quota, pk=quota_id, tipo__evento=evento)
     try:
         quote.imposta_importo(q, dati.importo)
@@ -1602,16 +1619,16 @@ def _rendiconto(request, evento: Evento) -> dict:
     return {
         "budget": servizi.budget(evento),
         **servizi.rendiconto(evento),
-        "puo_gestire": policy.puo_gestire_evento(request.auth, evento),
+        "puo_gestire": policy.puo_gestire_soldi_evento(request.auth, evento),
         "puo_quote_esterne": policy.puo_gestire_quote_esterne(request.auth),
     }
 
 
 @router.get("/eventi/{evento_id}/rendiconto", response=RendicontoOut)
 def rendiconto(request, evento_id: int):
-    """The event's capi and the Co.Ca. (the money of the group is the Co.Ca.'s)."""
+    """The money of the group is the Co.Ca.'s (DEC-585)."""
     evento = _evento(request, evento_id)
-    if not (policy.puo_gestire_evento(request.auth, evento) or policy.e_capo_censito(request.auth)):
+    if not policy.puo_vedere_soldi_evento(request.auth, evento):
         raise HttpError(403, "Budget e rendiconto li vedono i capi.")
     return _rendiconto(request, evento)
 

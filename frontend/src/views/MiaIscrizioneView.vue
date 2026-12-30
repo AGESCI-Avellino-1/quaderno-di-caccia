@@ -84,7 +84,10 @@ const daCompletare = (r: RichiestaIscrizione) => r.stato === 'APPROVATA' || r.st
           </template>
         </p>
         <p v-if="r.mancanti.length" class="small mb-0">Mancano: {{ r.mancanti.join(', ') }}.</p>
-        <CompletaIscrizione :id="r.id" @cambiata="aggiornata" />
+        <p v-if="r.dati_dai_capi" class="small mt-3 mb-0">
+          I dati di questa iscrizione li completano i capi dell'unità: tu carica i moduli firmati.
+        </p>
+        <CompletaIscrizione v-else :id="r.id" @cambiata="aggiornata" />
         <ModuliIscrizione :id="r.id" @cambiata="aggiornata" @aggiorna="ricarica" />
         <p v-if="r.persona_id" class="small mt-3 mb-0">
           La privacy è il modulo di AGESCI, già compilato con i vostri dati:

@@ -143,15 +143,114 @@ def crea_richiesta(codice: CodiceIscrizione, dati: DatiIscrizione, utente) -> Ri
     return richiesta
 
 
-def _persona(nome: str, cognome: str, codice_fiscale: str, **altri) -> Persona:
-    """The person with this codice fiscale if the app has them (an ex member, a parent
-    of another member), else a new one."""
+def _persona(
+    nome: str, cognome: str, codice_fiscale: str, account, **altri
+) -> tuple[Persona, bool]:
+    """The card with this codice fiscale, or a new one, and whether it is someone else's as
+    far as the app knows: already there and not of `account`. Whoever writes a codice
+    fiscale proves nothing: such a card gets no account, no data and no children from a
+    registration (DEC-573)."""
     persona = Persona.objects.filter(codice_fiscale=codice_fiscale).first()
     if persona is None:
         persona = Persona.objects.create(
             nome=nome, cognome=cognome, codice_fiscale=codice_fiscale, **altri
         )
-    return persona
+        return persona, False
+    return persona, account is None or persona.utente_id != account.pk
+
+
+@dataclass
+class PersonaTrovata:
+    """Someone named in a request whom the app already has, for who decides (DEC-573)."""
+
+    ruolo: str  # SOCIO, GENITORE, ALTRO
+    persona: Persona
+    dati_diversi: bool
+    # As a parent: linked to the member; can be linked, once accepted.
+    collegata: bool = False
+    collegabile: bool = False
+
+
+def _diversi(persona: Persona, nome: str, cognome: str, data_nascita=None) -> bool:
+    def pulito(testo: str) -> str:
+        return " ".join(testo.casefold().split())
+
+    return (
+        pulito(persona.nome) != pulito(nome)
+        or pulito(persona.cognome) != pulito(cognome)
+        or bool(data_nascita and persona.data_nascita and persona.data_nascita != data_nascita)
+    )
+
+
+def persone_trovate(richiesta: RichiestaIscrizione) -> list[PersonaTrovata]:
+    """Who in the request the app already knew, apart from the account that asked."""
+    r = richiesta
+    decisa = r.persona is not None
+    scritte = [("SOCIO", r.codice_fiscale, r.persona, r.gia_socio, r.nome, r.cognome)]
+    if r.per_minore:
+        scritte += [
+            (
+                "GENITORE",
+                r.genitore_codice_fiscale,
+                r.persona_genitore,
+                r.gia_genitore,
+                r.genitore_nome,
+                r.genitore_cognome,
+            ),
+            (
+                "ALTRO",
+                r.altro_codice_fiscale,
+                r.persona_altro,
+                r.gia_altro,
+                r.altro_nome,
+                r.altro_cognome,
+            ),
+        ]
+    trovate = []
+    for ruolo, codice_fiscale, scheda, gia, nome, cognome in scritte:
+        if decisa:
+            persona = scheda if gia or (ruolo != "SOCIO" and r.gia_socio) else None
+        else:
+            persona = (
+                Persona.objects.filter(codice_fiscale=codice_fiscale)
+                .exclude(utente__isnull=False, utente=r.utente)
+                .first()
+                if codice_fiscale
+                else None
+            )
+        if persona is None:
+            continue
+        collegata = decisa and ruolo != "SOCIO" and _collegato(persona, r.persona)
+        trovate.append(
+            PersonaTrovata(
+                ruolo=ruolo,
+                persona=persona,
+                dati_diversi=_diversi(
+                    persona, nome, cognome, r.data_nascita if ruolo == "SOCIO" else None
+                ),
+                collegata=collegata,
+                collegabile=decisa and ruolo != "SOCIO" and not collegata,
+            )
+        )
+    return trovate
+
+
+def _collegato(genitore: Persona, minore: Persona) -> bool:
+    return RelazioneTutela.objects.filter(tutore=genitore, minore=minore).exists()
+
+
+@transaction.atomic
+def collega_genitore(richiesta: RichiestaIscrizione, ruolo: str) -> None:
+    """A capo who checked confirms the parent named in the request (DEC-573): only now that
+    card, whose account and data stay as they are, has the member among its children."""
+    trovata = next((t for t in persone_trovate(richiesta) if t.ruolo == ruolo), None)
+    if trovata is None or not trovata.collegabile:
+        raise ValidationError("Non c'è nessun genitore da collegare.")
+    tipo = {"UNICO_GENITORE": TipoTutela.UNICO_GENITORE, "TUTORE": TipoTutela.TUTORE}.get(
+        richiesta.responsabilita, TipoTutela.GENITORE
+    )
+    RelazioneTutela.objects.create(tutore=trovata.persona, minore=richiesta.persona, tipo=tipo)
+    aggiorna_stato(richiesta)
 
 
 @transaction.atomic
@@ -241,10 +340,12 @@ def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=Non
         raise ValidationError("Questa richiesta è già stata decisa.")
     if scadenza < date.today():
         raise ValidationError("La scadenza per completare non può essere nel passato.")
-    socio = _persona(
+    account = richiesta.utente
+    socio, richiesta.gia_socio = _persona(
         richiesta.nome,
         richiesta.cognome,
         richiesta.codice_fiscale,
+        account,
         data_nascita=richiesta.data_nascita,
         email=richiesta.email,
     )
@@ -252,27 +353,33 @@ def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=Non
         socio.codice_socio = nuovo_codice_provvisorio()
         socio.save(update_fields=["codice_socio", "aggiornato_il"])
     proposti = richiesta.codice.dati_proposti if richiesta.codice else {}
-    _completa(socio, {"sesso": richiesta.sesso, "luogo_nascita": richiesta.luogo_nascita})
-    _da_lista_attesa(socio, proposti, sua_email=not richiesta.per_minore)
-    account = richiesta.utente
+    if not richiesta.gia_socio:
+        _completa(socio, {"sesso": richiesta.sesso, "luogo_nascita": richiesta.luogo_nascita})
+        _da_lista_attesa(socio, proposti, sua_email=not richiesta.per_minore)
     if richiesta.per_minore:
-        genitore = _persona(
+        genitore, richiesta.gia_genitore = _persona(
             richiesta.genitore_nome,
             richiesta.genitore_cognome,
             richiesta.genitore_codice_fiscale,
+            account,
             email=account.email if account else "",
         )
-        RelazioneTutela.objects.get_or_create(
-            tutore=genitore, minore=socio, defaults={"tipo": TipoTutela.GENITORE}
-        )
-        _completa(genitore, {"cellulare": richiesta.genitore_cellulare})
-        if proposti and not proposti.get("da_se"):
-            _completa(genitore, {"cellulare": proposti.get("telefono", "")})
-        titolare = genitore
+        richiesta.persona_genitore = genitore
+        # Two people the app did not know, or the parent with their own account: linked. In
+        # any other case a capo does it (collega_genitore).
+        if not (richiesta.gia_genitore or richiesta.gia_socio):
+            RelazioneTutela.objects.get_or_create(
+                tutore=genitore, minore=socio, defaults={"tipo": TipoTutela.GENITORE}
+            )
+        if not richiesta.gia_genitore:
+            _completa(genitore, {"cellulare": richiesta.genitore_cellulare})
+            if proposti and not proposti.get("da_se"):
+                _completa(genitore, {"cellulare": proposti.get("telefono", "")})
+        titolare, noto = genitore, richiesta.gia_genitore
     else:
-        titolare = socio
+        titolare, noto = socio, richiesta.gia_socio
     libero = account is not None and not Persona.objects.filter(utente=account).exists()
-    if libero and titolare.utente_id is None:
+    if libero and not noto and titolare.utente_id is None:
         titolare.utente = account
         titolare.save(update_fields=["utente", "aggiornato_il"])
         email_nella_scheda(titolare, account)
@@ -310,7 +417,8 @@ def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=Non
             "Unità": str(unita),
             "Scadenza": scadenza.strftime("%d/%m/%Y"),
             "Link": f"{settings.FRONTEND_URL}/mia-iscrizione",
-            "Quote": _quote_da_pagare(socio),
+            # Never the fees of someone the app already knew to who only wrote their code.
+            "Quote": "chiedi ai capi" if richiesta.gia_socio else _quote_da_pagare(socio),
             "Link quote": f"{settings.FRONTEND_URL}/mie-quote",
         },
     )
@@ -379,22 +487,12 @@ def richiesta_da_sessione(request, utente) -> RichiestaIscrizione | None:
 
 def genitore(richiesta: RichiestaIscrizione) -> Persona | None:
     """The parent who asked for a minor."""
-    if not richiesta.per_minore:
-        return None
-    return Persona.objects.filter(codice_fiscale=richiesta.genitore_codice_fiscale).first()
+    return richiesta.persona_genitore if richiesta.per_minore else None
 
 
 def altro_genitore(richiesta: RichiestaIscrizione) -> Persona | None:
     """The other parent or guardian of a minor, when the family declared both."""
-    chi_iscrive = genitore(richiesta)
-    if richiesta.persona is None or chi_iscrive is None:
-        return None
-    return (
-        Persona.objects.filter(tutele__minore=richiesta.persona)
-        .exclude(pk=chi_iscrive.pk)
-        .order_by("pk")
-        .first()
-    )
+    return richiesta.persona_altro if richiesta.per_minore else None
 
 
 def _dati_mancanti(persona: Persona, campi: dict[str, str]) -> list[str]:
@@ -406,21 +504,30 @@ def mancanti(richiesta: RichiestaIscrizione) -> list[str]:
     socio = richiesta.persona
     if socio is None:
         return []
-    voci = [ETICHETTE_CAMPI[c] for c in CAMPI_SOCIO_OBBLIGATORI if not getattr(socio, c)]
-    if richiesta.contatti_obbligatori:
-        voci += [ETICHETTE_CAMPI[c] for c in CAMPI_CONTATTO_OBBLIGATORI if not getattr(socio, c)]
+    voci = []
+    if not richiesta.gia_socio:  # else the card is the capi's to keep, as for every member
+        obbligatori = [*CAMPI_SOCIO_OBBLIGATORI]
+        if richiesta.contatti_obbligatori:
+            obbligatori += CAMPI_CONTATTO_OBBLIGATORI
+        voci = [ETICHETTE_CAMPI[c] for c in obbligatori if not getattr(socio, c)]
     padre_o_madre = genitore(richiesta)
-    if padre_o_madre is not None:
-        voci += [
-            f"{v} del genitore"
-            for v in _dati_mancanti(padre_o_madre, {"cellulare": "Cellulare", "email": "Email"})
-        ]
+    if padre_o_madre is not None and not _collegato(padre_o_madre, socio):
+        voci.append("Conferma del genitore da parte dei capi")
+    if padre_o_madre is not None and not richiesta.gia_socio:
+        if not richiesta.gia_genitore:
+            voci += [
+                f"{v} del genitore"
+                for v in _dati_mancanti(padre_o_madre, {"cellulare": "Cellulare", "email": "Email"})
+            ]
         if richiesta.genitore_unico is None:
             voci.append("Genitore singolo o entrambi i genitori")
         elif not richiesta.genitore_unico:
             altro = altro_genitore(richiesta)
             if altro is None:
                 voci.append("Dati dell'altro genitore")
+            elif richiesta.gia_altro:
+                if not _collegato(altro, socio):
+                    voci.append("Conferma dell'altro genitore da parte dei capi")
             else:
                 voci += [
                     f"{v} dell'altro genitore"
@@ -462,6 +569,8 @@ def completa(richiesta: RichiestaIscrizione, dati: dict) -> None:
     no record of this member yet."""
     if richiesta.stato not in DA_COMPLETARE:
         raise ValidationError("Questa iscrizione non è da completare.")
+    if richiesta.gia_socio:
+        raise ValidationError("I dati di questa iscrizione li completano i capi dell'unità.")
     socio = richiesta.persona
     for campo in CAMPI_SOCIO:
         if campo in dati:
@@ -469,7 +578,11 @@ def completa(richiesta: RichiestaIscrizione, dati: dict) -> None:
     socio.provincia = socio.provincia.upper()
     socio.email = socio.email.lower()
     padre_o_madre = genitore(richiesta)
-    if padre_o_madre is not None and socio.email and socio.email == padre_o_madre.email.lower():
+    # The address of a card not theirs is not confirmed nor denied: the account's is enough.
+    sua = (richiesta.utente.email if richiesta.utente else "") if richiesta.gia_genitore else None
+    if sua is None and padre_o_madre is not None:
+        sua = padre_o_madre.email
+    if socio.email and sua and socio.email == sua.lower():
         raise ValidationError("L'email del socio deve essere sua, non quella del genitore.")
     if socio.cap and not (socio.cap.isdigit() and len(socio.cap) == 5):
         raise ValidationError("Il CAP ha 5 cifre.")
@@ -479,7 +592,7 @@ def completa(richiesta: RichiestaIscrizione, dati: dict) -> None:
     socio.full_clean(exclude=altri)
     socio.save()
     if padre_o_madre is not None:
-        if "cellulare_genitore" in dati:
+        if "cellulare_genitore" in dati and not richiesta.gia_genitore:
             padre_o_madre.cellulare = (dati["cellulare_genitore"] or "").strip()
             padre_o_madre.save(update_fields=["cellulare", "aggiornato_il"])
         if dati.get("genitore_unico") is not None:
@@ -507,15 +620,30 @@ def _genitori(richiesta, chi_iscrive: Persona, unico: bool, altro: dict | None) 
     nome, cognome = (altro.get("nome") or "").strip(), (altro.get("cognome") or "").strip()
     if not (nome and cognome):
         raise ValidationError("Scrivi nome e cognome dell'altro genitore.")
-    precedente = altro_genitore(richiesta)
-    if precedente is not None and precedente.codice_fiscale != codice_fiscale:
-        RelazioneTutela.objects.filter(tutore=precedente, minore=socio).delete()
-    persona = _persona(nome, cognome, codice_fiscale)
+    # What the family wrote stays on the request: it is all it reads back about someone the
+    # app already knew.
+    contatti = {c: (altro.get(c) or "").strip() for c in ("cellulare", "email")}
+    contatti["email"] = contatti["email"].lower()
+    richiesta.altro_nome, richiesta.altro_cognome = nome, cognome
+    richiesta.altro_codice_fiscale = codice_fiscale
+    richiesta.altro_cellulare, richiesta.altro_email = contatti["cellulare"], contatti["email"]
+    precedente, gia_precedente = richiesta.persona_altro, richiesta.gia_altro
+    if precedente is not None and precedente.codice_fiscale == codice_fiscale:
+        persona, noto = precedente, gia_precedente
+    else:
+        persona, noto = _persona(nome, cognome, codice_fiscale, richiesta.utente)
+        # Only a link this registration made may go: never one that was there, or that a
+        # capo confirmed.
+        if precedente is not None and not gia_precedente:
+            RelazioneTutela.objects.filter(tutore=precedente, minore=socio).delete()
+    richiesta.persona_altro, richiesta.gia_altro = persona, noto
+    richiesta.save()
+    if noto:
+        return
     # Contacts as given by the family, unless BuonaStrada's are there already.
-    for campo in ("cellulare", "email"):
-        valore = (altro.get(campo) or "").strip()
+    for campo, valore in contatti.items():
         if valore and not getattr(persona, campo):
-            setattr(persona, campo, valore.lower() if campo == "email" else valore)
+            setattr(persona, campo, valore)
     persona.full_clean(exclude=[f.name for f in Persona._meta.fields if f.name not in ("email",)])
     persona.save()
     RelazioneTutela.objects.get_or_create(
@@ -527,8 +655,8 @@ def _responsabilita_dalla_richiesta(richiesta: RichiestaIscrizione) -> None:
     """At the approval, who holds the parental responsibility as the family said at the
     request (DEC-264): the other parent, or one parent, or a guardian."""
     chi_iscrive = genitore(richiesta)
-    if chi_iscrive is None:
-        return
+    if chi_iscrive is None or richiesta.gia_socio:
+        return  # who holds it for a member already known is not for this request to say
     if richiesta.responsabilita == "TUTORE":
         richiesta.genitore_unico = True
         richiesta.save(update_fields=["genitore_unico", "aggiornato_il"])

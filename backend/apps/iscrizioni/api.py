@@ -15,6 +15,7 @@ from ninja.errors import HttpError
 from ninja.files import UploadedFile
 from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
+from apps.anagrafica.models import RuoloAppartenenza
 from apps.documenti import criteri
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
@@ -269,6 +270,23 @@ def chiedi_iscrizione(request, codice: str, dati: DatiIscrizioneIn):
 # --- Requests -------------------------------------------------------------------------
 
 
+class PersonaTrovata(Schema):
+    """Someone named in the request the app already has (DEC-573)."""
+
+    ruolo: str
+    persona_id: int
+    nome: str
+    cognome: str
+    data_nascita: date | None
+    capo: bool
+    unita: list[str]
+    genitori: list[str]
+    # Name or birth date written in the request differ from the card's.
+    dati_diversi: bool
+    collegata: bool
+    collegabile: bool
+
+
 class RichiestaOut(Schema):
     id: int
     unita: str
@@ -296,6 +314,10 @@ class RichiestaOut(Schema):
     giorni_per_decidere: int | None = None
     posti: str = ""
     al_completo: bool = False
+    # Only for who decides.
+    trovate: list[PersonaTrovata] = []
+    # The member was already in the app: the capi complete the data, not the family.
+    dati_dai_capi: bool = False
 
 
 class Decisione(Schema):
@@ -331,12 +353,36 @@ def in_ordine_del_giorno(request, richiesta_id: int, dati: OrdineDelGiornoIn):
     return Status(204, None)
 
 
+def _trovata_out(t: servizi.PersonaTrovata) -> dict:
+    p = t.persona
+    attive = list(p.appartenenze.attive().select_related("unita"))
+    return {
+        "ruolo": t.ruolo,
+        "persona_id": p.pk,
+        "nome": p.nome,
+        "cognome": p.cognome,
+        "data_nascita": p.data_nascita,
+        "capo": any(a.ruolo == RuoloAppartenenza.CAPO for a in attive),
+        "unita": [str(a.unita) for a in attive],
+        "genitori": (
+            [f"{x.tutore.nome} {x.tutore.cognome}" for x in p.tutori.select_related("tutore")]
+            if t.ruolo == "SOCIO"
+            else []
+        ),
+        "dati_diversi": t.dati_diversi,
+        "collegata": t.collegata,
+        "collegabile": t.collegabile,
+    }
+
+
 def _richiesta_out(r: RichiestaIscrizione, per_chi_decide: bool = False) -> dict:
     decidere = {}
+    if per_chi_decide and (r.stato == StatoIscrizione.IN_ATTESA or r.stato in DA_COMPLETARE):
+        decidere["trovate"] = [_trovata_out(t) for t in servizi.persone_trovate(r)]
     if per_chi_decide and r.stato == StatoIscrizione.IN_ATTESA:
         massimo = criteri.massimo_di(r.unita)
         soci = criteri.soci_giovani(r.unita)
-        decidere = {
+        decidere |= {
             "giorni_per_decidere": servizi.giorni_per_decidere(r),
             "posti": "" if massimo is None else f"{soci} su {massimo}",
             "al_completo": massimo is not None and soci >= massimo,
@@ -359,7 +405,9 @@ def _richiesta_out(r: RichiestaIscrizione, per_chi_decide: bool = False) -> dict
         "creata_il": r.creato_il,
         "scadenza_completamento": r.scadenza_completamento,
         "motivo_rifiuto": r.motivo_rifiuto,
-        "persona_id": r.persona_id,
+        # Not to the family when the card was there before this request.
+        "persona_id": r.persona_id if per_chi_decide or not r.gia_socio else None,
+        "dati_dai_capi": r.gia_socio,
         "delibera": (
             f"{r.delibera.titolo} del {timezone.localtime(r.delibera.inizio):%d/%m/%Y}"
             if r.delibera_id
@@ -410,7 +458,19 @@ def approva(request, richiesta_id: int, dati: Decisione):
         dati.scadenza_completamento,
         _riunione(dati.delibera_id),
     )
-    return _richiesta_out(richiesta)
+    return _richiesta_out(richiesta, per_chi_decide=True)
+
+
+class GenitoreDaCollegare(Schema):
+    ruolo: str
+
+
+@router.post("/iscrizioni/{richiesta_id}/collega-genitore", response=RichiestaOut)
+def collega_genitore(request, richiesta_id: int, dati: GenitoreDaCollegare):
+    """A parent the app already knew, confirmed by who decides the registrations (DEC-573)."""
+    richiesta = _richiesta_decidibile(request, richiesta_id)
+    _errore(servizi.collega_genitore, richiesta, dati.ruolo)
+    return _richiesta_out(richiesta, per_chi_decide=True)
 
 
 @router.post("/iscrizioni/{richiesta_id}/rifiuta", response=RichiestaOut)
@@ -465,8 +525,7 @@ def _richiesta_da_completare(request, richiesta_id: int) -> RichiestaIscrizione:
         RichiestaIscrizione.objects.select_related("unita", "utente", "persona"),
         pk=richiesta_id,
     )
-    propria = request.auth is not None and richiesta.utente_id == request.auth.pk
-    if not (propria or policy.puo_approvare_iscrizione(request.auth, richiesta.unita)):
+    if not policy.puo_completare_iscrizione(request.auth, richiesta):
         raise HttpError(404, "Iscrizione non trovata.")
     if richiesta.persona is None:
         raise HttpError(409, "La richiesta non è ancora stata accolta.")
@@ -474,24 +533,30 @@ def _richiesta_da_completare(request, richiesta_id: int) -> RichiestaIscrizione:
 
 
 def _completamento(richiesta: RichiestaIscrizione) -> dict:
-    socio = richiesta.persona
-    padre_o_madre = servizi.genitore(richiesta)
-    altro = servizi.altro_genitore(richiesta)
-    return {campo: getattr(socio, campo) for campo in CAMPI_SOCIO} | {
-        "cellulare_genitore": padre_o_madre.cellulare if padre_o_madre else None,
-        "contatti_obbligatori": richiesta.contatti_obbligatori,
-        "genitore_unico": richiesta.genitore_unico,
-        "altro_genitore": (
-            {
-                "nome": altro.nome,
-                "cognome": altro.cognome,
-                "codice_fiscale": altro.codice_fiscale or "",
-                "cellulare": altro.cellulare,
-                "email": altro.email,
-            }
-            if altro
-            else None
+    r, socio = richiesta, richiesta.persona
+    padre_o_madre = servizi.genitore(r)
+    altro = servizi.altro_genitore(r)
+    dati = {campo: "" if r.gia_socio else getattr(socio, campo) for campo in CAMPI_SOCIO}
+    genitore_noto = r.gia_genitore or r.gia_socio
+    scritto = {
+        "nome": r.altro_nome,
+        "cognome": r.altro_cognome,
+        "codice_fiscale": r.altro_codice_fiscale,
+        "cellulare": r.altro_cellulare,
+        "email": r.altro_email,
+    }
+    if altro and not r.gia_altro:
+        scritto = {c: getattr(altro, c) or "" for c in scritto}
+    return dati | {
+        "cellulare_genitore": (
+            None
+            if padre_o_madre is None
+            # Of someone the app already knew, only what the family wrote.
+            else r.genitore_cellulare if genitore_noto else padre_o_madre.cellulare
         ),
+        "contatti_obbligatori": r.contatti_obbligatori,
+        "genitore_unico": r.genitore_unico,
+        "altro_genitore": scritto if altro else None,
         "richiesta": _richiesta_out(richiesta),
     }
 

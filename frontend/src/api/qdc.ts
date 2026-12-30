@@ -1869,7 +1869,26 @@ export interface DatiIscrizione {
 export type StatoIscrizione =
   'IN_ATTESA' | 'APPROVATA' | 'SOSPESA' | 'COMPLETATA' | 'INSERITA' | 'RECEPITA' | 'RIFIUTATA'
 
+/** Someone named in a request whom the app already has, for who decides (DEC-573). */
+export interface PersonaTrovata {
+  ruolo: 'SOCIO' | 'GENITORE' | 'ALTRO'
+  persona_id: number
+  nome: string
+  cognome: string
+  data_nascita: string | null
+  capo: boolean
+  unita: string[]
+  genitori: string[]
+  dati_diversi: boolean
+  collegata: boolean
+  collegabile: boolean
+}
+
 export interface RichiestaIscrizione {
+  /** Only for who decides. */
+  trovate?: PersonaTrovata[]
+  /** The member was already in the app: the capi complete the data, not the family. */
+  dati_dai_capi?: boolean
   /** The Co.Ca. meeting that decided it (DEC-480). */
   delibera?: string | null
   id: number
@@ -5821,6 +5840,11 @@ export const api = {
     richiesta<RichiestaIscrizione>(`/api/v1/iscrizioni/${id}/approva`, {
       metodo: 'POST',
       corpo: { scadenza_completamento: scadenza, delibera_id },
+    }),
+  collegaGenitoreIscrizione: (id: number, ruolo: PersonaTrovata['ruolo']) =>
+    richiesta<RichiestaIscrizione>(`/api/v1/iscrizioni/${id}/collega-genitore`, {
+      metodo: 'POST',
+      corpo: { ruolo },
     }),
   /** The Co.Ca. meetings, latest first (DEC-480). */
   riunioniCoca: () =>

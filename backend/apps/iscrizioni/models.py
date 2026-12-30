@@ -159,6 +159,18 @@ class RichiestaIscrizione(ModelloTracciato):
     persona = models.ForeignKey(
         Persona, null=True, blank=True, on_delete=models.SET_NULL, related_name="iscrizioni"
     )
+    # The cards of the parents, set at the approval and never looked up again by codice
+    # fiscale. `gia_…`: the card was in the app before and is not of the account that asked:
+    # what the family writes never touches it nor reads it back (DEC-573).
+    persona_genitore = models.ForeignKey(
+        Persona, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    persona_altro = models.ForeignKey(
+        Persona, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    gia_socio = models.BooleanField(default=False)
+    gia_genitore = models.BooleanField(default=False)
+    gia_altro = models.BooleanField(default=False)
     decisa_il = models.DateTimeField(null=True, blank=True)
     decisa_da = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"

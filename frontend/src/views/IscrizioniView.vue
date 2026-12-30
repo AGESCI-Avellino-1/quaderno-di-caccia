@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import { api, type RichiestaIscrizione } from '@/api/qdc'
 import ModuliIscrizione from '@/components/ModuliIscrizione.vue'
+import PersoneGiaNote from '@/components/PersoneGiaNote.vue'
 import { useErrore } from '@/composables/useErrore'
 
 // Registration requests to decide: the unit staff for their units, the capigruppo for
@@ -68,7 +69,9 @@ async function decidi(r: RichiestaIscrizione) {
   )
   if (!fatta) return
   aperta.value = null
-  await carica()
+  // A parent already in the app is still to link, on the accepted request.
+  if (fatta.trovate?.some((t) => t.collegabile) && !accolte.value) accolte.value = true
+  else await carica()
 }
 
 const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
@@ -105,6 +108,7 @@ const data = (iso: string) => new Date(iso).toLocaleDateString('it-IT')
         <div class="fg-2 small">
           Richiesta da {{ r.richiesta_da ?? '—' }} il {{ data(r.creata_il) }}
         </div>
+        <PersoneGiaNote :richiesta="r" @cambiata="carica" />
         <!-- The term and the maximum, for who decides: they warn, they stop nothing. -->
         <div v-if="r.giorni_per_decidere != null" class="small" data-termine>
           <span v-if="r.giorni_per_decidere < 0" class="badge theme-danger">

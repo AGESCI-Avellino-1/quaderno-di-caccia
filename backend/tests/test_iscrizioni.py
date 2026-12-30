@@ -988,3 +988,171 @@ def test_il_passaggio_si_annulla_finche_il_codice_e_provvisorio(
     _post(_client(capogruppo), url)
     Persona.objects.filter(pk=genitore.pk).update(codice_socio="1234567")
     assert _client(capogruppo).delete(url).status_code == 403
+
+
+# --- Someone the app already knows (DEC-573) -----------------------------------------------
+# Writing a codice fiscale proves nothing: the card found gets no account, no data and no
+# children from the registration. Who decides sees who it is; a capo links the parents.
+
+CF_ALTRO = "RSSNNA82A41A509B"
+
+
+def _nota(persona, codice_fiscale, **campi):
+    for campo, valore in {"codice_fiscale": codice_fiscale, **campi}.items():
+        setattr(persona, campo, valore)
+    persona.save()
+    return persona
+
+
+def _richiesta(codice, utente, **altri):
+    dati = {**_dati_figlio(**altri), "data_nascita": nato_anni_fa(11)}
+    return servizi.crea_richiesta(codice, servizi.DatiIscrizione(**dati), utente)
+
+
+def test_la_scheda_di_un_capo_senza_account_non_si_prende(
+    codice_reparto, genitore_nuovo, capo, ragazza
+):
+    vittima = _nota(crea_capo("Greta", "Senzaccount"), CF_GENITORE, email="")
+    richiesta = _richiesta(codice_reparto, genitore_nuovo)
+    [vista] = _client(capo).get("/api/v1/iscrizioni").json()
+    [trovata] = vista["trovate"]
+    assert (trovata["ruolo"], trovata["cognome"]) == ("GENITORE", "Senzaccount")
+    assert trovata["capo"] and trovata["dati_diversi"] and not trovata["collegabile"]
+    # The family is not told.
+    [mia] = _client(genitore_nuovo).get("/api/v1/mie-iscrizioni").json()
+    assert mia["trovate"] == []
+
+    servizi.approva(richiesta, capo.utente, TRA_UN_MESE)
+    vittima.refresh_from_db()
+    assert (vittima.utente_id, vittima.email, vittima.cellulare) == (None, "", "")
+    assert policy.persona_di(genitore_nuovo) is None
+    assert not policy.puo_vedere_sanitarie(genitore_nuovo, ragazza)
+    assert not richiesta.persona.tutori.exists()
+    assert "Conferma del genitore da parte dei capi" in servizi.mancanti(richiesta)
+
+
+def test_il_capo_conferma_il_genitore(codice_reparto, genitore_nuovo, capo, estraneo):
+    noto = _nota(estraneo, CF_GENITORE, cellulare="3331110000")
+    richiesta = _richiesta(codice_reparto, genitore_nuovo)
+    url = f"/api/v1/iscrizioni/{richiesta.pk}/collega-genitore"
+    dati = {"ruolo": "GENITORE"}
+    assert _post(_client(capo), url, dati).status_code == 400  # not accepted yet
+    servizi.approva(richiesta, capo.utente, TRA_UN_MESE)
+    for chi in (genitore_nuovo, estraneo):
+        assert _post(_client(chi), url, dati).status_code == 404
+    fatta = _post(_client(capo), url, dati)
+    assert fatta.status_code == 200 and fatta.json()["trovate"][0]["collegata"]
+    assert [t.tutore for t in richiesta.persona.tutori.all()] == [noto]
+    assert _post(_client(capo), url, dati).status_code == 400  # once
+    # What the family reads and writes never is of that card.
+    completa = f"/api/v1/iscrizioni/{richiesta.pk}/completamento"
+    client = _client(genitore_nuovo)
+    assert client.get(completa).json()["cellulare_genitore"] == "3330000077"
+    assert _put(client, completa, DATI_COMPLETI).status_code == 200
+    noto.refresh_from_db()
+    assert noto.cellulare == "3331110000"
+
+
+def test_un_socio_di_un_altra_unita_non_cambia_famiglia(
+    codice_reparto, genitore_nuovo, capo, ragazza, genitore, gruppo
+):
+    from apps.organizzazione.models import Composizione, TipoUnita, Unita
+
+    clan = Unita.objects.create(
+        gruppo=gruppo, nome="Clan", tipo=TipoUnita.CLAN_FUOCO, composizione=Composizione.MISTA
+    )
+    Incarico.objects.create(
+        persona=capo, ruolo=RuoloIncarico.CAPO_UNITA, unita=clan, data_inizio=INIZIO_ANNO
+    )
+    codice = CodiceIscrizione.objects.create(unita=clan, tipo="UNITA", scadenza=TRA_UN_MESE)
+    _nota(ragazza, CF_FIGLIO, indirizzo="Via Riservata")
+    richiesta = _richiesta(codice, genitore_nuovo)
+    [vista] = _client(capo).get("/api/v1/iscrizioni").json()
+    assert vista["trovate"][0]["genitori"] == ["Mario Genitore"]
+    servizi.approva(richiesta, capo.utente, TRA_UN_MESE)
+    assert [t.tutore for t in ragazza.tutori.all()] == [genitore]
+    assert not policy.tutelati(genitore_nuovo).exists()
+    client, url = _client(genitore_nuovo), f"/api/v1/iscrizioni/{richiesta.pk}/completamento"
+    letto = client.get(url)
+    assert "3330000000" not in letto.content.decode() and "Riservata" not in letto.content.decode()
+    assert letto.json()["richiesta"]["dati_dai_capi"]
+    assert letto.json()["richiesta"]["persona_id"] is None
+    altro = {"nome": "Anna", "cognome": "Rossi", "codice_fiscale": CF_ALTRO}
+    cambiati = {**DATI_COMPLETI, "genitore_unico": False, "altro_genitore": altro}
+    assert _put(client, url, cambiati).status_code == 400
+    ragazza.refresh_from_db()
+    assert (ragazza.indirizzo, ragazza.cellulare) == ("Via Riservata", "3330000000")
+    assert ragazza.tutori.count() == 1
+
+
+def test_l_altro_genitore_gia_noto_non_si_legge(approvata, genitore_nuovo, capo, estraneo):
+    noto = _nota(estraneo, CF_ALTRO, cellulare="3339999999", email="")
+    url, client = f"/api/v1/iscrizioni/{approvata.pk}/completamento", _client(genitore_nuovo)
+    altro = {
+        "nome": "Anna",
+        "cognome": "Rossi",
+        "codice_fiscale": CF_ALTRO,
+        "cellulare": "3480000001",
+        "email": "scelta@example.invalid",
+    }
+    dati = {**DATI_COMPLETI, "genitore_unico": False, "altro_genitore": altro}
+    letto = _put(client, url, dati).json()
+    assert letto["altro_genitore"] == altro  # only what was written
+    assert "Conferma dell'altro genitore da parte dei capi" in letto["richiesta"]["mancanti"]
+    noto.refresh_from_db()
+    assert (noto.email, noto.cellulare) == ("", "3339999999")
+    assert not policy.tutelati(noto.utente).exists()
+    collega = f"/api/v1/iscrizioni/{approvata.pk}/collega-genitore"
+    assert _post(_client(capo), collega, {"ruolo": "ALTRO"}).status_code == 200
+    # Confirmed by a capo: the family changing its mind does not take it away.
+    nuovo = {**altro, "nome": "Sara", "cognome": "Verdi", "codice_fiscale": "VRDSRA82A41A509J"}
+    assert _put(client, url, {**dati, "altro_genitore": nuovo}).status_code == 200
+    assert approvata.persona.tutori.filter(tutore=noto).exists()
+
+
+def test_chi_ha_chiesto_legge_solo_finche_e_da_completare(approvata, genitore_nuovo, capo):
+    url = f"/api/v1/iscrizioni/{approvata.pk}/completamento"
+    assert _client(genitore_nuovo).get(url).status_code == 200
+    approvata.stato = StatoIscrizione.COMPLETATA
+    approvata.save()
+    assert _client(genitore_nuovo).get(url).status_code == 404
+    assert _client(genitore_nuovo).get(url.replace("completamento", "moduli")).status_code == 404
+    assert _client(capo).get(url).status_code == 200
+
+
+# --- Roles that no longer count, or not yet (DEC-574) --------------------------------------
+
+
+def test_gli_incarichi_di_chi_non_e_piu_capo_non_contano(capo, capogruppo, ragazza, reparto):
+    assert policy.e_capogruppo(capogruppo.utente) and policy.e_staff(capo.utente, reparto)
+    Appartenenza.objects.filter(persona__in=[capo, capogruppo]).update(data_fine=date.today())
+    assert not policy.e_capogruppo(capogruppo.utente)
+    assert not policy.e_staff(capo.utente, reparto)
+    assert not policy.puo_vedere_sanitarie(capo.utente, ragazza)
+    assert _client(capogruppo).get(f"/api/v1/persone/{ragazza.pk}/fascicolo").status_code != 200
+
+
+def test_gli_incarichi_di_un_capo_in_attesa_non_aprono_nulla(capogruppo, reparto, ragazza):
+    capogruppo.codice_socio = nuovo_codice_provvisorio()
+    capogruppo.save()
+    Incarico.objects.create(
+        persona=capogruppo, ruolo=RuoloIncarico.CAPO_UNITA, unita=reparto, data_inizio=INIZIO_ANNO
+    )
+    utente = capogruppo.utente
+    assert policy.e_capo(utente) and not policy.e_capogruppo(utente)
+    assert not policy.e_staff(utente, reparto)
+    assert _client(capogruppo).get(f"/api/v1/persone/{ragazza.pk}/fascicolo").status_code != 200
+    capogruppo.abilitato_come_censito_il = timezone.now()  # let in by another capogruppo
+    capogruppo.save()
+    assert policy.e_capogruppo(utente) and policy.e_staff(utente, reparto)
+
+
+def test_il_csq_con_codice_provvisorio_guida_la_squadriglia(ragazza, squadriglia):
+    ragazza.codice_socio = nuovo_codice_provvisorio()
+    ragazza.save()
+    Incarico.objects.create(
+        persona=ragazza, ruolo=RuoloIncarico.CSQ, squadriglia=squadriglia, data_inizio=INIZIO_ANNO
+    )
+    assert list(policy.squadriglie_guidate(ragazza.utente)) == [squadriglia]
+    Appartenenza.objects.filter(persona=ragazza).update(data_fine=date.today())
+    assert not policy.squadriglie_guidate(ragazza.utente).exists()

@@ -58,6 +58,17 @@ gruppo) crea un codice nella pagina della tua unità, in **Codici di iscrizione*
 Dai alla famiglia il codice, il link (**copia il link**) o il **QR code**. Con
 **disattiva** lo fermi prima della scadenza.
 
+### Quando una persona è già nell'app
+
+Chi chiede un'iscrizione scrive i codici fiscali del ragazzo/a e dei genitori. Se uno di questi è
+già nell'app, nella richiesta trovi il riquadro **Codici fiscali già nell'app** con il nome della
+persona, e un avviso se i dati scritti sono diversi. **Controlla con la famiglia** che sia davvero
+lei.
+
+Puoi accogliere la richiesta lo stesso: la scheda di quella persona non cambia. Dopo averla accolta,
+tocca **Collega … come genitore** per aggiungerla tra i genitori del nuovo socio. Se non ha ancora
+un account, mandale l'invito dalla sua scheda.
+
 ### Un genitore che diventa capo
 
 Se sei capogruppo, apri la scheda del genitore (in **Genitori**) e, in **Comunità capi**,

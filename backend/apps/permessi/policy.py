@@ -7,7 +7,7 @@ re-implementing access rules. Every new rule gets a test in tests/test_policy.py
 from datetime import date
 from enum import StrEnum
 
-from django.db.models import Q, QuerySet
+from django.db.models import Exists, Q, QuerySet
 
 from apps.anagrafica.models import (
     CAMPI_BUONASTRADA,
@@ -24,6 +24,7 @@ from apps.anagrafica.models import (
 )
 from apps.organizzazione.models import (
     INCARICHI_DI_SQUADRIGLIA,
+    RUOLI_DI_SQUADRIGLIA,
     Branca,
     EquiparazioneCsq,
     Incarico,
@@ -96,20 +97,20 @@ def e_capo(user, al_giorno: date | None = None) -> bool:
     )
 
 
+def _aspetta_buonastrada(persona: Persona) -> bool:
+    """A provisional codice socio, not let in by a capogruppo while BuonaStrada's code is
+    on its way (DEC-400)."""
+    from apps.anagrafica.servizi import e_codice_provvisorio
+
+    return e_codice_provvisorio(persona.codice_socio) and persona.abilitato_come_censito_il is None
+
+
 def e_capo_in_attesa(user) -> bool:
     """A capo who joined from the app and is not yet in BuonaStrada (provisional codice
     socio): sees the organisation and the names, never other members' sensitive data
-    (DEC-123)."""
-    from apps.anagrafica.servizi import e_codice_provvisorio
-
+    (DEC-123). Their roles open nothing meanwhile (`incarichi_validi`)."""
     persona = persona_di(user)
-    return (
-        persona is not None
-        and e_codice_provvisorio(persona.codice_socio)
-        # Let in by a capogruppo while BuonaStrada's code is on its way (DEC-400).
-        and persona.abilitato_come_censito_il is None
-        and e_capo(user)
-    )
+    return persona is not None and _aspetta_buonastrada(persona) and e_capo(user)
 
 
 def puo_abilitare_come_censito(user, persona: Persona) -> bool:
@@ -147,11 +148,36 @@ def e_capo_censito(user) -> bool:
     return e_capo(user) and not e_capo_in_attesa(user)
 
 
-def _ha_incarico(user, ruoli: set[RuoloIncarico], **filtri) -> bool:
+# Roles held by the ragazzi (DEC-13, DEC-66, DEC-321): valid while they are members.
+RUOLI_DEI_RAGAZZI = frozenset({RuoloIncarico.CONSIGLIO_ANZIANI, *RUOLI_DI_SQUADRIGLIA})
+
+
+def incarichi_validi(user) -> QuerySet[Incarico]:
+    """The roles that count today for a user: THE way to ask for someone's roles.
+
+    A role left open gives nothing on its own. A capo's role counts only while they are a
+    capo of the group (DEC-20) and, with a provisional codice socio, only once let in as
+    registered (DEC-123, DEC-400): until then it is shown but opens nothing. A ragazzo's
+    role, and the unit treasurer's (also an R/S, DEC-11), need an active membership."""
     persona = persona_di(user)
     if persona is None:
-        return False
-    return Incarico.objects.attivi().filter(persona=persona, ruolo__in=ruoli, **filtri).exists()
+        return Incarico.objects.none()
+    attive = Appartenenza.objects.attive().filter(persona=persona)
+    da_capo = attive.filter(ruolo=RuoloAppartenenza.CAPO)
+    dei_ragazzi = Q(ruolo__in=RUOLI_DEI_RAGAZZI) & Exists(attive)
+    tesoriere = Q(ruolo=RuoloIncarico.TESORIERE_UNITA)
+    if _aspetta_buonastrada(persona):
+        # Provisional: a capo waits; a ragazzo who joined from the app does not.
+        validi = dei_ragazzi | (
+            tesoriere & Exists(attive.filter(ruolo=RuoloAppartenenza.RAGAZZO)) & ~Exists(da_capo)
+        )
+    else:
+        validi = dei_ragazzi | (tesoriere & Exists(attive)) | Exists(da_capo)
+    return Incarico.objects.attivi().filter(validi, persona=persona)
+
+
+def _ha_incarico(user, ruoli: set[RuoloIncarico], **filtri) -> bool:
+    return incarichi_validi(user).filter(ruolo__in=ruoli, **filtri).exists()
 
 
 def e_capogruppo(user) -> bool:
@@ -177,15 +203,8 @@ def _unita_servite(user, ruoli=STAFF_DI_UNITA) -> set[int]:
     """Units where the user holds one of `ruoli` (staff and capo unità by default), and
     the units linked to them: the staffs of two linked units count as one for every
     permission (DEC-279)."""
-    persona = persona_di(user)
-    if persona is None:
-        return set()
-    proprie = (
-        Incarico.objects.attivi()
-        .filter(persona=persona, ruolo__in=ruoli, unita__isnull=False)
-        .values_list("unita_id", flat=True)
-    )
-    return _con_collegate(proprie)
+    proprie = incarichi_validi(user).filter(ruolo__in=ruoli, unita__isnull=False)
+    return _con_collegate(proprie.values_list("unita_id", flat=True))
 
 
 def e_capo_unita(user, unita=None) -> bool:
@@ -210,7 +229,7 @@ def squadriglie_guidate(user) -> QuerySet[Squadriglia]:
     persona = persona_di(user)
     if persona is None:
         return Squadriglia.objects.none()
-    ids = Incarico.objects.attivi().filter(persona=persona, ruolo=RuoloIncarico.CSQ)
+    ids = incarichi_validi(user).filter(ruolo=RuoloIncarico.CSQ)
     equiparate = EquiparazioneCsq.objects.attive().filter(appartenenza__persona=persona)
     return Squadriglia.objects.filter(
         Q(pk__in=ids.values("squadriglia_id"))
@@ -1257,6 +1276,19 @@ def unita_da_approvare(user) -> QuerySet[Unita]:
     return Unita.objects.filter(pk__in=_unita_servite(user)).exclude(tipo=TipoUnita.COMUNITA_CAPI)
 
 
+def puo_completare_iscrizione(user, richiesta) -> bool:
+    """Data and signed forms of a registration (DEC-124): who decides on it, and the account
+    that asked only while it is to complete (DEC-573). Afterwards the ordinary rules on the
+    member apply: who loses the parental responsibility reads nothing more here."""
+    from apps.iscrizioni.models import DA_COMPLETARE
+
+    if puo_approvare_iscrizione(user, richiesta.unita):
+        return True
+    return richiesta.utente_id == user.pk and (
+        richiesta.persona_id is None or richiesta.stato in DA_COMPLETARE
+    )
+
+
 def puo_gestire_modulistica(user) -> bool:
     """Blank forms for the families: the capigruppo."""
     return e_capogruppo(user)
@@ -1305,12 +1337,9 @@ def _con_cassa_comune(unita_ids) -> set[int]:
 
 def _unita_del_tesoriere(user) -> set[int]:
     """Units of a unit treasurer, both of a pair with shared cash (DEC-288)."""
-    persona = persona_di(user)
-    if persona is None:
-        return set()
     return _con_cassa_comune(
-        Incarico.objects.attivi()
-        .filter(persona=persona, ruolo=RuoloIncarico.TESORIERE_UNITA)
+        incarichi_validi(user)
+        .filter(ruolo=RuoloIncarico.TESORIERE_UNITA)
         .values_list("unita_id", flat=True)
     )
 
@@ -1451,14 +1480,9 @@ def puo_registrare_agevolazioni(user) -> bool:
 def _unita_tesoreria(user) -> set[int]:
     """Units whose cash the user keeps: unit treasurer or capo unità; both units of a
     pair with shared cash (DEC-288)."""
-    persona = persona_di(user)
-    if persona is None or e_capo_in_attesa(user):
-        return set()
     return _con_cassa_comune(
-        Incarico.objects.attivi()
-        .filter(
-            persona=persona, ruolo__in={RuoloIncarico.TESORIERE_UNITA, RuoloIncarico.CAPO_UNITA}
-        )
+        incarichi_validi(user)
+        .filter(ruolo__in={RuoloIncarico.TESORIERE_UNITA, RuoloIncarico.CAPO_UNITA})
         .values_list("unita_id", flat=True)
     )
 
@@ -1665,16 +1689,7 @@ def puo_creare_evento(
         return False
     if livello == "BRANCA":
         tipi = [t for t, b in BRANCA_DEL_TIPO.items() if b == branca]
-        persona = persona_di(user)
-        return persona is not None and (
-            Incarico.objects.attivi()
-            .filter(
-                persona=persona,
-                ruolo__in=STAFF_DI_UNITA,
-                unita__tipo__in=tipi,
-            )
-            .exists()
-        )
+        return _ha_incarico(user, STAFF_DI_UNITA, unita__tipo__in=tipi)
     if livello == "SQUADRIGLIA":
         if squadriglia is None:
             return False

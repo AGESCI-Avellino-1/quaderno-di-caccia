@@ -109,7 +109,8 @@ importo, data e motivo, e tocca **Assegna**. Le assegnazioni sono elencate sotto
 si modificano: per correggerne una, registrane una al contrario.
 
 Sopra i movimenti di una cassa contanti c'è anche il totale della sua unità. Il tesoriere
-rover o scolta vede solo la riga della sua unità.
+rover o scolta vede solo la riga della sua unità. Del conto bancario e di PayPal vede solo i
+movimenti della sua unità: mai il saldo, né quello iniziale, né le verifiche.
 
 Un'unità può spendere più di quanto ha: l'app non lo impedisce. Quando un'uscita (anche un
 rimborso o una riga dell'estratto conto) porta l'unità sotto zero, l'app lo dice e la registra
@@ -155,7 +156,8 @@ numero dice quante ne ha da fare, e la pagina mostra solo quelle.
 Quando un capo registra una spesa, un'email e una notifica avvisano chi deve rimborsarla. Per una
 spesa di un'unità è il tesoriere dell'unità o, se non c'è, il capo unità; per una spesa del gruppo,
 e se in unità non può farlo nessuno, sono i tesorieri di gruppo o, se non ci sono, i capigruppo. Un
-tesoriere rover o scolta non vede le spese dei capi e non riceve l'avviso.
+tesoriere rover o scolta non vede le spese dei capi e non riceve l'avviso: in prima nota trova solo
+«Rimborso di una spesa» con l'importo, senza il nome del capo e senza lo scontrino.
 
 ## Il rendiconto
 

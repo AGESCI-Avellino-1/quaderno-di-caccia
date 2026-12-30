@@ -198,6 +198,13 @@ Dopo aver iscritto i ragazzi/e su BuonaCaccia, li registri nell'app anche tutti 
 ![Un'iscrizione su BuonaCaccia sul computer](../img/capo/iscrizione-bc-computer.png){.computer width="65%"}
 :::
 
+## Chi può modificare l'evento
+
+L'evento lo modificano i capi che ne gestiscono le iscrizioni, con **Modifica l'evento**. Un rover
+o una scolta maggiorenne che l'ha aggiunto può cambiare solo il nome, le date e gli altri dati
+della pagina (località, note, link, giorni delle iscrizioni): il tipo di evento, chi può iscriversi,
+le iscrizioni degli altri e i soldi restano ai capi.
+
 ## Seguire l'iscrizione
 
 Ogni iscrizione ha i suoi passi, da segnare man mano. Per ognuno scegli la data reale, di base

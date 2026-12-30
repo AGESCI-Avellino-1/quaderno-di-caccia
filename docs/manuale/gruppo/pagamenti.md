@@ -47,7 +47,11 @@ cirillica, un'emoji) compare come «?».
 Un pagamento non si modifica: se è sbagliato, tocca **Annulla**, scrivi il motivo e
 registralo di nuovo. La ricevuta resta con il suo numero, segnata come annullata, e le
 entrate in prima nota si stornano da sole. Lo annullano il tesoriere di gruppo, i capigruppo
-e, finché la cassa non è stata verificata, chi l'ha registrato.
+e, finché la cassa non è stata verificata, chi l'ha registrato, se può ancora registrare i
+pagamenti di tutte le persone della ricevuta: se hai cambiato unità, chiedi al tesoriere di gruppo.
+
+Se una ricevuta paga anche le quote di persone che non puoi vedere, trovi solo le righe delle
+altre, con l'avviso che ci sono altre quote, e non puoi scaricarla.
 
 ## Chi non partecipa più a un evento già pagato
 

@@ -48,8 +48,9 @@ Quando la Comunità capi decide che il gruppo copre una parte della quota di qua
    leggono solo i capi).
 3. Tocca **Salva**.
 
-La famiglia vede solo l'importo già ridotto; i tesorieri di unità rover e scolte non vedono
-mai le agevolazioni.
+La famiglia vede solo l'importo già ridotto. I tesorieri di unità rover e scolte non vedono mai
+le agevolazioni: di ogni quota leggono solo quanto è stato **pagato** e quanto **resta** da
+pagare, senza l'importo, lo sconto e i crediti della famiglia.
 
 ## Annullare una quota
 

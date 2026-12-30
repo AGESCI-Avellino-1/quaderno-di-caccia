@@ -58,7 +58,11 @@ discussions) stopped around 30/10/2026.
   admin (the admin would bypass the access log, and the technical administrator must not
   see it, DEC-12). Every read, offline download and change goes through
   `apps.permessi.models.registra_accessi` (DEC-101). Offline, capi get only medicines,
-  allergies and intolerances, not the whole medical form (DEC-55, DEC-95).
+  allergies and intolerances, not the whole medical form (DEC-55, DEC-95), which the PWA
+  never caches (DEC-594). A capo's form is read by them, the capigruppo and, around a camp or
+  an outing, who manages it (`policy.puo_vedere_sanitarie`; in an endpoint
+  `sanitarie_leggibili`, DEC-593). The one exception offline is the envelope for the hospital
+  (`sanitaria/busta.py`, `api_busta.py`, `frontend/src/offline/buste.ts`, DEC-595).
 
 ### Language
 
@@ -128,6 +132,8 @@ deploy/, compose.*.yml, scripts/   Docker, reverse proxy  ─┘
 | Revocation by the owner or a capogruppo (DEC-23): the session is deleted; at start-up the app asks `/dispositivi/{id}/stato` (no login needed) and wipes itself | `dispositivi/api.py`, `sicurezza/dispositivo.ts` |
 | Offline window: every answer carries `X-QdC-Offline-Fino-Al` (last contact + `QDC_OFFLINE_GIORNI`, default 14); past it the data is wiped at start-up | `dispositivi/middleware.py`, `sicurezza/collegamenti.ts` |
 | Another account logging in on the same device wipes the previous one's data | `stores/sessione.ts` |
+| The permissions changed (`impronta_permessi` in `/io`, `permessi/impronta.py`): the cache is emptied before anything shows, never the queue (DEC-594) | `stores/sessione.ts` |
+| The envelopes for the hospital go the day after the event, before the PIN is asked, or when the server says they are not valid any more (DEC-595) | `offline/buste.ts` |
 | The PRF output is stripped from the registration response before allauth stores it: the secret never reaches the server. A login passkey removed from the account, and an old local unlock passkey (before DEC-295) once replaced or wiped, are signalled to the password manager for removal (`signalUnknownCredential`, where supported); the credential ids come from `/api/v1/io/passkey` | `api/allauth.ts`, `biometria.ts`, `cassaforte.ts`, `accounts/api.py` |
 
 **Threat model, stated honestly:** this protects against a lost, stolen or borrowed

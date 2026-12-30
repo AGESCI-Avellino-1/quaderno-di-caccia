@@ -390,7 +390,9 @@ def test_schede_di_un_evento_con_persone_scelte(capo, capogruppo, csq, ragazza, 
         fine=timezone.now() + timedelta(days=6),
         creato_da=capo.utente,
     )
-    persone = [ragazza, capo]
+    altro = crea_capo("Altro", "Capo")
+    persone = [ragazza, altro]
+    # Five days before, only the ragazza's; a capogruppo always every form (DEC-593).
     assert policy.schede_stampabili(capo.utente, evento, persone) == [ragazza]
     assert policy.schede_stampabili(capogruppo.utente, evento, persone) == persone
     for chi in (csq, ragazza, genitore, estraneo):

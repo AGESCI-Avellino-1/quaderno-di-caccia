@@ -211,7 +211,7 @@ def fascicolo_anno(request, persona: Persona, anno: AnnoAssociativo) -> dict:
         registra_accessi(request, [persona], Categoria.REGOLE_MINORE, Azione.LETTURA)
         sezioni.append(_sezione("Regole sul rapporto con il minore", [("Regole", regole.testo)]))
 
-    if policy.puo_vedere_sanitarie(user, persona):
+    if policy.sanitarie_leggibili(request, persona):
         info = InformazioniSanitarie.objects.filter(persona=persona).first()
         registra_accessi(request, [persona], Categoria.SANITARIE, Azione.LETTURA)
         voci = []

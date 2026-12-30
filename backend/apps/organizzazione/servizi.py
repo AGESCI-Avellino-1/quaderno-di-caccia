@@ -146,7 +146,7 @@ def chiudi_incarichi_senza_titolo(persona_id: int) -> list[str]:
     aperti = Incarico.objects.filter(
         models.Q(data_fine__isnull=True) | models.Q(data_fine__gt=oggi), persona=persona_id
     )
-    for incarico in aperti.select_related("persona", "unita", "squadriglia", "tipo"):
+    for incarico in aperti.select_related("persona", "unita", "squadriglia", "tipo").order_by("pk"):
         fine = _fine_del_titolo(incarico)
         if fine is None or (incarico.data_fine is not None and incarico.data_fine <= fine):
             continue

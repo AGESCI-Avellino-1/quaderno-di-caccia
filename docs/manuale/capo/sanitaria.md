@@ -1,8 +1,15 @@
 # Scheda sanitaria
 
 La scheda sanitaria di un minore la compilano i genitori; quella di un maggiorenne la
-compila lui. I capi la **leggono** tutti; lo staff dell'unità del socio e i capigruppo la
-possono anche **ricopiare** dal modulo di carta, per una famiglia che non usa l'app.
+compila lui. Quella dei ragazzi/e i capi la **leggono** tutti; lo staff dell'unità del socio e i
+capigruppo la possono anche **ricopiare** dal modulo di carta, per una famiglia che non usa l'app.
+
+La scheda di **un capo** la leggono solo lui e i capigruppo. Chi gestisce un campo o un'uscita a
+cui quel capo partecipa la legge da tre giorni prima della partenza al giorno dopo la fine.
+
+La scheda si apre solo con la rete: sul telefono non ne resta una copia. Farmaci e allergie dei
+ragazzi/e li hai anche senza rete in [Al campo](campo); la scheda intera, per i giorni di un campo,
+nella [busta per l'ospedale](campo.md#la-busta-per-lospedale).
 
 ## Ricopiarla dal modulo
 
@@ -11,7 +18,8 @@ possono anche **ricopiare** dal modulo di carta, per una famiglia che non usa l'
 3. Compila come farebbe un genitore: contatti, stato di salute, allergie e intolleranze,
    terapie, esigenze alimentari, antitetanica e farmaci da banco, altre informazioni (le
    parti sono spiegate in [Scheda sanitaria](../genitore/sanitaria) della parte genitori).
-4. Tocca **Salva**. Funziona anche senza rete: parte quando torna.
+4. Tocca **Salva**. Per aprire la scheda serve la rete; se cade mentre la compili, salva lo
+   stesso: parte quando torna.
 
 ## Il modulo firmato
 
@@ -60,9 +68,9 @@ soci](iscrizioni.md#documenti-da-verificare)).
 
 Prima di un campo o di un'uscita, apri l'evento e, nel riquadro **Partecipanti**, tocca
 **Schede sanitarie dei partecipanti**: stampa i moduli di tutti gli invitati, ognuno con il
-recapito per le emergenze di quell'evento, se la famiglia ne ha indicato uno. In un evento con
-[persone scelte una per una](eventi) chi lo gestisce stampa le schede dei ragazzi/e invitati; quelle
-dei capi invitati le stampano solo i capigruppo.
+recapito per le emergenze di quell'evento, se la famiglia ne ha indicato uno. Le schede dei capi
+le stampano i capigruppo; chi gestisce un campo o un'uscita le ha da tre giorni prima della
+partenza. Per le riunioni non si stampano schede.
 
 :::{note}
 Ogni stampa resta scritta nel registro degli accessi ai dati sanitari.

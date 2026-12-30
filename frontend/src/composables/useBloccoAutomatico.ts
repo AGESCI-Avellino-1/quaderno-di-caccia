@@ -5,6 +5,7 @@
 import { onScopeDispose } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { eliminaScadute } from '@/offline/buste'
 import { blocca, stato } from '@/sicurezza/cassaforte'
 
 export const MINUTI_BLOCCO = 5
@@ -23,7 +24,10 @@ export function useBloccoAutomatico() {
     void router.push({ name: 'sblocco', query: { prossima: router.currentRoute.value.fullPath } })
   }
   const visibilita = () => {
-    if (document.visibilityState === 'visible') controlla()
+    if (document.visibilityState !== 'visible') return
+    controlla()
+    // Left open past the last day of an outing: the envelope goes all the same (DEC-595).
+    void eliminaScadute().catch(() => {})
   }
 
   const eventi = ['pointerdown', 'keydown', 'scroll'] as const

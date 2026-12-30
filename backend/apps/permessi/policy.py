@@ -638,8 +638,117 @@ def tema_branca(user) -> str:
 
 def puo_vedere_sanitarie(user, persona: Persona) -> bool:
     """Capi, parents with parental responsibility, the adult member (DEC-09, DEC-16);
-    parents of an adult as chosen (DEC-26)."""
-    return _vede(user, persona, "sanitarie")
+    parents of an adult as chosen (DEC-26). Of a capo: themself, the capigruppo and, for a
+    few days, who manages a camp or an outing they take part in; not every capo (DEC-593)."""
+    if not e_capo_persona(persona):
+        return _vede(user, persona, "sanitarie")
+    # [da verificare] Who was a capo and left counts as one; the parents of a capo still read
+    # as the capo chose (DEC-26).
+    livello = _livello_personale(user, persona)
+    if livello == LivelloAccesso.PROPRIO:
+        return not persona.e_minorenne()
+    if livello == LivelloAccesso.TUTORE and genitori_vedono(persona, "sanitarie"):
+        return True
+    return e_capogruppo(user) or _gestisce_uscita_di(user, persona)
+
+
+def sanitarie_leggibili(request, persona: Persona) -> bool:
+    """`puo_vedere_sanitarie` for a request: while acting as someone else (DEC-167, DEC-528)
+    a capo's medical form opens only if the real user may read it too, or a technical
+    administrator would read every capo's (DEC-593)."""
+    if not puo_vedere_sanitarie(request.auth, persona):
+        return False
+    impersonatore = getattr(request, "impersonatore", None)
+    return (
+        impersonatore is None
+        or not e_capo_persona(persona)
+        or puo_vedere_sanitarie(impersonatore, persona)
+    )
+
+
+# How long before an outing who manages it reads the capi's medical forms and may download
+# the envelope for the hospital (DEC-593, DEC-595).
+GIORNI_PRIMA_DELL_USCITA = 3
+
+
+def e_uscita(evento) -> bool:
+    """A camp or an outing of the group: an outing, a camp or any event with a night; never a
+    meeting (DEC-593). [da verificare] Nor an event on BuonaCaccia, run by others."""
+    from django.utils import timezone
+
+    if evento.tipo == "RIUNIONE" or evento.livello == "ESTERNO":
+        return False
+    if evento.tipo in ("USCITA", "CAMPO"):
+        return True
+    return timezone.localdate(evento.fine) > timezone.localdate(evento.inizio)
+
+
+def _gestisce_uscita_di(user, persona: Persona) -> bool:
+    """The user manages a camp or an outing this capo takes part in, from three days before
+    to the day after its end (DEC-593). Taking part: invited and not marked absent, or marked
+    present among the staff. [da verificare] The staff only proposed by the app (DEC-452)
+    does not count: nobody said yet that they go."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.eventi.models import Evento, Partecipazione, Presenza
+
+    if not e_capo_censito(user):
+        return False
+    oggi = timezone.localdate()
+    presenze = Presenza.objects.filter(persona=persona)
+    invitato = Partecipazione.objects.filter(persona=persona, stato="INVITATO")
+    eventi = (
+        Evento.objects.filter(
+            Q(pk__in=invitato.values("evento_id"))
+            | Q(pk__in=presenze.filter(stato="PRESENTE").values("evento_id")),
+            annullato_il__isnull=True,
+            inizio__date__lte=oggi + timedelta(days=GIORNI_PRIMA_DELL_USCITA),
+            fine__date__gte=oggi - timedelta(days=1),
+        )
+        .exclude(tipo="RIUNIONE")
+        .exclude(pk__in=presenze.exclude(stato="PRESENTE").values("evento_id"))
+    )
+    return any(e_uscita(e) and puo_gestire_evento(user, e) for e in eventi)
+
+
+def giorni_busta(evento) -> tuple[date, date]:
+    """The first and the last day of the envelope for the hospital: from three days before to
+    the last day of the event; the day after, it leaves the devices (DEC-595)."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    dal = timezone.localdate(evento.inizio) - timedelta(days=GIORNI_PRIMA_DELL_USCITA)
+    return dal, timezone.localdate(evento.fine)
+
+
+def puo_preparare_busta(user, evento) -> bool:
+    """The envelope for the hospital (DEC-595): who manages a camp or an outing, a capo
+    already in BuonaStrada. On which days, `puo_scaricare_busta`."""
+    return (
+        e_uscita(evento)
+        and evento.annullato_il is None
+        and puo_stampare_schede_evento(user, evento)
+    )
+
+
+def puo_scaricare_busta(user, evento) -> bool:
+    from django.utils import timezone
+
+    dal, al = giorni_busta(evento)
+    return dal <= timezone.localdate() <= al and puo_preparare_busta(user, evento)
+
+
+def sanitarie_nel_campo(user, persona: Persona) -> bool:
+    """Whose health essentials go in the offline copy of a unit (DEC-55): every ragazzo's; a
+    capo's only for themself and the capigruppo (DEC-593). Who manages an outing does not
+    get them here, where they would stay after it: they have the envelope (DEC-595)."""
+    if not e_capo_persona(persona):
+        return puo_vedere_sanitarie(user, persona)
+    propria = persona_di(user)
+    return e_capogruppo(user) or (propria is not None and propria.pk == persona.pk)
 
 
 def puo_modificare_sanitarie(user, persona: Persona) -> bool:
@@ -656,7 +765,8 @@ def puo_modificare_sanitarie(user, persona: Persona) -> bool:
         return True
     if e_capogruppo(user):
         return True
-    return _staff_della_persona(user, persona)
+    # A capo's form is written only by who may always read it (DEC-593).
+    return not e_capo_persona(persona) and _staff_della_persona(user, persona)
 
 
 def vede_recapiti_del_genitore(user, genitore: Persona, figlio: Persona) -> bool:
@@ -689,35 +799,28 @@ def puo_registrare_firma_sanitaria(user, persona: Persona) -> bool:
     the paper, the staff of the person's unit and the capigruppo (DEC-193)."""
     if e_capo_in_attesa(user):
         return False
+    if e_capo_persona(persona):
+        return e_capogruppo(user)  # its documents too (DEC-593)
     return e_capogruppo(user) or _staff_della_persona(user, persona)
 
 
 def puo_stampare_schede_evento(user, evento) -> bool:
     """The medical forms of an event's participants, with the contacts given for it
-    (DEC-53): the capi who manage the event (DEC-195), never a CSQ. Never of a meeting of
-    people chosen one by one: inviting someone must not open their medical form (DEC-430).
-    Of an event of people chosen who manages it prints the ragazzi's, the capigruppo also
-    the capi's (`schede_stampabili`, DEC-531)."""
-    if evento.cerchia == "SCELTI" and evento.tipo == "RIUNIONE":
+    (DEC-53): the capi who manage the event (DEC-195), never a CSQ. Never of a meeting,
+    whoever asks: inviting someone must not open their medical form (DEC-430, DEC-593).
+    Which forms: `schede_stampabili`."""
+    if evento.tipo == "RIUNIONE":
         return False
-    if evento.cerchia == "GRUPPO":
-        # Created by any capo: it must not open everyone's medical form (DEC-522).
-        return e_capogruppo(user)
-    return e_capo_censito(user) and not e_capo_in_attesa(user) and puo_gestire_evento(user, evento)
+    return e_capo_censito(user) and puo_gestire_evento(user, evento)
 
 
 def schede_stampabili(user, evento, persone: list) -> list:
-    """Of the participants, whose medical forms this user prints: of an event of people chosen
-    the capi invited only by a capigruppo, so that inviting a capo does not open their form
-    (DEC-531)."""
+    """Of the participants, whose medical forms this user prints: every ragazzo's; a capo's
+    for who may read it, the capigruppo always and who manages the event only around a camp
+    or an outing (DEC-593, in place of DEC-531)."""
     if not puo_stampare_schede_evento(user, evento):
         return []
-    if evento.cerchia != "SCELTI" or e_capogruppo(user):
-        return persone
-    from apps.quote.servizi import capi_dell_evento
-
-    capi = capi_dell_evento(evento)
-    return [p for p in persone if p.pk not in capi]
+    return [p for p in persone if puo_vedere_sanitarie(user, p)]
 
 
 def unita_cassa_sceglibili(user):

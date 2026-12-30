@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 
+import { ErroreApi } from '@/api/http'
 import { api, trasferimentoJson, type PersonaDettaglio, type Sanitarie } from '@/api/qdc'
 import AccountPersona from '@/components/AccountPersona.vue'
 import AutoiscrizionePersona from '@/components/AutoiscrizionePersona.vue'
@@ -33,7 +34,7 @@ import UscitaGruppo from '@/components/UscitaGruppo.vue'
 import { conFigli } from '@/components/sceltaDaElenco'
 import { useErrore } from '@/composables/useErrore'
 import { useNomePagina } from '@/composables/useNomePagina'
-import { leggiConCache } from '@/offline/cache'
+import { leggiConCache, SERVER_IRRAGGIUNGIBILE } from '@/offline/cache'
 import { nomeCammino } from '@/navigazione/menu'
 import { useSessioneStore } from '@/stores/sessione'
 
@@ -65,13 +66,16 @@ watch(
   { immediate: true },
 )
 
-// Health essentials: shown only if the backend lets this user see them (404 otherwise).
+// The medical form: shown only if the backend lets this user see it (404 otherwise). From the
+// server only: the whole form is never kept on the device (DEC-594).
+const sanitarieSenzaRete = ref(false)
 async function caricaSanitarie(id: number) {
   sanitarie.value = null
+  sanitarieSenzaRete.value = false
   try {
-    sanitarie.value = (await leggiConCache(`sanitarie:${id}`, () => api.sanitarie(id))).dati
-  } catch {
-    sanitarie.value = null // 404: not visible to this user; offline without a copy
+    sanitarie.value = await api.sanitarie(id)
+  } catch (e) {
+    sanitarieSenzaRete.value = !(e instanceof ErroreApi) || SERVER_IRRAGGIUNGIBILE.has(e.stato)
   }
 }
 
@@ -330,6 +334,14 @@ useGruppiPagina('persona', () => ['dati', 'sanitaria', 'note', 'squadriglia', 'q
             />
             <AllegatiSanitari v-if="online" :persona="persona.id" @cambiati="ricaricaSanitarie" />
           </section>
+          <p v-else-if="sanitarieSenzaRete" class="fg-2">
+            La scheda sanitaria si apre solo con la rete: su questo dispositivo non ne resta una
+            copia.
+            <template v-if="sessione.capo">
+              Farmaci e allergie dei ragazzi li hai anche senza rete in
+              <RouterLink :to="{ name: 'campo' }">Al campo</RouterLink>, se li hai scaricati.
+            </template>
+          </p>
         </GruppoPagina>
         <GruppoPagina chiave="note" titolo="Note">
           <NotePersona :persona="persona.id" />

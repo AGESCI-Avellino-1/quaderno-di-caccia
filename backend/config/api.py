@@ -42,6 +42,7 @@ from apps.progressione.api_distintivi import router as distintivi_router
 from apps.quote.api import router as quote_router
 from apps.quote.api_paypal import router as paypal_router
 from apps.sanitaria.api import router as sanitaria_router
+from apps.sanitaria.api_busta import router as busta_router
 from apps.scoutshop.api import router as scoutshop_router
 from apps.scoutshop.api_deposito import router as scoutshop_deposito_router
 from apps.tribu.api import router as tribu_router
@@ -70,6 +71,7 @@ api.add_router("/", uscita_router)
 api.add_router("/", importazione_router)
 api.add_router("/", dispositivi_router)
 api.add_router("/", sanitaria_router)
+api.add_router("/", busta_router)
 api.add_router("/", diritti_router)
 api.add_router("/", iscrizioni_router)
 api.add_router("/", quote_router)

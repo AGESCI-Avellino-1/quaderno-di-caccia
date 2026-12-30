@@ -235,6 +235,9 @@ class AllegatoSanitario(ModelloTracciato):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     salvato_su = models.CharField(max_length=10, choices=SalvatoSu.choices, blank=True)
+    # The file on the group's Drive, read again only for the envelope for the hospital
+    # (DEC-595); empty for those saved before, found by name the first time.
+    id_drive = models.CharField(max_length=100, blank=True)
 
     class Meta:
         verbose_name = "allegato della scheda sanitaria"

@@ -1,7 +1,7 @@
 /** Typed client for the QdC API (/api/v1). Mirrors the ninja schemas in the backend. */
 import type { PulsanteTelefono } from '@/navigazione/telefono'
 
-import { richiesta } from './http'
+import { richiesta, richiestaFile } from './http'
 
 export type Branca = 'generico' | 'capi' | 'lc' | 'eg' | 'rs'
 
@@ -170,6 +170,9 @@ export interface Profilo {
   spese_da_rimborsare?: number
   /** The waiting list (DEC-259): every capo. */
   vede_lista_attesa?: boolean
+  /** Changes with roles, units served and children: the device then empties its copies
+   * (DEC-594). */
+  impronta_permessi?: string
   /** The buttons next to phone numbers, one's own choice (DEC-301). */
   pulsanti_telefono?: PulsanteTelefono[]
   /** «La mia tribù» (DEC-416): the capi and who has a totem name. */
@@ -2419,6 +2422,8 @@ export interface SchedaCampo {
   data_nascita: string | null
   contatti: Contatto[]
   sanitarie: Sanitarie
+  /** A capo's, which this user may not read (DEC-593): not «still to fill in». */
+  sanitarie_riservate?: boolean
   /** For the Co.Ca. only, in evidence at camp (DEC-43, DEC-95). */
   regole_rapporto?: string
   /** A small copy of the profile photo, as a data URL (DEC-201). */
@@ -2429,6 +2434,42 @@ export interface Campo {
   unita: string
   scaricato_il: string
   persone: SchedaCampo[]
+}
+
+/** The envelope for the hospital (DEC-595): the complete forms of an outing's participants. */
+export interface SchedaBusta {
+  id: number
+  nome: string
+  cognome: string
+  data_nascita: string | null
+  luogo_nascita: string
+  codice_fiscale: string
+  cellulare: string
+  capo: boolean
+  sanitarie: Sanitarie
+  /** The contact given for this event only (DEC-53). */
+  reperibilita_evento: { nome: string; telefono: string } | null
+}
+
+export interface ScansioneBusta {
+  persona_id: number
+  tipo: string
+  tipo_nome: string
+  /** Null: there is none to download, `motivo` says why. */
+  id: number | null
+  tipo_contenuto: string
+  /** Why it is missing; empty when it is on the device. */
+  motivo: string
+}
+
+export interface BustaOspedale {
+  evento_id: number
+  titolo: string
+  scaricata_il: string
+  /** From this moment the device deletes it. */
+  scade_il: string
+  persone: SchedaBusta[]
+  scansioni: ScansioneBusta[]
 }
 
 export interface FotoStorica {
@@ -3754,6 +3795,9 @@ export interface DettaglioEvento extends Evento {
   si_perde?: string[]
   /** The participants' medical forms (DEC-195). */
   puo_stampare_schede?: boolean
+  /** The envelope for the hospital, for who manages a camp or an outing (DEC-595): the first
+   * and the last day (ISO dates), and whether today is among them. */
+  busta?: { dal: string; al: string; aperta: boolean } | null
   /** The staff: capi who are not participants, proposed or marked (DEC-452). */
   staff?: CapoStaff[]
   /** The other capi of the Co.Ca., to add to the staff when marking attendance. */
@@ -6188,6 +6232,11 @@ export const api = {
   },
   togliLogo: () => richiesta<Intestazione>('/api/v1/gruppo/logo', { metodo: 'DELETE' }),
   campo: (unita: number) => richiesta<Campo>(`/api/v1/campo/${unita}`),
+  busta: (evento: number) => richiesta<BustaOspedale>(`/api/v1/eventi/${evento}/busta`),
+  statoBusta: (evento: number) =>
+    richiesta<{ valida: boolean; scade_il: string | null }>(`/api/v1/eventi/${evento}/busta/stato`),
+  scansioneBusta: (evento: number, allegato: number) =>
+    richiestaFile(`/api/v1/eventi/${evento}/busta/scansioni/${allegato}`),
   accessiSensibili: (persona: number) =>
     richiesta<AccessoSensibile[]>(`/api/v1/persone/${persona}/accessi-sensibili`),
   storicoFoto: (persona: number) =>

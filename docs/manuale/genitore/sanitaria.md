@@ -3,7 +3,10 @@
 La scheda sanitaria la compili tu: è la scheda sanitaria del gruppo, con le stesse parti
 del modulo su carta. La leggono i capi dell'unità di tuo figlio; al campo, anche senza
 rete, hanno con sé farmaci, allergie, intolleranze, esigenze alimentari, l'eventuale
-farmaco salvavita e se possono dargli un farmaco da banco.
+farmaco salvavita e se possono dargli un farmaco da banco. Per i giorni di un campo o di
+un'uscita chi lo gestisce può avere sul telefono, protette dal PIN, la scheda intera e le
+scansioni della tessera sanitaria e del documento di tuo figlio, se serve andare in ospedale:
+si cancellano da sole il giorno dopo la fine.
 
 ## Vederla
 
@@ -60,7 +63,9 @@ La scheda va anche firmata.
 Un capo li controlla e li salva sul Drive del gruppo o sul suo computer: da quel momento
 vengono cancellati dall'app, che si ricorda solo chi li ha verificati e quando. Finché un
 documento non è verificato puoi toglierlo e caricarlo di nuovo. La prescrizione del
-medico, se tuo figlio prende farmaci, consegnala ai capi.
+medico, se tuo figlio prende farmaci, consegnala ai capi. Prima di un campo un capo può
+chiederti di caricare di nuovo la tessera sanitaria o il documento di tuo figlio, se la
+scansione non si trova più.
 
 Se poi cambi la scheda, compare l'avviso «La scheda è cambiata dopo l'ultima firma»: stampa
 e firma di nuovo.

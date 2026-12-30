@@ -578,6 +578,21 @@ class CapoOut(Schema):
     nome: str
 
 
+class BustaEvento(Schema):
+    """From when to when it may be downloaded, and whether today is among them."""
+
+    dal: date
+    al: date
+    aperta: bool
+
+
+def _busta(utente, evento: Evento) -> dict | None:
+    if not policy.puo_preparare_busta(utente, evento):
+        return None
+    dal, al = policy.giorni_busta(evento)
+    return {"dal": dal, "al": al, "aperta": policy.puo_scaricare_busta(utente, evento)}
+
+
 class DettaglioOut(EventoOut):
     partecipanti: list[PartecipanteOut]
     puo_presenze: bool
@@ -589,6 +604,8 @@ class DettaglioOut(EventoOut):
     puo_stampare_quote: bool = False
     # The participants' medical forms (DEC-195).
     puo_stampare_schede: bool = False
+    # The envelope for the hospital (DEC-595), for who manages a camp or an outing.
+    busta: BustaEvento | None = None
     puo_non_invitare: bool
     # Of people chosen one by one, who is invited (DEC-430).
     puo_scegliere: bool = False
@@ -625,6 +642,7 @@ def _dettaglio(utente, evento: Evento) -> dict:
         "puo_stampare_quote": policy.puo_stampare_quote_evento(utente, evento)
         and riepilogo_quote.ha_quote(evento),
         "puo_stampare_schede": policy.puo_stampare_schede_evento(utente, evento),
+        "busta": _busta(utente, evento),
         "puo_non_invitare": policy.puo_non_invitare(utente, evento),
         "puo_scegliere": evento.cerchia == Cerchia.SCELTI
         and policy.puo_gestire_evento(utente, evento),

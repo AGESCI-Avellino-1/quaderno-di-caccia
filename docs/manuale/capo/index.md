@@ -5,7 +5,7 @@
 Sei un capo della Comunità capi e fai servizio in un'unità (branco o cerchio, reparto,
 clan o fuoco), come capo unità o nello staff. Nel Quaderno di Caccia:
 
-- vedi tutte le persone del gruppo, con i contatti e i dati sanitari;
+- vedi tutte le persone del gruppo con i contatti, e i dati sanitari dei ragazzi/e;
 - gestisci la tua unità: squadriglie, codici di iscrizione, lista d'attesa;
 - scrivi la Progressione Personale, le note e le regole sul rapporto con i minori dei
   ragazzi/e della tua unità;

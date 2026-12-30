@@ -68,6 +68,9 @@ def _figli(modello):
     for relazione in modello._meta.related_objects:
         if relazione.many_to_many or relazione.on_delete is models.SET_NULL:
             continue
+        # The parent who consented to an invitation: it is the child's.
+        if relazione.field.name == "consenso_genitore_da":
+            continue
         if auditlog.contains(relazione.related_model):
             yield relazione.related_model, relazione.field.name
 

@@ -4,8 +4,7 @@ import pytest
 from django.test import Client
 
 from apps.accounts.models import Invito
-
-from .conftest import INIZIO_ANNO
+from tests.conftest import INIZIO_ANNO
 
 pytestmark = pytest.mark.django_db
 

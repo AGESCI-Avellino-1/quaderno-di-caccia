@@ -27,9 +27,10 @@ In **Amministrazione**, tocca **Richieste privacy**:
 ### La copia dei dati
 
 Nella scheda della persona tocca **Fascicolo completo e cancellazione (richieste
-dell'interessato)**: ci sono tutti i dati che l'app conserva su di lei, anche chi ha letto i
-suoi dati delicati. Scaricali con **Scarica il file (JSON)** o **Stampa o salva in PDF**. Anche
-questa consultazione resta registrata.
+dell'interessato)**: ci sono tutti i dati che l'app conserva su di lei, anche gli inviti agli
+eventi, le presenze, le spese anticipate e chi ha letto i suoi dati delicati. Scaricali con
+**Scarica il file (JSON)** o **Stampa o salva in PDF**. Anche questa consultazione resta
+registrata.
 
 ### La cancellazione
 
@@ -41,9 +42,16 @@ responsabilità genitoriale):
 3. Tocca **Cancella definitivamente**. Non si può annullare.
 
 Si cancellano i dati che esistono solo nell'app: scheda sanitaria, note, foto, Progressione,
-account e così via. Chi non è più socio né genitore di un socio viene reso anonimo; per un
-socio i dati anagrafici restano, perché arrivano da BuonaStrada. Il registro degli accessi
-resta sempre. Per i dati in BuonaStrada la richiesta va girata al nazionale.
+motivi delle assenze, account e così via, anche dallo storico delle modifiche. Chi non è più
+socio né genitore di un socio viene reso anonimo: il suo nome sparisce anche dalle descrizioni
+dei movimenti di cassa, mentre importi e ricevute restano. Per un socio i dati anagrafici
+restano, perché arrivano da BuonaStrada. Il registro degli accessi resta sempre, con il nome di
+chi ha letto i dati anche se poi il suo account viene cancellato.
+
+Se la persona ha segnalato un pagamento ancora da verificare, l'app ti chiede di verificarlo
+prima. Se era già stata archiviata, l'archivio sul Drive del gruppo va tolto a mano.
+
+Per i dati in BuonaStrada la richiesta va girata al nazionale.
 
 :::{note}
 Ricordati di segnare la richiesta come chiusa.

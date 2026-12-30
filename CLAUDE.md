@@ -106,8 +106,8 @@ deploy/, compose.*.yml, scripts/   Docker, reverse proxy  ─┘
   by the import while empty (DEC-252).
 - **Offline writes** (DEC-94…DEC-96) go through the outbox in `frontend/src/offline/`:
   stored in IndexedDB, replayed in order with an `Idempotency-Key` header; the server
-  (`apps/core/idempotenza.py`) answers a replay from storage instead of executing it
-  twice. Attendance and cash movements must be *append-only records* (no conflicts);
+  (`apps/core/idempotenza.py`) answers a replay with the first outcome, never its body (DEC-583),
+  instead of executing it twice. Attendance and cash movements must be *append-only records* (no conflicts);
   for texts the last write wins.
 - **Associative year** 1 Oct – 30 Sep, labelled by its end year (2025/26 = `2026`, as
   BuonaStrada does); ages computed at 30 April (DEC-37): `apps/core/anno.py`.
@@ -308,8 +308,9 @@ implements them:
   reparto staff, they end by themselves with the membership.
 - Health data is written by the staff of the person's unit and by the capigruppo for
   every unit (DEC-113, `policy.puo_modificare_sanitarie`).
-- django-auditlog's `LogEntry` is in the Django admin and stores changed values, health
-  data included (DEC-114): the technical administrator is
+- django-auditlog's `LogEntry` is in the Django admin and stores changed values (DEC-114),
+  but never those of special categories, masked at registration with `core.storico.campi_riservati`
+  (DEC-583: a new model with such data uses it too): the technical administrator is
   always a capo or has a delegation from the capigruppo for the data. Health data still
   stays out of the admin itself; `DerogaSquadriglia.motivazione` stays out of the audit
   log.
@@ -383,6 +384,9 @@ implements them:
 - Accounts from 14 by invitation without parental approval (DEC-117, as built); no second
   email confirmation after an invitation (DEC-118); non-medical dietary needs with the
   health data (DEC-135). Not built yet: capi training entered by hand (DEC-134, phase 5).
+- How long data stay (DEC-584): `core/conservazione.py`, every model in a rule or in `ESENTI`;
+  `manage.py applica_conservazione` only counts, and never runs with `--applica` nor from the cron
+  until the maintainer approves the terms.
 - Data subjects' rights (DEC-102, DEC-136): `apps/diritti`, capigruppo
   only. Erasure removes the app-only data and their audit history; an ex member who is
   not a parent of a member is anonymised, keeping the periods in units; the access log

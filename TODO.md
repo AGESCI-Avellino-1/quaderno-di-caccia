@@ -9,165 +9,11 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                                                     | Tipo     | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ | -------- | ------- | ---------- | ------ |
-| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole                                | Funzione | Alto    | Alta       | VER    |
-| [#204](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/204) | Quote: chi non partecipa più a un evento, rimborso o credito da usare sulle prossime quote | Funzione | Alto    | Alta       | VER    |
-| [#206](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/206) | Prima nota: cambiare la cassa da «Modifica…»                                               | Funzione | Basso   | Bassa      | VER    |
-| [#207](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/207) | Progressione Personale: distintivi da consegnare, con i depositi                           | Funzione | Alto    | Alta       | VER    |
-| [#208](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/208) | Progressione Personale: immagini di specialità, brevetti e tappe                           | Funzione | Medio   | Media      | VER    |
-| [#209](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/209) | Mailing list di genitori, R/S, staff e Co.Ca. con i gruppi Google                          | Funzione | Alto    | Alta       | VER    |
-| [#210](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/210) | Distintivi da consegnare: più in vista per lo staff, con il PDF                            | Funzione | Medio   | Media      | VER    |
-| [#211](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/211) | Barrette di capo e vice capo squadriglia tra i distintivi                                  | Funzione | Medio   | Bassa      | VER    |
-| [#212](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/212) | iPhone: la pagina resta ingrandita dopo aver scritto in un campo                           | Difetto  | Alto    | Bassa      | VER    |
-| [#213](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/213) | Eventi: le presenze non salvate si perdono uscendo dalla pagina                            | Difetto  | Alto    | Media      | VER    |
-| [#214](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/214) | PDF dei distintivi da consegnare: ordine, segni e immagini                                 | Funzione | Medio   | Bassa      | VER    |
-| [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi            | Funzione | Medio   | Bassa      | VER    |
-| [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito                         | Funzione | Alto    | Media      | VER    |
-| [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile       | Funzione | Medio   | Bassa      | VER    |
-| [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso                           | Funzione | Medio   | Media      | VER    |
-| [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria                  | Funzione | Medio   | Bassa      | VER    |
-| [#221](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/221) | Aggiornamento del server: controllo dello spazio, mai bloccato in manutenzione             | Difetto  | Alto    | Media      | VER    |
-| [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN                                        | Difetto  | Medio   | Bassa      | VER    |
-| [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà            | Difetto  | Alto    | Media      | VER    |
-| [#224](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/224) | Impersona: dire chi non compare perché non ha un account                                   | Funzione | Medio   | Bassa      | VER    |
-| [#225](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/225) | Permessi e privacy: revisione generale                                                     | Funzione | Alto    | Alta       | VER    |
-| [#228](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/228) | ScoutShop: numero nel menu quando il catalogo ha novità da sistemare                       | Funzione | Medio   | Bassa      | VER    |
-| [#229](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/229) | Correzioni di sicurezza e aggiornamento delle librerie                                     | Difetto  | Alto    | Media      | VER    |
-| [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte                                                     | Difetto  | Alto    | Alta       | VER    |
+| Issue                                                                      | Titolo                                 | Tipo    | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | -------------------------------------- | ------- | ------- | ---------- | ------ |
+| [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte | Difetto | Alto    | Alta       | VER    |
 
 **#232. Correzioni di sicurezza, seconda parte** (maintainer, 31/12; sviluppate il 31/12, nella v2.38.0; DEC-599…DEC-608): da una revisione interna. Le novità per chi usa l'app sono in `CHANGELOG.md`.
-
-**#229. Correzioni di sicurezza** (maintainer, 31/12; sviluppate il 31/12, nella v2.37.1): da una revisione interna, con Pillow 13.
-
-**#228. ScoutShop: numero sul Catalogo** (maintainer, 31/12; sviluppata il 31/12, nella v2.37.0). Decisione in DEC-598. Il contatore in `/io` come `scoutshop_da_confermare`, dalla stessa `sito.anteprima`; «Visto» salva articoli e valori visti, letti anche da `aggiorna_di_notte` per non ripetere l'email.
-
-**#225. Permessi e privacy: revisione generale** (maintainer, 30/12; sviluppata il 30/12, nella v2.36.0). Decisioni da DEC-573 a DEC-597. Una regola unica su chi è l'utente in quel momento, poi iscrizioni, account, famiglie, soldi, attività, dati sanitari, conservazione dei dati e la pagina «Chi vede cosa». L'elenco delle parti è nella issue.
-
-**#224. Impersona: chi non ha un account** (maintainer, 29/12; sviluppata il 29/12, nella v2.36.0). Sotto i risultati, le persone cercate senza account, con lo stato dell'invito per chi può invitarle e il collegamento alla scheda. Decisione in DEC-572.
-
-**#223. Mailing list: tre punti deboli** (maintainer, 28/12; sviluppata il 28/12, nella v2.35.1). Decisione in DEC-571. Riprodotti con il Google simulato; in produzione nessun caso. Proposte nella issue: confronto sull'id di Google e senza i punti per Gmail; fermarsi anche se una lista piccola resterebbe vuota; impostazioni da applicare segnate prima di creare il gruppo. Provato il 28/12 su un gruppo vero temporaneo, poi eliminato: alla seconda grafia (senza punti, o `googlemail.com`) Google risponde 409 e la modifica dà lo stesso id, quindi il difetto era reale e le due protezioni valgono. Chi entra per la prima volta torna senza id: lo scrive il controllo della notte.
-
-**#221–#222. Aggiornamento del server con lo spazio finito, tastiera del PIN** (maintainer, 28/12; sviluppate il 28/12, nella v2.35.1). Decisioni in DEC-569 e DEC-570. La #221 vale dall'aggiornamento successivo a quello che la installa, perché lo script che gira è quello della versione installata. Per la #222 il focus da solo non si è riprodotto con Chromium e WebKit sul computer: è da provare su un iPhone vero, con la passkey.
-
-**#219–#220. Archiviare gli eventi di BuonaCaccia senza ammessi, esito «Problemi con l'iscrizione»** (maintainer, 28/12; sviluppate il 28/12, nella v2.35.0). Decisioni in DEC-567 e DEC-568. Gli eventi già tutti «Non ammesso» si archiviano con l'aggiornamento. Da provare: segnare l'ultimo «Non ammesso» di un evento e rimetterlo nel calendario; «Mostra archiviati»; un esito «Problemi con l'iscrizione» con la nota.
-
-**#218. Motivo di chi non si può scegliere, «Correggi un dato» più visibile** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.1). Decisione in DEC-566.
-
-**#217. Da iscrivere su BuonaCaccia** (maintainer, 28/12; sviluppata il 28/12, nella v2.34.0). Decisione in DEC-565.
-
-**#212–#215** (maintainer, 27–28/12; sviluppate il 28/12, nella v2.33.0). Decisioni in DEC-561…DEC-564. La #212 è da provare
-su un iPhone vero: qui è verificata solo la dimensione del testo nei campi.
-
-**#211. Barrette di capo e vice capo squadriglia** (maintainer, 27/12; sviluppata il 27/12, nella v2.32.0). Decisione in DEC-560.
-
-**#210. Distintivi da consegnare in vista e in PDF** (maintainer, 27/12; sviluppata il 27/12, nella v2.31.0). Decisione in DEC-559.
-Anche il distintivo della tappa o del momento attuale nell'elenco della Progressione dell'unità (`SentieroUnitaView.vue`, `ImmagineDistintivo`).
-
-**#209. Mailing list con i gruppi Google** (maintainer, 27/12; sviluppata il 27/12, nella v2.30.0). Decisione in DEC-558.
-Provato il 27/12 dal server: basta l'account di servizio del Drive (stessa chiave), con le API Admin SDK e Groups Settings
-abilitate nel progetto e il ruolo «Groups Admin» del Workspace, senza delega a livello di dominio. Provati creazione, membri
-esterni, rimozione, impostazioni ed eliminazione; una cartella Drive condivisa con il gruppo segue i membri. Un gruppo nuovo
-nasce aperto (chiunque scrive, i membri vedono l'elenco): prima le impostazioni, poi i membri. Nell'elenco usare `domain`:
-`my_customer` non vale per un account di servizio. Dopo l'assegnazione il ruolo impiega un po'. Nuova app `apps/gruppi_google`
-(gruppo, membro atteso, seconda email, scelte), client HTTPS come `archivio/drive.py`, aggiornamento a ogni cambio di
-appartenenza, incarico, tutela o email e controllo notturno (cron), anteprima al collegamento, chi esce da Google riconosciuto dal
-confronto con i membri messi dall'app. Gruppi da creare scelti uno per uno sull'unità; pagina in Amministrazione con l'indirizzo
-di ognuno e la sua origine, modificabile per assistenza (policy nuova, auditlog, nessun avviso). Anche export e cancellazione (`diritti`), archiviazione, uscita, manuale, guida
-all'installazione. In `coca@` ci sono tre gruppi annidati, da sostituire con le persone.
-
-**#207. Distintivi da consegnare** (maintainer, 27/12; sviluppata il 27/12, nella v2.30.0). Decisione in DEC-556.
-Lo stato «non ancora comunicato» su `PercorsoCompetenza`, `Tappa` e `Promessa`, nascosto da `policy.py` in `_scheda`,
-`fascicolo`, `diritti` e ovunque si leggano le conquiste; oggi il ragazzo vede subito anche quelle «da confermare»
-(DEC-524), quindi le segnalazioni del CSQ vanno nascoste fino alla conferma. Consegna simbolica con la sua data; consegna reale
-con un `MovimentoScorta` (pezzi prenotati esclusi, `deposito.deposito_di`). Abbinamento tra i cataloghi e gli articoli dello
-ScoutShop: lo stesso della #208; le specialità di squadriglia restano fuori (guidone verde). Alla partenza 22 voci senza consegna (14 tappe E/G, 7 specialità, 1 brevetto), da
-poter segnare già consegnate senza scalare. Tutte le scelte confermate dal maintainer il 27/12.
-
-**#208. Immagini nella Progressione** (maintainer, 27/12; sviluppata il 27/12, nella v2.30.0). Decisione in DEC-557.
-Provato il 27/12: la categoria «Distintivi AGESCI» dell'API ha 169 prodotti, tutti con immagine; 126 voci su 129 si abbinano per
-nome, le altre con un alias: «Lavoratore/ce in cuoio» = «Lavoratore in cuoio», «Animatore sportivo» = «Animazione sportiva»,
-«Meteorologo» = «Metereologo» (refuso del sito). Nome intero, non solo contenuto: «Guida» non è «Guida Marina». Ridotte a
-256 px in WebP pesano circa 12 KB. Lettura in sottofondo e anteprima come `scoutshop/sito.py`; tabella degli abbinamenti (voce,
-articolo, immagine, scelto a mano) comune alla #207, da fare per prima; file nei media, cache sul telefono come gli animali di
-squadriglia. Funziona anche con «Ordini ScoutShop» spento. Pagine: `SentieroView.vue`, `CompetenzaEG.vue`, Impostazioni.
-
-**#206. Cassa da «Modifica…»** (maintainer, 27/12; sviluppata il 27/12, nella v2.30.0). Decisione in DEC-555.
-`cassa.servizi.modifica` riusa i controlli di `_problemi_spostamento`; campo in più in `ModificaIn` e in `CassaView.vue`.
-
-**#204. Rimborso o credito per chi non partecipa più** (maintainer, 26/12; sviluppata il 26/12, nella v2.29.0, da verificare). Estende DEC-472. Modello
-`Credito` in `apps/quote` (da quale `RipartizionePagamento`, importo, motivo, chi) e i suoi usi, con migrazione,
-auditlog e diritti dell'interessato; `MetodoPagamento.CREDITO`, mai scelto a mano; coppie di `Movimento` a somma zero
-nella stessa cassa. Da toccare: `restituisci`, `imposta_importo`/`annulla_quota`, `annulla_pagamento` (l'uso di un credito lo
-rende), contestazioni PayPal, abbinamento con gli estratti conto (le coppie non sono righe della banca),
-ricevute, riepilogo delle quote, archiviazione, chiusura dell'anno. Decisioni in DEC-553 (26/12).
-
-**#184. Pagare con PayPal dentro l'app** (maintainer, 18/12; valutata il 18/12, sviluppata il 21/12 sul ramo `paypal-184`, provata nel sandbox il 22/12). Decisione in DEC-533
-(eccezione a DEC-83 e DEC-253): solo per il gruppo che collega il suo conto PayPal Business; senza
-collegamento restano link paypal.me e segnalazione. Si appoggia quasi tutto su quello che c'è:
-`registra_pagamento` (ricevuta e prima nota), `segnalazioni.movimenti_paypal` (Quota e Trattenuta
-PayPal, qui con la commissione vera), `restituisci` (DEC-472), `_persone_della_famiglia` per chi paga,
-`impostazioni.segreti` per le credenziali, `requests` come per Gmail.
-
-- **Impostazioni (migrazione su `Gruppo`):** ambiente (prova o reale), client ID, secret cifrato,
-  id del webhook; «Collega» prova le credenziali chiedendo un token e crea il webhook; «Scollega».
-  `policy.puo_collegare_paypal`: capigruppo, tesoriere di gruppo, amministratore tecnico; test per
-  ogni ruolo. Collegato, le scelte della quota aggiuntiva (fissa, percentuale, fasce) e il link non
-  servono più per PayPal.
-- **Client PayPal (`quote/paypal.py`):** token OAuth tenuto in cache fino alla scadenza; crea ordine
-  (Orders v2, `PayPal-Request-Id`, quote nell'ordine tramite il nostro id in `custom_id`/`invoice_id`),
-  cattura, rimborso (`/v2/payments/captures/{id}/refund`, anche parziale), verifica della firma del
-  webhook. Nei test PayPal è sempre simulato (`unittest.mock`), nessuna chiamata vera.
-- **Modello `OrdinePayPal`:** chi, quote, importo, quota aggiuntiva, id dell'ordine e della cattura,
-  stato (creato, sospeso, completato, rifiutato, annullato), il `Pagamento` nato. Un ordine sospeso
-  mette le quote «in verifica» (`segnalazioni.in_verifica` lo conta).
-- **Quota aggiuntiva esatta:** (somma + fissa) / (1 − percentuale), arrotondata per eccesso al
-  centesimo, con la commissione delle Impostazioni (DEC-459).
-- **Flusso:** `POST /pagamenti-paypal` crea l'ordine e dà il link di PayPal; la famiglia torna su una
-  pagina della PWA che chiede la cattura; alla cattura completata nasce il pagamento («Versato da» la
-  persona dell'account, `registrato_da` l'utente stesso) con la commissione da
-  `seller_receivable_breakdown`. Webhook `auth=None` e senza CSRF, firma verificata: cattura
-  completata, sospesa, rifiutata, rimborsata, stornata (`REVERSED`), contestazioni
-  (`CUSTOMER.DISPUTE.*`); ogni evento una sola volta (id dell'evento salvato). Un comando nel cron
-  ricontrolla gli ordini approvati e mai catturati o rimasti sospesi, se un avviso va perso.
-  Bloccato durante impersonazione e visione (`BLOCCATE`); solo online, mai nella coda offline.
-- **Restituzione:** dalla ricevuta, su PayPal (chiamata e poi `restituisci` sulla cassa PayPal) o da
-  un'altra cassa; la commissione che PayPal rende o tiene sul rimborso dalla risposta. Contestazione
-  persa (`REVERSED`): restituzione automatica con motivo, avviso a tesoriere di gruppo e capigruppo
-  (email e notifica), quote di nuovo da pagare.
-- **Estratto conto PayPal (DEC-494):** la riga con lo stesso codice transazione si collega da sola al
-  pagamento e ai suoi movimenti.
-- **PWA:** pulsante «Paga con PayPal» nelle quote della famiglia (scelta delle quote, totale con la
-  commissione), pagina di ritorno (completato, sospeso, annullato), sezione delle Impostazioni →
-  Pagamenti, scelta PayPal o altra cassa nella restituzione.
-- **Manuale e schermate:** genitore (pagare), capogruppo e tesoriere (collegare, restituire,
-  contestazioni), guida di installazione (creare l'app su developer.paypal.com e l'indirizzo del
-  webhook). Scene: Impostazioni → Pagamenti e quote della famiglia.
-
-**Prova nel sandbox sullo staging di `falco` (22/12, con il maintainer):** collegamento e avvisi,
-pagamento, pagina chiusa prima del ritorno (registrato dall'avviso), pagamento abbandonato, quota
-pagata in contanti nel frattempo (niente addebito), restituzione dall'app: tutto come atteso. Visto
-nel sandbox: PayPal non rende la sua commissione sulle restituzioni, nemmeno totali; l'avviso di
-restituzione porta la risorsa _refund_ con il link `up` alla cattura. Ne sono nate DEC-538
-(restituzione dal sito di PayPal) e DEC-539 (commissione esatta o regola del link, a scelta del
-gruppo). Restano da provare: la contestazione e il pagamento in sospeso.
-Messa in pausa fino a gennaio 2027 (maintainer, 22/12), poi unita in `main` lo stesso giorno su
-richiesta del maintainer (PR #191, CI su PostgreSQL passata). Restano da provare nel sandbox la
-contestazione e il pagamento in sospeso. Nella v2.21.0, in produzione dal 22/12 con la riga di
-`ricontrolla_paypal` nel crontab. Da collegare il conto PayPal Business del gruppo (maintainer).
-Il 23/12, dal primo pagamento vero: la ricevuta non aveva i costi di PayPal pagati in più dalla
-famiglia; ora ha la riga «Costi di PayPal», compresa nel totale, per ogni pagamento PayPal (DEC-540), nella v2.21.1, in produzione dal 23/12; nella v2.21.2, in produzione dal 23/12, anche l'elenco delle ricevute
-nell'app.
-
-**Da provare nel sandbox prima di chiudere** (la documentazione non lo dice): che il codice della
-cattura sia il «Codice transazione» del CSV; quali evento e stato segnalano i soldi tolti da una
-contestazione; quanto della commissione PayPal rende su un rimborso; per quanto vale il
-`PayPal-Request-Id`. Il webhook vuole un indirizzo HTTPS pubblico: le prove complete si fanno sul
-server (in sviluppo si chiama la cattura dalla pagina di ritorno). Al maintainer: creare l'app REST
-sul conto Business (prima sandbox, poi reale) e una prova reale con pochi euro, poi restituiti.
-
-Circa cinque o sei giorni: due per backend e test, uno e mezzo per webhook, rimborsi e contestazioni,
-uno e mezzo per PWA e impostazioni, uno per manuale, schermate e prove nel sandbox.
 
 Nessuna segnalazione di sicurezza aperta.
 
@@ -282,6 +128,29 @@ Le valutazioni e le scelte di ciascuno sono nella issue e nella decisione dell'a
 
 | Issue                                                                      | Titolo                                                                                                                                                                                                                                            | Release                                                                                                                                                                                                                                                                   |
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#229](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/229) | Correzioni di sicurezza e aggiornamento delle librerie                                                                                                                                                                                            | [v2.37.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.37.1)                                                                                                                                                                                   |
+| [#228](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/228) | ScoutShop: numero nel menu quando il catalogo ha novità da sistemare (DEC-598)                                                                                                                                                                    | [v2.37.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.37.0)                                                                                                                                                                                   |
+| [#225](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/225) | Permessi e privacy: revisione generale (DEC-573…DEC-597)                                                                                                                                                                                          | [v2.36.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.36.0)                                                                                                                                                                                   |
+| [#224](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/224) | Impersona: dire chi non compare perché non ha un account (DEC-572)                                                                                                                                                                                | [v2.36.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.36.0)                                                                                                                                                                                   |
+| [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà (DEC-571)                                                                                                                                                         | [v2.35.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.35.1)                                                                                                                                                                                   |
+| [#222](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/222) | App bloccata: non aprire subito la tastiera del PIN (DEC-570)                                                                                                                                                                                     | [v2.35.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.35.1)                                                                                                                                                                                   |
+| [#221](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/221) | Aggiornamento del server: controllo dello spazio, mai bloccato in manutenzione (DEC-569)                                                                                                                                                          | [v2.35.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.35.1)                                                                                                                                                                                   |
+| [#220](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/220) | BuonaCaccia: esito «Problemi con l'iscrizione», con una nota obbligatoria (DEC-568)                                                                                                                                                               | [v2.35.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.35.0)                                                                                                                                                                                   |
+| [#219](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/219) | BuonaCaccia: archiviare gli eventi a cui nessuno è stato ammesso (DEC-567)                                                                                                                                                                        | [v2.35.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.35.0)                                                                                                                                                                                   |
+| [#218](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/218) | Da iscrivere: il motivo di chi non si può scegliere; «Correggi un dato» più visibile (DEC-566)                                                                                                                                                    | [v2.34.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.34.1)                                                                                                                                                                                   |
+| [#217](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/217) | BuonaCaccia: soci e capi da iscrivere, con riepilogo, PDF ed esito (DEC-565)                                                                                                                                                                      | [v2.34.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.34.0)                                                                                                                                                                                   |
+| [#215](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/215) | Il Sentiero della mia squadriglia, e mai «Progressione Personale» per i ragazzi (DEC-564)                                                                                                                                                         | [v2.33.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.33.0)                                                                                                                                                                                   |
+| [#214](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/214) | PDF dei distintivi da consegnare: ordine, segni e immagini (DEC-563)                                                                                                                                                                              | [v2.33.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.33.0)                                                                                                                                                                                   |
+| [#213](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/213) | Eventi: le presenze non salvate si perdono uscendo dalla pagina (DEC-562)                                                                                                                                                                         | [v2.33.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.33.0)                                                                                                                                                                                   |
+| [#212](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/212) | iPhone: la pagina resta ingrandita dopo aver scritto in un campo (DEC-561)                                                                                                                                                                        | [v2.33.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.33.0)                                                                                                                                                                                   |
+| [#211](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/211) | Barrette di capo e vice capo squadriglia tra i distintivi (DEC-560)                                                                                                                                                                               | [v2.32.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.32.0)                                                                                                                                                                                   |
+| [#210](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/210) | Distintivi da consegnare: più in vista per lo staff, con il PDF (DEC-559)                                                                                                                                                                         | [v2.31.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.31.0), [v2.31.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.31.1)                                                                                          |
+| [#209](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/209) | Mailing list di genitori, R/S, staff e Co.Ca. con i gruppi Google (DEC-558)                                                                                                                                                                       | [v2.30.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.30.0)                                                                                                                                                                                   |
+| [#208](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/208) | Progressione Personale: immagini di specialità, brevetti e tappe (DEC-557)                                                                                                                                                                        | [v2.30.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.30.0)                                                                                                                                                                                   |
+| [#207](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/207) | Progressione Personale: distintivi da consegnare, con i depositi (DEC-556)                                                                                                                                                                        | [v2.30.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.30.0), [v2.30.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.30.1)                                                                                          |
+| [#206](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/206) | Prima nota: cambiare la cassa da «Modifica…» (DEC-555)                                                                                                                                                                                            | [v2.30.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.30.0)                                                                                                                                                                                   |
+| [#204](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/204) | Quote: chi non partecipa più a un evento, rimborso o credito da usare sulle prossime quote (DEC-553)                                                                                                                                              | [v2.29.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.29.0)                                                                                                                                                                                   |
+| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole (DEC-533, DEC-537…DEC-540)                                                                                                                                                            | [v2.21.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.21.0), [v2.21.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.21.1), [v2.21.2](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.21.2) |
 | [#205](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/205) | Foglio presenze da stampare: presenze già segnate e carta intestata (DEC-554)                                                                                                                                                                     | [v2.29.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.29.1)                                                                                                                                                                                   |
 | [#203](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/203) | Riepilogo dei censimenti in PDF, per unità, gruppo o Comunità Capi (DEC-551, DEC-552)                                                                                                                                                             | [v2.28.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.0), [v2.28.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.1)                                                                                          |
 | [#201](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/201) | Riepilogo delle quote di un evento in PDF (DEC-550, DEC-552)                                                                                                                                                                                      | [v2.27.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.27.0), [v2.28.0](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.0), [v2.28.1](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases/tag/v2.28.1) |

@@ -34,6 +34,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#225](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/225) | Permessi e privacy: revisione generale                                                     | Funzione | Alto    | Alta       | VER    |
 | [#228](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/228) | ScoutShop: numero nel menu quando il catalogo ha novità da sistemare                       | Funzione | Medio   | Bassa      | VER    |
 | [#229](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/229) | Correzioni di sicurezza e aggiornamento delle librerie                                     | Difetto  | Alto    | Media      | VER    |
+| [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte                                                     | Difetto  | Alto    | Alta       | WIP    |
+
+**#232. Correzioni di sicurezza, seconda parte** (maintainer, 31/12): divise in sei gruppi. Dettagli dopo la pubblicazione.
 
 **#229. Correzioni di sicurezza** (maintainer, 31/12; sviluppate il 31/12, nella v2.37.1): da una revisione interna, con Pillow 13.
 

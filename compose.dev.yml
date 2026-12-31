@@ -23,7 +23,7 @@ services:
   # Email test mode (DEC-249): what Django sends while it is on lands here. The web
   # interface is reached through Django at /mailpit/ (technical administrator only).
   mailpit:
-    image: axllent/mailpit:v1.31.6
+    image: axllent/mailpit:v1.35.1
     environment:
       MP_WEBROOT: /mailpit
       MP_MAX_MESSAGES: 500

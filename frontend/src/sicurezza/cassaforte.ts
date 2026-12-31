@@ -167,29 +167,48 @@ function avvisa(evento: string, detail?: unknown) {
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(evento, { detail }))
 }
 
+let fila: Promise<unknown> = Promise.resolve()
+
+/** One at a time in this tab: a reading halfway through a change would keep the old one. */
+function inFila<T>(lavoro: () => Promise<T>): Promise<T> {
+  const esito = fila.then(lavoro)
+  fila = esito.catch(() => {})
+  return esito
+}
+
 /** The configuration as it is on the device now. */
-export async function rileggi(): Promise<ConfigurazioneProtezione | undefined> {
-  const prima = configurazione
-  const letta = await database.protezione.get('config')
-  adotta(letta, prima, stessa(letta, prima))
-  return configurazione
+export function rileggi(): Promise<ConfigurazioneProtezione | undefined> {
+  return inFila(async () => {
+    const prima = configurazione
+    const letta = await database.protezione.get('config')
+    adotta(letta, prima, stessa(letta, prima))
+    return configurazione
+  })
 }
 
 /** Changes the stored configuration, on top of what other tabs wrote; false if it is no longer
- * the same vault, and then nothing is written. */
-async function modifica(cambia: (c: ConfigurazioneProtezione) => void): Promise<boolean> {
-  const prima = configurazione
-  let invariata = false
-  const letta = await database.transaction('rw', database.protezione, async () => {
-    const attuale = await database.protezione.get('config')
-    invariata = stessa(attuale, prima)
-    if (attuale && invariata) {
-      cambia(attuale)
-      await database.protezione.put(attuale)
-    }
-    return attuale
+ * the same vault, and then nothing is written. `nota` is the one the change was prepared for,
+ * when something was awaited in between. */
+function modifica(
+  cambia: (c: ConfigurazioneProtezione) => void,
+  nota = configurazione,
+): Promise<boolean> {
+  return inFila(async () => {
+    const prima = configurazione
+    let invariata = false
+    let scritta = false
+    const letta = await database.transaction('rw', database.protezione, async () => {
+      const attuale = await database.protezione.get('config')
+      invariata = stessa(attuale, prima)
+      if (attuale && invariata && stessa(attuale, nota)) {
+        cambia(attuale)
+        await database.protezione.put(attuale)
+        scritta = true
+      }
+      return attuale
+    })
+    return adotta(letta, prima, invariata) && scritta
   })
-  return adotta(letta, prima, invariata) && !!letta
 }
 
 export async function inizializza(): Promise<void> {
@@ -347,8 +366,8 @@ async function controllaOrologio(): Promise<void> {
 }
 
 /** The vault is open: the attempts start again. */
-async function apri(chiave: CryptoKey): Promise<void> {
-  if (!(await modifica((c) => (c.tentativiFalliti = 0)))) throw new ProtezioneCambiata()
+async function apri(chiave: CryptoKey, nota: ConfigurazioneProtezione): Promise<void> {
+  if (!(await modifica((c) => (c.tentativiFalliti = 0), nota))) throw new ProtezioneCambiata()
   chiaveDati = chiave
   aggiornaStato()
 }
@@ -371,11 +390,12 @@ async function provaPin(pin: string): Promise<void> {
   })
   if (!contato) throw new ProtezioneCambiata()
   if (!finiti) {
+    const nota = configurazione
     const { sale, iterazioni } = configurazione.pin
     const chiave = await chiaveDaPin(pin, sale, iterazioni)
-      .then((kek) => svolgi(configurazione!.pin!, kek))
+      .then((kek) => svolgi(nota.pin!, kek))
       .catch(() => null)
-    if (chiave) return apri(chiave)
+    if (chiave) return apri(chiave, nota)
   }
   const nostra = configurazione
   const rimasti = TENTATIVI_MASSIMI - nostra.tentativiFalliti
@@ -393,12 +413,13 @@ async function provaPin(pin: string): Promise<void> {
 export async function cambiaPin(pin: string, iterazioni = ITERAZIONI_PIN): Promise<void> {
   if (!pinValido(pin)) throw new Error(`Il PIN deve avere ${LUNGHEZZA_PIN} cifre.`)
   if (!chiaveDati || !configurazione?.pin) throw new CassaforteBloccata()
+  const nota = configurazione
   const sale = casuali(16)
   const avvolta = await avvolgi(chiaveDati, await chiaveDaPin(pin, sale, iterazioni))
   const fatto = await modifica((c) => {
     c.pin = { ...avvolta, sale, iterazioni }
     c.tentativiFalliti = 0
-  })
+  }, nota)
   if (!fatto) throw new ProtezioneCambiata()
 }
 
@@ -428,6 +449,7 @@ export async function attivaBiometria(
   nomePasskey?: string,
 ): Promise<boolean> {
   if (!configurazione || !chiaveDati) throw new Error('Sblocca prima con il PIN.')
+  const nota = configurazione
   const sale = casuali(32)
   const nome =
     nomePasskey ?? (await database.meta.get('dispositivo_nome'))?.valore ?? 'Questo dispositivo'
@@ -435,7 +457,7 @@ export async function attivaBiometria(
   const kek = await chiaveDaSegreto(segreto, sale)
   const vecchia = vecchiaPasskey()
   const biometria = { ...(await avvolgi(chiaveDati, kek)), sale, idCredenziale, accesso: true }
-  if (!(await modifica((c) => (c.biometria = biometria)))) throw new ProtezioneCambiata()
+  if (!(await modifica((c) => (c.biometria = biometria), nota))) throw new ProtezioneCambiata()
   if (vecchia) void dimenticaCredenziale(vecchia)
   return !!esistente
 }
@@ -452,10 +474,11 @@ export async function sbloccaConBiometria(
   leggi: typeof leggiSegreto = leggiSegreto,
 ): Promise<void> {
   await controllaOrologio()
-  const bio = configurazione?.biometria
-  if (!configurazione || !bio) throw new Error('Impronta o volto non attivati.')
+  const nota = configurazione
+  const bio = nota?.biometria
+  if (!nota || !bio) throw new Error('Impronta o volto non attivati.')
   const segreto = await leggi(bio.idCredenziale, bio.sale)
-  await apri(await svolgi(bio, await chiaveDaSegreto(segreto, bio.sale)))
+  await apri(await svolgi(bio, await chiaveDaSegreto(segreto, bio.sale)), nota)
 }
 
 export function blocca(): void {

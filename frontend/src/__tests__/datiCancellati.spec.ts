@@ -155,6 +155,35 @@ describe('un’altra scheda', () => {
     expect(cassaforte.sbloccata()).toBe(true)
   })
 
+  it('una lettura cominciata durante il cambio del PIN non riporta indietro quello vecchio', async () => {
+    await dentro()
+    const transazione = db.transaction.bind(db) as (...a: unknown[]) => Promise<unknown>
+    let salvato = () => {}
+    const dopo = new Promise<void>((fatto) => (salvato = fatto))
+    let lettura: Promise<unknown> | undefined
+    vi.spyOn(db, 'transaction').mockImplementationOnce((async (...argomenti: unknown[]) => {
+      // Read before the new PIN is written, told after.
+      const get = db.protezione.get.bind(db.protezione) as (c: string) => Promise<unknown>
+      vi.spyOn(db.protezione, 'get').mockImplementationOnce((async (chiave: string) => {
+        const letta = await get(chiave)
+        await dopo
+        return letta
+      }) as never)
+      lettura = cassaforte.rileggi()
+      await new Promise((poi) => setTimeout(poi, 20))
+      vi.mocked(db.protezione.get).mockRestore()
+      const esito = await transazione(...argomenti)
+      salvato()
+      await new Promise((poi) => setTimeout(poi, 20))
+      return esito
+    }) as never)
+    await cassaforte.cambiaPin('654321', ITERAZIONI_TEST)
+    await lettura
+    await cassaforte.rileggi()
+    expect(riparti).not.toHaveBeenCalled()
+    expect(cassaforte.sbloccata()).toBe(true)
+  })
+
   it('ha fatto entrare un altro account: rileggendo il profilo non si cancella il suo', async () => {
     await dentro()
     const altro = 'genitore@example.invalid'

@@ -29,8 +29,9 @@ solo e ne esci da solo quando cambia unità o lascia il gruppo. Ricevi le email 
 aprire le cartelle di foto e video condivise con quel gruppo. Gli altri genitori non vedono il tuo
 indirizzo.
 
-- **Un'altra email**: scrivila, riscrivila per controllo e tocca **Salva**. Vale solo per le
-  mailing list. Per aprire le cartelle serve un account Google con quell'indirizzo. Se vuoi che
+- **Un'altra email**: scrivila, riscrivila per controllo e tocca **Salva**. A quell'indirizzo ti
+  arriva un'email: apri il link entro 3 giorni e tocca **Conferma**. Fino ad allora resta in uso
+  l'indirizzo di prima. Vale solo per le mailing list. Per aprire le cartelle serve un account Google con quell'indirizzo. Se vuoi che
   diventi anche quella della tua scheda e di BuonaStrada, tocca **Usala anche per la scheda e
   BuonaStrada**.
 - **Solo foto e video**: spegni **Ricevi le email** e tocca **Salva**.

@@ -8,15 +8,20 @@ class QuoteConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
+        from apps.core.storico import campi_riservati
+
         from . import crediti, models
 
         crediti.collega_segnali()
 
         auditlog.register(models.TipoQuota)
         auditlog.register(models.Quota)
-        auditlog.register(models.Agevolazione)
+        # Why a family pays less, and the notes on a payment: that they changed, not the words.
+        auditlog.register(
+            models.Agevolazione, **campi_riservati(models.Agevolazione, solo=("nota",))
+        )
         auditlog.register(models.LegameConiugale)
-        auditlog.register(models.Pagamento)
+        auditlog.register(models.Pagamento, **campi_riservati(models.Pagamento, solo=("note",)))
         auditlog.register(models.RipartizionePagamento)
         auditlog.register(models.Restituzione)
         auditlog.register(models.Credito)

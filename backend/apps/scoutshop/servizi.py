@@ -22,6 +22,7 @@ from django.utils import timezone
 
 from apps.anagrafica.models import Persona
 from apps.core.anno import AnnoAssociativo
+from apps.core.blocchi import blocca
 from apps.core.euro import euro
 from apps.impostazioni.email import invia
 from apps.notifiche.servizi import notifica
@@ -312,8 +313,12 @@ def _carrello_allo_staff(richieste: list[RichiestaShop]) -> None:
     invia("scoutshop_nuova", valori, _indirizzi(persone))
 
 
+@transaction.atomic
 def annulla_dalla_famiglia(richiesta: RichiestaShop) -> None:
     """Only until the staff confirms (DEC-485)."""
+    _blocca_e_rileggi([richiesta])
+    if richiesta.stato == StatoRichiesta.ANNULLATA:
+        raise ValidationError("La richiesta è già annullata.")
     if richiesta.stato != StatoRichiesta.INVIATA:
         raise ValidationError("La richiesta è già confermata: chiedi allo staff di annullarla.")
     richiesta.stato = StatoRichiesta.ANNULLATA
@@ -374,7 +379,10 @@ def _ricalcola_quota(quota, motivo: str) -> None:
     (DEC-472). Call it with the requests already saved, inside their transaction."""
     from apps.quote.servizi import annulla_quota, imposta_importo
 
-    if quota is None or quota.annullata_il:
+    if quota is None:
+        return
+    blocca(quota)
+    if quota.annullata_il:
         return
     rimaste = quota.richieste_shop.exclude(stato=StatoRichiesta.ANNULLATA).exists()
     totale = _totale_nella_quota(quota)
@@ -443,11 +451,10 @@ def conferma_molte(
     prezzi, da_dove = prezzi or {}, da_dove or {}
     adesso = timezone.now()
     articoli = [r.articolo_id for r in richieste if r.articolo_id]
-    deposito.blocca(articoli)
+    _blocca_e_rileggi(richieste)
     conti = deposito.Conti(articoli)
     parti: list[RichiestaShop] = []
     for richiesta in richieste:
-        richiesta.refresh_from_db(fields=["stato"])
         if richiesta.persona_id is None:
             raise ValidationError("Le richieste dell'unità sono già confermate.")
         if richiesta.stato != StatoRichiesta.INVIATA:
@@ -575,6 +582,9 @@ def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
     DEC-534). `avvisa` False: the
     family cancelled it themselves (DEC-502). From the stock also once ready: nothing was
     ordered, its pieces are free again (DEC-543)."""
+    _blocca_e_rileggi([richiesta])
+    if richiesta.stato == StatoRichiesta.ANNULLATA:
+        raise ValidationError("La richiesta è già annullata.")
     pronta_dal_deposito = richiesta.dal_deposito and richiesta.stato == StatoRichiesta.PRONTA
     if richiesta.stato not in APERTE and not pronta_dal_deposito:
         raise ValidationError("Si annulla solo prima che l'ordine parta.")
@@ -603,6 +613,8 @@ def annulla(richiesta: RichiestaShop, motivo: str, avvisa: bool = True) -> None:
 def cambia_prezzo(richiesta: RichiestaShop, prezzo: Decimal, motivo: str) -> None:
     """A different price (or an item partly missing): an unpaid fee follows; one paid more
     than the new total is given back from its receipt (DEC-486)."""
+    altre = [r for r in _parti(richiesta) if r.pk != richiesta.pk]
+    _blocca_e_rileggi([richiesta, *altre])
     if richiesta.stato in (StatoRichiesta.ANNULLATA, StatoRichiesta.CONSEGNATA):
         raise ValidationError("Questa richiesta non si cambia più.")
     if prezzo is None or prezzo < 0:
@@ -611,7 +623,7 @@ def cambia_prezzo(richiesta: RichiestaShop, prezzo: Decimal, motivo: str) -> Non
         raise ValidationError("Indica il motivo del cambio di prezzo.")
     # A split request has one price: the parts not delivered yet change together (DEC-543).
     chiuse = (StatoRichiesta.ANNULLATA, StatoRichiesta.CONSEGNATA)
-    altre = [r for r in _parti(richiesta) if r.pk != richiesta.pk and r.stato not in chiuse]
+    altre = [r for r in altre if r.stato not in chiuse]
     for parte in (richiesta, *altre):
         parte.prezzo = prezzo
         parte.save()
@@ -649,9 +661,7 @@ def ordina(
 
     if not richieste:
         raise ValidationError("Scegli le richieste da ordinare.")
-    deposito.blocca(r.articolo_id for r in richieste)
-    for r in richieste:
-        r.refresh_from_db(fields=["stato", "dal_deposito", "quantita", "scelta_mancante"])
+    _blocca_e_rileggi(richieste)
     if any(r.stato != StatoRichiesta.CONFERMATA for r in richieste):
         raise ValidationError("Si ordinano solo richieste confermate.")
     if any(r.scelta_mancante == SceltaMancante.ANNULLA for r in richieste):
@@ -713,9 +723,9 @@ def segna_pronta(richiesta: RichiestaShop) -> None:
 
 
 def _blocca_e_rileggi(richieste: list[RichiestaShop]) -> None:
+    """The items first (`deposito.blocca`), then the requests, whose item may be gone."""
     deposito.blocca([r.articolo_id for r in richieste])
-    for richiesta in richieste:
-        richiesta.refresh_from_db(fields=["stato"])
+    blocca(*richieste)
 
 
 @transaction.atomic
@@ -824,6 +834,7 @@ def _quota_alla_consegna(richiesta: RichiestaShop, oggi: date) -> None:
 def segna_mancante(richiesta: RichiestaShop) -> None:
     """The shop has not got it, before or after the order: the request goes back among those
     to order and the family chooses whether to wait or cancel."""
+    _blocca_e_rileggi([richiesta])
     if richiesta.dal_deposito:
         raise ValidationError(
             "I pezzi di questa richiesta sono in deposito: per ordinarla scegli prima da dove "
@@ -855,6 +866,7 @@ def segna_mancante(richiesta: RichiestaShop) -> None:
 def scegli_mancante(richiesta: RichiestaShop, scelta: str, *, dalla_famiglia: bool) -> None:
     """Wait, or cancel: an unpaid fee is cancelled with the request; a paid one waits for the
     staff to give it back from the receipt, then the staff cancels."""
+    _blocca_e_rileggi([richiesta])
     if richiesta.stato != StatoRichiesta.CONFERMATA or not richiesta.mancante_il:
         raise ValidationError("La richiesta non è segnata mancante allo ScoutShop.")
     if scelta not in SceltaMancante.values:
@@ -895,6 +907,7 @@ def rimborso_dallo_shop(ordine: OrdineShop, *, importo: Decimal, data: date, cas
     from apps.cassa.catalogo import ACQUISTI_SCOUTSHOP
     from apps.cassa.models import TipoMovimento
 
+    blocca(ordine)
     if ordine.rimborso_id is not None:
         raise ValidationError("Il rimborso di questo ordine è già registrato.")
     if not ordine.mancanti.exists():

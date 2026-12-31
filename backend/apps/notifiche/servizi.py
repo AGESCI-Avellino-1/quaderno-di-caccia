@@ -14,9 +14,12 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from django.conf import settings
 from django.contrib.sessions.models import Session
+from django.core.exceptions import ValidationError
 from django.utils import timezone
 from py_vapid import Vapid
 from pywebpush import WebPushException, webpush
+from urllib3.exceptions import LocationParseError
+from urllib3.util import parse_url
 
 from apps.anagrafica.models import Persona
 from apps.impostazioni import segreti
@@ -27,7 +30,8 @@ logger = logging.getLogger(__name__)
 
 CATEGORIE = ("eventi", "promemoria_quote", "riepiloghi", "avvisi", "compleanni")
 # Sent whatever the person chose: there is nothing to choose (DEC-422).
-SEMPRE = ("babbo_natale",)
+# "sicurezza": to the capigruppo, where the families pay or the emails go out from changed.
+SEMPRE = ("babbo_natale", "sicurezza")
 # The browsers' push services. The server calls the address a browser gives it: anything else
 # would let an account make it call inside its own network.
 SERVIZI_PUSH = (
@@ -46,10 +50,30 @@ class ChiaviNonUtilizzabili(Exception):
 
 
 def endpoint_ammesso(endpoint: str) -> bool:
-    parti = urlsplit(endpoint)
-    if parti.scheme != "https" or not parti.hostname:
+    """Read as `requests` reads it when it connects: another reading could see another host."""
+    if not endpoint.isascii() or not endpoint.isprintable() or set(endpoint) & set("\\@ "):
         return False
-    return any(parti.hostname == s or parti.hostname.endswith(s) for s in SERVIZI_PUSH)
+    try:
+        parti = parse_url(endpoint)
+    except LocationParseError:
+        return False
+    if parti.scheme != "https" or not parti.host or parti.port not in (None, 443):
+        return False
+    return any(parti.host == s or parti.host.endswith(s) for s in SERVIZI_PUSH)
+
+
+def _da_b64(testo: str) -> bytes:
+    return base64.b64decode(testo + "=" * (-len(testo) % 4), altchars=b"-_", validate=True)
+
+
+def chiavi_valide(p256dh: str, auth: str) -> bool:
+    """What the browsers give: a point of the curve and 16 bytes (RFC 8291). Without them
+    nothing can be encrypted."""
+    try:
+        ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), _da_b64(p256dh))
+        return len(_da_b64(auth)) == 16
+    except ValueError:  # base64 (binascii.Error) too
+        return False
 
 
 def configurate() -> bool:
@@ -77,6 +101,10 @@ def chiavi() -> ChiaviPush:
 
 def iscrivi(utente, sessione: str, endpoint: str, p256dh: str, auth: str) -> IscrizionePush:
     """The same browser under another account passes to it."""
+    if not chiavi_valide(p256dh, auth):
+        raise ValidationError(
+            "Le chiavi delle notifiche di questo browser non sono valide: disattivale e riattivale."
+        )
     iscrizione, _ = IscrizionePush.objects.update_or_create(
         endpoint=endpoint,
         defaults={"utente": utente, "sessione": sessione, "p256dh": p256dh, "auth": auth},
@@ -103,7 +131,14 @@ def vuole(persona: Persona, categoria: str) -> bool:
 def _spedisci_con_esito(
     iscrizione: IscrizionePush, dati: dict, firma: Vapid, contatto: str
 ) -> tuple[bool, int | None]:
-    """Whether the push service took it and what it answered (None: no answer)."""
+    """Whether the push service took it and what it answered (None: no answer). Whatever goes
+    wrong with one subscription is not in the way of the others."""
+    if not endpoint_ammesso(iscrizione.endpoint) or not chiavi_valide(
+        iscrizione.p256dh, iscrizione.auth
+    ):
+        logger.warning("Notifica non inviata: iscrizione non valida, tolta")
+        iscrizione.delete()
+        return False, None
     try:
         risposta = webpush(
             subscription_info={
@@ -126,6 +161,9 @@ def _spedisci_con_esito(
         return False, stato
     except requests.RequestException:
         logger.warning("Notifica non inviata: servizio non raggiungibile")
+        return False, None
+    except Exception as errore:
+        logger.warning("Notifica non inviata: %s", type(errore).__name__)
         return False, None
     return True, getattr(risposta, "status_code", None)
 

@@ -415,6 +415,30 @@ class Presenza(ModelloTracciato):
         return f"{self.persona} a {self.evento}: {self.get_stato_display()}"
 
 
+class ConfermaCapo(ModelloTracciato):
+    """A capo said that they go to a camp or an outing, or a capogruppo said it for them: only
+    then who manages it reads the capo's medical form (DEC-593). Being invited or marked present
+    by someone else is not enough. Written through `servizi.conferma_capo`."""
+
+    evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name="conferme_capi")
+    persona = models.ForeignKey(
+        "anagrafica.Persona", on_delete=models.CASCADE, related_name="conferme_eventi"
+    )
+    confermata_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "conferma di un capo"
+        verbose_name_plural = "conferme dei capi"
+        constraints = [
+            models.UniqueConstraint(fields=["evento", "persona"], name="conferma_capo_unica")
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.persona} a {self.evento}"
+
+
 class PresenzeAnnue(models.Model):
     """What stays after two years (DEC-78): totals per member and associative year."""
 

@@ -9,10 +9,10 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
-from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.core.anno import AnnoAssociativo
 from apps.core.file_caricati import disposizione
+from apps.core.limiti import limiti
 from apps.impostazioni.html import pulisci
 from apps.organizzazione.models import TipoUnita, Unita
 from apps.permessi import policy
@@ -23,19 +23,7 @@ from .models import MassimoUnita, VersioneCriteri
 router = Router(tags=["documenti"])
 
 
-class _AnonimiCriteri(AnonRateThrottle):
-    """Ninja keeps one count per address for every AnonRateThrottle, whatever its rate. These
-    are read each time the waiting list opens: on the shared count, parents on one network
-    would use up the 20 sign-ups an hour of the list itself."""
-
-    scope = "criteri_anon"
-
-
-class _UtentiCriteri(AuthRateThrottle):
-    scope = "criteri_utente"
-
-
-LIMITI_PUBBLICI = [_AnonimiCriteri("120/h"), _UtentiCriteri("240/h")]
+LIMITI_PUBBLICI = limiti("criteri", "120/h", "240/h")
 
 
 class VersioneOut(Schema):

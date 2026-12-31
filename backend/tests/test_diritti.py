@@ -214,3 +214,51 @@ def test_la_cancellazione_toglie_la_progressione(ragazza, capo, capogruppo):
     assert not PeriodoBranca.objects.filter(persona=ragazza).exists()
     assert not (Tappa.objects.exists() or Promessa.objects.exists() or Obiettivo.objects.exists())
     assert not LogEntry.objects.filter(changes_text__icontains="Imparare a nuotare").exists()
+
+
+def test_il_file_non_porta_i_numeri_dei_genitori(ragazza, genitore):
+    """Whoever receives the copy may be the other parent."""
+    import json
+
+    from apps.diritti.servizi import fascicolo
+
+    genitore.cellulare = "+39 333 9998887"
+    genitore.save()
+    ragazza.cellulare = ""
+    ragazza.telefono_squadriglia_da = genitore
+    ragazza.save()
+    info = InformazioniSanitarie.objects.create(
+        persona=ragazza, reperibilita_nome="Papà", reperibilita_telefono="3339998887"
+    )
+    dati = fascicolo(ragazza)
+    assert "9998887" not in json.dumps(dati, default=str)
+    assert "Mario" not in str(dati["telefono_in_squadriglia"])
+    info.reperibilita_nome, info.reperibilita_telefono = "Nonna Pina", "3330001112"
+    info.save()
+    assert "Nonna Pina 3330001112" in str(fascicolo(ragazza)["informazioni_sanitarie"])
+
+
+def test_prima_del_file_si_vede_cosa_contiene_di_riservato(ragazza, capo, capogruppo, genitore):
+    from apps.note.models import Nota, RegoleRapporto
+
+    def nota(testo, **chi):
+        Nota.objects.create(persona=ragazza, tipo="STAFF", testo=testo, autore=capo.utente, **chi)
+
+    nota("Parole riservate")
+    nota("Per tutti", visibile_ragazzo=True, visibile_genitori=True)
+    nota("Per lei", visibile_ragazzo=True)
+    RegoleRapporto.objects.create(persona=ragazza, testo="Parole", registrate_da=capo.utente)
+    url = f"/api/v1/persone/{ragazza.pk}/fascicolo"
+    for chi in (capo, genitore, ragazza):
+        assert _client(chi).get(f"{url}/riservate").status_code == 403
+    risposta = _client(capogruppo).get(f"{url}/riservate")
+    voci = risposta.json()
+    assert sorted((v["cosa"], v["chi_legge"]) for v in voci) == [
+        ("Nota di staff", "I capi e il ragazzo/a, non i genitori"),
+        ("Nota di staff", "Solo i capi"),
+        ("Regole sul rapporto con il minore", "Solo i capi"),
+    ]
+    assert {v["di"] for v in voci} == {f"{capo.nome} {capo.cognome}"}
+    assert "Parole" not in risposta.content.decode()
+    # The file itself stays complete.
+    assert "Parole riservate" in str(_client(capogruppo).get(url).json()["note"])

@@ -725,3 +725,127 @@ def test_la_cassa_di_un_giroconto_non_si_cambia(contanti, banca, capogruppo):
             evento=None,
             cassa=contanti,
         )
+
+
+# --- Transfers, adjustments and closed boxes --------------------------------------------------
+
+
+def _movimento(chi, cassa, tipo, importo="10", **altro):
+    dati = {
+        "cassa_id": cassa.pk,
+        "tipo": tipo,
+        "data": str(GENNAIO),
+        "importo": importo,
+        "descrizione": "Prova",
+        **altro,
+    }
+    return _post(chi, "/api/v1/movimenti", dati)
+
+
+def test_la_rettifica_viene_solo_dalla_verifica(banca, contanti_clan, clan, tesoriere_rs):
+    risposta = _movimento(tesoriere_rs, banca, "RETTIFICA", "-500", unita_id=clan.pk)
+    assert risposta.status_code == 400 and "verifica" in risposta.json()["detail"]
+    assert banca.saldo() == 1000
+
+
+def test_giroconto_controlla_anche_la_cassa_che_riceve(banca, contanti, capogruppo):
+    contanti.data_saldo_iniziale = date(2026, 2, 1)
+    contanti.save()
+    verso = {"cassa_destinazione_id": contanti.pk}
+    prima = _movimento(capogruppo, banca, "GIROCONTO", **verso)
+    assert prima.status_code == 400 and "saldo iniziale" in prima.json()["detail"]
+    dopo = _movimento(capogruppo, banca, "GIROCONTO", **verso, data="2026-02-01")
+    assert dopo.status_code == 201
+    contanti.attiva = False
+    contanti.save()
+    chiusa = _movimento(capogruppo, banca, "GIROCONTO", **verso, data="2026-02-01")
+    assert chiusa.status_code == 400 and "non è più attiva" in chiusa.json()["detail"]
+    assert banca.saldo() == 990
+
+
+def test_storno_di_un_giroconto_a_chi_tiene_le_due_casse(capo, capogruppo, contanti, contanti_clan):
+    versato = servizi.registra(
+        cassa=contanti,
+        tipo=TipoMovimento.GIROCONTO,
+        data=GENNAIO,
+        importo=Decimal("30"),
+        descrizione="Al clan",
+        cassa_destinazione=contanti_clan,
+        utente=capogruppo.utente,
+    )
+    url = f"/api/v1/movimenti/{versato.pk}/storno"
+    assert _post(capo, url, {"motivo": "Ripresi"}).status_code == 403
+    assert contanti_clan.saldo() == 30
+    assert _post(capogruppo, url, {"motivo": "Errore"}).status_code == 200
+    assert contanti_clan.saldo() == 0 and contanti.saldo() == 50
+
+
+# --- A cash check that no longer matches ------------------------------------------------------
+
+FEBBRAIO = date(2026, 2, 1)
+
+
+def _superata(chi, cassa):
+    return next(
+        c["verifica_superata"]
+        for c in _client(chi).get("/api/v1/casse").json()
+        if c["id"] == cassa.pk
+    )
+
+
+def _verifica(chi, cassa, contato, giorno=FEBBRAIO):
+    dati = {"data": str(giorno), "saldo_contato": str(contato), "motivo": "Conta"}
+    risposta = _post(chi, f"/api/v1/casse/{cassa.pk}/verifiche", dati)
+    assert risposta.status_code == 201, risposta.content
+
+
+def test_registrato_con_una_data_prima_della_verifica(contanti, capo):
+    _verifica(capo, contanti, 50)
+    assert _superata(capo, contanti) is None
+    risposta = _movimento(capo, contanti, "USCITA", "20", voce_id=SPESA)
+    assert risposta.status_code == 201
+    assert "verifica del 01/02/2026" in risposta.json()["avviso"]
+    assert _superata(capo, contanti) == str(FEBBRAIO)
+    # What comes after the check is no news, and does not fix it either.
+    dopo = _movimento(capo, contanti, "USCITA", "1", voce_id=SPESA, data="2026-02-03")
+    assert dopo.json()["avviso"] is None and _superata(capo, contanti) == str(FEBBRAIO)
+    _verifica(capo, contanti, 29, date.today())
+    assert _superata(capo, contanti) is None
+
+
+def test_stornato_un_movimento_prima_della_verifica(contanti, capo):
+    uscita = _uscita(contanti, "20")
+    _verifica(capo, contanti, 50)  # never spent: the check adjusted it
+    risposta = _post(capo, f"/api/v1/movimenti/{uscita.pk}/storno", {"motivo": "Mai fatta"})
+    assert risposta.status_code == 200 and "nuova verifica" in risposta.json()["avviso"]
+    assert _superata(capo, contanti) == str(FEBBRAIO)
+
+
+def test_registrato_e_stornato_la_verifica_torna(contanti, capo):
+    _verifica(capo, contanti, 50)
+    uscita = _movimento(capo, contanti, "USCITA", "20", voce_id=SPESA).json()
+    storno = _post(capo, f"/api/v1/movimenti/{uscita['id']}/storno", {"motivo": "Doppia"})
+    assert storno.json()["avviso"] is None and _superata(capo, contanti) is None
+
+
+def test_lo_stesso_giorno_della_verifica(contanti, capo):
+    """Spent after counting, that day: the check holds. Reversed what was counted: it does not."""
+    prima = _uscita(contanti, "20", data=FEBBRAIO)
+    _verifica(capo, contanti, 30)
+    dopo = _movimento(capo, contanti, "USCITA", "5", voce_id=SPESA, data=str(FEBBRAIO))
+    assert dopo.json()["avviso"] is None and _superata(capo, contanti) is None
+    _post(capo, f"/api/v1/movimenti/{prima.pk}/storno", {"motivo": "Errore"})
+    assert _superata(capo, contanti) == str(FEBBRAIO)
+
+
+def test_giroconto_prima_della_verifica_della_cassa_che_riceve(banca, contanti, capogruppo, capo):
+    _verifica(capo, contanti, 50)
+    risposta = _movimento(capogruppo, banca, "GIROCONTO", cassa_destinazione_id=contanti.pk)
+    assert "Contanti reparto" in risposta.json()["avviso"]
+    assert _superata(capo, contanti) and _superata(capo, banca) is None
+
+
+def test_verifica_superata_dove_non_si_vede_il_saldo(banca, contanti_clan, tesoriere_rs):
+    servizi.verifica(banca, data=FEBBRAIO, saldo_contato=Decimal(1000), motivo="", utente=None)
+    _uscita(banca, "20")
+    assert _superata(tesoriere_rs, banca) is None

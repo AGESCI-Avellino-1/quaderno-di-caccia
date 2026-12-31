@@ -96,7 +96,8 @@ def _no_si(valore, dettaglio: str = "") -> str:
 
 
 def _tabella(righe, larghezze, intestazione_righe: int = 1) -> Table:
-    tabella = Table(righe, colWidths=larghezze, repeatRows=intestazione_righe)
+    # `splitInRow`: a text taller than the page goes on in the next one.
+    tabella = Table(righe, colWidths=larghezze, repeatRows=intestazione_righe, splitInRow=1)
     tabella.setStyle(
         TableStyle(
             [
@@ -110,7 +111,7 @@ def _tabella(righe, larghezze, intestazione_righe: int = 1) -> Table:
 
 
 def _due_colonne(righe) -> Table:
-    tabella = Table(righe, colWidths=[LARGHEZZA * 0.38, LARGHEZZA * 0.62])
+    tabella = Table(righe, colWidths=[LARGHEZZA * 0.38, LARGHEZZA * 0.62], splitInRow=1)
     tabella.setStyle(
         TableStyle(
             [

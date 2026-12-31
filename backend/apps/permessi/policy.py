@@ -689,32 +689,46 @@ def e_uscita(evento) -> bool:
 
 def _gestisce_uscita_di(user, persona: Persona) -> bool:
     """The user manages a camp or an outing this capo takes part in, from three days before
-    to the day after its end (DEC-593). Taking part: invited and not marked absent, or marked
-    present among the staff. [da verificare] The staff only proposed by the app (DEC-452)
-    does not count: nobody said yet that they go."""
+    to the day after its end (DEC-593). Taking part: they confirmed it themself, or a capogruppo
+    did (`puo_confermare_capo`); an invitation or a mark written by who wants to read the form
+    does not count."""
     from datetime import timedelta
 
     from django.utils import timezone
 
-    from apps.eventi.models import Evento, Partecipazione, Presenza
+    from apps.eventi.models import Evento
+    from apps.eventi.servizi import capi_confermati
 
     if not e_capo_censito(user):
         return False
     oggi = timezone.localdate()
-    presenze = Presenza.objects.filter(persona=persona)
-    invitato = Partecipazione.objects.filter(persona=persona, stato="INVITATO")
-    eventi = (
-        Evento.objects.filter(
-            Q(pk__in=invitato.values("evento_id"))
-            | Q(pk__in=presenze.filter(stato="PRESENTE").values("evento_id")),
-            annullato_il__isnull=True,
-            inizio__date__lte=oggi + timedelta(days=GIORNI_PRIMA_DELL_USCITA),
-            fine__date__gte=oggi - timedelta(days=1),
-        )
-        .exclude(tipo="RIUNIONE")
-        .exclude(pk__in=presenze.exclude(stato="PRESENTE").values("evento_id"))
+    eventi = Evento.objects.filter(
+        conferme_capi__persona=persona,
+        annullato_il__isnull=True,
+        inizio__date__lte=oggi + timedelta(days=GIORNI_PRIMA_DELL_USCITA),
+        fine__date__gte=oggi - timedelta(days=1),
     )
-    return any(e_uscita(e) and puo_gestire_evento(user, e) for e in eventi)
+    return any(
+        e_uscita(e) and puo_gestire_evento(user, e) and persona.pk in capi_confermati(e)
+        for e in eventi
+    )
+
+
+def puo_confermare_capo(request, evento, persona: Persona) -> bool:
+    """Says that a capo goes to a camp or an outing, which opens their medical form to who
+    manages it (DEC-593): the capo themself, or a capogruppo for them. While acting as someone
+    else, only if the real user is a capogruppo."""
+    from apps.eventi.servizi import capi_coinvolti
+
+    if not e_uscita(evento) or evento.annullato_il is not None:
+        return False
+    impersonatore = getattr(request, "impersonatore", None)
+    if impersonatore is not None and not e_capogruppo(impersonatore):
+        return False
+    propria = persona_di(request.auth)
+    if not e_capogruppo(request.auth) and (propria is None or propria.pk != persona.pk):
+        return False
+    return persona.pk in capi_coinvolti(evento)
 
 
 def giorni_busta(evento) -> tuple[date, date]:
@@ -3204,6 +3218,14 @@ def puo_aggiornare_server(user) -> bool:
     """The page «Aggiornamenti» and the update of the server: the technical administrator
     only (DEC-446)."""
     return e_amministratore(user)
+
+
+def puo_aprire_pannello(user) -> bool:
+    """The Django admin (DEC-12, DEC-166): the technical administrators and the accounts made
+    from the command line."""
+    return e_amministratore(user) or bool(
+        getattr(user, "is_authenticated", False) and user.is_staff
+    )
 
 
 def puo_gestire_manutenzione(user) -> bool:

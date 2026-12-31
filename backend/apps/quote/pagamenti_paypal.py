@@ -23,6 +23,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from apps.cassa.catalogo import QUOTA_PAYPAL, TRATTENUTA_PAYPAL
+from apps.core.blocchi import blocca
 from apps.core.chiusura import controlla_anno_aperto
 from apps.core.euro import euro
 from apps.impostazioni import segreti
@@ -58,6 +59,8 @@ AVVISI = "/api/v1/paypal/avvisi"
 ABBANDONATO_DOPO = timedelta(days=1)
 # A capture asked for and still without an answer: someone has to look on PayPal.
 SENZA_RISPOSTA_DOPO = timedelta(days=3)
+# An order still to be paid is proposed again for the same fees; PayPal lets older ones expire.
+RIUSABILE_PER = timedelta(hours=2)
 # PayPal documents that it remembers a request's key for six hours (create order): later the
 # same refund could be made twice, so it is no longer sent again by itself.
 RIPETIBILE_PER = timedelta(hours=5)
@@ -230,13 +233,26 @@ def crea(utente, quote: list[Quota]) -> OrdinePayPal:
     if any(q.persona_id not in famiglia for q in quote):
         raise ValidationError("Un pagamento copre solo quote della stessa famiglia.")
     importo = sum((q.residuo for q in quote), ZERO)
+    aggiunta = aggiunta_nell_app(gruppo, importo)
+    da_pagare = {q.pk: q.residuo for q in quote}
+    for aperto in OrdinePayPal.objects.filter(
+        utente=utente,
+        client_id=c.client_id,
+        ambiente=c.ambiente,
+        stato=StatoOrdine.CREATO,
+        importo=importo,
+        quota_paypal=aggiunta,
+        creato_il__gt=timezone.now() - RIUSABILE_PER,
+    ).exclude(pagina=""):
+        if dict(aperto.righe.values_list("quota_id", "importo")) == da_pagare:
+            return aperto
     with transaction.atomic():
         ordine = OrdinePayPal.objects.create(
             ambiente=c.ambiente,
             client_id=c.client_id,
             utente=utente,
             importo=importo,
-            quota_paypal=aggiunta_nell_app(gruppo, importo),
+            quota_paypal=aggiunta,
         )
         RigaOrdinePayPal.objects.bulk_create(
             RigaOrdinePayPal(ordine=ordine, quota=q, importo=q.residuo) for q in quote
@@ -292,7 +308,9 @@ def _prenota(ordine: OrdinePayPal) -> OrdinePayPal:
     righe = list(ordine.righe.all())
     quote = {
         q.pk: q
-        for q in Quota.objects.select_for_update().filter(pk__in=[r.quota_id for r in righe])
+        for q in Quota.objects.select_for_update()
+        .filter(pk__in=[r.quota_id for r in righe])
+        .order_by("pk")
     }
     cambiate = any(
         quote[r.quota_id].annullata_il or quote[r.quota_id].residuo != r.importo for r in righe
@@ -371,6 +389,13 @@ def applica(ordine: OrdinePayPal, presa: dict, *, in_pagina: bool = False) -> Or
             StatoOrdine.DA_SISTEMARE,
             StatoOrdine.SISTEMATO,
         ):
+            return ordine
+        suo = presa.get("custom_id") or presa.get("invoice_id")
+        if stato == "COMPLETED" and suo and suo != ordine.riferimento:
+            _da_sistemare(
+                ordine,
+                "PayPal ha risposto con l'incasso di un altro pagamento: controlla sul sito.",
+            )
             return ordine
         if presa.get("id"):
             ordine.cattura_id = presa["id"]
@@ -463,9 +488,12 @@ def sistema(ordine: OrdinePayPal, utente, *, rimborsa_tutto: bool) -> OrdinePayP
 # --- Money given back (DEC-472) ---------------------------------------------------------------
 
 
-def rimborsa(riga, *, importo: Decimal, motivo: str, utente) -> RimborsoPayPal:
+def rimborsa(
+    riga, *, importo: Decimal, motivo: str, utente, atteso: Decimal | None = None
+) -> RimborsoPayPal:
     """Give back on PayPal all or part of what a payment put on a fee: the fee's money only,
-    never the extra for PayPal's costs."""
+    never the extra for PayPal's costs. `atteso` is what the caller found still to be given
+    back: if it is not that any more, another request came first."""
     ordine = OrdinePayPal.objects.filter(pagamento=riga.pagamento_id).first()
     if ordine is None:
         raise ValidationError(
@@ -482,6 +510,10 @@ def rimborsa(riga, *, importo: Decimal, motivo: str, utente) -> RimborsoPayPal:
             (r.importo for r in riga.rimborsi_paypal.filter(stato__in=RIMBORSI_IN_ATTESA)), ZERO
         )
         disponibile = riga.restituibile - in_attesa
+        if atteso is not None and disponibile != atteso:
+            raise ValidationError(
+                "Nel frattempo i pagamenti di questo evento sono cambiati: ricarica la pagina."
+            )
         if importo > disponibile:
             raise ValidationError(
                 f"Su questa quota si possono restituire al massimo {euro(max(disponibile, ZERO))}."
@@ -608,6 +640,7 @@ def _restituito_tutto(ordine: OrdinePayPal, motivo: str, perche: str) -> None:
         if ordine.pagamento_id is None:
             return
         pagamento = ordine.pagamento
+        blocca(pagamento)
         # Money kept as a credit of the family (DEC-553), and now gone from PayPal.
         crediti = Credito.objects.filter(restituzione__riga__pagamento=pagamento)
         if crediti:

@@ -51,6 +51,19 @@ telefono e riparte da capo: prima di partire scarica di nuovo quello che ti serv
 non ancora inviate restano. Succede una volta anche con questo aggiornamento dell'app.
 :::
 
+## I capi che partecipano
+
+Quando ti aspettano a un campo o a un'uscita (perché sei dello staff delle unità coinvolte o perché
+ti hanno invitato), nella pagina dell'evento trovi **Vieni anche tu?**: tocca **Confermo che
+partecipo**. Da quel momento chi gestisce l'evento può leggere la tua scheda sanitaria da tre giorni
+prima della partenza al giorno dopo la fine. Se cambi idea tocca **Togli la conferma**; se cambiano
+i giorni dell'evento, la conferma va data di nuovo.
+
+Se l'evento lo gestisci tu, in **Capi che partecipano** (tra i partecipanti) vedi chi ha confermato
+e chi no: di chi non ha confermato non hai la scheda, nemmeno nella busta per l'ospedale. L'app non
+manda un promemoria: avvisali tu. Per un capo che non riesce a farlo può confermare un capogruppo;
+vale come conferma anche quando è un capogruppo a invitarlo per nome o a segnarlo presente.
+
 ## La busta per l'ospedale
 
 Se al campo qualcuno va al pronto soccorso, servono la scheda sanitaria completa e i documenti.

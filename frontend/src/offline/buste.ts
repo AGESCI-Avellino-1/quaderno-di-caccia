@@ -7,6 +7,7 @@
 import { ErroreApi } from '@/api/http'
 import { api, type BustaOspedale } from '@/api/qdc'
 import { cifraValore, decifraValore } from '@/sicurezza/cassaforte'
+import { adesso, chiediOra, oraSentita } from '@/sicurezza/orologio'
 
 import { salvabile } from './cache'
 import { db as dbPredefinito, type DatabaseQdc } from './db'
@@ -150,14 +151,20 @@ export async function eliminaBusta(
   })
 }
 
-/** Past their day: needs neither the key nor the network, so it runs before the PIN. */
+/** Past their day: needs neither the key nor the network, so it runs before the PIN. With the
+ * clock put back they do not open, as nothing else does, until the server says the time
+ * (cassaforte.verificaScadenza): then they go, or stay until their real day. */
 export async function eliminaScadute(
   database: DatabaseQdc = dbPredefinito,
-  adesso = new Date(),
+  momento?: Date,
 ): Promise<void> {
-  for (const { evento, scade_il } of await database.buste.toArray()) {
-    if (new Date(scade_il) <= adesso) await eliminaBusta(evento, database)
+  const scadute = async () => {
+    const ora = momento?.getTime() ?? adesso()
+    return (await database.buste.toArray()).filter((b) => Date.parse(b.scade_il) <= ora)
   }
+  // By a clock not yet compared with the server's: it may be ahead by mistake.
+  if (!momento && !oraSentita() && (await scadute()).length) await chiediOra()
+  for (const { evento } of await scadute()) await eliminaBusta(evento, database)
 }
 
 /** Asks the server about the envelopes held: no longer valid (the role ended, the event was

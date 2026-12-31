@@ -1,6 +1,7 @@
 """Push notifications (DEC-345). `webpush` is never called for real here."""
 
 import base64
+import signal
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -8,7 +9,7 @@ import pytest
 import requests
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import Client
 from pywebpush import WebPushException
 
@@ -22,7 +23,22 @@ from apps.notifiche.models import ChiaviPush, IscrizionePush, PreferenzePush, Pu
 pytestmark = pytest.mark.django_db
 
 ENDPOINT = "https://fcm.googleapis.com/fcm/send/abc"
-CORPO = {"endpoint": ENDPOINT, "p256dh": "chiave", "auth": "segreto"}
+
+
+def _b64(dati: bytes) -> str:
+    return base64.urlsafe_b64encode(dati).rstrip(b"=").decode()
+
+
+def _punto() -> str:
+    """The public key of a browser."""
+    return _b64(
+        ec.generate_private_key(ec.SECP256R1())
+        .public_key()
+        .public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+    )
+
+
+CORPO = {"endpoint": ENDPOINT, "p256dh": _punto(), "auth": _b64(b"0123456789abcdef")}
 
 
 def _client(chi) -> Client:
@@ -78,6 +94,12 @@ def test_solo_i_servizi_dei_browser(genitore):
         "https://169.254.169.254/latest",
         "https://fcm.googleapis.com.esempio.it/x",
         "https://evilpush.apple.com/x",
+        "https://fcm.googleapis.com:8443/x",
+        "https://esempio.it\\.push.apple.com/x",
+        "https://esempio.it\\@fcm.googleapis.com/x",
+        "https://utente@fcm.googleapis.com/x",
+        "https://fcm.googleapis.com /x",
+        "https://[fcm.googleapis.com/x",
     ):
         corpo = {**CORPO, "endpoint": cattivo}
         assert _post(_client(genitore), "/api/v1/push/iscrizioni", corpo).status_code == 400
@@ -88,6 +110,94 @@ def test_solo_i_servizi_dei_browser(genitore):
         "https://wns2-par02p.notify.windows.com/x",
     ):
         assert servizi.endpoint_ammesso(buono)
+
+
+@pytest.mark.parametrize(
+    "chiavi",
+    [
+        {"p256dh": ""},
+        {"p256dh": "chiave"},
+        {"p256dh": _b64(b"\x04" + b"\x01" * 64)},  # not on the curve
+        {"p256dh": "è" * 87},
+        {"auth": ""},
+        {"auth": "segreto"},
+        {"auth": _b64(b"0" * 15)},
+    ],
+)
+def test_chiavi_del_browser_controllate(genitore, chiavi):
+    risposta = _post(_client(genitore), "/api/v1/push/iscrizioni", {**CORPO, **chiavi})
+    assert risposta.status_code == 400 and "chiavi" in risposta.json()["detail"]
+    assert not IscrizionePush.objects.exists()
+
+
+def _rotta(chi) -> IscrizionePush:
+    """One saved before the keys were checked."""
+    sessione = _client(chi).session.session_key
+    return IscrizionePush.objects.create(
+        utente=chi.utente, sessione=sessione, endpoint=ENDPOINT + "rotta", p256dh="x", auth="x"
+    )
+
+
+def test_una_iscrizione_rotta_non_ferma_le_altre(genitore, capo, spediti, settings):
+    settings.QDC_EMAIL_IN_CODA = True
+    _rotta(genitore)
+    _iscrivi(capo)
+    servizi.notifica("avvisi", [genitore], "Titolo", "/")
+    servizi.notifica("avvisi", [capo], "Titolo", "/")
+    assert servizi.smaltisci() == 1 and not PushInCoda.objects.exists()
+    assert IscrizionePush.objects.get().utente == capo.utente  # the broken one is gone
+
+
+def test_un_errore_qualsiasi_non_ferma_la_coda(genitore, capo, monkeypatch, settings):
+    settings.QDC_EMAIL_IN_CODA = True
+    _iscrivi(genitore)
+    _iscrivi(capo, {**CORPO, "endpoint": ENDPOINT + "capo"})
+    spediti = []
+
+    def invia(**k):
+        if k["subscription_info"]["endpoint"] == ENDPOINT:
+            raise TypeError
+        spediti.append(k)
+
+    monkeypatch.setattr(servizi, "webpush", invia)
+    servizi.notifica("avvisi", [genitore, capo], "Titolo", "/")
+    assert servizi.smaltisci() == 1 and len(spediti) == 1
+    assert not PushInCoda.objects.exists() and IscrizionePush.objects.count() == 2
+
+
+@pytest.mark.parametrize("guasto", ["avvisi", "email", "notifiche"])
+def test_i_lavori_del_servizio_posta_sono_indipendenti(db, monkeypatch, caplog, guasto):
+    from apps.impostazioni.management.commands import invia_email_in_coda as comando
+
+    fatti = []
+
+    def lavoro(nome, esito):
+        def _lavoro(**_):
+            fatti.append(nome)
+            if nome == guasto:
+                raise RuntimeError("persona@example.invalid")
+            return esito
+
+        return _lavoro
+
+    monkeypatch.setattr(comando.bacheca, "pubblica_pianificati", lavoro("avvisi", None))
+    monkeypatch.setattr(comando.coda, "smaltisci", lavoro("email", 0))
+    monkeypatch.setattr(comando.notifiche, "smaltisci", lavoro("notifiche", 0))
+    with pytest.raises(CommandError):
+        call_command("invia_email_in_coda")
+    assert fatti == ["avvisi", "email", "notifiche"]
+
+    pause = []
+
+    def pausa(_):
+        pause.append(1)
+        if len(pause) == comando.OGNI_SECONDI + 1:
+            signal.raise_signal(signal.SIGTERM)
+
+    monkeypatch.setattr(comando.time, "sleep", pausa)
+    call_command("invia_email_in_coda", "--continua")
+    assert fatti == ["avvisi", "email", "notifiche"] * 3  # another turn after the failure
+    assert "RuntimeError" in caplog.text and "example.invalid" not in caplog.text
 
 
 def test_serve_l_accesso():

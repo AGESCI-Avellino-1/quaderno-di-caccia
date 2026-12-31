@@ -26,8 +26,13 @@ amministrazione**: è il pannello tecnico, per correggere a mano per esempio un'
 scheda. Gli account, gli inviti, gli incarichi, le appartenenze alle unità e i genitori di un
 ragazzo/a lì si guardano e basta: si cambiano nell'app. Usalo solo quando l'app non offre un'altra strada. Nell'app installata sul telefono
 o sul computer la voce non c'è: il pannello serve per gli accessi delicati, che non si fanno
-dall'app. Se il tuo account ha il secondo fattore, entra prima nell'app: la pagina di accesso del
-pannello non lo chiede e quindi non ti fa entrare.
+dall'app.
+
+Il pannello non ha una pagina di accesso sua: si entra solo passando dall'app. Se l'ultimo
+accesso non è di pochi minuti fa, l'app ti chiede di **confermare che sei tu**: con la password,
+la passkey, il codice dell'app di autenticazione, oppure con un codice via email (non se usi
+l'app di autenticazione). Poi il pannello resta aperto finché lo usi: dopo un'ora senza toccarlo,
+o al massimo dopo otto ore, chiede di nuovo la conferma.
 
 :::{warning}
 Le schede sanitarie, le note e le regole sul rapporto con i minori non sono nel pannello.
@@ -71,6 +76,10 @@ permessi delle notifiche sul dispositivo.
 
 Password e segreti restano cifrati sul server: dopo averli salvati non li rivedi più, puoi
 solo sostituirli. Se cambi il server, la password salvata si cancella: scrivi quella nuova.
+
+A ogni modifica del server di posta, e quando accendi o spegni la modalità di prova, tutti i
+capigruppo ricevono un'email e una notifica. L'email parte due volte, dal server di prima e da
+quello nuovo. Se il server di prima non risponde, la modifica si fa lo stesso e l'app te lo dice.
 
 ## Le email un po' alla volta
 
@@ -148,9 +157,8 @@ Dal **browser del computer** (non dall'app installata), in **Amministrazione**, 
 pubblicata, con le sue novità. Se è più nuova compare **Aggiorna a vX.Y.Z**:
 
 1. toccalo e leggi cosa succede, poi tocca **Sì, aggiorna**;
-2. se l'ultimo accesso non è di pochi minuti fa, conferma che sei tu: con la password, il
-   codice dell'app di autenticazione o la passkey (se entri solo con il codice via email, esci,
-   rientra e torna qui);
+2. se l'ultimo accesso non è di pochi minuti fa, conferma che sei tu: con la password, la
+   passkey, il codice dell'app di autenticazione o un codice via email;
 3. la pagina segue l'aggiornamento (fasi, avanzamento, registro), anche mentre l'app per
    qualche istante non risponde; alla fine si ricarica con la versione nuova.
 

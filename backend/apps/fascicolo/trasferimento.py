@@ -9,13 +9,15 @@ A JSON file with a format name and version, exported and imported by a capogrupp
 import io
 import json
 import zipfile
+import zlib
 from datetime import date
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from apps.anagrafica.models import Persona
+from apps.core.compressi import leggi_voce
 from apps.organizzazione.models import Gruppo
 
 FORMATO = "qdc-fascicolo"
@@ -24,6 +26,9 @@ VERSIONE = 2
 VERSIONI_LETTE = {1, 2}
 # Inside the archive ZIP (DEC-215).
 FILE_ARCHIVIO = "reimportazione.json"
+# Texts and dates only: a real one is far smaller.
+DIMENSIONE_MASSIMA = 20 * 1024 * 1024
+DANNEGGIATO = "Il file è incompleto o danneggiato: niente è stato importato."
 
 
 def leggi(contenuto: bytes) -> dict:
@@ -31,28 +36,48 @@ def leggi(contenuto: bytes) -> dict:
     try:
         if contenuto[:2] == b"PK":
             with zipfile.ZipFile(io.BytesIO(contenuto)) as archivio:
-                contenuto = archivio.read(FILE_ARCHIVIO)
+                contenuto = leggi_voce(archivio, FILE_ARCHIVIO, DIMENSIONE_MASSIMA)
+        if len(contenuto) > DIMENSIONE_MASSIMA:
+            raise ValidationError("Il file è troppo grande.")
         dati = json.loads(contenuto.decode("utf-8"))
-    except (KeyError, zipfile.BadZipFile, UnicodeDecodeError, ValueError) as errore:
+    except (
+        KeyError,
+        EOFError,
+        NotImplementedError,  # a compression not known
+        RecursionError,
+        RuntimeError,  # a ZIP with a password
+        ValueError,
+        zipfile.BadZipFile,
+        zlib.error,
+    ) as errore:
         raise ValidationError("Non è un fascicolo esportato dal Quaderno di Caccia.") from errore
     if not isinstance(dati, dict):
         raise ValidationError("Non è un fascicolo esportato dal Quaderno di Caccia.")
     return dati
 
 
-def _riunisci(persona: Persona, dati: dict) -> bool:
+def _riunisci(persona: Persona, dati: dict) -> tuple[bool, str]:
     """Coming back after the archiving (DEC-215): the record with the name and the years
-    that stayed here joins the person BuonaStrada brought back, access log included.
-    True when the years in the group came back that way."""
+    that stayed here joins the person BuonaStrada brought back, access log included. Only when
+    it is surely theirs: the fingerprint of the codice fiscale taken when archiving is the
+    same (DEC-217). True when the years in the group came back that way; otherwise the name on
+    the archived record the file speaks of, left alone, if there is one."""
     from apps.anagrafica.models import Appartenenza, AppartenenzaSquadriglia
-    from apps.archivio.models import Archiviazione
+    from apps.archivio.models import Archiviazione, impronta_codice_fiscale
     from apps.organizzazione.models import Incarico
     from apps.permessi.models import AccessoDatoSensibile
 
-    rimasto_id = (dati.get("archivio") or {}).get("persona_id")
+    rimasto_id = dati["archivio"].get("persona_id")
+    if rimasto_id is None:
+        return False, ""
+    if type(rimasto_id) is not int:
+        raise ValidationError(DANNEGGIATO)
     rimasto = Persona.objects.filter(pk=rimasto_id, archiviazioni__isnull=False).first()
     if rimasto is None:
-        return False
+        return False, ""
+    impronta = impronta_codice_fiscale(persona.codice_fiscale)
+    if rimasto.pk != persona.pk and not rimasto.archiviazioni.filter(impronta_cf=impronta).exists():
+        return False, f"{rimasto.nome} {rimasto.cognome}"
     from apps.organizzazione.servizi import ripristina_unita_di
 
     if rimasto.pk != persona.pk:  # else already joined by the BuonaStrada import (DEC-217)
@@ -62,7 +87,7 @@ def _riunisci(persona: Persona, dati: dict) -> bool:
         rimasto.delete()
     # The archived units of their years come back, closed (DEC-275).
     ripristina_unita_di(persona)
-    return True
+    return True, ""
 
 
 def _d(valore) -> str | None:
@@ -325,8 +350,37 @@ def _g(valore: str | None) -> date | None:
     return date.fromisoformat(valore) if valore else None
 
 
-@transaction.atomic
+def _crea(modello, **valori):
+    """Saved only if the values are among those the app accepts."""
+    oggetto = modello(**valori)
+    try:
+        oggetto.full_clean()
+    except ValidationError as errore:
+        raise ValidationError(
+            f"Il file contiene un dato non valido ({modello._meta.verbose_name}): niente è "
+            "stato importato."
+        ) from errore
+    oggetto.save()
+    return oggetto
+
+
 def importa(dati: dict, utente) -> dict:
+    """All of the file or nothing; what is not as this app writes it is refused in words."""
+    try:
+        with transaction.atomic():
+            return _importa(dati, utente)
+    except (
+        AttributeError,
+        DatabaseError,
+        KeyError,
+        OverflowError,
+        TypeError,
+        ValueError,
+    ) as errore:
+        raise ValidationError(DANNEGGIATO) from errore
+
+
+def _importa(dati: dict, utente) -> dict:
     """Into the person with the same codice fiscale, who must already be in this group's
     registry (BuonaStrada moves the membership). The periods keep where they come from;
     an open period stays open only if the person has none here (DEC-213)."""
@@ -367,167 +421,179 @@ def importa(dati: dict, utente) -> dict:
         provenienza = f"Archivio del {esportato:%d/%m/%Y}"[:120]
     if PeriodoBranca.objects.filter(persona=persona, provenienza=provenienza).exists():
         raise ValidationError("Questo fascicolo è già stato importato.")
-    riunito = _riunisci(persona, dati) if dati.get("archivio") else False
+    riunito, non_unito = _riunisci(persona, dati) if dati.get("archivio") else (False, "")
     aperto_qui = PeriodoBranca.objects.filter(persona=persona, data_fine__isnull=True).exists()
     conteggio = {"periodi": 0, "note": 0, "anni_di_servizio": 0, "formazione": 0, "percorso": 0}
-    try:
-        for p in dati.get("progressione", []):
-            fine = _g(p.get("data_fine"))
-            motivo = p.get("motivo_fine", "")
-            if fine is None and aperto_qui:
-                fine, motivo = esportato, f"Trasferimento da {provenienza}"
-            periodo = PeriodoBranca.objects.create(
-                persona=persona,
-                branca=p["branca"],
-                data_inizio=_g(p["data_inizio"]),
-                precisione_inizio=p.get("precisione_inizio", "GIORNO"),
-                data_fine=fine,
-                motivo_fine=motivo,
-                registrato_da=utente,
-                provenienza=provenienza,
+    for p in dati.get("progressione", []):
+        fine = _g(p.get("data_fine"))
+        motivo = p.get("motivo_fine", "")
+        if fine is None and aperto_qui:
+            fine, motivo = esportato, f"Trasferimento da {provenienza}"
+        periodo = _crea(
+            PeriodoBranca,
+            persona=persona,
+            branca=p["branca"],
+            data_inizio=_g(p["data_inizio"]),
+            precisione_inizio=p.get("precisione_inizio", "GIORNO"),
+            data_fine=fine,
+            motivo_fine=motivo,
+            registrato_da=utente,
+            provenienza=provenienza,
+        )
+        conteggio["periodi"] += 1
+        if p.get("promessa"):
+            _crea(
+                Promessa,
+                periodo=periodo,
+                data=_g(p["promessa"]["data"]),
+                precisione=p["promessa"]["precisione"],
+                registrata_da=utente,
+                distintivo_il=_g(p["promessa"].get("distintivo_il")),
+                precisione_distintivo=p["promessa"].get("precisione_distintivo", "GIORNO"),
+                # A file made before the badges were followed (DEC-556).
+                distintivo_pregresso=p["promessa"].get("distintivo_pregresso", True),
+                **_consegna_da(p["promessa"]),
             )
-            conteggio["periodi"] += 1
-            if p.get("promessa"):
-                Promessa.objects.create(
-                    periodo=periodo,
-                    data=_g(p["promessa"]["data"]),
-                    precisione=p["promessa"]["precisione"],
-                    registrata_da=utente,
-                    distintivo_il=_g(p["promessa"].get("distintivo_il")),
-                    precisione_distintivo=p["promessa"].get("precisione_distintivo", "GIORNO"),
-                    # A file made before the badges were followed (DEC-556).
-                    distintivo_pregresso=p["promessa"].get("distintivo_pregresso", True),
-                    **_consegna_da(p["promessa"]),
-                )
-            if p.get("firma_carta"):
-                FirmaCarta.objects.create(
-                    periodo=periodo,
-                    data=_g(p["firma_carta"]["data"]),
-                    precisione=p["firma_carta"]["precisione"],
-                    registrata_da=utente,
-                )
-            if p.get("conclusione"):
-                c = p["conclusione"]
-                Conclusione.objects.create(
-                    periodo=periodo,
-                    tipo=c["tipo"],
-                    data=_g(c["data"]),
-                    precisione=c["precisione"],
-                    nota=c.get("nota", ""),
-                    registrata_da=utente,
-                )
-            for t in p.get("tappe", []):
-                tappa = Tappa.objects.create(
-                    periodo=periodo,
-                    fase=t["fase"],
-                    data_inizio=_g(t["data_inizio"]),
-                    precisione_inizio=t.get("precisione_inizio", "GIORNO"),
-                    collocamento=t.get("collocamento", False),
-                    motivazione=t.get("motivazione", ""),
-                    completata_il=_g(t.get("completata_il")),
-                    precisione_completata=t.get("precisione_completata", "GIORNO"),
-                    data_fine=_g(t.get("data_fine")) or (fine if periodo.data_fine else None),
-                    registrata_da=utente,
-                    **_consegna_da(t),
-                )
-                if t.get("distintivo"):
-                    ConsegnaDistintivo.objects.create(
-                        tappa=tappa,
-                        data=_g(t["distintivo"]["data"]),
-                        precisione=t["distintivo"]["precisione"],
-                        registrata_da=utente,
-                    )
-            for modello, chiave in ((Obiettivo, "mete"), (Impegno, "impegni")):
-                for o in p.get(chiave, []):
-                    modello.objects.create(
-                        periodo=periodo,
-                        testo=o["testo"],
-                        stato=o["stato"],
-                        termine=_g(o.get("termine")),
-                        verificato_il=_g(o.get("verificato_il")),
-                        sede=o.get("sede", ""),
-                        sede_descrizione=o.get("sede_descrizione", ""),
-                        interrotto_il=_g(o.get("interrotto_il")),
-                        motivo_interruzione=o.get("motivo_interruzione", ""),
-                        creato_da=utente,
-                        **(
-                            {"criterio_verifica": o.get("criterio_verifica", "")}
-                            if modello is Impegno
-                            else {}
-                        ),
-                    )
-            for c in p.get("competenze", []):
-                PercorsoCompetenza.objects.create(
-                    periodo=periodo,
-                    tipo=c["tipo"],
-                    codice=c["codice"],
-                    nome=c["nome"],
-                    versione_catalogo=c.get("versione_catalogo", ""),
-                    stato=c["stato"],
-                    carta=c.get("carta", ""),
-                    maestro=c.get("maestro", ""),
-                    confronto=c.get("confronto", ""),
-                    riconosciuto_il=_g(c.get("riconosciuto_il")),
-                    precisione_riconosciuto=c.get("precisione_riconosciuto", "GIORNO"),
-                    distintivo_il=_g(c.get("distintivo_il")),
-                    precisione_distintivo=c.get("precisione_distintivo", "GIORNO"),
-                    storico=True,
-                    creato_da=utente,
-                    da_confermare=c.get("da_confermare", False),
-                    **_consegna_da(c),
-                )
-            for ps in p.get("punti_strada", []):
-                PuntoStrada.objects.create(
-                    periodo=periodo,
-                    data=_g(ps["data"]),
-                    sintesi=ps.get("sintesi", ""),
-                    servizio=ps.get("servizio", ""),
-                    creato_da=utente,
-                )
-        for n in dati.get("note", []):
-            Nota.objects.create(
-                persona=persona,
-                tipo=n["tipo"],
-                testo=n["testo"],
-                visibile_ragazzo=n.get("visibile_ragazzo", False),
-                visibile_genitori=n.get("visibile_genitori", False),
-                provenienza=provenienza,
-            )
-            conteggio["note"] += 1
-        conteggio["percorso"] = _importa_percorso(persona, dati, esportato, utente)
-        capo = dati.get("capo") or {}
-        # Back from the archive here: the roles of those years came back with the
-        # record, they are not rebuilt again.
-        for a in [] if riunito else capo.get("anni", []):
-            ServizioPassato.objects.create(
-                persona=persona,
-                anno=a["anno"],
-                ruolo=RuoloPassato.ALTRO,
-                unita_testo=provenienza,
-                note="; ".join(a.get("ruoli", []))[:300] or "Servizio",
-                registrato_da=utente,
-            )
-            conteggio["anni_di_servizio"] += 1
-        for f in capo.get("formazione", []):
-            if f.get("tipo") not in TipoFormazione.values:
-                continue
-            Formazione.objects.create(
-                persona=persona,
-                tipo=f["tipo"],
-                specifica=(f.get("specifica") or "")[:160],
-                data=_g(f["data"]),
-                precisione=f.get("precisione", "GIORNO"),
-                luogo=(f.get("luogo") or "")[:120],
-                note=(f.get("note") or "")[:300],
+        if p.get("firma_carta"):
+            _crea(
+                FirmaCarta,
+                periodo=periodo,
+                data=_g(p["firma_carta"]["data"]),
+                precisione=p["firma_carta"]["precisione"],
                 registrata_da=utente,
             )
-            conteggio["formazione"] += 1
-        for p in capo.get("progetti", []):
-            testo = pulisci(p.get("testo") or "", immagini=False)
-            if testo:
-                ProgettoCapo.objects.create(persona=persona, testo=testo)
-    except (KeyError, TypeError, ValueError) as errore:
-        raise ValidationError(
-            "Il file è incompleto o danneggiato: niente è stato importato."
-        ) from errore
-    return {"persona_id": persona.pk, "persona": f"{persona.nome} {persona.cognome}", **conteggio}
+        if p.get("conclusione"):
+            c = p["conclusione"]
+            _crea(
+                Conclusione,
+                periodo=periodo,
+                tipo=c["tipo"],
+                data=_g(c["data"]),
+                precisione=c["precisione"],
+                nota=c.get("nota", ""),
+                registrata_da=utente,
+            )
+        for t in p.get("tappe", []):
+            tappa = _crea(
+                Tappa,
+                periodo=periodo,
+                fase=t["fase"],
+                data_inizio=_g(t["data_inizio"]),
+                precisione_inizio=t.get("precisione_inizio", "GIORNO"),
+                collocamento=t.get("collocamento", False),
+                motivazione=t.get("motivazione", ""),
+                completata_il=_g(t.get("completata_il")),
+                precisione_completata=t.get("precisione_completata", "GIORNO"),
+                data_fine=_g(t.get("data_fine")) or (fine if periodo.data_fine else None),
+                registrata_da=utente,
+                **_consegna_da(t),
+            )
+            if t.get("distintivo"):
+                _crea(
+                    ConsegnaDistintivo,
+                    tappa=tappa,
+                    data=_g(t["distintivo"]["data"]),
+                    precisione=t["distintivo"]["precisione"],
+                    registrata_da=utente,
+                )
+        for modello, chiave in ((Obiettivo, "mete"), (Impegno, "impegni")):
+            for o in p.get(chiave, []):
+                _crea(
+                    modello,
+                    periodo=periodo,
+                    testo=o["testo"],
+                    stato=o["stato"],
+                    termine=_g(o.get("termine")),
+                    verificato_il=_g(o.get("verificato_il")),
+                    sede=o.get("sede", ""),
+                    sede_descrizione=o.get("sede_descrizione", ""),
+                    interrotto_il=_g(o.get("interrotto_il")),
+                    motivo_interruzione=o.get("motivo_interruzione", ""),
+                    creato_da=utente,
+                    **(
+                        {"criterio_verifica": o.get("criterio_verifica", "")}
+                        if modello is Impegno
+                        else {}
+                    ),
+                )
+        for c in p.get("competenze", []):
+            _crea(
+                PercorsoCompetenza,
+                periodo=periodo,
+                tipo=c["tipo"],
+                codice=c["codice"],
+                nome=c["nome"],
+                versione_catalogo=c.get("versione_catalogo", ""),
+                stato=c["stato"],
+                carta=c.get("carta", ""),
+                maestro=c.get("maestro", ""),
+                confronto=c.get("confronto", ""),
+                riconosciuto_il=_g(c.get("riconosciuto_il")),
+                precisione_riconosciuto=c.get("precisione_riconosciuto", "GIORNO"),
+                distintivo_il=_g(c.get("distintivo_il")),
+                precisione_distintivo=c.get("precisione_distintivo", "GIORNO"),
+                storico=True,
+                creato_da=utente,
+                da_confermare=c.get("da_confermare", False),
+                **_consegna_da(c),
+            )
+        for ps in p.get("punti_strada", []):
+            _crea(
+                PuntoStrada,
+                periodo=periodo,
+                data=_g(ps["data"]),
+                sintesi=ps.get("sintesi", ""),
+                servizio=ps.get("servizio", ""),
+                creato_da=utente,
+            )
+    for n in dati.get("note", []):
+        _crea(
+            Nota,
+            persona=persona,
+            tipo=n["tipo"],
+            testo=n["testo"],
+            visibile_ragazzo=n.get("visibile_ragazzo", False),
+            visibile_genitori=n.get("visibile_genitori", False),
+            provenienza=provenienza,
+        )
+        conteggio["note"] += 1
+    conteggio["percorso"] = _importa_percorso(persona, dati, esportato, utente)
+    capo = dati.get("capo") or {}
+    # Back from the archive here: the roles of those years came back with the
+    # record, they are not rebuilt again.
+    for a in [] if riunito else capo.get("anni", []):
+        _crea(
+            ServizioPassato,
+            persona=persona,
+            anno=a["anno"],
+            ruolo=RuoloPassato.ALTRO,
+            unita_testo=provenienza,
+            note="; ".join(a.get("ruoli", []))[:300] or "Servizio",
+            registrato_da=utente,
+        )
+        conteggio["anni_di_servizio"] += 1
+    for f in capo.get("formazione", []):
+        if f.get("tipo") not in TipoFormazione.values:
+            continue
+        _crea(
+            Formazione,
+            persona=persona,
+            tipo=f["tipo"],
+            specifica=(f.get("specifica") or "")[:160],
+            data=_g(f["data"]),
+            precisione=f.get("precisione", "GIORNO"),
+            luogo=(f.get("luogo") or "")[:120],
+            note=(f.get("note") or "")[:300],
+            registrata_da=utente,
+        )
+        conteggio["formazione"] += 1
+    for p in capo.get("progetti", []):
+        testo = pulisci(p.get("testo") or "", immagini=False)
+        if testo:
+            _crea(ProgettoCapo, persona=persona, testo=testo)
+    return {
+        "persona_id": persona.pk,
+        "persona": f"{persona.nome} {persona.cognome}",
+        "archivio_non_unito": non_unito,
+        **conteggio,
+    }

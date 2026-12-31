@@ -237,7 +237,7 @@ def archivia(request, persona: Persona) -> Archiviazione:
     nome = f"{persona.cognome} {persona.nome}"
     nome_file = f"{nome} - archivio QdC {oggi:%Y-%m-%d}.zip"
     try:
-        caricato = drive.carica(nome_file, contenuto)
+        caricato = drive.carica(nome_file, contenuto, sottocartella=drive.CARTELLA_ARCHIVIO)
     except drive.ErroreDrive as errore:
         raise ValidationError(str(errore)) from errore
     with transaction.atomic():

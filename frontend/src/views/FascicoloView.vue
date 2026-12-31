@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { api, type AnteprimaCancellazione, type Fascicolo } from '@/api/qdc'
+import { api, type AnteprimaCancellazione, type Fascicolo, type VoceRiservata } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
 import { useNomePersona } from '@/composables/useNomePagina'
 import { salvaFile } from '@/pwa/file'
@@ -18,6 +18,10 @@ useNomePersona(
   () => fascicolo.value && `${fascicolo.value.persona.nome} ${fascicolo.value.persona.cognome}`,
 )
 const anteprima = ref<AnteprimaCancellazione | null>(null)
+// What the file holds that who receives it may not read in the app: seen and confirmed before
+// the file is taken out.
+const riservate = ref<VoceRiservata[]>([])
+const lette = ref(false)
 const cognome = ref('')
 const cancellata = ref<AnteprimaCancellazione | null>(null)
 
@@ -57,6 +61,7 @@ const TITOLI: Record<string, string> = {
   barrette_di_squadriglia: 'Barrette di squadriglia',
   capo_unita_indicato_su_buonacaccia: 'Capo unità indicato su BuonaCaccia',
   censimenti: 'Censimenti',
+  conferme_agli_eventi: 'Campi e uscite confermati come capo',
   cerimonie_e_tradizioni: 'Cerimonie e tradizioni',
   cerimonie_vissute: 'Cerimonie vissute',
   coniuge_per_lo_sconto: 'Coniuge per lo sconto famiglia',
@@ -95,8 +100,15 @@ const titolo = (chiave: string) =>
   TITOLI[chiave] ?? chiave.charAt(0).toUpperCase() + chiave.slice(1).replaceAll('_', ' ')
 
 onMounted(async () => {
+  // The list first: without it the file is not offered.
+  const voci = await esegui(() => api.vociRiservate(props.id))
+  if (!voci) return
+  riservate.value = voci
   fascicolo.value = (await esegui(() => api.fascicolo(props.id))) ?? null
 })
+
+const pronto = computed(() => !riservate.value.length || lette.value)
+const giorno = (il: string) => il.split('-').reverse().join('/')
 
 const sezioni = () =>
   Object.entries(fascicolo.value ?? {}).filter(
@@ -156,6 +168,9 @@ async function cancella() {
         <template v-if="cancellata.anonimizza">La persona è stata resa anonima.</template>
         <template v-else>{{ cancellata.motivo_anagrafica }}</template>
         Ricordati di segnare la richiesta come chiusa.
+        <template v-if="cancellata.file_sul_drive.length">
+          Togli a mano dal Drive del gruppo: {{ cancellata.file_sul_drive.join(', ') }}.
+        </template>
       </div>
     </div>
 
@@ -168,11 +183,42 @@ async function cancella() {
         {{ new Date(fascicolo.generato_il).toLocaleString('it-IT') }}. Questa consultazione è
         registrata.
       </p>
+      <div v-if="riservate.length" class="qdc-non-stampare alert theme-warning small" role="note">
+        <div>
+          <p class="fw-semibold mb-1">Prima di consegnare il file, leggi che cosa contiene.</p>
+          <p class="mb-3">
+            Il file è completo: ci sono anche queste voci, che nell'app il ragazzo/a o i genitori
+            non leggono. Possono parlare proprio di chi ha chiesto la copia: se hai un dubbio, senti
+            l'Ufficio Privacy nazionale prima di consegnarlo.
+          </p>
+          <ul class="mb-3">
+            <li v-for="(voce, i) in riservate" :key="i">
+              {{ voce.cosa }} del {{ giorno(voce.il)
+              }}<template v-if="voce.di">, di {{ voce.di }}</template
+              >. La leggono: {{ voce.chi_legge }}.
+            </li>
+          </ul>
+          <div class="form-field">
+            <input id="riservate-lette" v-model="lette" class="check" type="checkbox" />
+            <label for="riservate-lette">Ho letto l'elenco e voglio consegnare il file.</label>
+          </div>
+        </div>
+      </div>
       <div class="qdc-non-stampare d-flex flex-wrap gap-3 mb-5">
-        <button type="button" class="btn btn-sm btn-solid theme-primary" @click="scarica">
+        <button
+          type="button"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="!pronto"
+          @click="scarica"
+        >
           Scarica il file (JSON)
         </button>
-        <button type="button" class="btn btn-sm btn-outline theme-primary" @click="stampa">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline theme-primary"
+          :disabled="!pronto"
+          @click="stampa"
+        >
           Stampa o salva in PDF
         </button>
       </div>
@@ -232,6 +278,15 @@ async function cancella() {
               controllali e correggili se serve (riaprendoli).
               <ul class="mb-0">
                 <li v-for="r in anteprima.verbali_col_nome" :key="r">{{ r }}</li>
+              </ul>
+            </div>
+          </div>
+          <div v-if="anteprima.file_sul_drive.length" class="alert theme-warning small">
+            <div>
+              Questi documenti sanitari sono sul Drive del gruppo e l'app non li cancella da lì:
+              segnati i nomi e toglili a mano, anche dal cestino del Drive.
+              <ul class="mb-0">
+                <li v-for="f in anteprima.file_sul_drive" :key="f">{{ f }}</li>
               </ul>
             </div>
           </div>

@@ -26,7 +26,7 @@ passkey](accesso.md#con-una-passkey). Puoi anche farlo dopo, o toccare **Continu
 PIN**.
 
 Se il telefono non è tuo, tocca invece **Usa solo online**: l'app non salva niente e
-funziona solo con la rete.
+funziona solo con la rete. Nell'elenco dei dispositivi compare con la scritta **solo online**.
 
 :::{container} schermate
 ![La protezione del telefono](../img/comune/protezione-telefono.png){.telefono width="30%"}
@@ -60,10 +60,17 @@ l'hai di nuovo, nella pagina di accesso tocca **Riprova**.
 Se non usi il telefono con la rete per 14 giorni, la copia si cancella da sola: alla
 prossima apertura rientri e la scarichi di nuovo.
 
+Se la data del telefono è più indietro dell'ultima volta che hai usato l'app, l'app ti chiede di
+collegarti a internet: toccando **Riprova** controlla la data e poi ti chiede il PIN. I dati e le
+modifiche non ancora inviate restano sul telefono.
+
 ## Se perdi il telefono
 
 Puoi scollegarlo da un altro telefono o dal computer. Al primo collegamento, il telefono
 perso cancella i dati da solo.
+
+Vale anche per un browser **solo online**: lì non ci sono dati da cancellare, ma chi lo usa esce
+subito.
 
 1. Entra nel Quaderno di Caccia da un altro dispositivo.
 2. Nella Home, in **Profilo**, tocca **Password e sicurezza**.
@@ -75,7 +82,7 @@ Quando scolleghi un dispositivo, o cambi la password, cambia anche il link del t
 lo usavi, [aggiungilo di nuovo](eventi).
 
 Con **Esci da tutti gli altri dispositivi…**, sotto l'elenco, resti dentro solo dove sei: vale anche
-per i browser in cui sei entrato senza scegliere un PIN, che nell'elenco non ci sono.
+per i browser in cui sei entrato senza scegliere un PIN.
 
 Nella stessa pagina puoi cambiare il PIN e disattivare l'impronta o il volto.
 

@@ -4,6 +4,7 @@ that already exists without a person is linked by the same invitation (DEC-575).
 from allauth.account.adapter import DefaultAccountAdapter
 from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
+from allauth.socialaccount.providers.base import AuthProcess
 from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -108,8 +109,8 @@ def collega_all_accesso(sender, request, user, **kwargs) -> None:
 
 
 # allauth's emails that can be sent with our settings, and our template for each
-# (DEC-250): the values come from allauth's context. Security notifications are off
-# (ACCOUNT_EMAIL_NOTIFICATIONS); any other prefix keeps allauth's own text.
+# (DEC-250): the values come from allauth's context; any other prefix keeps allauth's own
+# text. The notices of a change to the ways in are in `AVVISI`.
 EMAIL_ALLAUTH = {
     "account/email/login_code": ("codice_accesso", {"Codice": "code"}),
     "account/email/password_reset_key": ("reimposta_password", {"Link": "password_reset_url"}),
@@ -122,13 +123,59 @@ EMAIL_ALLAUTH = {
         "account_esistente",
         {"Email": "email", "Link": "password_reset_url"},
     ),
-    "account/email/unknown_account": ("account_sconosciuto", {"Email": "email"}),
 }
+# What changed in the ways in, told to who has the account (ACCOUNT_EMAIL_NOTIFICATIONS).
+AVVISI = {
+    "account/email/password_changed": "la password è stata cambiata",
+    "account/email/password_set": "è stata scelta una password",
+    "account/email/password_reset": "è stata scelta una nuova password",
+    "account/email/email_changed": "l'indirizzo dell'account è diventato {to_email}",
+    "account/email/email_deleted": "è stato tolto l'indirizzo {deleted_email}",
+    "socialaccount/email/account_connected": "ora si entra anche con {provider}",
+    "socialaccount/email/account_disconnected": "non si entra più con {provider}",
+    "mfa/email/webauthn_added": "è stata aggiunta una passkey (l'accesso con impronta, volto o "
+    "codice del dispositivo)",
+    "mfa/email/webauthn_removed": "è stata tolta una passkey (l'accesso con impronta, volto o "
+    "codice del dispositivo)",
+    "mfa/email/totp_activated": "all'accesso ora serve anche il codice di un'app",
+    "mfa/email/totp_deactivated": "all'accesso non serve più il codice di un'app",
+}
+# Made by allauth together with the first passkey, never by the person: already told.
+SENZA_AVVISO = {"mfa/email/recovery_codes_generated"}
+
+
+def _avvisa(template_prefix: str, email: str, context: dict) -> None:
+    from django.conf import settings
+
+    from apps.impostazioni.email import invia_comunque
+
+    provider = getattr(context.get("provider"), "name", "")
+    cosa = AVVISI[template_prefix].format_map(
+        {
+            "to_email": context.get("to_email", ""),
+            "deleted_email": context.get("deleted_email", ""),
+            "provider": provider,
+        }
+    )
+    quando = timezone.localtime(context.get("timestamp"))
+    invia_comunque(
+        "avviso_account",
+        {
+            "Cosa": cosa,
+            "Quando": f"{quando:%d/%m/%Y} alle {quando:%H:%M}",
+            "Link": f"{settings.FRONTEND_URL}/account/reimposta-password",
+        },
+        [email],
+    )
 
 
 class AccountAdapter(DefaultAccountAdapter):
     def send_mail(self, template_prefix, email, context):
         """allauth's emails from the group's templates (DEC-250)."""
+        if template_prefix in SENZA_AVVISO:
+            return None
+        if template_prefix in AVVISI:
+            return _avvisa(template_prefix, email, context)
         if template_prefix not in EMAIL_ALLAUTH:
             return super().send_mail(template_prefix, email, context)
         from apps.impostazioni.email import messaggio
@@ -137,7 +184,7 @@ class AccountAdapter(DefaultAccountAdapter):
         valori = {
             nome: str({**context, "email": email}.get(campo, "")) for nome, campo in campi.items()
         }
-        messaggio(modello, valori, email).send()
+        return messaggio(modello, valori, email).send()
 
     def render_mail(self, template_prefix, email, context, headers=None):
         """allauth's other emails (account notices) always go (DEC-276)."""
@@ -198,6 +245,9 @@ class SocialAccountAdapter(DefaultSocialAccountAdapter):
         """Google and Apple are each person's own: never while using the app as someone else
         (DEC-167). The middleware already refuses these addresses; this holds if they change."""
         if getattr(request, "impersonatore", None) is not None:
+            raise ImmediateHttpResponse(HttpResponseRedirect("/"))
+        # The app only logs in with them: it never adds one to the account of who is inside.
+        if sociallogin.state.get("process") == AuthProcess.CONNECT:
             raise ImmediateHttpResponse(HttpResponseRedirect("/"))
 
     def is_open_for_signup(self, request, sociallogin) -> bool:

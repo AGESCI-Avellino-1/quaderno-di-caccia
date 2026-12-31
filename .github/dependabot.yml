@@ -32,7 +32,8 @@ updates:
       default-days: 14
   - package-ecosystem: docker
     directories: [/backend, /frontend]
-    schedule: { interval: monthly }
+    # The images are pinned by digest: their security updates come only from here.
+    schedule: { interval: weekly }
     # Only versions out for two weeks; security updates come at once.
     cooldown:
       default-days: 14
@@ -41,3 +42,12 @@ updates:
       # the maintainer decides: not the image alone.
       - dependency-name: python
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly }
+    cooldown:
+      default-days: 14
+    ignore:
+      # A new major of PostgreSQL needs a dump and a restore.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]

@@ -139,3 +139,37 @@ def test_dividere_con_movimenti_dell_anno_rifiutato(capogruppo, reparto, gemello
     assert not servizi.puo_dividere(reparto, oggi=anno.fine)
     with pytest.raises(ValidationError):
         servizi.dividi_casse(reparto, oggi=anno.fine)
+
+
+def _storna(chi, movimento):
+    return _client(chi).post(
+        f"/api/v1/movimenti/{movimento.pk}/storno",
+        {"motivo": "Errore"},
+        content_type="application/json",
+    )
+
+
+def test_storno_di_un_movimento_della_cassa_chiusa(
+    capogruppo, reparto, gemello, contanti, contanti_gemello
+):
+    """50 + (30 - 10): the 10 come back in the box that is kept."""
+    contanti.data_saldo_iniziale = date(2026, 2, 1)
+    contanti.save()
+    uscita = _uscita(contanti_gemello, "10")
+    servizi.unisci_casse(reparto, capogruppo.utente)
+    assert _storna(capogruppo, uscita).status_code == 200
+    storno = Movimento.objects.get(storno_di=uscita)
+    # Where it counts: not before the initial balance of that box.
+    assert storno.cassa == contanti and storno.data == contanti.data_saldo_iniziale
+    assert contanti.saldo() == 80 and contanti_gemello.saldo() == 0
+    with pytest.raises(ValidationError, match="cassa chiusa"):
+        servizi.cancella(uscita, "Errore", capogruppo.utente)
+
+
+def test_storno_di_un_giroconto_tra_due_casse_unite(
+    capogruppo, reparto, gemello, contanti, contanti_gemello
+):
+    servizi.unisci_casse(reparto, capogruppo.utente)
+    risposta = _storna(capogruppo, Movimento.objects.get(tipo=TipoMovimento.GIROCONTO))
+    assert risposta.status_code == 400 and "una sola" in risposta.json()["detail"]
+    assert contanti.saldo() == 80

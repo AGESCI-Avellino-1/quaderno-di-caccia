@@ -449,6 +449,9 @@ class EsitoImportazione(Schema):
     anni_di_servizio: int
     formazione: int
     percorso: int
+    # The name on the archived record the file speaks of, left alone: nothing proves that it is
+    # of the same person. Empty when joined or not there.
+    archivio_non_unito: str = ""
 
 
 @router.post("/trasferimenti", response=EsitoImportazione)

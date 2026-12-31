@@ -20,6 +20,8 @@ import ImmagineAnimale from '@/components/ImmagineAnimale.vue'
 import ConvocazioneRiunione from '@/components/ConvocazioneRiunione.vue'
 import OrdineDelGiorno from '@/components/OrdineDelGiorno.vue'
 import BustaOspedale from '@/components/BustaOspedale.vue'
+import ConfermeCapi from '@/components/ConfermeCapi.vue'
+import MiaConferma from '@/components/MiaConferma.vue'
 import CopiaLocale from '@/components/CopiaLocale.vue'
 import ReperibilitaEvento from '@/components/ReperibilitaEvento.vue'
 import VerbaleRiunione from '@/components/VerbaleRiunione.vue'
@@ -212,6 +214,13 @@ async function carica() {
 }
 watch(() => props.id, carica, { immediate: true })
 
+// Only the confirmations: the marks of attendance not saved yet stay.
+async function aggiornato(dati: DettaglioEvento) {
+  if (!evento.value) return
+  evento.value = { ...evento.value, capi: dati.capi, mia_conferma: dati.mia_conferma }
+  await salvaInCache(chiave(), evento.value)
+}
+
 // People chosen one by one (DEC-430).
 const scegliPartecipanti = ref(false)
 async function partecipantiSalvati(dati: DettaglioEvento) {
@@ -380,6 +389,8 @@ useGruppiPagina('evento', () => {
     <div v-if="evento.annullato" class="alert theme-warning small">
       <div>Annullato: {{ evento.motivo_annullamento }}</div>
     </div>
+
+    <MiaConferma :evento="evento" @aggiornato="aggiornato" />
 
     <div class="accordion" data-gruppi>
       <GruppoPagina chiave="dettagli" titolo="Dettagli">
@@ -726,6 +737,7 @@ useGruppiPagina('evento', () => {
               </a>
             </div>
             <BustaOspedale v-if="evento.busta" :evento="evento.id" :busta="evento.busta" />
+            <ConfermeCapi :evento="evento" @aggiornato="aggiornato" />
             <div v-if="evento.puo_presenze && !evento.annullato" class="d-flex gap-3 mb-3">
               <button
                 type="button"

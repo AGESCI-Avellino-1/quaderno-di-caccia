@@ -26,6 +26,8 @@ BLOCCATE = [
     (None, re.compile(r"^/admin/")),
     (None, re.compile(r"^/mailpit(/|$)")),  # everyone's login codes (DEC-249)
     ("scrittura", re.compile(r"^/api/v1/inviti/accetta$")),  # links an account (DEC-575)
+    # Someone else's ways in, not even to read.
+    (None, re.compile(r"^/_allauth/[^/]+/v1/(account|auth/(webauthn|2fa))(/|$)")),
     ("scrittura", re.compile(r"^/_allauth/")),
     (None, re.compile(r"^/accounts/")),  # the way back from Google and Apple (DEC-22)
     (None, re.compile(r"^/api/v1/dispositivi(?!/[^/]+/stato$)")),  # devices, PIN
@@ -50,7 +52,7 @@ BLOCCATE = [
     (None, re.compile(r"^/api/v1/rubrica$")),  # a file saved on the device (DEC-302)
     (None, re.compile(r"^/api/v1/aggiornamenti")),  # updating the server (DEC-446)
     (None, re.compile(r"^/api/v1/impersonazion(e|i)(?!/fine$)")),  # never nested
-    (None, re.compile(r"^/api/v1/amministrazione/account")),  # DEC-313
+    (None, re.compile(r"^/api/v1/amministrazione/")),  # DEC-313
     # The technical administrator's own settings: mail server, maintenance, unlocking logins.
     (
         "scrittura",

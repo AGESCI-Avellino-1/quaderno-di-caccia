@@ -54,7 +54,8 @@ Se il gruppo ha acceso l'**IA per l'estratto conto** nelle [impostazioni](impost
 l'IA propone una voce del Modello D, segnata **proposta dall'IA**: controllala e registra la riga
 come sempre. All'IA va il testo della banca senza i nomi delle persone del gruppo, gli IBAN, i
 codici fiscali, le email e i numeri lunghi, con l'importo e se è un'entrata o un'uscita; non vanno
-le righe per cui l'app ha già una proposta, come i pagamenti di quote.
+le righe per cui l'app ha già una proposta, come i pagamenti di quote. Il nome di chi non è in
+anagrafica (un nonno che paga, un fornitore) l'app non lo riconosce: può arrivare al servizio.
 
 ## PayPal
 

@@ -74,6 +74,41 @@ describe('invito', () => {
     expect(chiamate).toHaveLength(0)
   })
 
+  describe('nell’app installata, con il permesso già dato', () => {
+    function browser(iscritto: boolean) {
+      vi.stubGlobal('matchMedia', () => ({ matches: true }))
+      vi.stubGlobal('PushManager', class {})
+      vi.stubGlobal('Notification', { permission: 'granted' })
+      const pushManager = {
+        getSubscription: async () => (iscritto ? { endpoint: 'https://push.invalid/1' } : null),
+      }
+      vi.stubGlobal('navigator', {
+        serviceWorker: { getRegistration: async () => ({ pushManager }) },
+      })
+    }
+
+    it('spente con la sessione: propone di riattivarle', async () => {
+      browser(true)
+      stub(stato)
+      const w = mount(InvitoNotifiche)
+      await flushPromises()
+      expect(w.text()).toContain('Vuoi riattivarle?')
+    })
+
+    it('accese, o spente da chi le usa: non dice nulla', async () => {
+      browser(true)
+      stub({ ...stato, questo_browser: true })
+      const accese = mount(InvitoNotifiche)
+      await flushPromises()
+      expect(accese.text()).toBe('')
+      browser(false)
+      stub(stato)
+      const spente = mount(InvitoNotifiche)
+      await flushPromises()
+      expect(spente.text()).toBe('')
+    })
+  })
+
   it('chiuso, torna solo dopo un mese', () => {
     const adesso = new Date('2026-11-04T10:00:00Z')
     expect(invitoChiuso(adesso.getTime())).toBe(false)

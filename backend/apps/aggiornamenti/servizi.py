@@ -13,7 +13,6 @@ import logging
 import os
 import re
 import tempfile
-import time
 from pathlib import Path
 from typing import Any
 
@@ -129,38 +128,6 @@ def leggi_json(percorso: Path) -> dict[str, Any] | None:
     except OSError, ValueError:
         return None
     return dati if isinstance(dati, dict) else None
-
-
-# --- Recent authentication -------------------------------------------------------------------
-
-
-def autenticazione_recente(request) -> bool:
-    """A login or a reauthentication of allauth (password, passkey, authenticator app code)
-    within its 5 minutes. Unlike allauth's own check, a login counts too: who enters only with
-    the emailed code has no other way to confirm (DEC-446)."""
-    from allauth.account import app_settings
-    from allauth.account.authentication import get_authentication_records
-
-    limite = app_settings.REAUTHENTICATION_TIMEOUT
-    adesso = time.time()
-    return any(
-        isinstance(r, dict) and adesso - float(r.get("at") or 0) < limite
-        for r in get_authentication_records(request)
-    )
-
-
-def modi_di_conferma(user) -> list[dict[str, Any]]:
-    """The ways allauth offers to confirm one's identity, as in its own 401 answers."""
-    from allauth.account.internal.flows.reauthentication import get_reauthentication_flows
-
-    try:
-        return [
-            {k: (list(v) if isinstance(v, list | tuple) else v) for k, v in f.items()}
-            for f in get_reauthentication_flows(user)
-        ]
-    except Exception:  # an internal API of allauth: it never blocks the answer
-        logger.exception("Non riesco a elencare i modi di conferma dell'identità")
-        return []
 
 
 # --- Requests --------------------------------------------------------------------------------

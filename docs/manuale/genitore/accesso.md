@@ -44,6 +44,10 @@ Non serve ricordare la password.
    il trattino: appena è completo, entri.
    Il codice vale 3 minuti: se scade, chiedine un altro.
 
+Non arriva niente? Guarda nella posta indesiderata, poi tocca **Cambia indirizzo** e controlla
+come l'hai scritto. L'app non dice se un indirizzo ha un account: se non sai qual è il tuo,
+chiedilo ai capi.
+
 :::{container} schermate
 ![Il codice via email sul telefono](../img/comune/accesso-codice-telefono.png){.telefono width="30%"}
 ![Il codice via email sul computer](../img/comune/accesso-codice-computer.png){.computer width="65%"}
@@ -55,7 +59,11 @@ Non serve ricordare la password.
 2. Scrivi email e password e tocca **Accedi**.
 
 Se hai dimenticato la password, tocca **Password dimenticata?**: ti arriva un'email per
-sceglierne una nuova. Se non ci riesci, chiedi a un capo dell'unità di fartela mandare.
+sceglierne una nuova. Se non arriva niente, controlla l'indirizzo che hai scritto; se non ci
+riesci, chiedi a un capo dell'unità di fartela mandare.
+
+Quando la password cambia, o si aggiunge o si toglie una passkey, ti arriva un'email che lo dice.
+Se non sei stato tu, scegli subito una nuova password e avvisa i capi.
 
 :::{container} schermate
 ![L'accesso con la password sul telefono](../img/comune/accesso-password-telefono.png){.telefono width="30%"}

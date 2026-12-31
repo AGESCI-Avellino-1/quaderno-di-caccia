@@ -68,13 +68,13 @@ def test_allineamento_e_dimensione_delle_immagini():
     height, so it never comes out stretched."""
     sporco = (
         '<p style="text-align: center; color: red">Al centro '
-        '<img src="/api/v1/immagini/a.png" width="120" height="80" style="float:left"></p>'
+        '<img src="/api/v1/immagini/0123456789abcdef0123456789abcdef.png" width="120" height="80" style="float:left"></p>'
         '<h2 style="TEXT-ALIGN:Right">Destra</h2><p style="color: red">Rosso</p>'
         '<td style="text-align: justify">x</td><div style="text-align:center">via</div>'
     )
     pulito = pulisci(sporco)
     assert '<p style="text-align: center">' in pulito
-    assert '<img src="/api/v1/immagini/a.png" width="120">' in pulito
+    assert '<img src="/api/v1/immagini/0123456789abcdef0123456789abcdef.png" width="120">' in pulito
     assert '<h2 style="text-align: right">' in pulito
     assert "<p>Rosso</p>" in pulito
     assert "color" not in pulito and "justify" not in pulito and "<div" not in pulito
@@ -306,3 +306,22 @@ def test_elenco_nell_ordine_dei_gruppi(capogruppo):
     # (DEC-421).
     spente = {"Babbo Natale segreto", "Ordini ScoutShop"}
     assert gruppi == [nome for nome, _ in GRUPPI if nome not in spente]
+
+
+@pytest.mark.parametrize(
+    "nome",
+    [
+        "../../io",
+        "..%2f..%2fio",
+        "..\\io",
+        "%2e%2e/io",
+        "0123456789abcdef0123456789abcdef.png/../../../io",
+        "0123456789abcdef0123456789abcdef.png?x=1",
+        "0123456789abcdef0123456789abcdef.png#x",
+        "0123456789abcdef0123456789abcdef.svg",
+        "logo.png",
+        "",
+    ],
+)
+def test_indirizzo_di_immagine_solo_con_un_nome_dell_app(nome):
+    assert "<img" not in pulisci(f'<p><img src="/api/v1/immagini/{nome}"></p>')

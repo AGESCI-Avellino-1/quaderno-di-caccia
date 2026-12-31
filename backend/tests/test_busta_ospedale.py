@@ -96,6 +96,7 @@ def test_schede_complete_e_registro(uscita, ragazza, genitore, capo):
     )
     collega = crea_capo("Carlo", "Collega")
     evento.partecipazioni.create(persona=collega, stato="INVITATO")
+    evento.conferme_capi.create(persona=collega)
     risposta = _client(capo).get(_url(evento))
     assert risposta.status_code == 200, risposta.content
     dati = risposta.json()
@@ -116,6 +117,21 @@ def test_schede_complete_e_registro(uscita, ragazza, genitore, capo):
             persona=persona, azione=Azione.SCARICO_OFFLINE, utente=capo.utente
         )
         assert righe.count() == 1
+
+
+def test_i_capi_non_confermati_sono_elencati(uscita, ragazza, capo):
+    evento = uscita()
+    for nome, confermato in (("Carlo", True), ("Dina", False)):
+        collega = crea_capo(nome, "Collega")
+        evento.partecipazioni.create(persona=collega, stato="INVITATO")
+        if confermato:
+            evento.conferme_capi.create(persona=collega)
+    dati = _client(capo).get(_url(evento)).json()
+    assert {p["nome"] for p in dati["persone"]} == {ragazza.nome, "Carlo"}
+    # The capo unità, of the staff, has not confirmed either.
+    mancano = {c["nome"]: c["motivo"] for c in dati["capi_senza_scheda"]}
+    assert set(mancano) == {"Dina", capo.nome}
+    assert "confermato" in mancano["Dina"]
 
 
 @pytest.mark.parametrize(

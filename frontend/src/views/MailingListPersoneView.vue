@@ -63,8 +63,9 @@ async function fai(azione: () => Promise<PersonaListe>) {
     <h1 class="h4">Indirizzi delle persone</h1>
     <p class="small fg-2">
       Quale email usa ognuno nelle mailing list. Quella che scrivi qui vale solo per le mailing
-      list: non cambia la scheda, non va a BuonaStrada e nessuno riceve avvisi. Resta nel registro
-      delle modifiche.
+      list: non cambia la scheda e non va a BuonaStrada. Un indirizzo nuovo vale quando la persona
+      apre il link che riceve lì; fino ad allora resta quello di prima. Resta nel registro delle
+      modifiche.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div class="row g-3 mb-5">
@@ -119,6 +120,17 @@ async function fai(azione: () => Promise<PersonaListe>) {
           <span v-else class="fg-danger">Senza email</span>
           <span v-if="origine(p)" class="fg-2"> · {{ origine(p) }}</span>
           <span v-if="!p.riceve" class="fg-2"> · non riceve le email, solo foto e video</span>
+        </div>
+        <div v-if="p.in_attesa" class="small" data-in-attesa>
+          Da confermare dal link ricevuto: <span class="text-break">{{ p.in_attesa }}</span>
+          <button
+            type="button"
+            class="btn btn-link btn-sm p-0 ms-3"
+            :disabled="inCorso"
+            @click="fai(() => api.annullaIndirizzoGoogle(p.persona_id))"
+          >
+            Annulla
+          </button>
         </div>
         <ul v-if="p.liste.length" class="small list-unstyled mb-0">
           <li v-for="l in p.liste" :key="l.id">

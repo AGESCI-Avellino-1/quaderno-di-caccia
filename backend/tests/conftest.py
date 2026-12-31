@@ -1,6 +1,8 @@
+import time
 from datetime import date, timedelta
 
 import pytest
+from django.core.cache import cache
 
 from apps.accounts.models import User
 from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela, RuoloAppartenenza
@@ -17,9 +19,23 @@ from apps.organizzazione.models import (
 INIZIO_ANNO = date(2025, 10, 1)
 
 
+@pytest.fixture(autouse=True)
+def cache_vuota():
+    """The limits on repeated requests count in the cache, by account."""
+    cache.clear()
+
+
 def nato_anni_fa(anni: int) -> date:
     """Birth date giving `anni` completed years today (tests must not age)."""
     return date.today() - timedelta(days=round(anni * 365.25) + 30)
+
+
+def conferma_identita(client) -> None:
+    """What allauth records at a login: `force_login` does not, and the administration panel
+    asks for a recent one."""
+    sessione = client.session
+    sessione["account_authentication_methods"] = [{"method": "password", "at": time.time()}]
+    sessione.save()
 
 
 @pytest.fixture

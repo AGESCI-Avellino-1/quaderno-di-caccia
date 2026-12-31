@@ -7,9 +7,10 @@ import io
 from datetime import date
 
 from openpyxl import Workbook
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.worksheet import Worksheet
+
+from apps.core.excel import scrivi
 
 from .censimento import COMPLETATO, INIZIATO, NON_INIZIATO, SENZA_ACCOUNT
 
@@ -64,22 +65,6 @@ QUOTA = {"PAGATA": "pagata", "DA_PAGARE": "da pagare", "NESSUNA": "non emessa"}
 LARGHEZZA_MASSIMA = 60
 
 
-def _scrivi(foglio: Worksheet, valori, grassetto: bool = False, colore: str = "") -> None:
-    """One row; a text stays text, also when it looks like a formula."""
-    numero = foglio.max_row + 1 if foglio["A1"].value is not None else 1
-    for colonna, valore in enumerate(valori, start=1):
-        cella = foglio.cell(numero, colonna)
-        if isinstance(valore, str):
-            cella.value = ILLEGAL_CHARACTERS_RE.sub("", valore)
-            cella.data_type = "s"
-        else:
-            cella.value = valore
-        cella.font = Font(bold=grassetto)
-        if colore:
-            cella.fill = PatternFill("solid", fgColor=colore)
-        cella.alignment = Alignment(vertical="top", wrap_text=isinstance(valore, str))
-
-
 def _larghezze(foglio: Worksheet, dalla_riga: int) -> None:
     for colonna in foglio.iter_cols(min_row=dalla_riga):
         larghezza = max(len(str(c.value or "")) for c in colonna) + 4
@@ -108,12 +93,12 @@ def xlsx(dati: dict, giorno: date) -> bytes:
     libro = Workbook()
     riepilogo = libro.active
     riepilogo.title = "Riepilogo"
-    _scrivi(riepilogo, [f"Censimento {dati['anno']}: situazione al {giorno:%d/%m/%Y}"], True)
+    scrivi(riepilogo, [f"Censimento {dati['anno']}: situazione al {giorno:%d/%m/%Y}"], True)
     riepilogo["A1"].alignment = Alignment(wrap_text=False)
-    _scrivi(riepilogo, RIEPILOGO, True)
+    scrivi(riepilogo, RIEPILOGO, True)
     for unita in sorted({r["unita"] for r in righe}):
-        _scrivi(riepilogo, [unita, *_conta([r for r in righe if r["unita"] == unita])])
-    _scrivi(riepilogo, ["Totale", *_conta(righe)], True)
+        scrivi(riepilogo, [unita, *_conta([r for r in righe if r["unita"] == unita])])
+    scrivi(riepilogo, ["Totale", *_conta(righe)], True)
     _larghezze(riepilogo, 2)
     prima = len(RIEPILOGO) - len(STATI) + 1
     for colonna, (_, colore, _) in enumerate(STATI.values(), start=prima):
@@ -127,7 +112,7 @@ def xlsx(dati: dict, giorno: date) -> bytes:
     riepilogo.freeze_panes = "A3"
 
     soci = libro.create_sheet("Soci")
-    _scrivi(soci, SOCI, True)
+    scrivi(soci, SOCI, True)
     for r in sorted(
         righe,
         # Who has something to complete, then who is to upload to BuonaStrada, then the others.
@@ -139,7 +124,7 @@ def xlsx(dati: dict, giorno: date) -> bytes:
             r["nome"],
         ),
     ):
-        _scrivi(
+        scrivi(
             soci,
             [
                 r["unita"],

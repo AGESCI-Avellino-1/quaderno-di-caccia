@@ -4,17 +4,28 @@ import { onMounted, ref } from 'vue'
 import { api } from '@/api/qdc'
 import { useErrore } from '@/composables/useErrore'
 import { appInstallata } from '@/pwa/installazione'
-import { attiva, chiudiInvito, invitoChiuso, notificheSupportate, permesso } from '@/pwa/notifiche'
+import {
+  attiva,
+  chiudiInvito,
+  invitoChiuso,
+  notificheSupportate,
+  permesso,
+  spenteDalServer,
+} from '@/pwa/notifiche'
 
 // A discreet invitation in the installed app (DEC-345): the system's permission is asked only
-// after a tap here or in the preferences, and it can be closed.
+// after a tap here or in the preferences, and it can be closed. It comes back when the session
+// that held the notifications has ended.
 const { errore, inCorso, esegui } = useErrore()
 const mostra = ref(false)
+const spente = ref(false)
 const chiave = ref('')
 
 onMounted(async () => {
   if (!appInstallata() || !notificheSupportate()) return
-  if (permesso() !== 'default' || invitoChiuso()) return
+  if (permesso() === 'denied' || invitoChiuso()) return
+  spente.value = await spenteDalServer().catch(() => false)
+  if (permesso() === 'granted' && !spente.value) return
   const stato = await api.statoPush().catch(() => null)
   if (!stato?.disponibili) return
   chiave.value = stato.chiave_pubblica
@@ -38,7 +49,10 @@ async function si() {
 <template>
   <div v-if="mostra" class="alert theme-primary small mb-5" role="region" aria-label="Notifiche">
     <div class="d-flex flex-wrap align-items-center gap-3">
-      <span class="flex-grow-1">
+      <span v-if="spente" class="flex-grow-1">
+        Con il nuovo accesso le notifiche su questo dispositivo si sono spente. Vuoi riattivarle?
+      </span>
+      <span v-else class="flex-grow-1">
         Vuoi ricevere le notifiche su riunioni, scadenze e avvisi? Puoi cambiare idea nelle
         preferenze.
       </span>

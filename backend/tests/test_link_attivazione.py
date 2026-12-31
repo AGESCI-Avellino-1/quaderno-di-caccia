@@ -109,6 +109,34 @@ def test_data_sbagliata_poi_il_link_non_vale_piu(capo, senza_account):
     assert mail.outbox == []
 
 
+def test_le_date_provate_insieme_si_contano_una_a_una(capo, senza_account, monkeypatch):
+    """Requests that all found the link good before the first mistake was counted."""
+    from apps.accounts import attivazione
+
+    link = _genera(capo, senza_account).json()["link"]
+    trovate = [attivazione._trova(*_parti(link)) for _ in range(8)]
+    monkeypatch.setattr(attivazione, "_trova", lambda *args: trovate.pop())
+    sbagliata = senza_account.data_nascita - timedelta(days=1)
+    risposte = [_usa(link, sbagliata).json()["detail"] for _ in range(7)]
+    assert sum("non corrisponde" in r for r in risposte) == attivazione.DATE_MASSIME
+    assert _usa(link, senza_account.data_nascita).status_code == 400
+    assert LinkAttivazione.objects.get().date_sbagliate == attivazione.DATE_MASSIME
+
+
+def test_un_link_prova_pochi_indirizzi(capo, senza_account, genitore):
+    from apps.accounts.attivazione import INDIRIZZI_MASSIMI
+
+    link = _genera(capo, senza_account).json()["link"]
+    # The refused ones count too.
+    assert _usa(link, senza_account.data_nascita, genitore.utente.email).status_code == 400
+    for i in range(INDIRIZZI_MASSIMI - 1):
+        assert _usa(link, senza_account.data_nascita, f"n{i}@example.invalid").status_code == 200
+    for email in (genitore.utente.email, "nuovo@example.invalid"):
+        risposta = _usa(link, senza_account.data_nascita, email)
+        assert risposta.status_code == 400 and "troppi indirizzi" in risposta.json()["detail"]
+    assert len(mail.outbox) == INDIRIZZI_MASSIMI - 1
+
+
 def test_email_gia_usata(capo, senza_account, genitore):
     link = _genera(capo, senza_account).json()["link"]
     assert (

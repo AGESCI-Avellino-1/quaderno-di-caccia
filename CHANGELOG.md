@@ -5,6 +5,38 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.38.0 — 31 dicembre 2026
+
+### Novità
+
+**Correzioni di sicurezza, seconda parte**: consigliamo a tutti i gruppi di aggiornare appena possibile.
+
+**Rientrare nell'app**: con questa versione può servire un nuovo accesso. I dati e le modifiche non ancora inviate restano sul telefono. Se le notifiche si spengono, l'app propone di riattivarle.
+
+**Capi al campo**: la scheda sanitaria di un capo, anche nella busta per l'ospedale, si legge solo se quel capo ha confermato che partecipa, dalla pagina dell'evento. Può confermare anche un capogruppo per lui.
+
+**Avvisi**: i capigruppo ricevono un'email e una notifica quando cambiano l'IBAN, PayPal o il server della posta. Chi cambia password o passkey riceve un'email.
+
+**Mailing list**: un nuovo indirizzo vale solo dopo che la persona ha aperto il link ricevuto per email, entro 3 giorni.
+
+**Verifica di cassa**: se registri un movimento con una data precedente all'ultima verifica, l'app lo dice e la cassa resta **Da verificare di nuovo** fino alla prossima.
+
+**Anno chiuso**: blocca anche date, luogo, inviti, presenze e verbali degli eventi di quell'anno. Le quote già emesse si possono sempre pagare.
+
+**Fascicolo completo**: prima di scaricarlo, il capogruppo vede l'elenco delle voci che di solito il ragazzo e i genitori non leggono.
+
+**Pannello di amministrazione**: si apre solo dall'app e chiede di confermare chi sei.
+
+**Documenti sulla cartella Drive**: quelli nuovi vanno in due sottocartelle, e i nomi dei documenti sanitari non dicono più di chi sono.
+
+### Aggiornare
+
+- Prima dei prossimi campi e uscite, chiedi ai capi di confermare che partecipano: vale anche per gli eventi già in programma.
+- Dopo l'aggiornamento lancia `scripts/permessi.sh`, senza sudo: toglie agli altri utenti del server l'accesso alle chiavi. Dagli aggiornamenti successivi parte da solo.
+- Se aggiorni dalla pagina dell'app, rilancia una volta `sudo scripts/installa-servizio.sh`.
+- Controlla chi è membro del Drive condiviso: può aprire tutti i file salvati dall'app. Vedi la guida, pagina **Archivio**.
+- I backup non contengono più gli accessi aperti: dopo un ripristino tutti devono entrare di nuovo.
+
 ## 2.37.1 — 31 dicembre 2026
 
 ### Novità

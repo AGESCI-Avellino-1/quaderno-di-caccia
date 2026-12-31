@@ -10,6 +10,7 @@ from datetime import date, timedelta
 import pytest
 from django.contrib.sessions.backends.db import SessionStore
 from django.core import mail
+from django.core.exceptions import ValidationError
 from django.test import Client
 from django.utils import timezone
 
@@ -184,6 +185,8 @@ def test_dati_non_validi(codice_reparto, coca, capogruppo, ragazza):
     client = Client()
     assert _post(client, url, _dati_figlio(codice_fiscale="X")).status_code == 400
     assert _post(client, url, _dati_figlio(genitore_codice_fiscale="")).status_code == 400
+    for nome in ("Vieni su esempio.it", "https://esempio", "a@esempio"):
+        assert "solo il nome" in _post(client, url, _dati_figlio(nome=nome)).json()["detail"]
     gia = _dati_figlio(codice_fiscale="RSSGLI13E50A509A")
     ragazza.codice_fiscale = "RSSGLI13E50A509A"
     ragazza.save()
@@ -196,10 +199,13 @@ def test_dati_non_validi(codice_reparto, coca, capogruppo, ragazza):
 # --- Approval ----------------------------------------------------------------------------
 
 
-def test_lo_staff_approva_e_nasce_il_socio_provvisorio(richiesta, capo, reparto):
+def test_lo_staff_approva_e_nasce_il_socio_provvisorio(
+    richiesta, capo, reparto, django_capture_on_commit_callbacks
+):
     url = f"/api/v1/iscrizioni/{richiesta.pk}/approva"
     assert _post(_client(capo), url).status_code == 400  # a deadline is needed
-    approvata = _post(_client(capo), url, {"scadenza_completamento": TRA_UN_MESE.isoformat()})
+    with django_capture_on_commit_callbacks(execute=True):
+        approvata = _post(_client(capo), url, {"scadenza_completamento": TRA_UN_MESE.isoformat()})
     assert approvata.status_code == 200
     assert approvata.json()["stato"] == "APPROVATA"
 
@@ -219,14 +225,38 @@ def test_lo_staff_approva_e_nasce_il_socio_provvisorio(richiesta, capo, reparto)
     assert email.to == ["luigi.bianco@example.invalid"] and "accolta" in email.subject
 
 
-def test_rifiuto_con_motivo(richiesta, capo):
+def test_rifiuto_con_motivo(richiesta, capo, django_capture_on_commit_callbacks):
     url = f"/api/v1/iscrizioni/{richiesta.pk}/rifiuta"
     assert _post(_client(capo), url, {"motivo": " "}).status_code == 400
-    assert _post(_client(capo), url, {"motivo": "Reparto al completo"}).json()["stato"] == (
-        "RIFIUTATA"
-    )
+    with django_capture_on_commit_callbacks(execute=True):
+        rifiutata = _post(_client(capo), url, {"motivo": "Reparto al completo"})
+    assert rifiutata.json()["stato"] == "RIFIUTATA"
     assert "Reparto al completo" in mail.outbox[0].body
     assert not Persona.objects.filter(codice_fiscale=CF_FIGLIO).exists()
+
+
+def test_accogliere_e_tutto_o_niente(richiesta, capo, monkeypatch):
+    prima = Persona.objects.count()
+
+    def rotto(*args, **kwargs):
+        raise RuntimeError("errore a metà")
+
+    monkeypatch.setattr(servizi, "aggiorna_stato", rotto)
+    with pytest.raises(RuntimeError):
+        servizi.approva(richiesta, capo.utente, TRA_UN_MESE)
+    richiesta.refresh_from_db()
+    assert richiesta.stato == "IN_ATTESA" and Persona.objects.count() == prima
+    assert mail.outbox == []
+
+
+def test_una_decisione_sola(richiesta, capo, capogruppo):
+    """Who opened the request before it was decided finds it decided."""
+    copia = type(richiesta).objects.get(pk=richiesta.pk)
+    servizi.approva(richiesta, capo.utente, TRA_UN_MESE)
+    with pytest.raises(ValidationError, match="già stata decisa"):
+        servizi.rifiuta(copia, capogruppo.utente, "Reparto al completo")
+    copia.refresh_from_db()
+    assert copia.stato == "APPROVATA" and not copia.motivo_rifiuto
 
 
 def test_chi_approva(richiesta, capo, capogruppo, coca, genitore, estraneo):

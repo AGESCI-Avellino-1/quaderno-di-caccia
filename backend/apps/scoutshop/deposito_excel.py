@@ -7,14 +7,14 @@ column has what the stock held at the download: a cell left as it was is no chan
 stock moved since; one changed on a stock that moved is told in the preview."""
 
 import io
-import zipfile
 from datetime import date
 
 from django.core.exceptions import ValidationError
 from openpyxl import Workbook, load_workbook
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.styles import Alignment, Font, PatternFill
 
+from apps.core.compressi import controlla_zip
+from apps.core.excel import aggiungi, scrivi_cella
 from apps.organizzazione.models import Unita
 
 from . import deposito
@@ -32,18 +32,13 @@ INTESTAZIONE = (
 NASCOSTE = ("A", "B", "C")
 DA_COMPILARE = PatternFill("solid", fgColor="FFF2A8")
 MASSIMO_FILE = 5 * 1024**2
-MASSIMO_APERTO = 50 * 1024**2
 MASSIMO_RIGHE = 5000
+# Rows looked at in a sheet, the empty ones too: an editor may leave many after the last.
+MASSIMO_RIGHE_LETTE = 100_000
 NON_VALIDO = (
     "Non riconosco il file: scaricalo da questa pagina, scrivi i pezzi e ricaricalo in formato "
     ".xlsx."
 )
-
-
-def _testo(cella, valore: str) -> None:
-    """A text stays text, also when it looks like a formula."""
-    cella.value = ILLEGAL_CHARACTERS_RE.sub("", valore)
-    cella.data_type = "s"
 
 
 def _segno(unita: Unita | None) -> str:
@@ -62,11 +57,11 @@ def crea(unita: Unita | None, giorno: date) -> bytes:
         "Non cambiare le altre colonne. Poi salva e carica il file nella pagina Deposito:",
         "prima di scrivere qualcosa l'app ti mostra le differenze.",
     ):
-        guida.append([riga])
+        aggiungi(guida, [riga])
     guida["A1"].font = Font(bold=True)
     guida.column_dimensions["A"].width = 95
     # Which stock the file is of, checked when it comes back.
-    _testo(guida["B1"], _segno(unita))
+    scrivi_cella(guida["B1"], _segno(unita))
     guida.column_dimensions["B"].hidden = True
     righe = deposito.contenuto(unita)
     for categoria, nome in CategoriaShop.choices:
@@ -80,11 +75,11 @@ def crea(unita: Unita | None, giorno: date) -> bytes:
             cella.alignment = Alignment(wrap_text=True, vertical="top")
         for numero, r in enumerate(della_categoria, start=2):
             pezzi = r["pezzi"] if r["contato"] else None
-            _testo(foglio.cell(numero, 1), f"{r['articolo_id']}|{r['taglia']}")
+            scrivi_cella(foglio.cell(numero, 1), f"{r['articolo_id']}|{r['taglia']}")
             foglio.cell(numero, 2, r["pezzi"])
             foglio.cell(numero, 3, r["soglia"])
-            _testo(foglio.cell(numero, 4), r["nome_articolo"])
-            _testo(foglio.cell(numero, 5), r["taglia"])
+            scrivi_cella(foglio.cell(numero, 4), r["nome_articolo"])
+            scrivi_cella(foglio.cell(numero, 5), r["taglia"])
             foglio.cell(numero, 6, pezzi).fill = DA_COMPILARE
             foglio.cell(numero, 7, r["soglia"]).fill = DA_COMPILARE
         for colonna in NASCOSTE:
@@ -102,15 +97,30 @@ def _apri(contenuto: bytes):
     if len(contenuto) > MASSIMO_FILE:
         raise ValidationError("Il file è troppo grande: il massimo è 5 MB.")
     try:
-        with zipfile.ZipFile(io.BytesIO(contenuto)) as archivio:
-            aperto = sum(f.file_size for f in archivio.infolist())
-        if aperto > MASSIMO_APERTO:
-            raise ValidationError("Il file è troppo grande.")
+        controlla_zip(contenuto)
         return load_workbook(io.BytesIO(contenuto), read_only=True, data_only=True)
     except ValidationError:
         raise
     except Exception as errore:  # noqa: BLE001 - any broken file is the same answer
         raise ValidationError(NON_VALIDO) from errore
+
+
+def _righe(foglio) -> list[tuple[int, tuple]]:
+    """The rows under the header that hold something, with their number."""
+    troppe = ValidationError(
+        f"Foglio {foglio.title}: ci sono troppe righe, al massimo {MASSIMO_RIGHE}. Scarica di "
+        "nuovo il file da questa pagina e scrivi lì i pezzi."
+    )
+    righe = []
+    tutte = foglio.iter_rows(max_row=MASSIMO_RIGHE_LETTE + 1, max_col=7, values_only=True)
+    for numero, celle in enumerate(tutte, start=1):
+        if numero > MASSIMO_RIGHE_LETTE:
+            raise troppe
+        if numero > 1 and any(c is not None for c in celle):
+            if len(righe) == MASSIMO_RIGHE:
+                raise troppe
+            righe.append((numero, celle))
+    return righe
 
 
 def _numero(valore, dove: str) -> int | None:
@@ -135,11 +145,9 @@ def leggi(contenuto: bytes, unita: Unita | None) -> dict:
     try:
         prima_riga = next(libro["Istruzioni"].iter_rows(max_row=1, max_col=2, values_only=True))
         segno = prima_riga[1]
-        fogli = [
-            (f.title, list(f.iter_rows(max_row=MASSIMO_RIGHE, max_col=7, values_only=True)))
-            for f in libro
-            if f.title != "Istruzioni"
-        ]
+        fogli = [(f.title, _righe(f)) for f in libro if f.title != "Istruzioni"]
+    except ValidationError:
+        raise
     except Exception as errore:  # noqa: BLE001
         raise ValidationError(NON_VALIDO) from errore
     if not isinstance(segno, str) or not segno.startswith("QDC-DEPOSITO-"):
@@ -153,10 +161,8 @@ def leggi(contenuto: bytes, unita: Unita | None) -> dict:
     non_riconosciute = 0
     viste = set()
     for foglio, righe in fogli:
-        for numero, celle in enumerate(righe[1:], start=2):
+        for numero, celle in righe:
             celle = (*celle, *(None,) * (7 - len(celle)))
-            if all(c is None for c in celle):
-                continue
             articolo, _, taglia = str(celle[0] or "").partition("|")
             riga = ora.get((int(articolo), taglia)) if articolo.isdecimal() else None
             if riga is None:

@@ -33,3 +33,12 @@ def descrizione_cliente(username, ip_address, user_agent, path_info, request) ->
     if isinstance(path_info, (tuple, list)):
         path_info = path_info[0] if path_info else ""
     return f'{{ip_address: "{ip_address}", path_info: "{path_info}"}}'
+
+
+def account_del_tentativo(request, credenziali: dict | None = None) -> str | None:
+    """The account of a login attempt, for axes: Django's own backends call the address
+    `username`, allauth `email`. Always in lower case, or each way of writing it would have its
+    own number of attempts."""
+    dati = credenziali or getattr(request, "POST", {})
+    nome = dati.get("email") or dati.get("username")
+    return nome.strip().lower() if isinstance(nome, str) else None

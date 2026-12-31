@@ -81,6 +81,7 @@ l'app aggiorna da sola il database alla sua versione, ma non può tornare indiet
 
 7. Controlla: entra nell'app, apri la scheda di una persona e un modulo firmato o una foto.
 
-I telefoni restano collegati: le sessioni e i dispositivi sono nel backup. Un dispositivo
+Dopo un ripristino tutti devono entrare di nuovo: gli accessi aperti non sono nel backup, i
+dispositivi registrati sì. Un dispositivo
 registrato dopo il backup, invece, non esiste più sul server: alla prossima apertura l'app su
 quel telefono si cancella e chiede di entrare di nuovo.

@@ -18,6 +18,7 @@ from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.anagrafica.servizi import con_unita
 from apps.core.anno import AnnoAssociativo
 from apps.core.dataora import DataOra
+from apps.core.excel import aggiungi
 from apps.eventi import avvisi as avvisi_eventi
 from apps.eventi.models import Evento, Livello, StatoPartecipazione, TipoEvento
 from apps.organizzazione.models import Branca, TipoUnita
@@ -1440,7 +1441,7 @@ def partecipante(request, evento_id: int, dati: PartecipazioneIn):
                 _cassa_di_gruppo(dati.cassa_id),
             )
         else:
-            servizi.togli_partecipazione(evento, persona)
+            _esegui(servizi.togli_partecipazione, evento, persona)
     return _dettaglio(request, evento)
 
 
@@ -1478,11 +1479,12 @@ def formazione_xlsx(request, anno: int | None = None):
     libro = Workbook()
     foglio = libro.active
     foglio.title = "Formazione capi"
-    foglio.append(["Capo", "Evento", "Dal", "Al", "Località", "Tipo di campo", "Quota versata"])
+    aggiungi(foglio, ["Capo", "Evento", "Dal", "Al", "Località", "Tipo di campo", "Quota versata"])
     for cella in foglio[1]:
         cella.font = Font(bold=True)
     for r in servizi.formazione_capi(anno):
-        foglio.append(
+        aggiungi(
+            foglio,
             [
                 r["persona"],
                 r["evento"],
@@ -1491,7 +1493,7 @@ def formazione_xlsx(request, anno: int | None = None):
                 r["luogo"],
                 r["tipo_campo"],
                 r["quota_versata"],
-            ]
+            ],
         )
     for colonna in foglio.columns:
         larghezza = max(len(str(c.value or "")) for c in colonna)

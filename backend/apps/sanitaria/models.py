@@ -238,6 +238,8 @@ class AllegatoSanitario(ModelloTracciato):
     # The file on the group's Drive, read again only for the envelope for the hospital
     # (DEC-595); empty for those saved before, found by name the first time.
     id_drive = models.CharField(max_length=100, blank=True)
+    # Its neutral name there; empty for those saved before, named after the person.
+    nome_drive = models.CharField(max_length=100, blank=True)
 
     class Meta:
         verbose_name = "allegato della scheda sanitaria"

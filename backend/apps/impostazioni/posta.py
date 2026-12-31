@@ -33,8 +33,9 @@ SEMPRE = {
     "reimposta_password",
     "verifica_email_registrazione",
     "verifica_email",
+    "conferma_mailing_list",
     "account_esistente",
-    "account_sconosciuto",
+    "avviso_account",
     "invito",
     "iscrizione_accolta",
     "iscrizione_rifiutata",
@@ -50,6 +51,7 @@ SEMPRE = {
     "account_figlio",
     "password_figlio",  # DEC-576
     "azione_amministratore",  # DEC-577
+    "impostazioni_cambiate",
     "promemoria_verbale",
     "convocazione_riunione",
     "documento_in_scadenza",
@@ -81,8 +83,9 @@ SUBITO = {
     "reimposta_password",
     "verifica_email_registrazione",
     "verifica_email",
+    "conferma_mailing_list",
     "account_esistente",
-    "account_sconosciuto",
+    "avviso_account",
     "account_modificato",
     "attivazione_account",
     # Right after the draw: whoever has no account learns it only from here (DEC-422).
@@ -136,9 +139,16 @@ def _filtra(email, accesi: set[str], scartate: dict[str, int]):
     return email
 
 
-def connessione(imp):
+def _del_server(attesa: int | None):
+    server = mailers["reale"]
+    if attesa is not None and hasattr(server, "timeout"):
+        server.timeout = attesa
+    return server
+
+
+def connessione(imp, attesa: int | None = None):
     """Gmail once linked (DEC-278), the SMTP server of the settings, or the server's
-    configuration (DEC-277)."""
+    configuration (DEC-277). `attesa`: the seconds to wait for its answer, if not the usual."""
     from . import segreti
     from .models import ModoInvio, SicurezzaSmtp
 
@@ -146,10 +156,10 @@ def connessione(imp):
         if imp.gmail_refresh_token:
             from .gmail import GmailBackend
 
-            return GmailBackend(imp)
-        return mailers["reale"]
+            return GmailBackend(imp, attesa)
+        return _del_server(attesa)
     if not imp.smtp_host:
-        return mailers["reale"]
+        return _del_server(attesa)
     return SmtpBackend(
         alias="impostazioni",
         host=imp.smtp_host,
@@ -158,7 +168,7 @@ def connessione(imp):
         password=segreti.decifra(imp.smtp_password) or "",
         use_tls=imp.smtp_sicurezza == SicurezzaSmtp.STARTTLS,
         use_ssl=imp.smtp_sicurezza == SicurezzaSmtp.SSL,
-        timeout=20,
+        timeout=attesa or 20,
     )
 
 
@@ -178,7 +188,7 @@ def mittente_di(imp) -> str:
     return ""
 
 
-def _senza_interni(email_messages):
+def senza_interni(email_messages):
     """Never to the internal address of an account without an email (DEC-530): nobody
     receives it; an email left with nobody goes nowhere."""
     from apps.accounts.senza_email import e_interno
@@ -196,7 +206,7 @@ class PostaQdC(BaseEmailBackend):
 
         imp = Impostazioni.carica()
         if imp.email_di_prova_attiva():
-            email_messages = list(_senza_interni(email_messages))
+            email_messages = list(senza_interni(email_messages))
             for email in email_messages:
                 email.extra_headers.pop(INTESTAZIONE_TIPO, None)
             return mailers["mailpit"].send_messages(email_messages)
@@ -205,7 +215,7 @@ class PostaQdC(BaseEmailBackend):
         accesi = imp.email_accese()
         scartate: dict[str, int] = {}
         da_inviare = []
-        for email in _senza_interni(email_messages):
+        for email in senza_interni(email_messages):
             tipo = email.extra_headers.get(INTESTAZIONE_TIPO, "")
             if tenuta := _filtra(email, accesi, scartate):
                 da_inviare.append((tenuta, tipo))

@@ -480,6 +480,9 @@
   "coca": "capogruppo ae_gruppo",
   "reparto": "capogruppo ae_gruppo capo_unita staff"
  },
+ "puo_aprire_pannello": {
+  "": "amministratore_capo amministratore"
+ },
  "puo_assegnare_parti_del_conto": {
   "": "capogruppo ae_gruppo tesoriere_gruppo"
  },
@@ -589,6 +592,17 @@
  },
  "puo_condividere_lista_attesa": {
   "": "capogruppo ae_gruppo capo_unita staff staff_altra_unita staff_clan capo_senza_servizio tesoriere_gruppo delegato_censimenti amministratore_capo capo_in_attesa ex_capo amministratore tesoriere_rs rs_maggiorenne csq vcsq ragazzo genitore genitore_di_maggiorenne ex_socio estraneo"
+ },
+ "puo_confermare_capo": {
+  "capo_senza_servizio a evento_di_gruppo": "nessuno",
+  "capo_senza_servizio a riunione_staff": "nessuno",
+  "capo_senza_servizio a uscita_reparto": "nessuno",
+  "ragazzo a evento_di_gruppo": "nessuno",
+  "ragazzo a riunione_staff": "nessuno",
+  "ragazzo a uscita_reparto": "nessuno",
+  "staff_altra_unita a evento_di_gruppo": "nessuno",
+  "staff_altra_unita a riunione_staff": "nessuno",
+  "staff_altra_unita a uscita_reparto": "capogruppo ae_gruppo staff_altra_unita"
  },
  "puo_configurare_carte": {
   "": "capogruppo ae_gruppo"

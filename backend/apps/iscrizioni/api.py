@@ -13,9 +13,9 @@ from django.utils import timezone
 from ninja import File, Form, Router, Schema, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.anagrafica.models import RuoloAppartenenza
+from apps.core.limiti import limiti
 from apps.documenti import criteri
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
@@ -38,7 +38,7 @@ from .models import (
 router = Router(tags=["iscrizioni"])
 
 # Codes can be guessed only by trying: few attempts per hour from the same address.
-LIMITI = [AnonRateThrottle("30/h"), AuthRateThrottle("60/h")]
+LIMITI = limiti("iscrizione", "30/h", "60/h")
 CHIAVE_SESSIONE_ISCRIZIONE = servizi.CHIAVE_SESSIONE_ISCRIZIONE
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 

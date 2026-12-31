@@ -19,5 +19,5 @@ class GruppiGoogleConfig(AppConfig):
             models.Lista, exclude_fields=["aggiornata_il", "problema", "da_impostare"]
         )
         # Whoever changes an address, also for someone else: only here, nobody is told.
-        auditlog.register(models.SceltaPersona)
+        auditlog.register(models.SceltaPersona, exclude_fields=["in_attesa_impronta"])
         auditlog.register(models.Uscita)

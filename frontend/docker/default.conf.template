@@ -6,6 +6,12 @@ map $http_x_forwarded_proto $qdc_proto {
     ""      $scheme;
 }
 
+# Who the limits count for: the address the proxy on the host saw, the last one it added.
+map $http_x_forwarded_for $qdc_cliente {
+    default             $remote_addr;
+    "~([^,\s]+)\s*$"    $1;
+}
+
 server {
     listen 80;
     server_name _;

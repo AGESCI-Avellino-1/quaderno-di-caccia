@@ -15,7 +15,7 @@ from apps.organizzazione.models import Squadriglia, TipoUnita, Unita
 from apps.permessi import policy
 
 from . import turni, turni_gruppo
-from .api import EventoOut, _evento_out
+from .api import EventoOut, _anno_aperto, _evento_out
 from .models import (
     MembroSestiglia,
     PeriodoCambiato,
@@ -149,6 +149,7 @@ def cambia_turno(request, evento_id: int, dati: CambioTurno):
         raise HttpError(400, "Questa riunione non ha questo turno.")
     if not policy.puo_gestire_turni(request.auth, conf.unita):
         raise HttpError(403, "I turni li stabilisce lo staff dell'unità.")
+    _anno_aperto(evento.inizio)
     gruppi = {turni.chiave(g): g for g in turni.gruppi(conf)}
     with transaction.atomic():
         TurnoCambiato.objects.filter(evento=evento, turno=dati.turno).delete()

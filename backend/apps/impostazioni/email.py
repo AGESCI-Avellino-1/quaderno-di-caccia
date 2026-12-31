@@ -24,7 +24,7 @@ from apps.core.anno import AnnoAssociativo
 from . import segnaposto as sp
 from .html import IMMAGINI_AVVISO, in_testo, per_email, pulisci
 from .models import Impostazioni, ModelloEmail
-from .posta import INTESTAZIONE_TIPO
+from .posta import INTESTAZIONE_TIPO, mittente_di, senza_interni
 
 logger = logging.getLogger(__name__)
 
@@ -337,6 +337,26 @@ def invia(chiave: str, valori: dict[str, str], destinatari, **opzioni) -> int:
     """One message per address, sent together."""
     messaggi = [messaggio(chiave, valori, a, **opzioni) for a in sorted(set(destinatari)) if a]
     return mailers.default.send_messages(messaggi) if messaggi else 0
+
+
+def invia_comunque(chiave: str, valori: dict[str, str], destinatari) -> bool:
+    """A notice of something already done, which a mail server that does not answer must not
+    stop: what does not go now waits in the queue. True: it went (or there was nobody)."""
+    from . import coda
+
+    try:
+        invia(chiave, valori, destinatari)
+    except Exception as errore:  # noqa: BLE001 - whatever the server answers
+        # The error's kind only: its text may carry an address.
+        logger.warning("Avviso non inviato, messo in coda: %s", type(errore).__name__)
+        messaggi = [messaggio(chiave, valori, a) for a in sorted(set(destinatari)) if a]
+        mittente = mittente_di(Impostazioni.carica())
+        for email in messaggi:
+            email.extra_headers.pop(INTESTAZIONE_TIPO, None)
+            email.from_email = mittente or email.from_email
+        coda.accoda([(email, chiave) for email in senza_interni(messaggi)])
+        return False
+    return True
 
 
 # --- A saved template to fix -----------------------------------------------------------------

@@ -12,6 +12,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import Client
 from django.utils import timezone
+from openpyxl import load_workbook
 
 from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
 from apps.buonacaccia import servizi
@@ -631,6 +632,11 @@ def test_formazione_capi_per_la_zona(capogruppo, capo, altro_capo):
     assert (riga["luogo"], riga["quota_versata"]) == ("Sorrento", "120.00")
     foglio = _client(capogruppo).get(f"/api/v1/buonacaccia/formazione.xlsx?anno={anno}")
     assert foglio.status_code == 200 and foglio.content[:2] == b"PK"
+    # A text that looks like a formula stays a text.
+    Evento.objects.filter(pk=evento.pk).update(luogo="=1+1\x0b")
+    foglio = _client(capogruppo).get(f"/api/v1/buonacaccia/formazione.xlsx?anno={anno}")
+    cella = load_workbook(io.BytesIO(foglio.content)).active["E2"]
+    assert (cella.value, cella.data_type) == ("=1+1", "s")
     # In the capo's own calendar, whatever the view.
     from apps.eventi.calendario import eventi_del_calendario
 

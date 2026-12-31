@@ -76,8 +76,16 @@ def rifiuta(allegato: AllegatoSanitario, utente, motivo: str) -> None:
     )
 
 
+def nome_neutro(allegato: AllegatoSanitario) -> str:
+    """The name on the Drive: neither whose it is nor which document. The app knows."""
+    return f"documento-{allegato.pk}{ESTENSIONI.get(allegato.tipo_contenuto, '')}"
+
+
 def nome_sul_drive(allegato: AllegatoSanitario) -> str:
-    """The name when it is saved, today; of a document already saved, the one it was given."""
+    """The name of a document already saved there. Before the neutral ones it told the person,
+    the document and the day."""
+    if allegato.nome_drive:
+        return allegato.nome_drive
     p = allegato.persona
     estensione = ESTENSIONI.get(allegato.tipo_contenuto, "")
     giorno = timezone.localdate(allegato.verificato_il or timezone.now())
@@ -112,6 +120,7 @@ def conferma(
     salvato_su: str,
     firmata_il: date | None = None,
     id_drive: str = "",
+    nome_drive: str = "",
 ) -> AllegatoSanitario:
     """The capo saved the document: the server forgets the file. For the signed form the
     date of the signature goes on the medical form (DEC-52)."""
@@ -128,6 +137,7 @@ def conferma(
     allegato.verificato_da = utente
     allegato.salvato_su = salvato_su
     allegato.id_drive = id_drive
+    allegato.nome_drive = nome_drive
     allegato.save()
     return allegato
 
@@ -143,7 +153,14 @@ def salva_sul_drive(allegato: AllegatoSanitario, utente, firmata_il: date | None
     with allegato.file.open("rb") as f:
         contenuto = f.read()
     try:
-        salvato = drive.carica(nome_sul_drive(allegato), contenuto, allegato.tipo_contenuto)
+        salvato = drive.carica(
+            nome_neutro(allegato),
+            contenuto,
+            allegato.tipo_contenuto,
+            sottocartella=drive.CARTELLA_SANITARI,
+        )
     except drive.ErroreDrive as errore:
         raise ValidationError(str(errore)) from errore
-    return conferma(allegato, utente, SalvatoSu.DRIVE, firmata_il, salvato["id"])
+    return conferma(
+        allegato, utente, SalvatoSu.DRIVE, firmata_il, salvato["id"], nome_neutro(allegato)
+    )

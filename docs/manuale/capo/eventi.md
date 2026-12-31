@@ -60,7 +60,7 @@ Per il resto è un evento come gli altri: quota anche a rate, budget, presenze e
 staff delle unità: contano come staff, anche nel budget, solo i capi che hai invitato. Le
 **schede sanitarie** dei ragazzi/e invitati le stampa chi gestisce l'evento; quelle dei capi
 invitati i capigruppo e, per un campo o un'uscita, chi lo gestisce da tre giorni prima della
-partenza al giorno dopo la fine. Per quei giorni c'è anche la
+partenza al giorno dopo la fine, se quei capi [hanno confermato](campo.md#i-capi-che-partecipano). Per quei giorni c'è anche la
 [busta per l'ospedale](campo.md#la-busta-per-lospedale).
 
 Per aggiungere o togliere qualcuno apri l'evento e, in **Partecipanti**, tocca **Cambia i

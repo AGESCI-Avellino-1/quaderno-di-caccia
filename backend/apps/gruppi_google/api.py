@@ -7,8 +7,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import transaction
 from django.shortcuts import get_object_or_404
-from ninja import Router, Schema
+from ninja import Router, Schema, Status
 from ninja.errors import HttpError
+from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.accounts.senza_email import e_interno
 from apps.anagrafica.models import Persona
@@ -16,7 +17,7 @@ from apps.impostazioni import funzioni
 from apps.organizzazione.models import BRANCA_DEL_TIPO, Branca, TipoUnita, Unita
 from apps.permessi import policy
 
-from . import membri, servizi
+from . import membri, nuovo_indirizzo, servizi
 from .google import ErroreGoogle, Google, configurato
 from .models import (
     PER_CHI_LEGGE,
@@ -30,6 +31,20 @@ from .models import (
 )
 
 router = Router(tags=["gruppi Google"])
+
+
+class _Conferme(AuthRateThrottle):
+    """Each new address receives an email: not many from the same account."""
+
+    scope = "mailing_list_conferme"
+
+
+class _Assistenza(AuthRateThrottle):
+    scope = "mailing_list_assistenza"
+
+
+class _Aperture(AnonRateThrottle):
+    scope = "mailing_list_aperture"
 
 
 def _richiedi_gestione(user) -> None:
@@ -323,6 +338,8 @@ class PersonaListe(Schema):
     origine: str
     indirizzo_app: str
     riceve: bool
+    # A new one, not used until its mailbox confirms it.
+    in_attesa: str = ""
     modificata_da: str = ""
     modificata_il: datetime | None = None
     liste: list[NellaLista]
@@ -362,6 +379,7 @@ class _Elenco:
             "origine": origine or ("APP" if dell_app else ""),
             "indirizzo_app": dell_app,
             "riceve": scelta.riceve if scelta else True,
+            "in_attesa": nuovo_indirizzo.in_attesa(scelta),
             "liste": [
                 self._stato(x, persona, indirizzo)
                 for x in self.liste
@@ -452,16 +470,54 @@ def _indirizzo_valido(testo: str) -> str:
     return indirizzo
 
 
-def _salva_scelta(persona: Persona, user, per_assistenza: bool, **valori) -> None:
+def _salva_scelta(persona: Persona, user, per_assistenza: bool, indirizzo: str, **valori) -> None:
+    """The app's address, or the one in use, counts at once; a new one after its confirmation."""
     scelta = SceltaPersona.objects.filter(persona=persona).first() or SceltaPersona(persona=persona)
-    if "indirizzo" in valori and valori["indirizzo"] != scelta.indirizzo:
-        # Whose the address is: a choice about the emails does not change it.
-        scelta.per_assistenza = per_assistenza and bool(valori["indirizzo"])
-        scelta.modificata_da = user
     for campo, valore in valori.items():
         setattr(scelta, campo, valore)
-    scelta.save()
+    dell_app = membri.indirizzo_dell_app(
+        persona, Configurazione.carica().dominio, persona.pk in membri.capi_attivi()
+    )
+    if indirizzo and indirizzo not in (scelta.indirizzo.lower(), dell_app):
+        nuovo_indirizzo.chiedi(scelta, indirizzo, user, per_assistenza)
+    else:
+        if indirizzo != scelta.indirizzo.lower():
+            # Whose the address is: a choice about the emails does not change it.
+            scelta.per_assistenza = per_assistenza and bool(indirizzo)
+            scelta.modificata_da = user
+            scelta.indirizzo = indirizzo
+            nuovo_indirizzo.annulla(scelta)
+        scelta.save()
     servizi.in_sottofondo(servizi.aggiorna_tutte)
+
+
+def _togli_attesa(persona: Persona) -> None:
+    for scelta in SceltaPersona.objects.filter(persona=persona):
+        nuovo_indirizzo.annulla(scelta)
+        scelta.save()
+
+
+class SegretoIn(Schema):
+    segreto: str
+
+
+@router.post(
+    "/gruppi-google/indirizzo/conferma",
+    response={204: None},
+    auth=None,
+    throttle=[_Aperture("60/h")],
+)
+def conferma_indirizzo(request, dati: SegretoIn):
+    """From the page of the link, with its button: who opens it may have no account."""
+    funzioni.richiedi(funzioni.GRUPPI_GOOGLE)
+    if not nuovo_indirizzo.conferma(dati.segreto):
+        raise HttpError(
+            422,
+            "Questo link non vale più: è scaduto, è già stato usato o è stato chiesto un altro "
+            "indirizzo. Per averne uno nuovo scrivi di nuovo l'email nelle mailing list dell'app.",
+        )
+    servizi.in_sottofondo(servizi.aggiorna_tutte)
+    return Status(204, None)
 
 
 class IndirizzoIn(Schema):
@@ -469,9 +525,12 @@ class IndirizzoIn(Schema):
     indirizzo: str
 
 
-@router.put("/gruppi-google/persone/{persona_id}", response=PersonaListe)
+@router.put(
+    "/gruppi-google/persone/{persona_id}", response=PersonaListe, throttle=[_Assistenza("100/h")]
+)
 def scrivi_indirizzo(request, persona_id: int, dati: IndirizzoIn):
-    """In the person's place, for assistance: nobody is told, only the register keeps it."""
+    """In the person's place, for assistance: only the register keeps it. A new address
+    receives the link to confirm it, as when the person writes it."""
     _richiedi_gestione(request.auth)
     persona = get_object_or_404(Persona, pk=persona_id)
     _una_persona(persona)
@@ -482,6 +541,15 @@ def scrivi_indirizzo(request, persona_id: int, dati: IndirizzoIn):
 class RimettiIn(Schema):
     # The person asked for it, also in words.
     richiesto: bool
+
+
+@router.delete("/gruppi-google/persone/{persona_id}/in-attesa", response=PersonaListe)
+def lascia_perdere(request, persona_id: int):
+    _richiedi_gestione(request.auth)
+    persona = get_object_or_404(Persona, pk=persona_id)
+    _una_persona(persona)
+    _togli_attesa(persona)
+    return _una_persona(persona)
 
 
 @router.post("/gruppi-google/persone/{persona_id}/liste/{lista_id}/rimetti", response=PersonaListe)
@@ -535,7 +603,7 @@ class SceltaIn(Schema):
     riceve: bool
 
 
-@router.put("/io/gruppi-google", response=MieListe)
+@router.put("/io/gruppi-google", response=MieListe, throttle=[_Conferme("30/h")])
 def scegli(request, dati: SceltaIn):
     persona = _mia(request)
     _salva_scelta(
@@ -545,6 +613,13 @@ def scegli(request, dati: SceltaIn):
         indirizzo=_indirizzo_valido(dati.indirizzo),
         riceve=dati.riceve,
     )
+    return _mie(request, persona)
+
+
+@router.delete("/io/gruppi-google/in-attesa", response=MieListe)
+def rinuncia(request):
+    persona = _mia(request)
+    _togli_attesa(persona)
     return _mie(request, persona)
 
 

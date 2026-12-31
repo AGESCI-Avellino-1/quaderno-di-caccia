@@ -7,10 +7,13 @@ import { useNienteTastieraSubito } from '@/composables/useNienteTastieraSubito'
 import {
   DatiCancellati,
   LUNGHEZZA_PIN,
+  OrologioIndietro,
   PinErrato,
+  ProtezioneCambiata,
   biometriaAttiva,
   cambiaPin,
   cancella,
+  orologioIndietro,
   pinValido,
   sbloccaConBiometria,
   sbloccaConPin,
@@ -50,7 +53,9 @@ async function conPin() {
     await dopoSblocco()
   } catch (e) {
     pin.value = ''
-    if (e instanceof PinErrato) errore.value = e.message
+    if (e instanceof PinErrato || e instanceof ProtezioneCambiata) errore.value = e.message
+    else if (e instanceof OrologioIndietro)
+      return // the page says what to do
     else if (!(e instanceof DatiCancellati)) errore.value = 'Sblocco non riuscito.'
     // DatiCancellati: App.vue moves to the login page with the reason.
   } finally {
@@ -85,8 +90,21 @@ async function conBiometria() {
   try {
     await sbloccaConBiometria()
     await dopoSblocco()
-  } catch {
+  } catch (e) {
+    if (e instanceof OrologioIndietro) return
     errore.value = 'Impronta o volto non riconosciuti: usa il PIN.'
+  }
+}
+
+/** The clock was put back: the server says the time, then the PIN is asked. */
+async function controllaData() {
+  errore.value = null
+  inCorso.value = true
+  try {
+    await verificaScadenza()
+    if (orologioIndietro.value) errore.value = 'Ancora niente rete: riprova.'
+  } finally {
+    inCorso.value = false
   }
 }
 
@@ -99,7 +117,24 @@ async function esciECancella() {
 <template>
   <section ref="pagina" class="mx-auto text-center" style="max-width: 22rem">
     <h1 class="h4 mb-5">App bloccata</h1>
-    <p class="small">Inserisci il PIN per vedere i dati salvati su questo dispositivo.</p>
+    <div v-if="orologioIndietro" class="alert theme-warning text-start" role="status">
+      <div>
+        <p>
+          La data di questo dispositivo è più indietro dell'ultima volta che hai usato l'app. Per
+          sicurezza serve internet, una volta sola, per controllarla. I dati e le modifiche in
+          sospeso restano qui.
+        </p>
+        <button
+          type="button"
+          class="btn btn-solid theme-primary"
+          :disabled="inCorso"
+          @click="controllaData"
+        >
+          {{ inCorso ? 'Un momento…' : 'Riprova' }}
+        </button>
+      </div>
+    </div>
+    <p v-else class="small">Inserisci il PIN per vedere i dati salvati su questo dispositivo.</p>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
     <form v-if="nuovoPin" class="vstack gap-3 text-start" @submit.prevent="salvaNuovoPin">
       <p class="small mb-0">
@@ -125,7 +160,7 @@ async function esciECancella() {
       />
       <button class="btn btn-solid theme-primary" :disabled="inCorso">Salva il PIN</button>
     </form>
-    <template v-else>
+    <template v-else-if="!orologioIndietro">
       <button
         v-if="biometriaAttiva"
         type="button"

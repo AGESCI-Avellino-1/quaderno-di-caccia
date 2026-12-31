@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from apps.anagrafica.models import Appartenenza
 from apps.core.anno import AnnoAssociativo
+from apps.core.blocchi import blocca
 from apps.core.chiusura import controlla_anno_aperto
 from apps.core.euro import euro
 from apps.impostazioni.email import invia
@@ -97,6 +98,13 @@ def registra(
         raise ValidationError("La cassa non è più attiva.")
     if data < cassa.data_saldo_iniziale:
         raise ValidationError("La data è precedente al saldo iniziale della cassa.")
+    if tipo == TipoMovimento.GIROCONTO and cassa_destinazione is not None:
+        if not cassa_destinazione.attiva:
+            raise ValidationError("La cassa che riceve il giroconto non è più attiva.")
+        if data < cassa_destinazione.data_saldo_iniziale:
+            raise ValidationError(
+                "La data è precedente al saldo iniziale della cassa che riceve il giroconto."
+            )
     voce = None
     if tipo in (TipoMovimento.ENTRATA, TipoMovimento.USCITA):
         # The catalog of the movement's balance year (DEC-467).
@@ -134,11 +142,23 @@ def registra(
     return movimento
 
 
+def _cassa_dello_storno(cassa: Cassa | None) -> Cassa | None:
+    """Once two units united their cash (DEC-288) the money of the closed box is in the one
+    they share: its reversals too, or the closed box would have a balance again."""
+    if cassa is None or cassa.attiva or cassa.tipo != TipoCassa.CONTANTI:
+        return cassa
+    if len(coppia(cassa.unita_id)) < 2:
+        return cassa
+    return _cassa_in_uso(cassa) or cassa
+
+
+@transaction.atomic
 def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
     """The opposite movement, same box, category and unit, on the original's date: it
     corrects a mistake (money that never came or went), so both stay in the same balance
     year; not in a closed year. Money really given back to a family is another movement,
     with its own date. The original stays."""
+    blocca(movimento)
     if not motivo.strip():
         raise ValidationError("Indica il motivo dello storno.")
     if movimento.storno_di_id is not None:
@@ -151,18 +171,28 @@ def storna(movimento: Movimento, utente, motivo: str) -> Movimento:
         raise ValidationError("Il credito di una famiglia non si storna: si usa o si rimborsa.")
     if hasattr(movimento, "storno"):
         raise ValidationError("Il movimento è già stornato.")
-    controlla_anno_aperto(movimento.data)  # DEC-45, DEC-466
+    cassa = _cassa_dello_storno(movimento.cassa)
+    destinazione = _cassa_dello_storno(movimento.cassa_destinazione)
+    if destinazione == cassa:
+        raise ValidationError(
+            "Il giroconto è tra due casse che ora sono una sola: non c'è niente da stornare."
+        )
+    giorno = movimento.data
+    for usata, prima in ((cassa, movimento.cassa), (destinazione, movimento.cassa_destinazione)):
+        if usata != prima:  # before its initial balance it would not count
+            giorno = max(giorno, usata.data_saldo_iniziale)
+    controlla_anno_aperto(movimento.data, giorno)  # DEC-45, DEC-466
     storno = Movimento(
-        cassa=movimento.cassa,
+        cassa=cassa,
         tipo=movimento.tipo,
-        data=movimento.data,
+        data=giorno,
         importo=-movimento.importo,
         descrizione=f"Storno: {movimento.descrizione}"[:300],
         voce_id=movimento.voce_id,
         voce_riga=movimento.voce_riga,
         voce_nome=movimento.voce_nome,
         unita=movimento.unita,
-        cassa_destinazione=movimento.cassa_destinazione,
+        cassa_destinazione=destinazione,
         pagamento=movimento.pagamento,
         evento=movimento.evento,
         credito=movimento.credito,
@@ -180,6 +210,7 @@ def verifica(
     cassa: Cassa, *, data: date, saldo_contato: Decimal, motivo: str, utente
 ) -> VerificaCassa:
     """The counted balance has the last word (DEC-11): a difference is recorded."""
+    blocca(cassa)
     _controlla_data(data)
     saldo_app = cassa.saldo(al_giorno=data)
     differenza = saldo_contato - saldo_app
@@ -209,11 +240,57 @@ def verifica(
     )
 
 
+def verifica_superata(cassa: Cassa) -> VerificaCassa | None:
+    """The last cash check when its count no longer holds: something dated before it was
+    recorded or reversed afterwards (never a block), until a new check is made. What is
+    recorded later on the same day as the check does not count: it may well come after it."""
+    ultima = cassa.verifiche.first() if cassa.attiva else None
+    if ultima is None:
+        return None
+    dopo = Movimento.objects.filter(data=ultima.data, creato_il__gt=ultima.creato_il).exclude(
+        storno_di__creato_il__lte=ultima.creato_il  # it corrects something already counted
+    )
+    seguenti = sum(dopo.filter(cassa=cassa).values_list("effetto", flat=True), ZERO) + sum(
+        dopo.filter(cassa_destinazione=cassa).values_list("importo", flat=True), ZERO
+    )
+    if cassa.saldo(al_giorno=ultima.data) - seguenti == ultima.saldo_contato:
+        return None
+    return ultima
+
+
+def avviso_verifica(movimenti) -> str | None:
+    """After recording or reversing: the boxes whose last cash check no longer holds."""
+    casse = {
+        cassa.pk: cassa
+        for m in movimenti
+        for cassa in (m.cassa, m.cassa_destinazione)
+        if cassa is not None
+    }
+    avvisi = []
+    for cassa in casse.values():
+        ultima = verifica_superata(cassa)
+        if ultima is not None and any(m.data <= ultima.data for m in movimenti):
+            avvisi.append(
+                f"Il saldo di «{cassa.nome}» non corrisponde più ai soldi contati nella verifica "
+                f"del {ultima.data:%d/%m/%Y}: conta i soldi e fai una nuova verifica di cassa."
+            )
+    return " ".join(avvisi) or None
+
+
+def avvisi(movimenti) -> str | None:
+    """What who records should know, in words; the movements are recorded all the same."""
+    movimenti = list(movimenti)
+    return (
+        " ".join(filter(None, (avviso_sotto_zero(movimenti), avviso_verifica(movimenti)))) or None
+    )
+
+
 # --- Expenses paid by a capo (DEC-86) ----------------------------------------------------
 
 
 @transaction.atomic
 def rimborsa(spesa: SpesaAnticipata, cassa: Cassa, utente, data: date | None = None) -> Movimento:
+    blocca(spesa)
     if spesa.rimborso_id or spesa.respinta_il:
         raise ValidationError("La spesa è già stata rimborsata o respinta.")
     data = data or date.today()
@@ -254,14 +331,16 @@ def avvisa_spesa_da_rimborsare(spesa: SpesaAnticipata) -> None:
     )
 
 
+@transaction.atomic
 def respingi(spesa: SpesaAnticipata, motivo: str) -> None:
+    blocca(spesa)
     if spesa.rimborso_id or spesa.respinta_il:
         raise ValidationError("La spesa è già stata rimborsata o respinta.")
     if not motivo.strip():
         raise ValidationError("Indica il motivo.")
     spesa.respinta_il = timezone.now()
     spesa.motivo_rifiuto = motivo.strip()
-    spesa.save()
+    spesa.save(update_fields=["respinta_il", "motivo_rifiuto", "aggiornato_il"])
 
 
 # --- Fee payments (DEC-83, DEC-84) ---------------------------------------------------------
@@ -442,7 +521,10 @@ def riporta_in_prima_nota(utente, cassa: Cassa | None = None) -> int:
     (DEC-152). A payment dated before a box's initial balance cannot
     go into that box."""
     riportati = 0
-    for pagamento in pagamenti_fuori_prima_nota().prefetch_related("righe__quota__tipo"):
+    for pagamento in pagamenti_fuori_prima_nota().order_by("pk"):
+        blocca(pagamento)
+        if pagamento.annullato_il or pagamento.movimenti.exists():
+            continue  # somebody else just did
         if pagamento.evento_id:
             if registra_quota_esterna(pagamento, utente, cassa):
                 riportati += 1
@@ -468,6 +550,11 @@ def problemi_cancellazione(movimento: Movimento) -> list[str]:
     if coppia is None:
         return ["Si cancella solo un movimento già stornato, insieme al suo storno."]
     problemi = []
+    if coppia[0].cassa_id != coppia[1].cassa_id or (
+        coppia[0].cassa_destinazione_id != coppia[1].cassa_destinazione_id
+    ):
+        # Deleting them would change both balances.
+        problemi.append("Il movimento è in una cassa chiusa e il suo storno in un'altra: restano.")
     for m in coppia:
         if m.righe_banca.exists():
             problemi.append("È collegato a una riga dell'estratto conto: scollega prima la riga.")
@@ -485,6 +572,9 @@ def cancella(movimento: Movimento, motivo: str, utente) -> None:
     deletion. A refund of an expense deleted this way makes the expense to refund again."""
     if not motivo.strip():
         raise ValidationError("Indica il motivo della cancellazione.")
+    blocca(movimento)
+    if movimento.storno_di_id is not None:
+        blocca(movimento.storno_di)
     problemi = problemi_cancellazione(movimento)
     if problemi:
         raise ValidationError(problemi)
@@ -538,6 +628,7 @@ def modifica(
     (DEC-493). `cassa`: the box too, checked as when it is moved (DEC-555); None leaves it. The date stays in its associative year, not in a closed one, not across a
     cash check of its boxes; not for a fee payment's income (the receipt's date) nor for a
     movement on a line of the bank statement (the bank's date)."""
+    blocca(movimento)
     if not modificabile(movimento):
         raise ValidationError(
             "Rettifiche, storni, movimenti stornati e crediti delle famiglie non si modificano: "
@@ -654,6 +745,12 @@ def _insieme_al_pagamento(movimenti: list[Movimento]) -> list[Movimento]:
     return sorted(scelti.values(), key=lambda m: (m.data, m.pk))
 
 
+def _blocca_pagamenti(movimenti: list[Movimento]) -> None:
+    from apps.quote.models import Pagamento
+
+    blocca(*Pagamento.objects.filter(pk__in={m.pagamento_id for m in movimenti if m.pagamento_id}))
+
+
 def _problemi_spostamento(
     movimento: Movimento, cassa: Cassa, unita, arrivo: date | None = None
 ) -> list[str]:
@@ -728,6 +825,8 @@ def sposta(
     if metodo == "CREDITO":
         raise ValidationError("Il credito di una famiglia non si sceglie come modo di pagamento.")
     movimenti = _insieme_al_pagamento(movimenti)
+    _blocca_pagamenti(movimenti)
+    blocca(*movimenti)
     nuove = {}
     problemi = []
     for movimento in movimenti:
@@ -845,9 +944,13 @@ def registra_rimborso_credito(rimborso, cassa: Cassa, utente) -> Movimento:
 
 
 def cassa_del_credito(credito) -> Cassa | None:
-    """Where its money lies today: the box it was born in or, once two units united their cash
-    and that one closed, the box they share (DEC-288)."""
-    cassa = credito.cassa
+    """Where its money lies today."""
+    return _cassa_in_uso(credito.cassa)
+
+
+def _cassa_in_uso(cassa: Cassa) -> Cassa | None:
+    """The box itself or, once two units united their cash and that one closed, the box they
+    share (DEC-288)."""
     if cassa.attiva:
         return cassa
     if cassa.tipo != TipoCassa.CONTANTI:
@@ -1051,9 +1154,10 @@ def unisci_casse(unita, utente, oggi: date | None = None) -> Cassa | None:
     altra = unita.collegata_a
     if altra is None or altra.collegata_a_id != unita.pk:
         raise ValidationError("Si uniscono solo le casse di due unità collegate.")
-    if unita.cassa_comune_dal:
-        raise ValidationError("Le casse di queste unità sono già unite.")
     with transaction.atomic():
+        blocca(unita, altra)
+        if unita.cassa_comune_dal:
+            raise ValidationError("Le casse di queste unità sono già unite.")
         casse = list(
             Cassa.objects.filter(
                 attiva=True, tipo=TipoCassa.CONTANTI, unita_id__in=(unita.pk, altra.pk)
@@ -1098,15 +1202,16 @@ def puo_dividere(unita, oggi: date | None = None) -> bool:
 def dividi_casse(unita, oggi: date | None = None) -> None:
     """Each unit with its own cash box again: the closed box of the other unit opens
     again (with the balance it had at the union, zero, the money stays where it is)."""
-    if not unita.cassa_comune_dal:
-        raise ValidationError("Le casse di queste unità non sono unite.")
-    if not puo_dividere(unita, oggi):
-        raise ValidationError(
-            "Le casse si dividono solo all'inizio di un anno associativo, prima di ogni "
-            "movimento dell'anno."
-        )
     altra = unita.collegata_a
     with transaction.atomic():
+        blocca(*(u for u in (unita, altra) if u is not None))
+        if not unita.cassa_comune_dal:
+            raise ValidationError("Le casse di queste unità non sono unite.")
+        if not puo_dividere(unita, oggi):
+            raise ValidationError(
+                "Le casse si dividono solo all'inizio di un anno associativo, prima di ogni "
+                "movimento dell'anno."
+            )
         for u in (unita, altra):
             if u is None:
                 continue

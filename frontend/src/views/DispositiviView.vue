@@ -53,7 +53,6 @@ async function scollega(d: Dispositivo) {
   await carica()
 }
 
-// Also the browsers where the account was opened without a PIN, not in the list.
 const confermaAltri = ref(false)
 const usciti = ref(false)
 async function esciDagliAltri() {
@@ -128,6 +127,7 @@ const data = (iso: string) => new Date(iso).toLocaleString('it-IT')
         <div class="d-flex flex-wrap align-items-center gap-3">
           <strong>{{ d.nome }}</strong>
           <span v-if="d.corrente" class="badge theme-primary">questo</span>
+          <span v-if="d.solo_online" class="badge theme-secondary">solo online</span>
           <span v-if="d.revocato_il" class="badge theme-secondary">scollegato</span>
           <span v-if="tutti" class="small fg-2">{{ d.utente }}</span>
           <span class="small fg-2 ms-auto">ultimo collegamento {{ data(d.ultimo_contatto) }}</span>
@@ -135,8 +135,12 @@ const data = (iso: string) => new Date(iso).toLocaleString('it-IT')
         <div v-if="!d.revocato_il" class="mt-3">
           <template v-if="daConfermare === d.id">
             <span class="small me-3">
-              I dati su quel dispositivo verranno cancellati al prossimo collegamento. Cambia anche
-              il link del calendario.
+              {{
+                d.solo_online
+                  ? 'Lì l’app esce subito e per rientrare serve un nuovo accesso.'
+                  : 'I dati su quel dispositivo verranno cancellati al prossimo collegamento.'
+              }}
+              Cambia anche il link del calendario.
             </span>
             <button
               type="button"

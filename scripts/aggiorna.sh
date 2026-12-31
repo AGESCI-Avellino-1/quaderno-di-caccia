@@ -334,6 +334,14 @@ if [[ -z "$VERSIONE" ]]; then
 fi
 git rev-parse -q --verify "refs/tags/$VERSIONE" >/dev/null \
   || { echo "La versione $VERSIONE non esiste. Le versioni: git tag -l 'v*'" >&2; exit 1; }
+# With the keys of who publishes set on this server (guide, "Aggiornare"), an unsigned version
+# or one signed by others is refused.
+if [[ -n "$(git config --get gpg.ssh.allowedSignersFile || true)" ]] \
+  && ! git verify-tag "$VERSIONE" >/dev/null 2>&1; then
+  echo "La versione $VERSIONE non ha una firma valida: non aggiorno, l'app non è stata toccata." >&2
+  fine non_riuscito "La versione $VERSIONE non ha una firma valida: l'app non è stata toccata."
+  exit 1
+fi
 PRIMA="$(git rev-parse HEAD)"
 NOME_PRIMA="$(git describe --tags --exact-match 2>/dev/null || git rev-parse --short HEAD)"
 stato controllo "Controllo della versione $VERSIONE" 5
@@ -439,6 +447,8 @@ MIGRAZIONI_PRIMA="$(migrazioni)"
 passo "Avvio della versione $VERSIONE"
 stato avvio "Avvio della $VERSIONE (con l'aggiornamento del database)" 75
 CONTENITORI_PRIMA="$($COMPOSE ps -q 2>/dev/null || true)"
+# The app's group for the shared folders, read when the containers are created.
+[[ ! -x scripts/permessi.sh ]] || scripts/permessi.sh --prepara || true
 # From here the database may change: the maintenance goes only when a version answers.
 MANUTENZIONE_DA_TOGLIERE=false
 avvia
@@ -467,6 +477,8 @@ if aspetta; then
   fi
 fi
 if $RISPONDE; then
+  [[ ! -x scripts/permessi.sh ]] || scripts/permessi.sh \
+    || echo "Controlla i permessi delle cartelle: scripts/permessi.sh" >&2
   togli_manutenzione
   pulisci_immagini
   passo "Fatto: l'app è alla versione $VERSIONE."

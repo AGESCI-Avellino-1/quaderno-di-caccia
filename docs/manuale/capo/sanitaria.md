@@ -5,7 +5,9 @@ compila lui. Quella dei ragazzi/e i capi la **leggono** tutti; lo staff dell'uni
 capigruppo la possono anche **ricopiare** dal modulo di carta, per una famiglia che non usa l'app.
 
 La scheda di **un capo** la leggono solo lui e i capigruppo. Chi gestisce un campo o un'uscita a
-cui quel capo partecipa la legge da tre giorni prima della partenza al giorno dopo la fine.
+cui quel capo ha confermato che partecipa la legge da tre giorni prima della partenza al giorno
+dopo la fine. Essere invitati o segnati presenti da un altro non basta (vedi
+[I capi che partecipano](campo.md#i-capi-che-partecipano)).
 
 La scheda si apre solo con la rete: sul telefono non ne resta una copia. Farmaci e allergie dei
 ragazzi/e li hai anche senza rete in [Al campo](campo); la scheda intera, per i giorni di un campo,
@@ -70,7 +72,7 @@ Prima di un campo o di un'uscita, apri l'evento e, nel riquadro **Partecipanti**
 **Schede sanitarie dei partecipanti**: stampa i moduli di tutti gli invitati, ognuno con il
 recapito per le emergenze di quell'evento, se la famiglia ne ha indicato uno. Le schede dei capi
 le stampano i capigruppo; chi gestisce un campo o un'uscita le ha da tre giorni prima della
-partenza. Per le riunioni non si stampano schede.
+partenza, per i capi che hanno confermato. Per le riunioni non si stampano schede.
 
 :::{note}
 Ogni stampa resta scritta nel registro degli accessi ai dati sanitari.

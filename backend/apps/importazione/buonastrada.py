@@ -274,6 +274,9 @@ _GENITORE = re.compile(
 )
 
 
+MASSIMO_TESTO_GENITORE = 1000
+
+
 def leggi_genitori(testo: str) -> tuple[list[Genitore], list[str]]:
     """Parse 'RESP.GENITORIALE DATI'. Returns parsed guardians and unreadable segments."""
     genitori: list[Genitore] = []
@@ -281,7 +284,8 @@ def leggi_genitori(testo: str) -> tuple[list[Genitore], list[str]]:
     for segmento in (s.strip() for s in testo.split(";")):
         if not segmento:
             continue
-        match = _GENITORE.match(segmento)
+        # The cap keeps the pattern fast; no real parent comes near it.
+        match = _GENITORE.match(segmento) if len(segmento) <= MASSIMO_TESTO_GENITORE else None
         if not match:
             illeggibili.append(segmento)
             continue
@@ -310,10 +314,21 @@ def leggi_ricerca_soci(
     sorgente: str | Path | bytes | BinaryIO, oggi: date | None = None
 ) -> RisultatoParsing:
     oggi = oggi or date.today()
-    linee = _testo_sorgente(sorgente).splitlines()
-    if linee and linee[0].lower().startswith("sep="):
-        linee = linee[1:]
-    lettore = csv.reader(io.StringIO("\n".join(linee)))
+    try:
+        linee = _testo_sorgente(sorgente).splitlines()
+        if linee and linee[0].lower().startswith("sep="):
+            linee = linee[1:]
+        lettore = iter(list(csv.reader(io.StringIO("\n".join(linee)))))
+    except UnicodeDecodeError as exc:
+        raise FormatoNonValido(
+            "Il file non si legge: scarica di nuovo «Ricerca Soci» da BuonaStrada e caricalo "
+            "senza aprirlo e salvarlo con un altro programma."
+        ) from exc
+    except csv.Error as exc:
+        raise FormatoNonValido(
+            "Il file non si legge: una casella è troppo lunga o è rovinata. Scarica di nuovo "
+            "«Ricerca Soci» da BuonaStrada."
+        ) from exc
     try:
         intestazioni = [h.strip() for h in next(lettore)]
     except StopIteration as exc:
@@ -467,6 +482,8 @@ _DA_CHIEDERE = "scartato: chiedi il dato corretto e aggiornalo su BuonaStrada."
 
 # Free-text fields and the size of the column they end in (anagrafica.Persona).
 _LUNGHEZZE = {
+    "nome": ("Nome", 80),
+    "cognome": ("Cognome", 80),
     "luogo_nascita": ("Comune di nascita", 120),
     "indirizzo": ("Indirizzo", 200),
     "civico": ("Numero civico", 20),
@@ -507,6 +524,10 @@ def _scarta_non_validi(riga: RigaSocio, avvisa) -> None:
         if genitore.email and (len(genitore.email) > 254 or not _EMAIL.match(genitore.email)):
             avvisa(Gravita.AVVISO, f"Email di un genitore non valida, {_DA_CHIEDERE}")
             genitore.email = ""
+        for campo, etichetta in (("nome", "Nome"), ("cognome", "Cognome")):
+            if len(getattr(genitore, campo)) > 80:
+                avvisa(Gravita.AVVISO, f"{etichetta} di un genitore troppo lungo, {_DA_CHIEDERE}")
+                setattr(genitore, campo, "")
         if len(genitore.luogo_nascita) > 120:
             avvisa(Gravita.AVVISO, f"Comune di nascita di un genitore troppo lungo, {_DA_CHIEDERE}")
             genitore.luogo_nascita = ""

@@ -50,11 +50,16 @@ SCHEMI = {"http", "https", "mailto"}
 IMMAGINI = "/api/v1/immagini/"
 # Those in a notice of the board (DEC-545): served only to who reads it.
 IMMAGINI_AVVISO = "/api/v1/immagini-avviso/"
+# The names the app gives its images (`token_hex(16)`, PNG or JPEG): the whole name must be
+# one, so an address cannot lead anywhere else (`..`, encoded slashes, a query).
+_NOME_IMMAGINE = re.compile(r"[0-9a-f]{32}\.(?:png|jpg)")
 
 
 def _filtra(tag: str, attributo: str, valore: str, archivio: str = IMMAGINI) -> str | None:
-    if tag == "img" and attributo == "src" and not valore.startswith(archivio):
-        return None
+    if tag == "img" and attributo == "src":
+        nome = valore.removeprefix(archivio)
+        if nome == valore or not _NOME_IMMAGINE.fullmatch(nome):
+            return None
     if attributo in ("width", "colspan", "rowspan") and not valore.isdigit():
         return None
     if attributo == "style":

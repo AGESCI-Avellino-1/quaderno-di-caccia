@@ -14,6 +14,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from apps.core.anno import AnnoAssociativo, eta_al_riferimento, eta_in_data
+from apps.core.nomi import controlla_nomi
 from apps.impostazioni.email import invia
 from apps.organizzazione.models import Composizione, Gruppo, TipoUnita, Unita
 
@@ -295,6 +296,7 @@ def _applica(voce: InAttesa, dati: DatiAttesa) -> None:
     voce.da_se = maggiorenne and (voce.pk is None or da_se_prima)
     if voce.da_se:
         voce.contatto_nome, voce.contatto_cognome = voce.nome, voce.cognome
+    controlla_nomi(voce.nome, voce.cognome, voce.contatto_nome, voce.contatto_cognome)
     if voce.data_nascita > timezone.localdate():
         raise ValidationError("La data di nascita non può essere nel futuro.")
     if not (voce.cap.isdigit() and len(voce.cap) == 5):

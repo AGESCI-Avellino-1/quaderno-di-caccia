@@ -6,6 +6,7 @@ refused (DEC-221)."""
 
 import hashlib
 import io
+from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
@@ -13,10 +14,16 @@ from decimal import Decimal
 import openpyxl
 from django.core.exceptions import ValidationError
 
+from apps.core.compressi import controlla_zip
+
 INTESTAZIONE = ("Data contabile", "Descrizione", "Accrediti", "Addebiti", "Descrizione estesa")
 SALDO_INIZIALE = "Saldo contabile iniziale in Euro"
 SALDO_FINALE = "Saldo contabile finale in Euro"
 NON_CONTABILIZZATE = "Operazioni non contabilizzate"
+# Far more than a year of an account; the cells past the last column are not kept.
+MASSIMO_RIGHE = 20_000
+MASSIMO_COLONNE = 100
+TROPPE_RIGHE = "Il file ha più di 20.000 righe: scarica dalla banca un periodo più breve."
 NON_E_LISTA_MOVIMENTI = "Non è un estratto conto della banca nel formato atteso (Lista Movimenti)."
 
 
@@ -33,6 +40,8 @@ class Movimento:
     # The operation's own code, when the file gives one (PayPal): it alone tells a line
     # loaded twice.
     codice: str = ""
+    # How many equal lines come before this one in the same file (`numera_ripetizioni`).
+    ripetizione: int = 0
 
     @property
     def impronta(self) -> str:
@@ -40,7 +49,21 @@ class Movimento:
             testo = f"codice|{self.codice}"
         else:
             testo = f"{self.data.isoformat()}|{self.importo}|{self.dettaglio.strip()}"
+        # The first of equal lines keeps the fingerprint it has always had.
+        if self.ripetizione:
+            testo = f"{testo}|{self.ripetizione}"
         return hashlib.sha256(testo.encode()).hexdigest()
+
+
+def numera_ripetizioni(movimenti: list[Movimento]) -> None:
+    """Two lines of one file with the same date, amount and description are two operations:
+    from the second on their fingerprint says so."""
+    viste: Counter[str] = Counter()
+    for movimento in movimenti:
+        movimento.ripetizione = 0
+        prima = movimento.impronta
+        movimento.ripetizione = viste[prima]
+        viste[prima] += 1
 
 
 @dataclass
@@ -73,13 +96,24 @@ def _data(valore) -> date | None:
     return None
 
 
+def righe_excel(contenuto: bytes) -> list[list]:
+    """The rows of the first sheet of an XLSX, with the caps above."""
+    controlla_zip(contenuto)
+    foglio = openpyxl.load_workbook(io.BytesIO(contenuto), read_only=True, data_only=True).active
+    righe = []
+    for riga in foglio.iter_rows(max_row=MASSIMO_RIGHE + 1, values_only=True):
+        righe.append(list(riga[:MASSIMO_COLONNE]))
+    if len(righe) > MASSIMO_RIGHE:
+        raise ValidationError(TROPPE_RIGHE)
+    return righe
+
+
 def leggi(contenuto: bytes) -> Estratto:
     errore = NON_E_LISTA_MOVIMENTI
     try:
-        foglio = openpyxl.load_workbook(
-            io.BytesIO(contenuto), read_only=True, data_only=True
-        ).active
-        righe = [list(r) for r in foglio.iter_rows(values_only=True)]
+        righe = righe_excel(contenuto)
+    except ValidationError:
+        raise
     except Exception as e:  # noqa: BLE001 - any broken file is the same answer
         raise ValidationError(errore) from e
     date_saldi: dict[str, date | None] = {}
@@ -130,6 +164,7 @@ def leggi(contenuto: bytes) -> Estratto:
             "I movimenti del file non tornano con i saldi iniziale e finale: scarica di nuovo "
             "l'estratto conto dalla banca."
         )
+    numera_ripetizioni(movimenti)
     return Estratto(
         data_iniziale=date_saldi.get("Saldo contabile iniziale al:"),
         saldo_iniziale=saldo_iniziale,

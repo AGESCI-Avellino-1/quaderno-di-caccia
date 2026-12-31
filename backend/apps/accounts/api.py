@@ -5,15 +5,16 @@ from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
-from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.anagrafica.models import Persona
+from apps.core.limiti import limiti
+from apps.dispositivi.models import protetto
 from apps.iscrizioni.models import DA_COMPLETARE, RichiestaIscrizione, StatoIscrizione
 from apps.permessi import policy
 from apps.permessi.impronta import impronta_permessi
 from apps.progressione.api import ambiente
 
-from . import senza_email
+from . import conferma, senza_email
 from .adapters import CHIAVE_SESSIONE_INVITO, collega_invito
 from .models import Invito, MetodoVerificaGenitore, User
 from .servizi import (
@@ -183,6 +184,8 @@ class Profilo(Schema):
     pulsanti_telefono: list[str] = ["chiama", "whatsapp"]
     # Changes with roles, units served and children: the PWA then empties its copies (DEC-594).
     impronta_permessi: str
+    # The session is bound to a device with a PIN: the app compares it with its own state.
+    dispositivo_protetto: bool
 
 
 @router.get("/io", response=Profilo)
@@ -272,6 +275,7 @@ def profilo(request):
         "verbali": policy.vede_verbali(user),
         "immagini_totem_da_approvare": _immagini_totem_da_approvare(user),
         "impronta_permessi": impronta_permessi(user),
+        "dispositivo_protetto": protetto(request) is not None,
         **_privacy(user, persona),
         **_funzioni(user),
     }
@@ -751,6 +755,58 @@ def azione_account(request, account_id: int, dati: AzioneAccountIn):
     return elenco()
 
 
+# --- Confirming who you are, for the administration panel -----------------------------------------
+
+
+class ConfermaPannello(Schema):
+    confermata: bool
+    # allauth's ways, as in its own answers.
+    flussi: list[dict] = []
+    codice_via_email: bool = False
+
+
+class CodiceConfermaIn(Schema):
+    codice: str
+
+
+def _pannello(request) -> None:
+    if not policy.puo_aprire_pannello(request.auth):
+        raise HttpError(403, "Il pannello di amministrazione lo apre l'amministratore tecnico.")
+
+
+@router.get("/amministrazione/conferma", response=ConfermaPannello)
+def conferma_pannello(request):
+    _pannello(request)
+    return {
+        "confermata": conferma.pannello_aperto(request),
+        "flussi": conferma.modi_di_conferma(request.auth),
+        "codice_via_email": conferma.codice_via_email(request.auth),
+    }
+
+
+@router.post(
+    "/amministrazione/conferma/codice",
+    response={204: None},
+    throttle=limiti("codice_conferma", "20/h", "10/h"),
+)
+def manda_codice_conferma(request):
+    _pannello(request)
+    if not conferma.codice_via_email(request.auth):
+        raise HttpError(400, "Il tuo account si conferma con il codice dell'app di autenticazione.")
+    conferma.manda_codice(request, request.auth)
+    return Status(204, None)
+
+
+@router.post("/amministrazione/conferma", response=ConfermaPannello)
+def usa_codice_conferma(request, dati: CodiceConfermaIn):
+    _pannello(request)
+    try:
+        conferma.usa_codice(request, request.auth, dati.codice)
+    except conferma.CodiceNonValido as errore:
+        raise HttpError(400, str(errore)) from errore
+    return conferma_pannello(request)
+
+
 class MotivoIn(Schema):
     motivo: str
 
@@ -1054,12 +1110,10 @@ def email_propria(request, dati: EmailPropria):
     return {"ok": True}
 
 
-@router.post(
-    "/accesso/codice",
-    response=IndirizzoAccesso,
-    auth=None,
-    throttle=[AnonRateThrottle("30/h"), AuthRateThrottle("60/h")],
-)
+LIMITI_CODICE = limiti("codice_socio", "30/h", "60/h")
+
+
+@router.post("/accesso/codice", response=IndirizzoAccesso, auth=None, throttle=LIMITI_CODICE)
 def indirizzo_per_codice(request, dati: CodiceAccesso):
     """Logging in with the codice socio (DEC-530): the address allauth then logs in with.
     Every code gets one, so the answer tells nobody whether it exists; the password, django-

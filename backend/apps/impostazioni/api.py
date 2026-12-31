@@ -14,7 +14,7 @@ from apps.core.anno import AnnoAssociativo
 from apps.organizzazione.models import Gruppo
 from apps.permessi import policy
 
-from . import blocchi, gmail, segreti
+from . import avvisi_capigruppo, blocchi, gmail, segreti
 from .catalogo_email import GRUPPO_DI
 from .models import (
     MESSAGGIO_MANUTENZIONE,
@@ -58,7 +58,6 @@ class SitoOut(Schema):
 def _sito() -> dict:
     imp = Impostazioni.carica()
     return {
-        "versione": versione_server(),
         "email_gruppo": getattr(Gruppo.objects.first(), "email", ""),
         "link_segnalazioni": imp.link_segnalazioni,
         "nome_sito": imp.nome_sito,
@@ -81,7 +80,8 @@ def _sito() -> dict:
 
 @router.get("/sito", response=SitoOut, auth=None)
 def sito(request):
-    return _sito()
+    # Which release runs is for who has an account.
+    return {**_sito(), "versione": versione_server() if request.user.is_authenticated else ""}
 
 
 class ImpostazioniSitoIO(Schema):
@@ -142,6 +142,9 @@ class ImpostazioniOut(ImpostazioniSitoIO):
     gmail_secret_salvato: bool = False
     gmail_indirizzo: str = ""
     gmail_redirect_uri: str = ""
+    # Only in the answer to a change of the mail server: whether the notice to the capigruppo
+    # went out through the server of before too.
+    avviso_dal_server_di_prima: bool | None = None
     # Emails a few at a time (DEC-311): the three values and the queue now.
     coda_attiva: bool = False
     coda_blocco: int = 20
@@ -561,8 +564,28 @@ def email_di_prova(request, dati: EmailDiProvaIn):
         )
     imp = Impostazioni.carica()
     imp.email_di_prova = dati.attiva
-    imp.save(update_fields=["email_di_prova", "aggiornato_il"])
-    return _impostazioni(request)
+    avvisato = _cambia_posta(
+        request, imp, lambda: imp.save(update_fields=["email_di_prova", "aggiornato_il"])
+    )
+    return {**_impostazioni(request), "avviso_dal_server_di_prima": avvisato}
+
+
+def _cambia_posta(request, imp: Impostazioni, salva) -> bool | None:
+    """`salva` keeps `imp`, changed and not saved yet, between two notices to the capigruppo:
+    one from the server in use until now, one from the new. Whether the first went; None when
+    nothing changed."""
+    ora = Impostazioni.objects.get(pk=imp.pk)
+    prima = avvisi_capigruppo.fotografia(ora, avvisi_capigruppo.CAMPI_POSTA)
+    cambiate = avvisi_capigruppo.differenze(prima, imp, avvisi_capigruppo.CAMPI_POSTA)
+    if not cambiate:
+        salva()
+        return None
+    avvisato = avvisi_capigruppo.avvisa_dal_canale_di_prima(ora, cambiate, request.auth)
+    salva()
+    if not avvisato:
+        cambiate.append("il server di prima non ha risposto: da lì questo avviso non è partito")
+    avvisi_capigruppo.avvisa("il server di posta", cambiate, request.auth)
+    return avvisato
 
 
 class DestinatariEmailIn(Schema):
@@ -638,18 +661,26 @@ def salva_smtp(request, dati: SmtpIn):
     elif dati.password:
         imp.smtp_password = _cifra(dati.password)
     imp.modo_invio = dati.modo
+    da_scollegare = None
     client_id = dati.gmail_client_id.strip()
     if client_id != imp.gmail_client_id:
         # The link belongs to the client: another client, link again (DEC-278).
-        gmail.revoca(imp)
+        da_scollegare = Impostazioni.objects.get(pk=imp.pk)
         imp.gmail_refresh_token, imp.gmail_indirizzo = "", ""
         if not dati.gmail_client_secret:
             imp.gmail_client_secret = ""
         imp.gmail_client_id = client_id
     if dati.gmail_client_secret:
         imp.gmail_client_secret = _cifra(dati.gmail_client_secret.strip())
-    imp.save()
-    return _impostazioni(request)
+
+    def salva():
+        # Only now: the notice to the capigruppo may have needed the old link.
+        if da_scollegare is not None:
+            gmail.revoca(da_scollegare)
+        imp.save()
+
+    avvisato = _cambia_posta(request, imp, salva)
+    return {**_impostazioni(request), "avviso_dal_server_di_prima": avvisato}
 
 
 def _cifra(testo: str) -> str:
@@ -709,7 +740,8 @@ def ritorno_gmail(request, state: str = "", code: str = "", error: str = ""):
     imp.gmail_refresh_token = _cifra(token)
     imp.gmail_indirizzo = indirizzo
     imp.modo_invio = ModoInvio.GMAIL
-    imp.save()
+    if _cambia_posta(request, imp, imp.save) is False:
+        return torna(gmail="collegato", avviso="no")
     return torna(gmail="collegato")
 
 
@@ -718,11 +750,16 @@ def scollega_gmail(request):
     if not policy.puo_configurare_smtp(request.auth):
         raise HttpError(403, "Il server di posta lo imposta l'amministratore tecnico.")
     imp = Impostazioni.carica()
-    gmail.revoca(imp)
+    collegata = Impostazioni.objects.get(pk=imp.pk)
     imp.gmail_refresh_token, imp.gmail_indirizzo = "", ""
     imp.modo_invio = ModoInvio.SMTP
-    imp.save()
-    return _impostazioni(request)
+
+    def salva():
+        gmail.revoca(collegata)
+        imp.save()
+
+    avvisato = _cambia_posta(request, imp, salva)
+    return {**_impostazioni(request), "avviso_dal_server_di_prima": avvisato}
 
 
 class ProvaSmtpOut(Schema):
@@ -1091,7 +1128,10 @@ def immagine(request, nome: str):
     trovata = ImmagineEmail.objects.filter(file__endswith=f"/{nome}").first()
     if trovata is None or "/" in nome:
         raise HttpError(404, "Immagine non trovata.")
-    return FileResponse(trovata.file.open("rb"), content_type=trovata.tipo)
+    risposta = FileResponse(trovata.file.open("rb"), content_type=trovata.tipo)
+    # Never changes under the same name; a week, so one taken away does not stay for long.
+    risposta["Cache-Control"] = "public, max-age=604800"
+    return risposta
 
 
 # --- Privacy policy and terms (DEC-266) -----------------------------------------------------

@@ -1,11 +1,13 @@
+import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ErroreApi } from '@/api/http'
 import { leggiConCache } from '@/offline/cache'
-import type { DatabaseQdc } from '@/offline/db'
-import { accoda, inviaCoda, scrivi } from '@/offline/outbox'
+import { db, type DatabaseQdc } from '@/offline/db'
+import { accoda, inviaCoda, leggiErrore, scrivi } from '@/offline/outbox'
 import * as cassaforte from '@/sicurezza/cassaforte'
 import { collegaCassaforte } from '@/sicurezza/collegamenti'
+import CodaView from '@/views/CodaView.vue'
 
 import { cassaforteSbloccata, nuovoDatabase, risposta } from './aiuti'
 
@@ -48,6 +50,34 @@ describe('coda offline', () => {
     ])
     expect(JSON.parse(fetchFinto.mock.calls[0]![1]!.body as string)).toEqual({ x: 1 })
     expect(await database.coda.count()).toBe(0)
+  })
+
+  it('manda la coda una scheda alla volta', async () => {
+    // jsdom has no Web Locks: the lock is granted when the other tab has finished.
+    let concedi = () => {}
+    const altraScheda = new Promise<void>((fatto) => (concedi = fatto))
+    const request = vi.fn(async (_: string, lavoro: () => Promise<unknown>) => {
+      await altraScheda
+      return lavoro()
+    })
+    vi.stubGlobal('navigator', { userAgent: navigator.userAgent, onLine: true, locks: { request } })
+    const voce = await accoda(nuova('a'), database)
+    const invio = inviaCoda(database)
+    await database.coda.delete(voce.id!) // sent by the other tab
+    concedi()
+
+    expect(await invio).toEqual({ inviate: 0, errori: 0, interrotto: false })
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(fetchFinto).not.toHaveBeenCalled()
+  })
+
+  it('una modifica già in corso sul server resta in coda', async () => {
+    await accoda(nuova('a'), database)
+    await accoda(nuova('b'), database)
+    fetchFinto.mockImplementation(async () => risposta(429, { detail: 'Riprova tra poco.' }))
+    expect((await inviaCoda(database)).interrotto).toBe(true)
+    expect(fetchFinto).toHaveBeenCalledTimes(1)
+    expect((await database.coda.toArray()).map((o) => o.stato)).toEqual(['in_attesa', 'in_attesa'])
   })
 
   it('il corpo in coda è cifrato', async () => {
@@ -99,7 +129,46 @@ describe('coda offline', () => {
     expect(esito).toEqual({ inviate: 1, errori: 1, interrotto: false })
     const [rimasta] = await database.coda.toArray()
     expect(rimasta!.stato).toBe('errore')
-    expect(rimasta!.errore).toEqual({ stato: 409, dati: { detail: 'conflitto' } })
+    expect(rimasta!.errore!.stato).toBe(409)
+    expect(await leggiErrore(rimasta!)).toEqual(new ErroreApi(409, { detail: 'conflitto' }))
+  })
+
+  it('il testo del server resta cifrato; la pagina lo mostra, anche quello di prima', async () => {
+    cassaforte.usaDatabase(db) // the page uses the app's own database
+    await cassaforte.inizializza()
+    await cassaforteSbloccata()
+    const testo = 'Mario Inventato è già in Aquile.'
+    await accoda(nuova('nuova'), db)
+    fetchFinto.mockResolvedValueOnce(risposta(400, { detail: testo }))
+    await inviaCoda(db)
+    // As an older version of the app left it.
+    const vecchia = await accoda(nuova('vecchia'), db)
+    const errore = { stato: 400, dati: { detail: 'Lia Inventata è già in Volpi.' } }
+    await db.coda.update(vecchia.id!, { stato: 'errore', errore })
+
+    // Dexie's copies of what it reads break the bytes in jsdom (two realms), not in browsers.
+    const opzioni = (db as unknown as { _options: { cache: string } })._options
+    opzioni.cache = 'disabled'
+    const pagina = mount(CodaView)
+    try {
+      await vi.waitFor(() => expect(pagina.text()).toContain('Lia Inventata è già in Volpi.'))
+      expect(pagina.text()).toContain(testo)
+
+      await inviaCoda(db)
+      const voci = await db.coda.toArray()
+      expect(voci.map((v) => v.stato)).toEqual(['errore', 'errore'])
+      const inChiaro = JSON.stringify(voci, (_, v) =>
+        ArrayBuffer.isView(v) || v instanceof ArrayBuffer
+          ? new TextDecoder().decode(v as ArrayBuffer)
+          : v,
+      )
+      expect(inChiaro).not.toContain('Inventat')
+      expect((await leggiErrore(voci[1]!))!.dati).toEqual(errore.dati)
+    } finally {
+      pagina.unmount()
+      opzioni.cache = 'cloned'
+      await cassaforte.cancella('revocato')
+    }
   })
 
   it('sessione scaduta (401): si ferma e riprova dopo', async () => {

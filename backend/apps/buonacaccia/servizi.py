@@ -15,6 +15,8 @@ from django.utils import timezone
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.anagrafica.servizi import livello_formazione
 from apps.core.anno import AnnoAssociativo
+from apps.core.blocchi import blocca
+from apps.core.chiusura import controlla_anno_aperto
 from apps.core.immagini import apri
 from apps.eventi.models import Evento, Livello, Partecipazione, StatoPartecipazione
 from apps.iscrizioni.models import DIMENSIONE_MASSIMA, tipo_file
@@ -62,6 +64,8 @@ def salva_evento(
 ) -> Evento:
     """Create or change an external event and what BuonaCaccia adds to it. `soci`: who
     alone may register, instead of the branches (DEC-520); None leaves them as they are."""
+    prima = Evento.objects.filter(pk=evento.pk).values_list("inizio", flat=True).first()
+    controlla_anno_aperto(prima, evento.inizio)
     evento.livello = Livello.ESTERNO
     if evento.pk is None:
         evento.creato_da = utente
@@ -364,6 +368,7 @@ def iscrivi(
         raise ValidationError("Le iscrizioni si registrano sugli eventi di BuonaCaccia.")
     if evento.annullato_il:
         raise ValidationError("L'evento è annullato.")
+    controlla_anno_aperto(evento.inizio)
     if not persona.e_minorenne(iscritto_il):
         raise ValidationError(
             "I maggiorenni si iscrivono da soli su BuonaCaccia: segna solo la partecipazione."
@@ -416,6 +421,7 @@ def aggiorna(iscrizione: IscrizioneBuonaCaccia, **campi) -> None:
     deadline, while the registration is active."""
     if not iscrizione.attiva:
         raise ValidationError("L'iscrizione non è più attiva.")
+    controlla_anno_aperto(iscrizione.partecipazione.evento.inizio)
     if campi.get("stato") not in (None, *ATTIVE):
         raise ValidationError("Per cancellare l'iscrizione usa «Cancella».")
     for campo, valore in campi.items():
@@ -435,6 +441,7 @@ def chiudi(iscrizione: IscrizioneBuonaCaccia, stato: str, il: date, utente) -> N
         raise ValidationError("Scegli se l'iscrizione è cancellata o non ammessa.")
     if not iscrizione.attiva:
         raise ValidationError("L'iscrizione non è più attiva.")
+    controlla_anno_aperto(iscrizione.partecipazione.evento.inizio)
     iscrizione.stato = stato
     iscrizione.cancellata_il = il
     iscrizione.save()
@@ -506,10 +513,12 @@ def imposta_quota(
     from apps.quote.models import Quota
     from apps.quote.servizi import imposta_importo
 
+    blocca(iscrizione)
     if importo is None or importo <= 0:
         raise ValidationError("Indica l'importo della quota.")
     if scadenza is None:
         raise ValidationError("Indica entro quando la famiglia deve pagare.")
+    controlla_anno_aperto(iscrizione.partecipazione.evento.inizio)
     quota = iscrizione.quota
     if quota is not None and not quota.annullata_il:
         imposta_importo(quota, importo)
@@ -627,6 +636,7 @@ def segna_passi(iscrizione: IscrizioneBuonaCaccia, utente=None, cassa=None, **da
     on BuonaCaccia, event form filled in on BuonaCaccia, paid on BuonaCaccia. Each with its
     real date, never in the future; None takes it away (DEC-392, DEC-394). Paid on
     BuonaCaccia is the group's money going out: an outflow from `cassa` (DEC-473)."""
+    blocca(iscrizione)
     if any(valore is not None and valore > oggi() for valore in date_.values()):
         raise ValidationError("La data non può essere nel futuro.")
     if "pagata_il" in date_:
@@ -941,6 +951,7 @@ def segna_partecipazione(
         raise ValidationError("Vale solo per gli eventi su BuonaCaccia.")
     if persona.e_minorenne():
         raise ValidationError("Per un minorenne lo staff registra l'iscrizione.")
+    controlla_anno_aperto(evento.inizio)
     voce = blocca_voce(evento, persona)
     gia = evento.partecipazioni.filter(persona=persona, stato=StatoPartecipazione.INVITATO)
     if not gia.exists():  # the fee of one already there may change whatever the constraints
@@ -955,6 +966,7 @@ def segna_partecipazione(
 @transaction.atomic
 def togli_partecipazione(evento: Evento, persona: Persona) -> None:
     """An adult no longer takes part: the entry that admitted them goes too (DEC-565)."""
+    controlla_anno_aperto(evento.inizio)
     voce = blocca_voce(evento, persona)
     tolte, _ = Partecipazione.objects.filter(
         evento=evento, persona=persona, iscrizione_buonacaccia__isnull=True
@@ -979,6 +991,7 @@ def segui_partecipazione(partecipazione: Partecipazione, utente) -> None:
     archivio.aggiorna(partecipazione.evento)
 
 
+@transaction.atomic
 def imposta_quota_versata(
     partecipazione: Partecipazione,
     importo: Decimal | None,
@@ -991,6 +1004,7 @@ def imposta_quota_versata(
     from apps.cassa import servizi as cassa_servizi
     from apps.cassa.catalogo import voce_formazione
 
+    blocca(partecipazione)
     esistente = QuotaFormazione.objects.filter(partecipazione=partecipazione).first()
     dal_gruppo = (
         pagata_dal_gruppo

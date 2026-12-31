@@ -64,7 +64,10 @@ def elenco(cerca: str = "") -> list[dict]:
         social.setdefault(user_id, []).append(provider)
     dispositivi: dict[int, int] = {}
     for user_id in (
-        Dispositivo.objects.attivi().filter(utente_id__in=ids).values_list("utente_id", flat=True)
+        Dispositivo.objects.attivi()
+        .in_elenco()
+        .filter(utente_id__in=ids)
+        .values_list("utente_id", flat=True)
     ):
         dispositivi[user_id] = dispositivi.get(user_id, 0) + 1
     bloccati = {b["valore"].casefold() for b in blocchi.in_corso() if b["tipo"] == blocchi.ACCOUNT}
@@ -100,8 +103,8 @@ def avvisa(tipo: str, indirizzi: list[str], **valori) -> None:
     invia("account_modificato", {"Cosa": AVVISI[tipo].format(**valori)}, indirizzi)
 
 
-def capigruppo() -> set[str]:
-    """The addresses of the capigruppo in office with an account."""
+def persone_capigruppo() -> list:
+    """The capigruppo in office with an account."""
     from apps.organizzazione.models import Incarico, RuoloIncarico
     from apps.permessi import policy
 
@@ -110,8 +113,12 @@ def capigruppo() -> set[str]:
         .filter(ruolo=RuoloIncarico.CAPOGRUPPO)
         .select_related("persona__utente")
     )
-    persone = policy.chi_puo((i.persona for i in incarichi), policy.e_capogruppo)
-    return {p.utente.email for p in persone}
+    return list(policy.chi_puo((i.persona for i in incarichi), policy.e_capogruppo))
+
+
+def capigruppo() -> set[str]:
+    """Their addresses."""
+    return {p.utente.email for p in persone_capigruppo()}
 
 
 def avvisa_capigruppo(tipo: str, account: str, motivo: str, *, da: User, prima: set[str]) -> None:
@@ -170,7 +177,7 @@ def _esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") 
         utente.is_active = tipo == T.RIATTIVA
         utente.save(update_fields=["is_active"])
         if tipo == T.DISATTIVA:
-            for d in Dispositivo.objects.attivi().filter(utente=utente):
+            for d in Dispositivo.objects.attivi().in_elenco().filter(utente=utente):
                 revoca(d, da=da)
     elif tipo == T.CAMBIA_EMAIL:
         nuova = User.objects.normalize_email(email.strip())
@@ -188,7 +195,7 @@ def _esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") 
         if persona is not None:
             email_nella_scheda(persona, da)
     elif tipo == T.REVOCA_DISPOSITIVI:
-        for d in Dispositivo.objects.attivi().filter(utente=utente):
+        for d in Dispositivo.objects.attivi().in_elenco().filter(utente=utente):
             revoca(d, da=da)
         chiudi_sessioni(utente)  # also the browsers that never became a device
     elif tipo == T.TOGLI_PASSKEY:
@@ -200,7 +207,7 @@ def _esegui(utente: User, tipo: str, motivo: str, *, da: User, email: str = "") 
     elif tipo == T.NOMINA_CAPOGRUPPO:
         dettaglio = _nomina_capogruppo(utente, da)
     elif tipo == T.CANCELLA:
-        for d in Dispositivo.objects.attivi().filter(utente=utente):
+        for d in Dispositivo.objects.attivi().in_elenco().filter(utente=utente):
             revoca(d, da=da)
         persona = getattr(utente, "persona", None)
         if persona is not None:

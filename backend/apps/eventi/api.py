@@ -12,11 +12,12 @@ from django.utils.text import slugify
 from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.responses import Status
-from ninja.throttling import AnonRateThrottle
 
 from apps.anagrafica.models import Persona
 from apps.buonacaccia.archivio import senza_archiviati
+from apps.core.chiusura import controlla_anno_aperto
 from apps.core.dataora import DataOra
+from apps.core.limiti import limiti
 from apps.organizzazione.animali import AnimaleBreve, breve
 from apps.organizzazione.models import Branca, Squadriglia, Unita
 from apps.permessi import policy
@@ -482,6 +483,14 @@ def casse_sceglibili(request):
     ]
 
 
+def _anno_aperto(*giorni) -> None:
+    """Nothing of an event of a closed year changes, nor does one move into it (DEC-45)."""
+    try:
+        controlla_anno_aperto(*giorni)
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+
+
 @router.post("/eventi", response={201: EventoOut})
 def crea_evento(request, dati: EventoIn):
     evento = Evento()
@@ -495,6 +504,7 @@ def crea_evento(request, dati: EventoIn):
         servizi.crea(evento, unita, request.auth, persone)
     except ValidationError as errore:
         raise _errore(errore) from errore
+    _conferma_chi_va(request, evento, persone)
     transaction.on_commit(lambda: avvisi.nuovo(evento))
     return Status(201, _evento_out(request.auth, evento))
 
@@ -511,7 +521,9 @@ def modifica_evento(request, evento_id: int, dati: EventoIn):
         evento.cerchia,
     ):
         raise HttpError(400, "Il livello dell'evento non si cambia: creane uno nuovo.")
+    _anno_aperto(evento.inizio, dati.inizio)
     prima = (evento.inizio, evento.fine, evento.luogo)
+    giorni = (evento.tipo, *policy.giorni_busta(evento))
     anticamera = evento.anticamera
     unita = _dati(request, evento, dati)
     try:
@@ -521,6 +533,10 @@ def modifica_evento(request, evento_id: int, dati: EventoIn):
     evento.save()
     if evento.livello == Livello.UNITA and unita:
         evento.unita.set(unita)
+    if giorni != (evento.tipo, *policy.giorni_busta(evento)):
+        # The capi confirmed for other days: they are asked again (DEC-593).
+        for conferma in evento.conferme_capi.all():
+            conferma.delete()
     servizi.allinea_partecipanti(evento)
     if anticamera != evento.anticamera:
         from .allineamento import programma
@@ -595,6 +611,14 @@ def _busta(utente, evento: Evento) -> dict | None:
     return {"dal": dal, "al": al, "aperta": policy.puo_scaricare_busta(utente, evento)}
 
 
+class CapoUscita(CapoOut):
+    """A capo expected at a camp or an outing: until they confirm, who manages it does not read
+    their medical form (DEC-593)."""
+
+    confermato: bool
+    puo_confermare: bool
+
+
 class DettaglioOut(EventoOut):
     partecipanti: list[PartecipanteOut]
     puo_presenze: bool
@@ -608,6 +632,10 @@ class DettaglioOut(EventoOut):
     puo_stampare_schede: bool = False
     # The envelope for the hospital (DEC-595), for who manages a camp or an outing.
     busta: BustaEvento | None = None
+    # The capi expected, for who manages it, and who confirmed (DEC-593).
+    capi: list[CapoUscita] = []
+    # The user is a capo expected there: whether they confirmed; None otherwise.
+    mia_conferma: bool | None = None
     # With a fee only the capi (DEC-585).
     puo_annullare: bool = False
     puo_non_invitare: bool
@@ -618,7 +646,46 @@ class DettaglioOut(EventoOut):
     si_perde: list[str] = []
 
 
-def _dettaglio(utente, evento: Evento) -> dict:
+def _capi(request, evento: Evento) -> dict:
+    """Who confirmed that they go, for who manages the outing, and the user's own answer
+    (DEC-593)."""
+    utente = request.auth
+    if not policy.e_uscita(evento) or evento.annullato_il or not policy.e_capo(utente):
+        return {}
+    coinvolti = servizi.capi_coinvolti(evento)
+    confermati = servizi.capi_confermati(evento)
+    propria = policy.persona_di(utente)
+    mia = propria.pk in confermati if propria and propria.pk in coinvolti else None
+    if not policy.puo_preparare_busta(utente, evento):
+        return {"mia_conferma": mia}
+    capi = Persona.objects.filter(pk__in=coinvolti).order_by("cognome", "nome")
+    return {
+        "mia_conferma": mia,
+        "capi": [
+            {
+                "persona_id": p.pk,
+                "cognome": p.cognome,
+                "nome": p.nome,
+                "confermato": p.pk in confermati,
+                "puo_confermare": policy.puo_confermare_capo(request, evento, p),
+            }
+            for p in capi
+        ],
+    }
+
+
+def _conferma_chi_va(request, evento: Evento, persone) -> None:
+    """Of these people, the capi whose going this user may confirm: themself, or anyone for a
+    capogruppo who invites them or marks them present (DEC-593)."""
+    if not policy.e_uscita(evento):
+        return
+    for persona in persone:
+        if policy.puo_confermare_capo(request, evento, persona):
+            servizi.conferma_capo(evento, persona, request.auth)
+
+
+def _dettaglio(request, evento: Evento) -> dict:
+    utente = request.auth
     servizi.allinea_partecipanti(evento)
     partecipanti = []
     if policy.puo_vedere_partecipanti(utente, evento):
@@ -651,6 +718,7 @@ def _dettaglio(utente, evento: Evento) -> dict:
         and riepilogo_quote.ha_quote(evento),
         "puo_stampare_schede": policy.puo_stampare_schede_evento(utente, evento),
         "busta": _busta(utente, evento),
+        **_capi(request, evento),
         "puo_annullare": policy.puo_annullare_evento(utente, evento),
         "puo_non_invitare": policy.puo_non_invitare(utente, evento),
         "puo_scegliere": evento.cerchia == Cerchia.SCELTI
@@ -715,7 +783,28 @@ def partecipa(request, evento_id: int, persona_id: int, dati: Partecipa):
         servizi.non_partecipa(_partecipazione(evento, persona_id), request.auth, not dati.partecipa)
     except ValidationError as errore:
         raise _errore(errore) from errore
+    if dati.partecipa:
+        _conferma_chi_va(request, evento, [persona])
+    else:
+        servizi.conferma_capo(evento, persona, request.auth, False)
     return _evento_out(request.auth, evento)
+
+
+class ConfermaIn(Schema):
+    conferma: bool
+
+
+@router.put("/eventi/{evento_id}/capi/{persona_id}/conferma", response=DettaglioOut)
+def conferma_capo(request, evento_id: int, persona_id: int, dati: ConfermaIn):
+    """A capo says whether they go to the camp or the outing, or a capogruppo for them; from
+    then on who manages it reads their medical form in those days (DEC-593)."""
+    evento = _evento(request, evento_id)
+    persona = get_object_or_404(Persona, pk=persona_id)
+    if not policy.puo_confermare_capo(request, evento, persona):
+        raise HttpError(403, "Lo conferma il capo dal suo account, o un capogruppo.")
+    _anno_aperto(evento.inizio)
+    servizi.conferma_capo(evento, persona, request.auth, dati.conferma)
+    return _dettaglio(request, evento)
 
 
 @router.post("/eventi/{evento_id}/partecipanti/{persona_id}/non-invitare", response=DettaglioOut)
@@ -727,7 +816,7 @@ def non_invitare(request, evento_id: int, persona_id: int, dati: Motivo):
         servizi.non_invitare(_partecipazione(evento, persona_id), request.auth, dati.motivo)
     except ValidationError as errore:
         raise _errore(errore) from errore
-    return _dettaglio(request.auth, evento)
+    return _dettaglio(request, evento)
 
 
 @router.post("/eventi/{evento_id}/partecipanti/{persona_id}/reinvita", response=DettaglioOut)
@@ -735,8 +824,11 @@ def reinvita(request, evento_id: int, persona_id: int):
     evento = _evento(request, evento_id)
     if not policy.puo_non_invitare(request.auth, evento):
         raise HttpError(403, "Lo decide lo staff dell'evento (la Co.Ca. per gli eventi di gruppo).")
-    servizi.reinvita(_partecipazione(evento, persona_id), request.auth)
-    return _dettaglio(request.auth, evento)
+    try:
+        servizi.reinvita(_partecipazione(evento, persona_id), request.auth)
+    except ValidationError as errore:
+        raise _errore(errore) from errore
+    return _dettaglio(request, evento)
 
 
 class Segno(Schema):
@@ -765,6 +857,8 @@ def presenze(request, evento_id: int, dati: PresenzeIn):
         )
     except ValidationError as errore:
         raise _errore(errore) from errore
+    presenti = [s.persona_id for s in dati.segni if s.stato == StatoPresenza.PRESENTE]
+    _conferma_chi_va(request, evento, Persona.objects.filter(pk__in=presenti))
     return {"segnate": segnate}
 
 
@@ -799,7 +893,7 @@ def tabella_partecipanti(request, evento_id: int):
 
 @router.get("/eventi/{evento_id}", response=DettaglioOut)
 def dettaglio_evento(request, evento_id: int):
-    return _dettaglio(request.auth, _evento(request, evento_id))
+    return _dettaglio(request, _evento(request, evento_id))
 
 
 @router.get("/eventi/{evento_id}/foglio-presenze.pdf")
@@ -1171,6 +1265,7 @@ def fissa_quota(request, evento_id: int, dati: QuotaEventoIn):
     evento = _evento(request, evento_id)
     _gestore_quote(request, evento)
     _non_su_buonacaccia(evento)
+    _anno_aperto(evento.inizio)
     tipo = getattr(evento, "quota", None) or TipoQuota(
         evento=evento,
         categoria=CategoriaQuota.EVENTO,
@@ -1219,6 +1314,7 @@ def togli_quota(request, evento_id: int):
     evento = _evento(request, evento_id)
     _gestore_quote(request, evento)
     _non_su_buonacaccia(evento)
+    _anno_aperto(evento.inizio)
     tipo = getattr(evento, "quota", None)
     if tipo is None or tipo.categoria != CategoriaQuota.EVENTO:
         raise HttpError(404, "L'evento non ha una quota da togliere.")
@@ -1390,6 +1486,7 @@ def importo_persona(request, evento_id: int, quota_id: int, dati: ImportoIn):
     evento = _evento(request, evento_id)
     _gestore_quote(request, evento)
     _non_su_buonacaccia(evento)
+    _anno_aperto(evento.inizio)
     q = get_object_or_404(Quota, pk=quota_id, tipo__evento=evento)
     try:
         quote.imposta_importo(q, dati.importo)
@@ -1589,7 +1686,7 @@ def scarica_evento(request, evento_id: int):
 
 
 # Calendar apps check every few hours; guessing a 43-character token is hopeless.
-LIMITI_CALENDARIO = [AnonRateThrottle("120/h")]
+LIMITI_CALENDARIO = limiti("calendario", "120/h")
 
 
 @router.get("/calendario/{token}.ics", auth=None, throttle=LIMITI_CALENDARIO)

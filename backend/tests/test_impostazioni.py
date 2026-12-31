@@ -5,7 +5,7 @@ from datetime import date
 
 import pytest
 from django.conf import settings
-from django.test import Client
+from django.test import Client, RequestFactory
 
 from apps.accounts.models import User
 from apps.impostazioni.models import Impostazioni
@@ -129,10 +129,12 @@ def test_email_del_gruppo_nel_sito(gruppo):
     assert Client().get("/api/v1/sito").json()["email_gruppo"] == "gruppo@example.invalid"
 
 
-def test_versione_del_server_pubblica_e_nel_piede(gruppo, capogruppo):
-    # The version in pyproject.toml, also before the login (DEC-380).
+def test_versione_del_server_a_chi_e_entrato_e_nel_piede(gruppo, capogruppo, genitore):
+    # The version in pyproject.toml (DEC-380), only to who has an account.
     progetto = tomllib.loads((settings.BASE_DIR / "pyproject.toml").read_text())
-    assert Client().get("/api/v1/sito").json()["versione"] == progetto["project"]["version"]
+    assert Client().get("/api/v1/sito").json()["versione"] == ""
+    sito = _client(genitore.utente).get("/api/v1/sito").json()
+    assert sito["versione"] == progetto["project"]["version"]
     risposta = _put(capogruppo.utente, {**DATI, "riga_piede": "Server [Release server]"})
     assert risposta.status_code == 200
     # As with [Release], the pages are filled in by the server and refuse it.
@@ -252,6 +254,66 @@ def test_mailpit_solo_per_l_amministratore(gruppo, capogruppo, amministratore, s
     )
     settings.QDC_MAILPIT_CONSENTITO = False
     assert _client(amministratore).get("/mailpit/").status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("percorso", "tipo", "chiuso"),
+    [
+        ("", "text/html", False),
+        ("view/abc123", "text/html", False),
+        ("dist/app-1.2.js", "text/javascript", False),
+        ("api/v1/message/abc/part/2", "text/html; charset=utf-8", True),
+        ("api/v1/message/abc/part/2", "image/svg+xml", True),
+        ("api/v1/message/abc/part/2", "application/pdf", False),
+        ("view/abc123.html", "text/html", True),
+        ("dist/../api/v1/message/abc/part/2", "text/html", True),
+    ],
+)
+def test_le_parti_delle_email_di_prova_senza_script(
+    gruppo, amministratore, settings, percorso, tipo, chiuso
+):
+    from unittest import mock
+
+    from apps.impostazioni.views import mailpit
+
+    settings.QDC_MAILPIT_CONSENTITO = True
+    richiesta = RequestFactory().get("/mailpit/")
+    richiesta.user = amministratore
+    risposta = mock.MagicMock(status=200, headers={"Content-Type": tipo})
+    risposta.read.return_value = b""
+    risposta.__enter__.return_value = risposta
+    with mock.patch("urllib.request.urlopen", return_value=risposta):
+        regole = mailpit(richiesta, percorso).get("Content-Security-Policy", "")
+    assert regole.startswith("sandbox") is chiuso and "allow-scripts" not in regole
+
+
+def test_cio_che_viene_da_un_messaggio_resta_isolato(amministratore, settings):
+    from unittest import mock
+
+    settings.QDC_MAILPIT_CONSENTITO = True
+    sua = "default-src 'self'; script-src 'nonce-abc';"
+
+    def politica(percorso, **intestazioni):
+        risposta = mock.MagicMock(status=200, headers={"Content-Type": "text/html", **intestazioni})
+        risposta.read.return_value = b"<p>Ciao</p>"
+        risposta.__enter__.return_value = risposta
+        with mock.patch("urllib.request.urlopen", return_value=risposta):
+            pagina = _client(amministratore).get(f"/mailpit/{percorso}")
+        return pagina.headers.get("Content-Security-Policy", "")
+
+    # Mailpit's interface keeps its own policy, scripts included.
+    for percorso in ("", "search", "view/abc"):
+        assert politica(percorso, **{"Content-Security-Policy": sua}) == sua
+    for percorso in (
+        "view/abc.html",
+        "view/latest.txt",
+        "api/v1/message/abc/part/2",
+        "api/v1/message/abc/part/2/thumb",
+        "api/v1/message/abc/raw",
+    ):
+        con, senza = politica(percorso, **{"Content-Security-Policy": sua}), politica(percorso)
+        assert con.startswith("default-src 'self'") and "; sandbox" in con
+        assert senza.startswith("sandbox") and "allow-scripts" not in con + senza
 
 
 # --- Privacy policy and terms (DEC-266) -----------------------------------------------------

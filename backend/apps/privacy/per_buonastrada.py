@@ -6,17 +6,19 @@ import io
 from datetime import date
 
 from openpyxl import Workbook
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 from openpyxl.comments import Comment
 from openpyxl.styles import Font, PatternFill
 
 from apps.anagrafica import eccezioni
 from apps.anagrafica.models import ETICHETTE_CAMPI, Persona, RelazioneTutela
 from apps.core.anno import AnnoAssociativo
+from apps.core.excel import scrivi
 from apps.importazione import confronto
 from apps.importazione.confronto import CambiSocio
 
 from . import censimento
-from .esportazione import _larghezze, _scrivi
+from .esportazione import _larghezze
 from .models import ModoPrivacy
 
 CAMBIATO = "FFE08A"
@@ -132,7 +134,8 @@ def _dettaglio(riga: dict) -> list[list[str]]:
 def _evidenzia(cella, prima: str | None = None) -> None:
     cella.fill = PatternFill("solid", fgColor=CAMBIATO)
     if prima is not None:
-        cella.comment = Comment(f"Su BuonaStrada: {prima or 'vuoto'}", "Quaderno di Caccia")
+        testo = ILLEGAL_CHARACTERS_RE.sub("", prima or "vuoto")
+        cella.comment = Comment(f"Su BuonaStrada: {testo}", "Quaderno di Caccia")
 
 
 def xlsx(dati: list[dict], ultimo: confronto.Confronto | None, giorno: date) -> bytes:
@@ -151,7 +154,7 @@ def xlsx(dati: list[dict], ultimo: confronto.Confronto | None, giorno: date) -> 
             for nome in ("tipo", *(ETICHETTE_CAMPI[c].lower() for c in CAMPI_GENITORE))
         ),
     ]
-    _scrivi(soci, intestazione, True)
+    scrivi(soci, intestazione, True)
     primo_genitore = len(PRIMA_DEI_DATI) + len(CAMPI_SOCIO) + len(DOPO_I_DATI) + 1
     larghezza = len(CAMPI_GENITORE) + 1
     dettaglio: list[list[str]] = []
@@ -165,7 +168,7 @@ def xlsx(dati: list[dict], ultimo: confronto.Confronto | None, giorno: date) -> 
             else "; ".join(v[4] if v[3] == "socio/a" else f"{v[4]} di {v[3]}" for v in voci)
         )
         codice = persona.codice_socio or ""
-        _scrivi(
+        scrivi(
             soci,
             [
                 "sì" if riga["inserito_su_buonastrada"] else "no",
@@ -209,9 +212,9 @@ def xlsx(dati: list[dict], ultimo: confronto.Confronto | None, giorno: date) -> 
     soci.auto_filter.ref = soci.dimensions
 
     cambiati = libro.create_sheet("Dati cambiati")
-    _scrivi(cambiati, CAMBI, True)
+    scrivi(cambiati, CAMBI, True)
     for voce in dettaglio:
-        _scrivi(cambiati, voce)
+        scrivi(cambiati, voce)
     _larghezze(cambiati, 1)
     cambiati.freeze_panes = "A2"
     cambiati.auto_filter.ref = cambiati.dimensions

@@ -9,6 +9,7 @@ from django.utils import timezone
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
+from apps.dispositivi.models import protetto
 from apps.permessi import policy
 from apps.permessi.models import AccessoDatoSensibile, Azione, Categoria, registra_accessi
 
@@ -49,6 +50,12 @@ class ScansioneBusta(Schema):
     motivo: str
 
 
+class CapoSenzaScheda(Schema):
+    nome: str
+    cognome: str
+    motivo: str
+
+
 class BustaOut(Schema):
     evento_id: int
     titolo: str
@@ -57,6 +64,8 @@ class BustaOut(Schema):
     scade_il: datetime
     persone: list[SchedaBusta]
     scansioni: list[ScansioneBusta]
+    # The capi expected whose form is not here, and why (DEC-593).
+    capi_senza_scheda: list[CapoSenzaScheda] = []
 
 
 class StatoBusta(Schema):
@@ -76,7 +85,7 @@ def _evento(request, evento_id: int):
         raise HttpError(
             403, f"La busta per l'ospedale si scarica dal {dal:%d/%m/%Y} al {al:%d/%m/%Y}."
         )
-    if getattr(request, "dispositivo", None) is None:
+    if protetto(request) is None:
         raise HttpError(
             403, "Per tenere questi dati sul dispositivo attiva prima la protezione con PIN."
         )
@@ -138,6 +147,14 @@ def scarica_busta(request, evento_id: int):
                 "motivo": s.motivo,
             }
             for s in busta.scansioni([p for p in persone if p.pk not in capi])
+        ],
+        "capi_senza_scheda": [
+            {
+                "nome": p.nome,
+                "cognome": p.cognome,
+                "motivo": "Non ha ancora confermato che partecipa.",
+            }
+            for p in busta.capi_senza_scheda(evento, persone)
         ],
     }
 

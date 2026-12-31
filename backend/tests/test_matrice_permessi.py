@@ -145,6 +145,13 @@ CASI = {
             ("uscita_reparto", "evento_di_gruppo", "assemblea", "buonacaccia_di_un_rs"),
         )
     },
+    "puo_confermare_capo": lambda b: {
+        f"{persona} a {evento}": {"persona": b["persona"][persona], "evento": b["evento"][evento]}
+        for persona, evento in product(
+            ("staff_altra_unita", "capo_senza_servizio", "ragazzo"),
+            ("uscita_reparto", "evento_di_gruppo", "riunione_staff"),
+        )
+    },
     "scheda_apribile": lambda b: {
         nome: {"persona_id": persona.pk} for nome, persona in b["persona"].items()
     },

@@ -103,6 +103,7 @@ imposta QDC_FRONTEND_URL "https://$DOMINIO"
 imposta QDC_DOMAIN "$DOMINIO"
 imposta QDC_REVERSE_PROXY "$PROXY"
 imposta QDC_HTTP_PORT "$PORTA"
+"$RADICE/scripts/permessi.sh" --prepara
 
 if [[ "$PROXY" == "nginx-docker" ]]; then
   imposta COMPOSE_FILE "compose.prod.yml:compose.nginx-docker.yml"

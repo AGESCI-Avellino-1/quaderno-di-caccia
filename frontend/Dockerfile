@@ -7,7 +7,7 @@
 # The app's version changes at every release, its libraries seldom: with the version set to
 # 0.0.0 the two files are the same from one release to the next, and the npm ci layer below is
 # reused instead of installing everything again (~100 s on the server).
-FROM node:26-alpine AS dipendenze
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS dipendenze
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN node -e "const fs = require('fs'); \
@@ -16,7 +16,7 @@ RUN node -e "const fs = require('fs'); \
     if (j.packages && j.packages['']) j.packages[''].version = '0.0.0'; \
     fs.writeFileSync(f, JSON.stringify(j)); }"
 
-FROM node:26-alpine AS build
+FROM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /app/frontend
 COPY --from=dipendenze /app/frontend/package.json /app/frontend/package-lock.json ./
 # npm's download cache, for the releases that do change the libraries.
@@ -34,7 +34,7 @@ ARG QDC_DURATA_AVVIO=""
 # release, and does not change what is built.
 RUN QDC_LOGO="$QDC_LOGO" QDC_NOME_AVVIO="$QDC_NOME_AVVIO" QDC_DURATA_AVVIO="$QDC_DURATA_AVVIO" npx vite build
 
-FROM nginx:stable-alpine
+FROM nginx:stable-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
 # The official image renders /etc/nginx/templates/*.template into conf.d at start-up.
 COPY frontend/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY frontend/docker/qdc-locations.conf frontend/docker/qdc-sicurezza.conf /etc/nginx/qdc/

@@ -647,3 +647,14 @@ def test_i_soldi_del_credito_tolti_da_paypal(finto, con_paypal, ragazza, tesorie
         paypal_app._restituito_dal_sito(finto, ordine, ordine.totale)
     avviso = next(m for m in mail.outbox if tesoriere.utente.email in m.to)
     assert "credito" in avviso.body and "50,00" in avviso.body
+
+
+def test_una_restituzione_arrivata_prima(finto, con_paypal, ragazza, monkeypatch):
+    """Two requests that read the same amounts: only the first one asks PayPal."""
+    evento, _ = con_paypal
+    lette = crediti._righe_pagate(evento, ragazza)
+    _rinuncia(evento, ragazza, rimborso=D(20), su_paypal=True)
+    monkeypatch.setattr(crediti, "_righe_pagate", lambda *_: lette)
+    with pytest.raises(ValidationError, match="Nel frattempo"):
+        _rinuncia(evento, ragazza, rimborso=D(20), su_paypal=True)
+    assert finto.quante("/refund") == 1

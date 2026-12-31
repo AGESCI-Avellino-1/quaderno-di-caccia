@@ -20,6 +20,11 @@ CARICA = "https://www.googleapis.com/upload/drive/v3/files"
 AMBITO = "https://www.googleapis.com/auth/drive"
 
 
+# The folders made by the app inside the group's one, the first time they are needed.
+CARTELLA_SANITARI = "Documenti sanitari"
+CARTELLA_ARCHIVIO = "Archivio"
+
+
 class ErroreDrive(Exception):
     """A message for the capogruppo, in Italian."""
 
@@ -70,16 +75,19 @@ def token_di(chiave: dict, ambito: str) -> str:
     return risposta.json()["access_token"]
 
 
-def carica(nome: str, contenuto: bytes, tipo: str = "application/zip") -> dict:
-    """Upload a file (an archive ZIP, a scan of the medical form, DEC-290) into the
-    configured folder; the checksum Google computes must match ours, or it does not
-    count as saved."""
+def carica(
+    nome: str, contenuto: bytes, tipo: str = "application/zip", *, sottocartella: str
+) -> dict:
+    """Upload a file (an archive ZIP, a scan of the medical form, DEC-290) into its own
+    folder inside the configured one, so that who may see each is chosen apart; the checksum
+    Google computes must match ours, or it does not count as saved."""
     if not configurato():
         raise ErroreDrive(
             "Il Drive del gruppo non è ancora collegato: avvisa chi ha installato l'app."
         )
+    genitore = cartella(sottocartella, settings.QDC_DRIVE_CARTELLA)
     confine = uuid.uuid4().hex
-    metadati = json.dumps({"name": nome, "parents": [settings.QDC_DRIVE_CARTELLA]})
+    metadati = json.dumps({"name": nome, "parents": [genitore]})
     corpo = (
         (
             f"--{confine}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{metadati}\r\n"

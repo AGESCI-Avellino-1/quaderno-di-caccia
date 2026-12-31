@@ -71,10 +71,39 @@ export async function scrivi(
   const voce = await accoda(operazione, database)
   await inviaCoda(database)
   const ancora = await database.coda.get(voce.id!)
-  if (ancora?.stato === 'errore' && ancora.errore) {
-    throw new ErroreApi(ancora.errore.stato, ancora.errore.dati)
-  }
+  const errore = ancora && (await leggiErrore(ancora))
+  if (errore) throw errore
   return { inCoda: !!ancora }
+}
+
+const contestoErrore = (chiave: string) => `${chiave}:errore`
+
+/** Why the server refused a change, with its own words: they are encrypted like the body, they
+ * may hold names. Null when it was not refused. */
+export async function leggiErrore(voce: OperazioneInCoda): Promise<ErroreApi | null> {
+  if (voce.stato !== 'errore' || !voce.errore) return null
+  const { stato, cifrati, dati } = voce.errore
+  if (!cifrati) return new ErroreApi(stato, dati)
+  // Locked meanwhile: the status alone still says something.
+  const letti = await decifraValore(cifrati, contestoErrore(voce.chiave)).catch(() => null)
+  return new ErroreApi(stato, letti)
+}
+
+/** The entries of older versions, with the answer in clear. */
+async function cifraErroriVecchi(database: DatabaseQdc): Promise<void> {
+  for (const { id, chiave, errore } of await database.coda
+    .where('stato')
+    .equals('errore')
+    .toArray()) {
+    if (!errore || errore.cifrati) continue
+    const cifrati = await cifraValore(errore.dati ?? null, contestoErrore(chiave))
+    // Retried or dropped meanwhile, it must not come back as refused.
+    await database.transaction('rw', database.coda, async () => {
+      const voce = await database.coda.get(id!)
+      if (voce?.stato !== 'errore') return
+      await database.coda.put({ ...voce, errore: { stato: errore.stato, cifrati } })
+    })
+  }
 }
 
 export interface EsitoInvio {
@@ -88,9 +117,13 @@ const RIPROVABILI = new Set([401, 408, 429])
 
 let invioInCorso: Promise<EsitoInvio> | null = null
 
-/** Send pending operations in creation order. Concurrent calls share one run. */
+/** Send pending operations in creation order. Concurrent calls share one run, other tabs wait
+ * for it and then read what is left (without Web Locks the server refuses the copies). */
 export function inviaCoda(database: DatabaseQdc = dbPredefinito): Promise<EsitoInvio> {
-  invioInCorso ??= svuota(database).finally(() => {
+  const invio = navigator.locks
+    ? () => navigator.locks.request('qdc-coda', () => svuota(database))
+    : () => svuota(database)
+  invioInCorso ??= invio().finally(() => {
     invioInCorso = null
   })
   return invioInCorso
@@ -105,6 +138,7 @@ async function svuota(database: DatabaseQdc): Promise<EsitoInvio> {
   const esito: EsitoInvio = { inviate: 0, errori: 0, interrotto: false }
   // The queue holds the capo's own writes: not sent while acting as someone else.
   if (!sbloccata() || inImpersonazione()) return { ...esito, interrotto: true }
+  await cifraErroriVecchi(database).catch(() => {}) // locked meanwhile: at the next run
   const inAttesa = await database.coda.where('stato').equals('in_attesa').sortBy('id')
   for (const operazione of inAttesa) {
     try {
@@ -130,10 +164,17 @@ async function svuota(database: DatabaseQdc): Promise<EsitoInvio> {
         errore.stato < 500 &&
         !RIPROVABILI.has(errore.stato)
       ) {
+        const contesto = contestoErrore(operazione.chiave)
+        const cifrati = await cifraValore(errore.dati, contesto).catch(() => null)
+        if (!cifrati) {
+          // Locked while the answer was on its way: asked again, the server refuses it again.
+          esito.interrotto = true
+          break
+        }
         await database.coda.update(operazione.id!, {
           stato: 'errore',
           tentativi: operazione.tentativi + 1,
-          errore: { stato: errore.stato, dati: errore.dati },
+          errore: { stato: errore.stato, cifrati },
         })
         esito.errori++
         continue

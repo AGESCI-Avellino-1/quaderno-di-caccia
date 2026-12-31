@@ -484,8 +484,8 @@ def test_immagini_nel_testo_e_nell_email(
     foto, scartata = _con_foto(capo, bozza), _con_foto(capo, bozza)
     testo = (
         f'<p>Prima</p><p><img src="{foto}" width="240" onerror="alert(1)"></p><p>Dopo</p>'
-        '<img src="https://example.invalid/spia.png"><img src="/api/v1/immagini/logo.png">'
-        '<img src="/api/v1/immagini-avviso/di-un-altro.jpg"><script>x</script>'
+        '<img src="https://example.invalid/spia.png"><img src="/api/v1/immagini/0123456789abcdef0123456789abcdef.png">'
+        '<img src="/api/v1/immagini-avviso/fedcba9876543210fedcba9876543210.jpg"><script>x</script>'
     )
     with django_capture_on_commit_callbacks(execute=True):
         salvato = _metti(capo, bozza, testo=testo, invia_email=True).json()

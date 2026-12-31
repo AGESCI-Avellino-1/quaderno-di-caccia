@@ -53,11 +53,20 @@ const stessoServer = computed(
   () => dati.host.trim().toLowerCase() === (props.impostazioni.smtp_host ?? '').toLowerCase(),
 )
 
+const SENZA_AVVISO =
+  ' Ai capigruppo l’avviso parte solo dal server nuovo: quello di prima non ha risposto.'
+function salvate(nuove: Impostazioni, testo: string) {
+  emit('aggiornate', nuove)
+  esito.value = testo + (nuove.avviso_dal_server_di_prima === false ? SENZA_AVVISO : '')
+}
+
 // Back from Google's login: say how it went, then clean the address.
 onMounted(async () => {
   const gmail = route.query.gmail
   if (!gmail) return
-  if (gmail === 'collegato') esito.value = 'Gmail collegato: manda un’email di prova.'
+  if (gmail === 'collegato')
+    esito.value =
+      'Gmail collegato: manda un’email di prova.' + (route.query.avviso ? SENZA_AVVISO : '')
   else errore.value = String(route.query.motivo ?? 'Il collegamento a Gmail non è riuscito.')
   await router.replace({ query: {} })
 })
@@ -66,8 +75,7 @@ async function salva() {
   esito.value = ''
   const nuove = await esegui(() => api.salvaSmtp({ ...dati }))
   if (!nuove) return
-  emit('aggiornate', nuove)
-  esito.value = 'Impostazioni della posta salvate.'
+  salvate(nuove, 'Impostazioni della posta salvate.')
 }
 
 async function collega() {
@@ -80,8 +88,7 @@ async function scollega() {
   esito.value = ''
   const nuove = await esegui(() => api.scollegaGmail())
   if (!nuove) return
-  emit('aggiornate', nuove)
-  esito.value = 'Gmail scollegato.'
+  salvate(nuove, 'Gmail scollegato.')
 }
 
 // A test notification to one's own devices, each with its outcome (DEC-377).
@@ -110,7 +117,7 @@ async function prova() {
     <h2 class="h5">Server di posta</h2>
     <p class="small fg-2">
       Da dove partono le email. Se non imposti niente vale quello configurato sul server da chi ha
-      installato l'app.
+      installato l'app. Ogni modifica si dice ai capigruppo, con un'email e una notifica.
     </p>
     <div v-if="!impostazioni.smtp_disponibile" class="alert theme-warning small" role="status">
       <div>

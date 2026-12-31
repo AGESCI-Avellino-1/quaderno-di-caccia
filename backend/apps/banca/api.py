@@ -503,7 +503,8 @@ class ConfermaIn(Schema):
 class ConfermataOut(Schema):
     id: int
     confermata_il: datetime | None
-    # An outflow that took its unit below zero (DEC-463); never a block.
+    # An outflow that took its unit below zero (DEC-463), a cash check that no longer matches;
+    # never a block.
     avviso: str | None = None
 
 
@@ -513,7 +514,7 @@ def conferma(request, riga_id: int, dati: ConfermaIn):
     return {
         "id": riga.pk,
         "confermata_il": riga.confermata_il,
-        "avviso": cassa_servizi.avviso_sotto_zero(riga.movimenti.all()),
+        "avviso": cassa_servizi.avvisi(riga.movimenti.all()),
     }
 
 

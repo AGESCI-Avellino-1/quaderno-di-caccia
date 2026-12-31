@@ -21,11 +21,11 @@ sotto.
 Con [Release] nella riga del piè di pagina si legge la versione dell'app aperta su quel
 telefono o computer, per esempio v1.18.1: è utile quando qualcuno segnala un errore. Un
 telefono non ancora aggiornato mostra il numero vecchio. Con [Release server] si legge invece la
-versione installata sul server. La riga si vede anche prima dell'accesso, quindi la versione la
-legge anche chi non ha un account.
+versione installata sul server, solo dopo l'accesso. La riga si vede anche prima: con [Release] la
+versione la legge anche chi non ha un account.
 
-Se il telefono o il computer è rimasto indietro, nel piè di pagina compare a tutti il pulsante
-**Aggiorna**, anche se non usi questi segnaposto. Quando il browser ha già scaricato la nuova
+Se il telefono o il computer è rimasto indietro, nel piè di pagina compare a chi è entrato
+il pulsante **Aggiorna**, anche se non usi questi segnaposto. Quando il browser ha già scaricato la nuova
 versione, al suo posto compare un riquadro in basso con **Aggiorna** e **Più tardi**: uno solo
 alla volta. Se tocchi **Più tardi**, torna il pulsante nel piè di pagina.
 
@@ -95,6 +95,10 @@ Come le famiglie possono pagare: accendi i modi che il gruppo accetta.
 
 Le famiglie vedono, nelle loro quote, solo i modi accesi. La prima volta che accendi PayPal,
 l'app crea in prima nota il conto PayPal, con saldo zero da oggi.
+
+Quando qualcuno cambia l'IBAN, l'intestatario o PayPal, tutti i capigruppo ricevono un'email e una
+notifica con chi l'ha fatto e che cosa è cambiato, anche il capogruppo che ha fatto la modifica.
+La modifica vale subito: se non ve l'aspettavate, controllate qui e chiedete a chi l'ha fatta.
 
 ### PayPal nell'app
 
@@ -245,7 +249,8 @@ La chiave si conserva cifrata e non si vede più; per cambiarla scrivine una nuo
 lo paga il gruppo. Per il formato all'IA vanno solo i nomi delle colonne e due righe in cui ogni
 testo è sostituito da «testo»: restano date e importi, nessun nome né causale. Per le voci va il
 testo delle righe senza i nomi delle persone del gruppo, gli IBAN, i codici fiscali, le email e i
-numeri lunghi. Accenderla è una scelta della Comunità capi.
+numeri lunghi. Il nome di chi non è in anagrafica (un nonno che paga, un fornitore) l'app non lo
+riconosce: può arrivare al servizio. Accenderla è una scelta della Comunità capi.
 
 ## Privacy policy e termini
 

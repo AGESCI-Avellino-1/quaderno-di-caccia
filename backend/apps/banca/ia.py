@@ -3,12 +3,14 @@
 For another bank's file (DEC-503) it proposes the format of the account (which column is the
 date, the description, the amounts…) and the treasurer checks it with the preview before
 saving. Only the headers and two lines leave the server, and in those two lines every text is
-replaced by «testo»: dates and amounts stay, no name, reason or account number goes out.
+replaced by «testo»: dates and amounts stay, no name, reason or account number goes out. A
+header that looks like a line, or holds a name of the registry, stops everything.
 
 For the lines still without a category (DEC-513) it proposes one of the Modello D: the line's
 text leaves the server without the names of the group's people, IBANs, codici fiscali, emails
-and long numbers (`anonimo`), with the amount and whether money came in or went out. The
-treasurer confirms every line.
+and long numbers (`anonimo`), with the amount and whether money came in or went out. The name of
+who is not in the registry (a grandparent who pays, a supplier) is not recognised and goes out:
+the app says so next to the switch. The treasurer confirms every line.
 
 Nothing of the answers, of the file or of the lines is logged.
 
@@ -94,10 +96,13 @@ def maschera(valore) -> str:
 
 
 def trova_intestazione(righe: list[list]) -> int:
-    """The header's line (1 = first): the first with at least three texts that are neither
-    dates nor amounts, followed by a line with a date."""
+    """The header's line (1 = first): the first with at least three texts, no date, amount or
+    number of three digits or more (it would be a line, or the account holder's data), followed
+    by a line with a date."""
     for i, riga in enumerate(righe[:30]):
-        testi = [c for c in riga if testo_cella(c) and not _e_data(c) and not _e_importo(c)]
+        testi = [c for c in riga if testo_cella(c)]
+        if any(_e_data(c) or _e_importo(c) or re.search(r"\d{3}", testo_cella(c)) for c in testi):
+            continue
         dopo = righe[i + 1] if i + 1 < len(righe) else []
         if len(testi) >= 3 and any(_e_data(c) for c in dopo):
             return i + 1
@@ -185,6 +190,13 @@ def _chiedi_claude(imp: Impostazioni, domanda: str, schema: dict, istruzioni: st
     return testo
 
 
+# One message whatever went wrong at the address written in the settings; the log has the status.
+NON_VA = (
+    "Il servizio di IA non ha dato una risposta utilizzabile: controlla indirizzo, chiave e "
+    "modello nelle impostazioni."
+)
+
+
 def _chiedi_openai(imp: Impostazioni, domanda: str, schema: dict, istruzioni: str) -> str:
     if not imp.ia_modello:
         raise ValidationError("Indica il modello del servizio di IA nelle impostazioni.")
@@ -207,18 +219,14 @@ def _chiedi_openai(imp: Impostazioni, domanda: str, schema: dict, istruzioni: st
             f"{indirizzo}/chat/completions", json=corpo, headers=intestazioni, timeout=120
         )
     except requests.RequestException as e:
-        raise ValidationError("Il servizio di IA non risponde: controlla l'indirizzo.") from e
-    if risposta.status_code in (401, 403):
-        raise ValidationError("La chiave del servizio di IA non è valida.")
+        raise ValidationError(NON_VA) from e
     if risposta.status_code != 200:
         log.warning("IA dell'estratto conto: il servizio ha risposto %s", risposta.status_code)
-        raise ValidationError(
-            f"Il servizio di IA ha risposto con un errore ({risposta.status_code})."
-        )
+        raise ValidationError(NON_VA)
     try:
         return risposta.json()["choices"][0]["message"]["content"] or ""
     except (ValueError, KeyError, IndexError, TypeError) as e:
-        raise ValidationError("La risposta del servizio di IA non si legge.") from e
+        raise ValidationError(NON_VA) from e
 
 
 def _servizio() -> Impostazioni:
@@ -237,6 +245,12 @@ def proponi(contenuto: bytes) -> dict:
     """The format proposed for the file, ready for the form and its preview."""
     imp = _servizio()
     dati = campione(contenuto)
+    nomi = nomi_del_gruppo()
+    if any(anonimo(h, nomi) != re.sub(r"\s+", " ", _maiuscolo(h)) for h in dati["intestazioni"]):
+        raise ValidationError(
+            "Nella riga delle intestazioni c'è un nome o un numero di conto: indica tu le colonne "
+            "con l'anteprima."
+        )
     schema = _schema(dati["intestazioni"])
     domanda = json.dumps(
         {"intestazioni": dati["intestazioni"], "esempi": dati["esempi"]}, ensure_ascii=False
@@ -284,11 +298,28 @@ PERSONA, NUMERO = "[persona]", "[numero]"
 # A letter: the text is in capitals without accents by then (`_maiuscolo`).
 _LETTERA = r"[^\W\d_]"
 _EMAIL = re.compile(r"[\w.%+-]+@[\w.-]+\.\w{2,}")
+# Numbers are written whole or in groups, with spaces, dashes, dots or slashes in between.
+_FRA = r"[ .\-/]?"
 _IBAN = re.compile(rf"\b{_LETTERA}{{2}}\d{{2}}[^\W_]{{11,30}}\b")
-_CODICE_FISCALE = re.compile(
-    rf"\b{_LETTERA}{{6}}\d{{2}}{_LETTERA}\d{{2}}{_LETTERA}\d{{3}}{_LETTERA}\b"
+# An Italian one split anywhere, then any other in groups of four.
+_IBAN_ITALIANO = re.compile(
+    rf"\bIT{_FRA}\d{_FRA}\d{_FRA}{_LETTERA}(?:{_FRA}\d){{10}}(?:{_FRA}[^\W_]){{12}}\b"
 )
-_CIFRE = re.compile(r"\d{5,}")
+_IBAN_A_GRUPPI = re.compile(
+    rf"\b{_LETTERA}{{2}}\d{{2}}(?:[ .\-][^\W_]{{4}}){{2,7}}(?:[ .\-][^\W_]{{1,3}})?\b"
+)
+_CODICE_FISCALE = re.compile(
+    rf"\b{_LETTERA}{{3}} ?{_LETTERA}{{3}} ?\d{{2}}{_LETTERA}\d{{2}} ?{_LETTERA}\d{{3}} ?{_LETTERA}\b"
+)
+# A card with some digits already hidden by the bank: the last four too.
+_CARTA = re.compile(r"(?<![^\W_])(?:[\dX*]{4}[ \-]?){3}[\dX*]{4}(?![^\W_])")
+# Five digits or more, phones with brackets included.
+_CIFRE = re.compile(r"\+?\d(?:[ .\-/()]{0,2}\d){4,}")
+# Parts of surnames that alone say nothing about anyone, and are words of every text.
+_PARTICELLE = {
+    *("DA", "DE", "DI", "LA", "LE", "LO"),
+    *("DAL", "DALLA", "DEGLI", "DEI", "DEL", "DELL", "DELLA", "DELLE"),
+}
 
 
 def _maiuscolo(testo: str) -> str:
@@ -304,8 +335,10 @@ def nomi_del_gruppo() -> set[str]:
 
     parole = set()
     for nome, cognome in Persona.objects.values_list("nome", "cognome"):
-        parole.update(re.findall(rf"{_LETTERA}{{3,}}", _maiuscolo(f"{nome} {cognome}")))
-    return parole
+        parole.update(re.findall(rf"{_LETTERA}{{2,}}", _maiuscolo(f"{nome} {cognome}")))
+        # "D'Amico" and "De Luca" may arrive as "DAMICO" and "DELUCA".
+        parole.add("".join(re.findall(_LETTERA, _maiuscolo(cognome))))
+    return {p for p in parole - _PARTICELLE if len(p) >= 2}
 
 
 def anonimo(testo: str, nomi: set[str]) -> str:
@@ -313,9 +346,14 @@ def anonimo(testo: str, nomi: set[str]) -> str:
     the group's people's names."""
     testo = _maiuscolo(testo)
     testo = _EMAIL.sub(PERSONA, testo)
-    testo = _IBAN.sub(NUMERO, testo)
-    testo = _CODICE_FISCALE.sub(NUMERO, testo)
-    testo = _CIFRE.sub(NUMERO, testo)
+    for numero_ in (_IBAN, _IBAN_ITALIANO):
+        testo = numero_.sub(NUMERO, testo)
+    # Four words of four letters are not an account: the digits tell.
+    testo = _IBAN_A_GRUPPI.sub(
+        lambda m: NUMERO if sum(c.isdigit() for c in m[0]) >= 12 else m[0], testo
+    )
+    for numero_ in (_CODICE_FISCALE, _CARTA, _CIFRE):
+        testo = numero_.sub(NUMERO, testo)
     pezzi = re.split(rf"({_LETTERA}+)", testo)
     testo = "".join(PERSONA if p in nomi else p for p in pezzi)
     # One placeholder for a name and surname side by side.

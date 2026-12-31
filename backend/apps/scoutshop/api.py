@@ -19,6 +19,7 @@ from ninja import Router, Schema, Status
 from ninja.errors import HttpError
 
 from apps.anagrafica.models import Persona
+from apps.core.limiti import limita
 from apps.impostazioni import funzioni
 from apps.organizzazione.models import Branca, Unita
 from apps.permessi import policy
@@ -40,6 +41,8 @@ from .models import (
 )
 
 router = Router(tags=["scoutshop"])
+# Each one is an email to the staff.
+LIMITE_FAMIGLIA = "30/h"
 
 
 def _attiva() -> None:
@@ -556,6 +559,7 @@ def nuova_richiesta(request, dati: RichiestaIn):
         raise HttpError(403, "Chiedono i genitori per i figli minorenni e i soci adulti per sé.")
     if not staff:
         _aperto(request)
+        limita(request, "scoutshop", LIMITE_FAMIGLIA)
     richiesta = _esegui(
         servizi.chiedi,
         persona=persona,
@@ -600,6 +604,7 @@ def invia_carrello(request, dati: CarrelloIn):
                 "note": riga.note,
             }
         )
+    limita(request, "scoutshop", LIMITE_FAMIGLIA)  # a whole cart counts as one
     richieste = _esegui(servizi.chiedi_carrello, righe, request.auth)
     return Status(201, [_famiglia_out([r]) for r in richieste])
 

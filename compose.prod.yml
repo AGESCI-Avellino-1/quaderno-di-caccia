@@ -2,9 +2,20 @@
 # which writes .env (including COMPOSE_FILE), then: docker compose up -d --build
 name: qdc
 
+# For every container: no new privileges, and a log that never fills the disk.
+x-comune: &comune
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
 services:
   db:
-    image: postgres:18-alpine
+    <<: *comune
+    # Only what the image needs to start and become the postgres user.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-qdc}
@@ -18,6 +29,10 @@ services:
       retries: 10
 
   web:
+    <<: *comune
+    cap_drop: [ALL]
+    # The group of the installation's folder, for aggiornamenti/ and secrets/ (scripts/permessi.sh).
+    group_add: ["${QDC_GRUPPO:-999}"]
     build: ./backend
     # One image for web and posta, built once; named after the project, so two installations
     # on the same server keep theirs. Never pulled: a registry's image with this name is not ours.
@@ -61,6 +76,8 @@ services:
   # Sends the emails to many a few at a time (DEC-311): the same image as web, no
   # migrations (web does them), the queue looked at every 15 seconds.
   posta:
+    <<: *comune
+    cap_drop: [ALL]
     image: ${COMPOSE_PROJECT_NAME:-qdc}-backend
     pull_policy: never
     restart: unless-stopped
@@ -84,7 +101,9 @@ services:
   # purpose: COMPOSE_PROFILES=mailpit docker compose up -d. No published port: its web
   # interface is reached through Django at /mailpit/, by the technical administrator.
   mailpit:
-    image: axllent/mailpit:v1.31.6
+    <<: *comune
+    cap_drop: [ALL]
+    image: axllent/mailpit:v1.31.6@sha256:23fe39e81bde596a918000b3135c0f85dc8bb4c9ea6be274b051143f3e300387
     restart: unless-stopped
     profiles: ["mailpit"]
     environment:
@@ -92,6 +111,10 @@ services:
       MP_MAX_MESSAGES: 500
 
   app:
+    <<: *comune
+    # nginx starts as root to open port 80, then its workers are another user.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, NET_BIND_SERVICE, SETGID, SETUID]
     build:
       # The repository root: the PWA and the logos in resources/ (.dockerignore keeps the
       # rest out). QDC_LOGO in .env: the group's own logo (DEC-294), empty = AGESCI.

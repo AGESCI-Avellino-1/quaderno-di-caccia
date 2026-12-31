@@ -14,7 +14,8 @@ from ninja.responses import Status
 
 from apps.anagrafica.models import Appartenenza, Persona
 from apps.core.anno import AnnoAssociativo
-from apps.core.chiusura import anno_chiuso
+from apps.core.chiusura import anno_chiuso, controlla_anno_aperto
+from apps.impostazioni import avvisi_capigruppo
 from apps.organizzazione.models import Gruppo, Unita
 from apps.permessi import policy
 
@@ -98,7 +99,16 @@ def _gestore(request) -> None:
         raise HttpError(403, "Le quote le gestiscono i capigruppo e il tesoriere di gruppo.")
 
 
+def _anno_aperto(*anni: int) -> None:
+    """No new fee, nor a change to a type, in a closed year (DEC-45)."""
+    try:
+        controlla_anno_aperto(*(AnnoAssociativo(anno).fine for anno in anni))
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
+
+
 def _salva_tipo(tipo: TipoQuota, dati: TipoQuotaIn) -> TipoQuota:
+    _anno_aperto(dati.anno, *([tipo.anno] if tipo.pk else []))
     if (
         tipo.pk
         and tipo.quote.exists()
@@ -162,7 +172,9 @@ class Emissione(Schema):
 def emetti_tipo(request, tipo_id: int):
     """Issue now what the daily job would issue: periods already started."""
     _gestore(request)
-    return {"emesse": len(servizi.emetti(get_object_or_404(TipoQuota, pk=tipo_id)))}
+    tipo = get_object_or_404(TipoQuota, pk=tipo_id)
+    _anno_aperto(tipo.anno)
+    return {"emesse": len(servizi.emetti(tipo))}
 
 
 # --- Fees of a member ----------------------------------------------------------------------
@@ -1145,6 +1157,7 @@ def salva_impostazioni(request, dati: ImpostazioniQuote):
     gruppo = Gruppo.objects.first()
     if gruppo is None:
         raise HttpError(400, "Importa prima i dati del gruppo da BuonaStrada.")
+    prima = avvisi_capigruppo.fotografia(gruppo, avvisi_capigruppo.CAMPI_PAGAMENTO)
     for campo in CAMPI_PAGAMENTO:
         setattr(gruppo, campo, getattr(dati, campo))
     gruppo.iban = modi_pagamento.normalizza_iban(dati.iban)
@@ -1163,6 +1176,9 @@ def salva_impostazioni(request, dati: ImpostazioniQuote):
     with transaction.atomic():
         gruppo.save(update_fields=[*CAMPI_PAGAMENTO, "aggiornato_il"])
         creato = gruppo.paypal_attivo and modi_pagamento.crea_conto_paypal()
+    cambiate = avvisi_capigruppo.differenze(prima, gruppo, avvisi_capigruppo.CAMPI_PAGAMENTO)
+    if cambiate:
+        avvisi_capigruppo.avvisa("il modo in cui le famiglie pagano", cambiate, request.auth)
     return {**_impostazioni_out(gruppo), "conto_paypal_creato": creato}
 
 

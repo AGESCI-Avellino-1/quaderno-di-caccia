@@ -34,18 +34,28 @@ class Scansione:
 
 
 def persone(user, evento) -> list[Persona]:
-    """The participants and the capi marked present as staff whose form this user may read
-    now (DEC-593)."""
+    """The participants, the capi marked present as staff and those who confirmed that they go,
+    whose form this user may read now (DEC-593)."""
     from apps.eventi.models import StatoPartecipazione
-    from apps.eventi.servizi import staff_presente
+    from apps.eventi.servizi import capi_confermati, staff_presente
 
     ids = set(
         evento.partecipazioni.filter(stato=StatoPartecipazione.INVITATO).values_list(
             "persona_id", flat=True
         )
-    ) | (staff_presente(evento) or set())
+    )
+    ids |= (staff_presente(evento) or set()) | capi_confermati(evento)
     tutte = Persona.objects.filter(pk__in=ids).order_by("cognome", "nome")
     return policy.schede_stampabili(user, evento, list(tutte))
+
+
+def capi_senza_scheda(evento, presenti: list[Persona]) -> list[Persona]:
+    """The capi expected at the event whose form is not in the envelope: nobody said yet that
+    they go (DEC-593)."""
+    from apps.eventi.servizi import capi_coinvolti
+
+    mancanti = capi_coinvolti(evento) - {p.pk for p in presenti}
+    return list(Persona.objects.filter(pk__in=mancanti).order_by("cognome", "nome"))
 
 
 def scansioni(ragazzi: list[Persona]) -> list[Scansione]:
@@ -86,6 +96,7 @@ def _stesso_nome(allegato: AllegatoSanitario) -> bool:
     altri = AllegatoSanitario.objects.filter(
         tipo=allegato.tipo,
         salvato_su=SalvatoSu.DRIVE,
+        nome_drive="",
         persona__nome__iexact=p.nome,
         persona__cognome__iexact=p.cognome,
         verificato_il__isnull=False,
@@ -99,6 +110,7 @@ def _id_drive(allegato: AllegatoSanitario) -> str:
         return allegato.id_drive
     if _stesso_nome(allegato):
         raise ScansioneMancante("Due soci hanno lo stesso nome: il file non si riconosce.")
+    # They were all saved in the main folder, where they stay.
     trovati = drive.trova(nome_sul_drive(allegato), settings.QDC_DRIVE_CARTELLA)
     presi = set(
         AllegatoSanitario.objects.filter(id_drive__in=trovati).values_list("id_drive", flat=True)

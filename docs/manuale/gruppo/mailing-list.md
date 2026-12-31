@@ -80,8 +80,10 @@ ha un'email, chi ne usa una diversa, chi è uscito.
 :::
 
 - **Scrivere un indirizzo al posto di qualcuno**: tocca **Modifica**, scrivi l'email e tocca
-  **Salva**. Vale solo per le mailing list, la scheda e BuonaStrada non cambiano. La persona non
-  riceve avvisi; il cambio, con chi lo ha fatto, resta nel registro delle modifiche.
+  **Salva**. Vale solo per le mailing list, la scheda e BuonaStrada non cambiano. A quell'indirizzo
+  arriva un'email con un link: il nuovo indirizzo si usa solo dopo che la persona lo apre e tocca
+  **Conferma**, entro 3 giorni; fino ad allora resta quello di prima. Per lasciar perdere tocca
+  **Annulla**. Il cambio, con chi lo ha fatto, resta nel registro delle modifiche.
 - **Rimettere chi è uscito**: genitori e R/S possono uscire, dall'app o da Google, e l'app non li
   rimette mai da sola. Se qualcuno te lo chiede, anche a voce, tocca **Rimetti nel gruppo** e poi
   **Sì, me lo ha chiesto**.

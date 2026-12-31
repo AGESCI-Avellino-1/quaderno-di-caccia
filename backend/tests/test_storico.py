@@ -473,3 +473,61 @@ def test_i_pagamenti_restano_come_documenti(ragazza, genitore):
     diritti.cancella(ragazza)
     pagamento.refresh_from_db()
     assert pagamento.versato_da == "Mario Genitore"
+
+
+TESTI_LIBERI = {
+    "quote.Agevolazione": "nota",
+    "quote.Pagamento": "note",
+    "diritti.RichiestaDiritti": "note",
+    "iscrizioni.RichiestaIscrizione": "motivo_rifiuto",
+    "anagrafica.EccezioneUnita": "motivo",
+    "progressione.Tappa": "motivazione",
+    "progressione.Conclusione": "nota",
+    "progressione.Impegno": "testo",
+    "progressione.PuntoStrada": "sintesi",
+}
+
+
+@pytest.mark.parametrize(("modello", "campo"), TESTI_LIBERI.items())
+def test_i_testi_liberi_non_entrano_nello_storico(modello, campo):
+    from auditlog.diff import model_instance_diff
+
+    classe = apps.get_model(modello)
+    prima, dopo = classe(), classe(**{campo: "Parole riservate"})
+    assert model_instance_diff(prima, dopo)[campo] == (RISERVATO, RISERVATO)
+
+
+def test_la_migrazione_toglie_i_testi_liberi_gia_scritti():
+    def vecchia(modello, **campi):
+        return LogEntry.objects.create(
+            content_type=ContentType.objects.get_for_model(apps.get_model(modello)),
+            object_pk="7",
+            object_id=7,
+            object_repr="Descrizione",
+            action=1,
+            **campi,
+        )
+
+    voci = {
+        modello: vecchia(
+            modello,
+            changes={campo: ["", "Parole riservate"], "aggiornato_il": ["a", "b"]},
+            changes_text="Parole riservate",
+            serialized_data={"fields": {campo: "Parole riservate", "id": 7}},
+        )
+        for modello, campo in TESTI_LIBERI.items()
+    }
+    senza = vecchia("quote.Pagamento", changes={"versato_da": ["a", "b"]})
+    altra = vecchia("eventi.Evento", changes={"note": ["a", "b"]})
+    migrazione = importlib.import_module("apps.core.migrations.0005_storico_senza_testi_liberi")
+    migrazione.togli_i_testi(apps, None)
+    for modello, voce in voci.items():
+        campo = TESTI_LIBERI[modello]
+        voce.refresh_from_db()
+        assert voce.changes == {campo: [RISERVATO, RISERVATO], "aggiornato_il": ["a", "b"]}
+        assert voce.changes_text == "" and voce.object_repr == "Descrizione"
+        assert voce.serialized_data == {"fields": {campo: RISERVATO, "id": 7}}
+    for voce in (senza, altra):
+        prima = voce.changes
+        voce.refresh_from_db()
+        assert voce.changes == prima

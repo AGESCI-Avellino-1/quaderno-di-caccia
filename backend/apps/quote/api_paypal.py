@@ -11,8 +11,9 @@ from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.responses import Status
-from ninja.throttling import AnonRateThrottle
 
+from apps.core.limiti import limita, limiti
+from apps.impostazioni import avvisi_capigruppo
 from apps.permessi import policy
 
 from . import pagamenti_paypal, paypal
@@ -22,12 +23,7 @@ router = Router(tags=["PayPal"])
 DIMENSIONE_AVVISO = 256 * 1024
 
 
-class _Avvisi(AnonRateThrottle):
-    # Its own count, apart from the public pages'.
-    scope = "paypal_avvisi"
-
-
-LIMITI_AVVISI = [_Avvisi("600/h")]
+LIMITI_AVVISI = limiti("paypal_avvisi", "600/h")
 
 
 def _o_errore(funzione, *argomenti, **opzioni):
@@ -94,13 +90,28 @@ def collega(request, dati: CollegamentoIn):
     creato = _o_errore(
         pagamenti_paypal.collega, dati.ambiente, dati.client_id, dati.segreto, request.auth
     )
-    return _collegamento_out(creato)
+    esito = _collegamento_out(creato)
+    avvisi_capigruppo.avvisa(
+        "il conto PayPal collegato",
+        [
+            "ora si paga sul conto dell'app di PayPal con client ID che finisce con "
+            f"{esito['client_id'][-4:]}"
+            + (" (ambiente di prova)" if esito["ambiente"] == "PROVA" else "")
+        ],
+        request.auth,
+    )
+    return esito
 
 
 @router.delete("/quote/paypal", response=CollegamentoOut)
 def scollega(request):
     _chi_collega(request)
+    c = pagamenti_paypal.collegamento()
     pagamenti_paypal.scollega()
+    if c is not None:
+        avvisi_capigruppo.avvisa(
+            "il conto PayPal collegato", ["PayPal è stato scollegato dall'app"], request.auth
+        )
     return _collegamento_out()
 
 
@@ -158,6 +169,7 @@ def paga(request, dati: OrdineIn):
     )
     if not quote or len(quote) != len(set(dati.quote)):
         raise HttpError(404, "Quota non trovata.")
+    limita(request, "paypal", "30/h")
     return Status(201, _ordine_out(_o_errore(pagamenti_paypal.crea, request.auth, quote)))
 
 

@@ -1,8 +1,9 @@
 from datetime import date
 
-from ninja import Router, Schema
+from ninja import Router, Schema, Status
 from ninja.errors import HttpError
-from ninja.throttling import AnonRateThrottle, AuthRateThrottle
+
+from .limiti import limiti
 
 router = Router(tags=["core"])
 
@@ -13,11 +14,22 @@ def salute(request) -> dict:
     return {"stato": "ok"}
 
 
+@router.post(
+    "/csp", response={204: None}, auth=None, throttle=limiti("csp", "60/h"), include_in_schema=False
+)
+def rapporto_csp(request):
+    """What a browser refused, or would refuse, because of the Content-Security-Policy."""
+    from apps.core.csp import registra
+
+    registra(request.body)
+    return Status(204, None)
+
+
 # --- Codice fiscale proposal ----------------------------------------------------------------
 
 
 # Public: the registration form is filled in before having an account.
-LIMITI_CF = [AnonRateThrottle("60/h"), AuthRateThrottle("300/h")]
+LIMITI_CF = limiti("codice_fiscale", "60/h", "300/h")
 
 
 class DatiCodiceFiscale(Schema):

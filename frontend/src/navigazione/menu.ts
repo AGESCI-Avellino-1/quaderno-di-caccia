@@ -613,8 +613,7 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           !appInstallata() && {
             nome: 'Pannello di amministrazione',
             icona: 'tools',
-            to: '/admin/',
-            esterna: true,
+            to: '/amministrazione/pannello',
             descrizione: 'Il pannello tecnico di Django',
           },
       ]),

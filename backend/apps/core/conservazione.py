@@ -64,6 +64,22 @@ def _elimina(righe) -> int:
     return len(chiavi)
 
 
+def _elimina_account(righe) -> int:
+    """With the entries of the addresses, passkeys and linked accounts that go with them."""
+    from allauth.account.models import EmailAddress
+    from allauth.mfa.models import Authenticator
+    from allauth.socialaccount.models import SocialAccount
+
+    chiavi = {str(pk) for pk in righe.values_list("pk", flat=True)}
+    suoi = {
+        modello: storico.chiavi(modello, "user", chiavi)
+        for modello in (EmailAddress, Authenticator, SocialAccount)
+    }
+    with transaction.atomic():
+        storico.togli_voci(suoi, tranne=frozenset())
+        return _elimina(righe.model._base_manager.filter(pk__in=chiavi))
+
+
 def _elimina_senza_storico(righe) -> int:
     """Rows that are not in the audit log themselves; one statement, they may be many."""
     quante = righe.count()
@@ -262,7 +278,10 @@ def _dispositivi_revocati(adesso):
     turned on again after years still wipes itself."""
     from apps.dispositivi.models import Dispositivo
 
-    return Dispositivo.objects.filter(revocato_il__lt=adesso - ANNO)
+    # A browser with no PIN ends with its session; its row says nothing more after that.
+    return Dispositivo.objects.filter(
+        Q(revocato_il__lt=adesso - ANNO) | Q(solo_online=True, ultimo_contatto__lt=adesso - ANNO)
+    )
 
 
 def _motivi_assenze(adesso):
@@ -627,7 +646,7 @@ REGOLE: tuple[Regola, ...] = (
     Regola(
         "dispositivi_revocati",
         "Dispositivi scollegati",
-        "1 anno dalla revoca",
+        "1 anno dalla revoca; senza PIN, 1 anno dall'ultimo collegamento",
         COMANDO,
         "Per rispondere a chi chiede quando è stato scollegato un telefono perso. Un telefono "
         "riacceso dopo si cancella lo stesso.",
@@ -726,7 +745,7 @@ REGOLE: tuple[Regola, ...] = (
         ("accounts.User",),
         APPROVATA,
         _account_senza_persona,
-        _elimina,
+        _elimina_account,
     ),
     Regola(
         "azioni_account",
@@ -806,6 +825,7 @@ REGOLE: tuple[Regola, ...] = (
             "dispositivi.Dispositivo",
             "notifiche.PreferenzePush",
             "eventi.CalendarioPersonale",
+            "eventi.ConfermaCapo",
             "eventi.DelegaSquadriglia",
             "eventi.MembroAltaSquadriglia",
             "eventi.MembroSestiglia",

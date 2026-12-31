@@ -76,8 +76,9 @@ _FUNZIONI += (
         "descrizione e importi: riceve solo le intestazioni e due righe senza testi (restano "
         "date e importi). Per le righe che l'app non sa dove mettere propone la voce del "
         "Modello D: riceve il testo della banca senza i nomi delle persone del gruppo, gli "
-        "IBAN, i codici fiscali, le email e i numeri lunghi, con l'importo. Il tesoriere "
-        "conferma sempre. Accenderla è una scelta della Comunità capi. Va impostato il "
+        "IBAN, i codici fiscali, le email e i numeri lunghi, con l'importo. Attenzione: il nome "
+        "di chi non è in anagrafica (un nonno che paga, un fornitore) l'app non lo riconosce e "
+        "può arrivare al servizio. Il tesoriere conferma sempre. Accenderla è una scelta della Comunità capi. Va impostato il "
         "servizio, con la sua chiave, più sotto.",
     ),
 )
@@ -102,6 +103,7 @@ _FUNZIONI += (
         "genitori, R/S e Comunità capi, per scrivere a tutti con un solo indirizzo e per "
         "condividere le cartelle di foto e video. Gli indirizzi email dei membri vanno a "
         "Google. Spenta, i gruppi restano su Google ma l'app non li aggiorna più.",
+        ("conferma_mailing_list",),
     ),
 )
 FUNZIONI: dict[str, Funzione] = {f.chiave: f for f in _FUNZIONI}

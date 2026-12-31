@@ -3,8 +3,12 @@ where the test mode is allowed. Mailpit itself publishes no port on a server.
 
 Not CSRF-protected: Mailpit's own page sends PUT and DELETE without Django's token. The
 session cookie is SameSite=Lax, so another site cannot make those requests with it.
+
+Mailpit's own Content-Security-Policy comes along, and what comes out of a message (its HTML,
+its attachments) never opens as a page of this site.
 """
 
+import re
 import urllib.error
 import urllib.request
 
@@ -15,7 +19,12 @@ from django.views.decorators.csrf import csrf_exempt
 from apps.permessi import policy
 
 INOLTRATE = ("Content-Type", "Accept")
-RESTITUITE = ("Content-Type", "Content-Disposition", "Cache-Control")
+RESTITUITE = ("Content-Type", "Content-Disposition", "Cache-Control", "Content-Security-Policy")
+# Mailpit's own interface. Everything else may be a part of an email, written by anyone: opened by
+# itself it runs no scripts and has an origin of its own; a link in it still opens in a new tab.
+# Not a PDF: the browser's viewer would refuse it, and it has no access to the page anyway.
+PAGINA = re.compile(r"(search|view/[\w-]+|dist/(?:[\w-]+[./])*[\w-]+)?")
+ISOLATO = "sandbox allow-popups allow-popups-to-escape-sandbox"
 
 
 @csrf_exempt
@@ -47,4 +56,7 @@ def mailpit(request, percorso: str = ""):
     for h in RESTITUITE:
         if h in intestazioni:
             uscita[h] = intestazioni[h]
+    if not PAGINA.fullmatch(percorso) and not uscita["Content-Type"].startswith("application/pdf"):
+        sua = uscita.get("Content-Security-Policy", "").rstrip("; ")
+        uscita["Content-Security-Policy"] = f"{sua}; {ISOLATO}" if sua else ISOLATO
     return uscita

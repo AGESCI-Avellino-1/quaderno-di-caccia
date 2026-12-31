@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from io import StringIO
 
 import pytest
+from allauth.account.models import EmailAddress
 from auditlog.models import LogEntry
 from axes.models import AccessAttempt
 from django.apps import apps
@@ -230,8 +231,15 @@ def test_accessi_e_dispositivi(capo):
     Dispositivo.objects.create(
         utente=capo.utente, nome="Perso", revocato_il=ora - timedelta(days=400)
     )
-    Dispositivo.objects.create(utente=capo.utente, nome="In uso")
-    assert _togli("dispositivi_revocati") == 1
+    for nome, giorni in (("Browser di un anno fa", 400), ("In uso", 1)):
+        Dispositivo.objects.create(
+            utente=capo.utente,
+            nome=nome,
+            solo_online=True,
+            chiave_sessione=nome,
+            ultimo_contatto=ora - timedelta(days=giorni),
+        )
+    assert _togli("dispositivi_revocati") == 2
     assert Dispositivo.objects.get().nome == "In uso"
 
 
@@ -399,6 +407,9 @@ def test_account_senza_persona(capo):
         User.objects.filter(pk=utente.pk).update(date_joined=vecchio)
 
     account("orfano@example.invalid")
+    EmailAddress.objects.create(
+        user=User.objects.get(email="orfano@example.invalid"), email="orfano@example.invalid"
+    )
     account("tecnico@example.invalid", amministratore_tecnico=True)
     User.objects.create_user(email="nuovo@example.invalid")
     User.objects.filter(pk=capo.utente_id).update(date_joined=vecchio)

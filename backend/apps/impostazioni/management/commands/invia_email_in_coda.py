@@ -6,15 +6,18 @@ There it is the container's first process, which Linux does not stop on SIGTERM 
 asks to: without the handler below Docker waits, then kills it in the middle of a block, and
 the emails already sent are sent again (their transaction is lost)."""
 
+import logging
 import signal
 import time
 
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.db import close_old_connections
 
 from apps.bacheca import servizi as bacheca
 from apps.impostazioni import coda
 from apps.notifiche import servizi as notifiche
+
+logger = logging.getLogger(__name__)
 
 # How often the queue is looked at; the pause between blocks is in the settings.
 OGNI_SECONDI = 15
@@ -29,13 +32,24 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options) -> None:
-        if not options["continua"]:
-            bacheca.pubblica_pianificati()
-            inviate = coda.smaltisci()
-            notifiche.smaltisci()
-            self.stdout.write(f"Email inviate: {inviate}.")
-            return
         fermo = []
+        inviate = 0
+
+        def email() -> None:
+            nonlocal inviate
+            inviate += coda.smaltisci(fermati=lambda: bool(fermo))
+
+        lavori = {
+            "avvisi pianificati": bacheca.pubblica_pianificati,
+            "email": email,
+            "notifiche": notifiche.smaltisci,
+        }
+        if not options["continua"]:
+            falliti = [nome for nome, lavoro in lavori.items() if not self._esegui(nome, lavoro)]
+            self.stdout.write(f"Email inviate: {inviate}.")
+            if falliti:
+                raise CommandError(f"Non riuscito: {', '.join(falliti)}.")
+            return
 
         def fermati(*_) -> None:
             fermo.append(True)
@@ -44,10 +58,9 @@ class Command(BaseCommand):
         try:
             while not fermo:
                 close_old_connections()
-                bacheca.pubblica_pianificati()
-                coda.smaltisci(fermati=lambda: bool(fermo))
-                if not fermo:
-                    notifiche.smaltisci()
+                for nome, lavoro in lavori.items():
+                    if not fermo:
+                        self._esegui(nome, lavoro)
                 for _ in range(OGNI_SECONDI):
                     if fermo:
                         break
@@ -55,3 +68,13 @@ class Command(BaseCommand):
         finally:
             for segnale, gestore in prima.items():
                 signal.signal(segnale, gestore)
+
+    def _esegui(self, nome: str, lavoro) -> bool:
+        """Each job on its own: one that fails is tried again at the next turn and does not
+        stop the others. Only the kind of error in the log: its text may hold an address."""
+        try:
+            lavoro()
+        except Exception as errore:
+            logger.error("Servizio posta, %s: %s", nome, type(errore).__name__)
+            return False
+        return True

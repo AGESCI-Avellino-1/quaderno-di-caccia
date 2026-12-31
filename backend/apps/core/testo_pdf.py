@@ -1,7 +1,8 @@
 """The editor's HTML as reportlab flowables, for every print made from a text (DEC-322)."""
 
+import re
 from html.parser import HTMLParser
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
@@ -43,6 +44,20 @@ STILE_CITAZIONE = {"fontName": "Helvetica-Oblique", "textColor": GRIGIO_SCURO}
 ALLINEAMENTI = {"left": 0, "center": 1, "right": 2}
 # What the editor's inline marks become in reportlab's own markup.
 SEGNI = {"strong": "b", "b": "b", "em": "i", "i": "i", "u": "u", "s": "strike"}
+# A link reportlab can write: a relative one would be taken for a place in the document.
+_INDIRIZZO = re.compile(r"(?:https?|mailto):", re.IGNORECASE)
+# Every tag of the markup but the line break; the text between them is already escaped.
+_MARCHI = re.compile(r"<(?!br/>)[^>]*>")
+
+
+def _paragrafo(markup: str, stile: ParagraphStyle) -> Paragraph | None:
+    """The markup, or its text alone when reportlab refuses it (a paragraph inside bold,
+    for instance)."""
+    try:
+        return Paragraph(markup, stile)
+    except ValueError:
+        semplice = _MARCHI.sub("", markup).strip()
+        return Paragraph(semplice, stile) if semplice else None
 
 
 class _Lettore(HTMLParser):
@@ -64,6 +79,8 @@ class _Lettore(HTMLParser):
         self._citazione = False
         # The paragraphs of the open quotation: one line along all of them.
         self._citati: list[Paragraph] = []
+        # For each open link, whether it was written as one.
+        self._link: list[bool] = []
 
     def _stile(self) -> ParagraphStyle:
         base = STILI_TITOLO.get(self._blocco, TESTO)
@@ -78,7 +95,7 @@ class _Lettore(HTMLParser):
     def _chiudi_testo(self) -> Paragraph | None:
         markup = "".join(self._testo).strip()
         self._testo = []
-        return Paragraph(markup, self._stile()) if markup else None
+        return _paragrafo(markup, self._stile()) if markup else None
 
     def _aggiungi_paragrafo(self) -> None:
         paragrafo = self._chiudi_testo()
@@ -98,7 +115,10 @@ class _Lettore(HTMLParser):
         elif tag == "br":
             self._testo.append("<br/>")
         elif tag == "a":
-            self._testo.append(f'<a href="{escape(attributi.get("href") or "")}"><u>')
+            indirizzo = (attributi.get("href") or "").strip()
+            self._link.append(bool(_INDIRIZZO.match(indirizzo)))
+            apertura = f"<a href={quoteattr(indirizzo)}>" if self._link[-1] else ""
+            self._testo.append(f"{apertura}<u>")
         elif tag in ("p", "h2", "h3", "h4"):
             if self._cella or self._liste:
                 return
@@ -135,7 +155,8 @@ class _Lettore(HTMLParser):
         if tag in SEGNI:
             self._testo.append(f"</{SEGNI[tag]}>")
         elif tag == "a":
-            self._testo.append("</u></a>")
+            scritto = self._link.pop() if self._link else False
+            self._testo.append("</u></a>" if scritto else "</u>")
         elif tag in ("p", "h2", "h3", "h4"):
             if not (self._cella or self._liste):
                 self._aggiungi_paragrafo()
@@ -152,6 +173,8 @@ class _Lettore(HTMLParser):
                 self._liste[-1]["voci"].append(ListItem(paragrafo, leftIndent=12))
         elif tag in ("ul", "ol") and self._liste:
             lista = self._liste.pop()
+            if not lista["voci"]:
+                return
             piatta = ListFlowable(
                 lista["voci"],
                 bulletType="1" if lista["tipo"] == "ol" else "bullet",
@@ -166,7 +189,8 @@ class _Lettore(HTMLParser):
             if tag == "th":
                 self._testo.append("</b>")
             markup = "".join(self._testo).strip()
-            self._riga.append(Paragraph(markup, CELLA) if markup != "<b></b>" else "")
+            vuota = markup in ("", "<b></b>")
+            self._riga.append("" if vuota else _paragrafo(markup, CELLA) or "")
             self._testo, self._cella = [], False
         elif tag == "tr" and self._tabella is not None and self._riga is not None:
             self._tabella.append(self._riga)
@@ -180,7 +204,9 @@ class _Lettore(HTMLParser):
         if not colonne:
             return Spacer(1, 0)
         righe = [r + [""] * (colonne - len(r)) for r in self._tabella]
-        tabella = Table(righe, colWidths=[LARGHEZZA / colonne] * colonne, repeatRows=0)
+        tabella = Table(
+            righe, colWidths=[LARGHEZZA / colonne] * colonne, repeatRows=0, splitInRow=1
+        )
         tabella.setStyle(
             TableStyle(
                 [
@@ -214,7 +240,11 @@ def _riquadro(paragrafi, colore: str, spessore: float, sfondo: str | None = None
         stile.append(("BACKGROUND", (0, 0), (0, -1), sfondo))
     # The frame's own padding (6 points a side) left out: as wide as the text.
     tabella = Table(
-        [[p] for p in paragrafi], colWidths=[LARGHEZZA - 12], spaceAfter=6, hAlign="LEFT"
+        [[p] for p in paragrafi],
+        colWidths=[LARGHEZZA - 12],
+        spaceAfter=6,
+        hAlign="LEFT",
+        splitInRow=1,
     )
     tabella.setStyle(TableStyle(stile))
     return tabella

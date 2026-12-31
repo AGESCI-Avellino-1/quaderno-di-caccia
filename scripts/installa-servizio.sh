@@ -113,10 +113,14 @@ WantedBy=multi-user.target
 UNIT
 chmod 644 "$UNITA"
 
-# The update from the page (DEC-446). The folder is shared with the container, whose user is
-# not this one: the request it writes must be movable here, the progress readable there.
-install -d -m 0777 -o "$UTENTE" "$RADICE/aggiornamenti"
-install -d -m 0700 -o "$UTENTE" "$RADICE/aggiornamenti/log"
+# The update from the page (DEC-446). The folder is shared with the container through the
+# group of the installation's folder (scripts/permessi.sh); the logs are only the owner's.
+GRUPPO="$(stat -c %g "$RADICE" 2>/dev/null || stat -f %g "$RADICE")"
+[[ ! -L "$RADICE/aggiornamenti" && ! -L "$RADICE/registri" ]] \
+  || { echo "aggiornamenti/ e registri/ devono essere cartelle, non collegamenti." >&2; exit 1; }
+install -d -o "$UTENTE" -g "$GRUPPO" "$RADICE/aggiornamenti"
+install -d -m 0700 -o "$UTENTE" -g "$GRUPPO" "$RADICE/registri"
+su -s /bin/bash "$UTENTE" -c "COMPOSE='$COMPOSE' '$RADICE/scripts/permessi.sh' --prepara"
 cat > "$AGGIORNA.service" <<UNIT
 # Written by scripts/installa-servizio.sh (DEC-446): run it again instead of editing.
 [Unit]
@@ -151,6 +155,8 @@ chmod 644 "$AGGIORNA.service" "$AGGIORNA.path"
 
 systemctl daemon-reload
 systemctl enable --now "$NOME.service"
+su -s /bin/bash "$UTENTE" -c "COMPOSE='$COMPOSE' '$RADICE/scripts/permessi.sh'" \
+  || echo "Quando l'app è avviata, come $UTENTE: scripts/permessi.sh"
 systemctl enable --now "$NOME-aggiorna.path"
 echo "Servizio $NOME installato: parte all'avvio del server."
 echo "Aggiornamento dall'app pronto: l'amministratore tecnico lo avvia dalla pagina Aggiornamenti."

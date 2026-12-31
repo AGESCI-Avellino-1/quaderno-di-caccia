@@ -190,6 +190,7 @@ describe('busta per l’ospedale sul dispositivo', () => {
       await cassaforteSbloccata()
       await buste.scaricaBusta(7, undefined, database)
       await svuota(database)
+      await cassaforte.rileggi()
       expect(await database.buste.count()).toBe(0)
       expect(await database.scansioni.count()).toBe(0)
     }

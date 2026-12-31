@@ -6,6 +6,8 @@ ex member is also anonymised, keeping only the periods in units for statistics.
 BuonaStrada stays with the national office.
 """
 
+import re
+
 from auditlog.context import disable_auditlog
 from auditlog.models import LogEntry
 from axes.models import AccessAttempt, AccessFailureLog, AccessLog
@@ -90,6 +92,7 @@ NEL_FASCICOLO = {
     "cerimonie.PartecipazioneVoce": "cerimonie_vissute",
     "cerimonie.VoceLibro": "cerimonie_e_tradizioni",
     "diritti.RichiestaDiritti": "richieste_dei_diritti",
+    "eventi.ConfermaCapo": "conferme_agli_eventi",
     "eventi.DelegaSquadriglia": "deleghe_per_le_presenze",
     "eventi.MembroAltaSquadriglia": "alta_squadriglia",
     "eventi.MembroSestiglia": "sestiglie",
@@ -149,11 +152,99 @@ def _giorno(momento) -> str:
     return come_testo(momento and momento.date())
 
 
+DI_UN_GENITORE = "di un genitore o tutore: il numero non è in questo file"
+
+
 def _telefono(persona: Persona) -> str:
+    """The file may go to the other parent: of a parent's number only that it is used
+    (DEC-580)."""
     numero, genitore = telefono_in_squadriglia(persona)
-    if not numero:
-        return ""
-    return f"{numero} (di {genitore.nome} {genitore.cognome})" if genitore else numero
+    return DI_UN_GENITORE if genitore else numero
+
+
+def _reperibile(persona: Persona, nome: str, telefono: str) -> tuple[str, str]:
+    """Who to call in an emergency, unless it is one of the parents or guardians (DEC-580)."""
+
+    def cifre(numero: str) -> str:
+        return re.sub(r"\D", "", numero)[-9:]
+
+    def parole(testo: str) -> set[str]:
+        return set(re.findall(r"\w+", testo.casefold()))
+
+    for r in RelazioneTutela.objects.filter(minore=persona).select_related("tutore"):
+        numeri = {cifre(r.tutore.cellulare), cifre(r.tutore.telefono_fisso)} - {""}
+        suo = parole(f"{r.tutore.nome} {r.tutore.cognome}") <= parole(nome)
+        if suo or cifre(telefono) in numeri:
+            return "Un genitore o tutore", DI_UN_GENITORE
+    return nome, telefono
+
+
+def _nome_drive(allegato: AllegatoSanitario) -> str:
+    """To find it there: the name says neither whose it is nor what."""
+    from apps.sanitaria.allegati import nome_sul_drive
+    from apps.sanitaria.models import SalvatoSu
+
+    return nome_sul_drive(allegato) if allegato.salvato_su == SalvatoSu.DRIVE else ""
+
+
+def _di_chi(utente) -> str:
+    persona = getattr(utente, "persona", None)
+    return f"{persona.nome} {persona.cognome}" if persona else ""
+
+
+def voci_riservate(persona: Persona) -> list[dict]:
+    """What the file holds that the family, or the person, does not read in the app: shown to
+    the capogruppo before the file is handed over. Which items, by whom and when; not the
+    words. A note is here also when only one of the two reads it."""
+    from apps.progressione.models import Obiettivo, PuntoStrada
+
+    voci = []
+
+    def aggiungi(cosa: str, di: str, il, chi_legge: str = "Solo i capi") -> None:
+        voci.append({"cosa": cosa, "di": di, "il": il, "chi_legge": chi_legge})
+
+    for n in Nota.objects.filter(persona=persona).select_related("autore__persona"):
+        if n.visibile_ragazzo and n.visibile_genitori:
+            continue
+        chi = "Solo i capi"
+        if n.visibile_ragazzo:
+            chi = "I capi e il ragazzo/a, non i genitori"
+        elif n.visibile_genitori:
+            chi = "I capi e i genitori, non il ragazzo/a"
+        elif n.visibile_csq or n.tipo == "CSQ":
+            chi = "I capi e il capo squadriglia"
+        giorno = timezone.localdate(n.creato_il)
+        aggiungi(n.get_tipo_display(), _di_chi(n.autore) or n.provenienza, giorno, chi)
+    if regole := getattr(persona, "regole_rapporto", None):
+        aggiungi(
+            "Regole sul rapporto con il minore",
+            _di_chi(regole.registrate_da),
+            timezone.localdate(regole.aggiornato_il),
+        )
+    in_confidenza = "Il ragazzo/a e i capi che lo seguono, non i genitori"
+    for meta in Obiettivo.objects.filter(periodo__persona=persona, riservata=True).select_related(
+        "creato_da__persona"
+    ):
+        aggiungi(
+            "Meta o obiettivo riservato",
+            _di_chi(meta.creato_da),
+            timezone.localdate(meta.creato_il),
+            in_confidenza,
+        )
+    for ps in PuntoStrada.objects.filter(periodo__persona=persona).select_related(
+        "creato_da__persona"
+    ):
+        if ps.riservato.strip() or ps.voce.strip():
+            aggiungi(
+                "Punto della Strada, parte riservata", _di_chi(ps.creato_da), ps.data, in_confidenza
+            )
+    for d in DerogaSquadriglia.objects.filter(persona=persona):
+        if d.motivazione.strip():
+            aggiungi("Motivazione di un'eccezione sulla squadriglia", "", d.data_decisione)
+    for a in Agevolazione.objects.filter(quota__persona=persona):
+        if a.nota.strip():
+            aggiungi("Nota su un'agevolazione", "", a.decisa_il, "Chi gestisce le quote")
+    return voci
 
 
 def _mailing_list(persona: Persona) -> dict | None:
@@ -165,6 +256,7 @@ def _mailing_list(persona: Persona) -> dict | None:
         return None
     return {
         "Indirizzo scelto": (scelta.indirizzo if scelta else "") or "Quello dell'app",
+        "Indirizzo da confermare": scelta.in_attesa if scelta else "",
         "Riceve le email": "Sì" if scelta is None or scelta.riceve else "No",
         "Mailing list": ", ".join(f"{r.lista.indirizzo} ({r.indirizzo})" for r in dentro),
         "Uscita da": ", ".join(u.lista.indirizzo for u in uscite),
@@ -232,9 +324,7 @@ def fascicolo(persona: Persona) -> dict:
         ],
         "telefono_in_squadriglia": {
             "Numero mostrato": _telefono(persona),
-            "Numero di un genitore scelto per lui o lei": (
-                str(persona.telefono_squadriglia_da) if persona.telefono_squadriglia_da else ""
-            ),
+            "Numero di un genitore scelto per lui o lei": bool(persona.telefono_squadriglia_da_id),
             "Nascosto agli altri ragazzi/e": persona.telefono_squadriglia_nascosto,
             "Il suo numero vale per i figli senza cellulare": persona.telefono_per_i_figli,
         },
@@ -270,7 +360,11 @@ def fascicolo(persona: Persona) -> dict:
                 ],
                 "Tessera sanitaria": sanitarie.tessera_sanitaria,
                 "Reperibilità per emergenze": " ".join(
-                    x for x in (sanitarie.reperibilita_nome, sanitarie.reperibilita_telefono) if x
+                    x
+                    for x in _reperibile(
+                        persona, sanitarie.reperibilita_nome, sanitarie.reperibilita_telefono
+                    )
+                    if x
                 ),
                 "Vaccinazione antitetanica": {True: "sì", False: "no"}.get(
                     sanitarie.antitetanica, "non indicata"
@@ -336,6 +430,7 @@ def fascicolo(persona: Persona) -> dict:
                 "Caricato il": _giorno(a.creato_il),
                 "Verificato il": _giorno(a.verificato_il),
                 "Salvato su": a.get_salvato_su_display() if a.salvato_su else "",
+                "Nome del file sul Drive": _nome_drive(a),
             }
             for a in AllegatoSanitario.objects.filter(persona=persona)
         ],
@@ -373,7 +468,8 @@ def fascicolo(persona: Persona) -> dict:
             for p in persona.partecipazioni_voci.select_related("voce")
         ],
         "reperibilita_per_evento": [
-            {"Evento": r.evento.titolo, "Chi": r.nome, "Telefono": r.telefono}
+            {"Evento": r.evento.titolo}
+            | dict(zip(("Chi", "Telefono"), _reperibile(persona, r.nome, r.telefono), strict=True))
             for r in ReperibilitaEvento.objects.filter(persona=persona).select_related("evento")
         ],
         "eccezioni_squadriglia": [
@@ -568,6 +664,11 @@ def _vita_nel_gruppo(persona: Persona) -> dict:
                 "Motivo": p.motivo,
             }
             for p in persona.partecipazioni.select_related("evento").order_by("evento__inizio")
+        ],
+        # A capo's, for the camps and the outings (DEC-593).
+        "conferme_agli_eventi": [
+            {"Evento": c.evento.titolo, "Giorno": _giorno(c.evento.inizio)}
+            for c in persona.conferme_eventi.select_related("evento").order_by("evento__inizio")
         ],
         "presenze": [
             {
@@ -989,6 +1090,12 @@ def anteprima_cancellazione(persona: Persona) -> dict:
         "anonimizza": motivo is None,
         "motivo_anagrafica": motivo,
         "voci": voci,
+        # The app does not delete them from the group's Drive: a capogruppo does, by name.
+        "file_sul_drive": [
+            nome
+            for a in AllegatoSanitario.objects.filter(persona=persona).select_related("persona")
+            if (nome := _nome_drive(a))
+        ],
         # The free text does not change by itself: a capogruppo checks it (DEC-328).
         "verbali_col_nome": [str(v.evento) for v in verbali_col_nome(persona)],
     }
@@ -1026,6 +1133,7 @@ STORIA_DI_CHI_RESTA = STORIA_DEL_GRUPPO | {
     "anagrafica.UscitaDalGruppo",
     "babbonatale.Partecipante",
     "buonacaccia.QuotaFormazione",
+    "eventi.ConfermaCapo",
     "eventi.DelegaSquadriglia",
     "eventi.MembroAltaSquadriglia",
     "eventi.MembroSestiglia",
@@ -1296,7 +1404,7 @@ def _cancella_contabilita_e_presenze(persona: Persona) -> None:
     archive keeps the detail. A payment that also covered someone else stays for them;
     the cash movements stay, so past balances do not change, without the link."""
     from apps.cassa.models import Movimento
-    from apps.eventi.models import Partecipazione, Presenza, PresenzeAnnue
+    from apps.eventi.models import ConfermaCapo, Partecipazione, Presenza, PresenzeAnnue
     from apps.quote.models import Pagamento, Restituzione, RipartizionePagamento
 
     quote = list(Quota.objects.filter(persona=persona))
@@ -1333,5 +1441,5 @@ def _cancella_contabilita_e_presenze(persona: Persona) -> None:
     vuoti = list(OrdinePayPal.objects.filter(righe__isnull=True, pagamento__isnull=True))
     _cancella_storico(vuoti)
     OrdinePayPal.objects.filter(pk__in=[o.pk for o in vuoti]).delete()
-    for modello in (Presenza, PresenzeAnnue, Partecipazione):
+    for modello in (Presenza, PresenzeAnnue, Partecipazione, ConfermaCapo):
         modello.objects.filter(persona=persona).delete()

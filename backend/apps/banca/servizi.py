@@ -22,6 +22,7 @@ from apps.anagrafica.models import Persona
 from apps.cassa import servizi as cassa_servizi
 from apps.cassa.catalogo import ENTRATA, TRATTENUTA_PAYPAL, USCITA, catalogo_del_giorno
 from apps.cassa.models import Cassa, Movimento, TipoCassa, TipoMovimento
+from apps.core.blocchi import blocca
 from apps.quote.models import MetodoPagamento, OrdinePayPal, Quota, RimborsoPayPal
 from apps.quote.segnalazioni import movimenti_paypal
 from apps.quote.servizi import Riga, famiglia, invia_ricevuta, registra_pagamento
@@ -329,6 +330,7 @@ def cambia_pos(riga: RigaBanca, transazione_ids: list[int]) -> RigaBanca:
     """The treasurer's choice of the payments a POS payout is made of, until the line is
     confirmed (DEC-495): their net amounts must make the bank's; none clears the match. The
     app does not match the line again by itself."""
+    blocca(riga)
     if not e_accredito_pos(riga):
         raise ValidationError("Solo un accredito del POS è fatto di pagamenti con il POS.")
     if not da_abbinare(riga.cassa).filter(pk=riga.pk).exists():
@@ -706,6 +708,7 @@ def _commissione(riga: RigaBanca, utente) -> Movimento:
 
 
 def _libera(riga: RigaBanca) -> None:
+    blocca(riga)
     if riga.pk in da_abbinare(riga.cassa).values_list("pk", flat=True):
         riga.movimenti.clear()
         return
@@ -731,6 +734,8 @@ def _conferma(riga: RigaBanca, movimenti: list[Movimento], utente) -> RigaBanca:
 def collega(riga: RigaBanca, movimento_ids: list[int], utente) -> RigaBanca:
     """Movements already recorded by hand: no second copy."""
     _libera(riga)
+    # Of two lines linked to the same movement, only one gets it.
+    blocca(*Movimento.objects.filter(pk__in=movimento_ids))
     movimenti = list(
         Movimento.objects.filter(
             _sul_conto(riga.cassa),
@@ -840,9 +845,11 @@ def nuovo_movimento(
     return _conferma(riga, [movimento], utente)
 
 
+@transaction.atomic
 def scollega(riga: RigaBanca) -> None:
     """Undo a link by mistake: the movements stay in the cash book (they are reversed
     there, if wrong); the line goes back to the ones to match."""
+    blocca(riga)
     riga.movimenti.clear()
     riga.confermata_il = None
     riga.confermata_da = None

@@ -190,6 +190,14 @@ class SceltaPersona(ModelloTracciato):
     modificata_da = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
+    # A new address, until its mailbox confirms it (`nuovo_indirizzo.py`): never used before.
+    in_attesa = models.EmailField(blank=True)
+    in_attesa_impronta = models.CharField(max_length=64, blank=True, db_index=True)
+    in_attesa_fino_al = models.DateTimeField(null=True, blank=True)
+    in_attesa_da = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    in_attesa_assistenza = models.BooleanField(default=False)
 
     class Meta:
         verbose_name = "scelta per le mailing list"

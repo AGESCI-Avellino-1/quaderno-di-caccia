@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from apps.accounts.amministrazione import SolaLettura
+from apps.impostazioni.avvisi_capigruppo import CAMPI_PAGAMENTO
 
 from .models import AnimaleSquadriglia, Gruppo, Incarico, Squadriglia, TipoIncarico, Unita
 
@@ -10,6 +11,8 @@ class GruppoAdmin(admin.ModelAdmin):
     list_display = ["denominazione", "ordinale", "zona", "regione"]
     # Uploaded in the app only, where the image is checked and re-encoded.
     exclude = ["logo"]
+    # Where the families pay: from the app only, which tells the capigruppo.
+    readonly_fields = ["contanti_attivo", "carte_attivo", *CAMPI_PAGAMENTO]
 
 
 @admin.register(Unita)

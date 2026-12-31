@@ -26,7 +26,9 @@ def accedi(client):
 
 
 def test_a_passkey_does_not_ask_for_a_second_factor(client, utente):
-    Authenticator.objects.create(user=utente, type=Authenticator.Type.WEBAUTHN, data={})
+    Authenticator.objects.create(
+        user=utente, type=Authenticator.Type.WEBAUTHN, data={"name": "Mac"}
+    )
     risposta = accedi(client)
     assert risposta.status_code == 200
     assert risposta.json()["meta"]["is_authenticated"]

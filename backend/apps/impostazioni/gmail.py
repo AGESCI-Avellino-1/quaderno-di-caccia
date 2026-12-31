@@ -95,7 +95,7 @@ def revoca(imp) -> None:
 _cache: dict[str, tuple[str, float]] = {}
 
 
-def _accesso(imp) -> str:
+def _accesso(imp, attesa: int | None = None) -> str:
     token = segreti.decifra(imp.gmail_refresh_token)
     if not token:
         raise ErroreGmail("La casella Gmail non è collegata.")
@@ -110,7 +110,7 @@ def _accesso(imp) -> str:
             "refresh_token": token,
             "grant_type": "refresh_token",
         },
-        timeout=30,
+        timeout=attesa or 30,
     )
     if risposta.status_code != 200:
         raise ErroreGmail(
@@ -123,14 +123,14 @@ def _accesso(imp) -> str:
 
 
 class GmailBackend(BaseEmailBackend):
-    def __init__(self, imp, **kwargs):
+    def __init__(self, imp, attesa: int | None = None, **kwargs):
         super().__init__(**kwargs)
-        self.imp = imp
+        self.imp, self.attesa = imp, attesa
 
     def send_messages(self, email_messages):
         if not email_messages:
             return 0
-        accesso = _accesso(self.imp)
+        accesso = _accesso(self.imp, self.attesa)
         inviate = 0
         for email in email_messages:
             risposta = requests.post(
@@ -138,7 +138,7 @@ class GmailBackend(BaseEmailBackend):
                 params={"uploadType": "media"},
                 headers={"Authorization": f"Bearer {accesso}", "Content-Type": "message/rfc822"},
                 data=email.message().as_bytes(),
-                timeout=60,
+                timeout=self.attesa or 60,
             )
             if risposta.status_code != 200:
                 raise ErroreGmail("Gmail non ha accettato l'email: controlla il mittente.")

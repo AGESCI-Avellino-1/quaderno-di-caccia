@@ -251,6 +251,18 @@ class _Risposta:
         self.content = [_Blocco(testo)]
 
 
+def test_una_riga_del_file_non_e_un_intestazione(ragazza, ia_accesa, monkeypatch):
+    """What looks like a movement, or names someone, is never sent as the headers."""
+    monkeypatch.setattr(ia, "_chiedi", lambda *a: pytest.fail("asked"))
+    movimento = b"20/01/2026;BONIFICO;DA QUALCUNO;40,00\n"
+    titolare = b"Conto;Filiale;Esploratrice Giulia;Euro\n"
+    for contenuto in (movimento * 3, b"Conto IT60X;n. 123456;Via Finta;x\n" + movimento):
+        with pytest.raises(ValidationError, match="indica tu le colonne"):
+            ia.proponi(contenuto)
+    with pytest.raises(ValidationError, match="c'è un nome"):
+        ia.proponi(titolare + movimento)
+
+
 def test_proposta_di_claude(monkeypatch, banca, capogruppo, ia_accesa):
     import anthropic
 

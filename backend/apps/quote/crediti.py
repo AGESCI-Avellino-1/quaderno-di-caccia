@@ -373,7 +373,7 @@ def rinuncia(
     if data > oggi:
         raise ValidationError("La data non può essere nel futuro.")
     quote = list(Quota.objects.valide().filter(tipo__evento=evento, persona=persona))
-    controlla_anno_aperto(oggi, data, *(q.periodo for q in quote))
+    controlla_anno_aperto(oggi, data, evento.inizio, *(q.periodo for q in quote))
     if segnalazioni.in_verifica(quote):
         raise ValidationError("C'è un pagamento ancora da verificare: verificalo prima.")
     righe = _righe_pagate(evento, persona)
@@ -402,11 +402,20 @@ def rinuncia(
     if su_paypal:
         from . import pagamenti_paypal
 
+        trovato = {riga.pk: resta for riga, resta in righe}
         # Outside the transaction: once PayPal gave the money back there is no undoing it.
         for riga, parte in da_rimborsare_:
-            pagamenti_paypal.rimborsa(riga, importo=parte, motivo=motivo, utente=utente)
+            pagamenti_paypal.rimborsa(
+                riga, importo=parte, motivo=motivo, utente=utente, atteso=trovato[riga.pk]
+            )
     with transaction.atomic():
-        list(Quota.objects.select_for_update().filter(pk__in=[q.pk for q in quote]))
+        list(Quota.objects.select_for_update().filter(pk__in=[q.pk for q in quote]).order_by("pk"))
+        if not su_paypal and {(r.pk, resta) for r, resta in righe} != {
+            (r.pk, resta) for r, resta in _righe_pagate(evento, persona)
+        }:
+            raise ValidationError(
+                "Nel frattempo i pagamenti di questo evento sono cambiati: ricarica la pagina."
+            )
         if not su_paypal:
             for riga, parte in da_rimborsare_:
                 servizi.restituisci(

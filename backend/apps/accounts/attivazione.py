@@ -34,6 +34,8 @@ DATE_MASSIME = 5
 # Links generated for the same person in a day (DEC-576): each one gives new attempts on the
 # birth date. [da verificare] the number.
 LINK_AL_GIORNO = 5
+# Addresses written with one link: the answers tell which ones have an account already.
+INDIRIZZI_MASSIMI = 10
 
 
 class LinkNonValido(Exception):
@@ -149,14 +151,31 @@ def senza_email_possibile(voce: LinkAttivazione) -> bool:
 
 
 def _controlla_data(voce: LinkAttivazione, data_nascita: date) -> None:
-    if voce.persona.data_nascita != data_nascita:
-        with transaction.atomic():
-            voce = LinkAttivazione.objects.select_for_update().get(pk=voce.pk)
-            voce.date_sbagliate += 1
-            if voce.date_sbagliate >= DATE_MASSIME:
-                voce.annullato_il = timezone.now()
-            voce.save(update_fields=["date_sbagliate", "annullato_il", "aggiornato_il"])
-        raise _DataSbagliata(voce)
+    """Compared and counted under lock: requests sent together get no attempts more."""
+    giusta = voce.persona.data_nascita == data_nascita
+    with transaction.atomic():
+        voce = LinkAttivazione.objects.select_for_update().get(pk=voce.pk)
+        if not voce.valido:
+            raise LinkNonValido("Questo link non vale più: chiedine uno nuovo.")
+        if giusta:
+            return
+        voce.date_sbagliate += 1
+        if voce.date_sbagliate >= DATE_MASSIME:
+            voce.annullato_il = timezone.now()
+        voce.save(update_fields=["date_sbagliate", "annullato_il", "aggiornato_il"])
+    raise _DataSbagliata(voce)
+
+
+@transaction.atomic
+def _conta_indirizzo(voce: LinkAttivazione) -> None:
+    """On its own, before looking at the address: a refused one counts too."""
+    voce = LinkAttivazione.objects.select_for_update().get(pk=voce.pk)
+    if voce.indirizzi_provati >= INDIRIZZI_MASSIMI:
+        raise LinkNonValido(
+            "Con questo link sono già stati provati troppi indirizzi: chiedine uno nuovo."
+        )
+    voce.indirizzi_provati += 1
+    voce.save(update_fields=["indirizzi_provati", "aggiornato_il"])
 
 
 def usa(
@@ -168,6 +187,7 @@ def usa(
     _controlla_data(voce, data_nascita)
     if senza:
         return _crea_invito_senza_email(voce)
+    _conta_indirizzo(voce)
     return _crea_invito(voce, email)
 
 

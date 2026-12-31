@@ -234,6 +234,14 @@ const router = createRouter({
       props: true,
     },
     {
+      // The link sent to a new address for the mailing lists: also without an account.
+      path: '/mailing-list/conferma/:segreto',
+      name: 'mailing-list-conferma',
+      component: () => import('@/views/ConfermaMailingListView.vue'),
+      meta: { pubblica: true },
+      props: true,
+    },
+    {
       // «Invita nel gruppo» (DEC-304): anyone with an account, also offline.
       path: '/invita',
       name: 'invita',
@@ -707,6 +715,12 @@ const router = createRouter({
       path: '/amministrazione/account',
       name: 'account',
       component: () => import('@/views/AccountView.vue'),
+    },
+    {
+      // The way into the Django admin, which has no login page of its own.
+      path: '/amministrazione/pannello',
+      name: 'pannello',
+      component: () => import('@/views/PannelloView.vue'),
     },
     {
       // The common footer of the emails (DEC-250).

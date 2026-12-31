@@ -1582,3 +1582,21 @@ def test_categorie_sito_non_risponde(capo, monkeypatch):
     assert risposta.status_code == 502
     # The list already there stays.
     assert CategoriaSitoShop.objects.filter(attiva=True).count() == 3
+
+
+def test_limite_alle_richieste_di_una_famiglia(accesa, promessa, genitore, ragazza, capo):
+    riga = {"persona_id": ragazza.pk, "articolo_id": promessa.pk, "quantita": 1}
+
+    def manda(chi, url, dati):
+        client = Client()
+        client.force_login(chi.utente)
+        return client.post(f"/api/v1/scoutshop/{url}", dati, content_type="application/json")
+
+    # A whole cart counts as one.
+    assert manda(genitore, "carrello", {"righe": [riga] * 30}).status_code == 201
+    assert {manda(genitore, "richieste", riga).status_code for _ in range(29)} == {201}
+    for url, dati in (("richieste", riga), ("carrello", {"righe": [riga]})):
+        troppe = manda(genitore, url, dati)
+        assert troppe.status_code == 429 and "aspetta" in troppe.json()["detail"]
+    # The staff writes those of many families, and nobody is told: no limit.
+    assert {manda(capo, "richieste", riga).status_code for _ in range(35)} == {201}

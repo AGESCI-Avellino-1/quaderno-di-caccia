@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { computed, ref, watch, watchEffect } from 'vue'
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 
 import AggiornamentoApp from '@/components/AggiornamentoApp.vue'
@@ -17,8 +17,9 @@ import MenuLaterale from '@/components/MenuLaterale.vue'
 import PiePagina from '@/components/PiePagina.vue'
 import SchermataManutenzione from '@/components/SchermataManutenzione.vue'
 import { useBloccoAutomatico } from '@/composables/useBloccoAutomatico'
+import { useDatiCancellati } from '@/composables/useDatiCancellati'
 import { useFinestraVisibile } from '@/composables/useFinestraVisibile'
-import { EVENTO_CANCELLAZIONE, stato, type MotivoCancellazione } from '@/sicurezza/cassaforte'
+import { stato } from '@/sicurezza/cassaforte'
 import { scaricaAnimaliInUso } from '@/pwa/animali'
 import { ascoltaAperture } from '@/pwa/aperturaNotifica'
 import { useNavigazioneStore } from '@/stores/navigazione'
@@ -39,6 +40,7 @@ watch(stato, (nuovo) => {
 const router = useRouter()
 
 useBloccoAutomatico()
+useDatiCancellati(router)
 useFinestraVisibile()
 // A tapped notification with the app open: to its page, after unlocking if locked (#74).
 ascoltaAperture(router)
@@ -80,16 +82,6 @@ watch(
   },
   { immediate: true },
 )
-
-// Data wiped while the app is in use (revocation, expiry, too many PINs): navigating
-// lets the router guard show the login page with the reason (router/index.ts).
-function suCancellazione(evento: Event) {
-  const motivo = (evento as CustomEvent<MotivoCancellazione>).detail
-  if (motivo === 'uscita') return
-  void router.push({ name: 'accesso', query: { motivo } })
-}
-window.addEventListener(EVENTO_CANCELLAZIONE, suCancellazione)
-onBeforeUnmount(() => window.removeEventListener(EVENTO_CANCELLAZIONE, suCancellazione))
 </script>
 
 <template>

@@ -54,7 +54,8 @@ def pdf(dati: dict, foto=None) -> bytes:
             [Paragraph(escape(v["etichetta"]), ETICHETTA), Paragraph(escape(v["valore"]), TESTO)]
             for v in sezione["voci"]
         ]
-        tabella = Table(righe, colWidths=[55 * mm, LARGHEZZA - 55 * mm])
+        # `splitInRow`: a text taller than the page goes on in the next one.
+        tabella = Table(righe, colWidths=[55 * mm, LARGHEZZA - 55 * mm], splitInRow=1)
         tabella.setStyle(
             TableStyle(
                 [

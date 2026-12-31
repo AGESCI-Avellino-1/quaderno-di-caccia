@@ -10,10 +10,16 @@ import io
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
-import openpyxl
 from django.core.exceptions import ValidationError
 
-from .estratto import Estratto, Movimento
+from .estratto import (
+    MASSIMO_RIGHE,
+    TROPPE_RIGHE,
+    Estratto,
+    Movimento,
+    numera_ripetizioni,
+    righe_excel,
+)
 from .models import FormatoEstratto
 
 RIGHE_INIZIO = 15  # the first lines of the file, to choose the header's
@@ -30,10 +36,9 @@ def righe_del_file(contenuto: bytes) -> list[list]:
     are text."""
     if contenuto.startswith(b"PK"):
         try:
-            foglio = openpyxl.load_workbook(
-                io.BytesIO(contenuto), read_only=True, data_only=True
-            ).active
-            return [list(r) for r in foglio.iter_rows(values_only=True)]
+            return righe_excel(contenuto)
+        except ValidationError:
+            raise
         except Exception as e:  # noqa: BLE001 - any broken file is the same answer
             raise ValidationError("Il file Excel non si apre.") from e
     for codifica in ("utf-8-sig", "cp1252"):
@@ -52,7 +57,12 @@ def righe_del_file(contenuto: bytes) -> list[list]:
         dialetto = (
             _PuntoEVirgola if testo[:4096].count(";") > testo[:4096].count(",") else csv.excel
         )
-    return [[c.strip() for c in r] for r in csv.reader(io.StringIO(testo), dialetto)]
+    righe = []
+    for riga in csv.reader(io.StringIO(testo), dialetto):
+        if len(righe) == MASSIMO_RIGHE:
+            raise ValidationError(TROPPE_RIGHE)
+        righe.append([c.strip() for c in riga])
+    return righe
 
 
 def testo_cella(valore) -> str:
@@ -195,6 +205,7 @@ def leggi(contenuto: bytes, formato: FormatoEstratto) -> Estratto:
             "Nessun movimento letto: controlla il formato del conto (colonne, date, decimali)."
         )
     movimenti = [m for m, _ in letti]
+    numera_ripetizioni(movimenti)
     saldo_iniziale = saldo_finale = None
     if formato.colonna_saldo:
         if any(s is None for _, s in letti):

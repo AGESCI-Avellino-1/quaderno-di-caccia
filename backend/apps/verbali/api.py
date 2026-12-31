@@ -15,6 +15,7 @@ from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.anagrafica.servizi import con_unita
 from apps.archivio import drive
 from apps.core.anno import AnnoAssociativo
+from apps.core.chiusura import controlla_anno_aperto
 from apps.core.file_caricati import disposizione
 from apps.eventi.models import Evento
 from apps.permessi import policy
@@ -603,6 +604,7 @@ def indica_presenze(request, evento_id: int, dati: PresenzeDaIn):
         persona = get_object_or_404(Persona, pk=dati.persona_id)
         if not evento.partecipazioni.filter(persona=persona).exists():
             raise HttpError(400, "Scegli una persona invitata all'assemblea.")
+    _azione(controlla_anno_aperto, evento.inizio)
     evento.presenze_da = persona
     evento.save(update_fields=["presenze_da", "aggiornato_il"])
     return _convocazione_out(request, evento)

@@ -90,9 +90,10 @@ async function importa(evento: Event) {
     <template v-if="anni">
       <h2 class="h5">Anni associativi</h2>
       <p class="small fg-2">
-        Chiudi un anno quando rendiconto e verifiche sono fatti: da allora presenze, Progressione,
-        quote e prima nota di quell'anno non si modificano. Per una correzione lo puoi riaprire fino
-        a un giorno che scegli (al massimo 30 giorni).
+        Chiudi un anno quando rendiconto e verifiche sono fatti: da allora eventi e riunioni di
+        quell'anno (date, inviti, presenze, verbali), le sue quote e la prima nota non si
+        modificano. Le quote già emesse si possono sempre pagare. Per una correzione lo puoi
+        riaprire fino a un giorno che scegli (al massimo 30 giorni).
       </p>
       <div v-if="anni.da_chiudere" class="alert theme-warning small" role="status">
         <div>L'anno appena finito è ancora aperto.</div>
@@ -303,6 +304,19 @@ async function importa(evento: Event) {
           {{ importato.note }} note, {{ importato.anni_di_servizio }} anni di servizio,
           {{ importato.formazione }} voci di formazione, {{ importato.percorso }} periodi del
           percorso scout.
+        </div>
+      </div>
+      <div
+        v-if="importato?.archivio_non_unito"
+        class="alert theme-warning small mt-3"
+        role="status"
+      >
+        <div>
+          Il file indica una scheda che è nell'archivio dell'app, «{{
+            importato.archivio_non_unito
+          }}», ma niente prova che sia della stessa persona: il codice fiscale non corrisponde o,
+          per gli archivi più vecchi, non si può controllare. Quella scheda è rimasta com'era e i
+          suoi anni nel gruppo non sono stati aggiunti a {{ importato.persona }}.
         </div>
       </div>
     </template>

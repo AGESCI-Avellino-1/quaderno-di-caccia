@@ -246,18 +246,40 @@ def test_senza_quelli_dell_anno_l_ultimo_come_traccia():
 
 
 def test_leggerli_non_consuma_il_limite_della_lista_d_attesa():
-    """Ninja shares one count per address among AnonRateThrottles: not with these."""
+    """Each group of public pages has its own count (core.limiti)."""
     from django.core.cache import cache
-
-    from apps.attesa.api import LIMITI
 
     cache.clear()
     client = Client()
     for _ in range(25):
         assert client.get(PUBBLICI).status_code == 200
-    assert cache.get("throttle_anon_127.0.0.1", []) == []
-    assert LIMITI[0].scope == "anon"
+    # Refused for what it lacks, not for the number of requests.
+    assert client.post("/api/v1/lista-attesa", {}, "application/json").status_code == 422
     cache.clear()
+
+
+def test_ogni_gruppo_di_pagine_pubbliche_ha_il_suo_limite():
+    from apps.accounts import api as accounts
+    from apps.attesa import api as attesa
+    from apps.core import api as core
+    from apps.documenti import api as documenti
+    from apps.documenti import api_criteri
+    from apps.eventi import api as eventi
+    from apps.iscrizioni import api as iscrizioni
+    from apps.quote import api_paypal
+
+    gruppi = [
+        accounts.LIMITI_CODICE,
+        attesa.LIMITI,
+        core.LIMITI_CF,
+        documenti.LIMITI_PUBBLICI,
+        api_criteri.LIMITI_PUBBLICI,
+        eventi.LIMITI_CALENDARIO,
+        iscrizioni.LIMITI,
+        api_paypal.LIMITI_AVVISI,
+    ]
+    ambiti = [regola.scope for gruppo in gruppi for regola in gruppo]
+    assert len(ambiti) == len(set(ambiti)) and not {"anon", "auth"} & set(ambiti)
 
 
 def test_senza_nessuno_non_c_e_niente():

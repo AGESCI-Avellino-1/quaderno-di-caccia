@@ -60,5 +60,6 @@ def in_corso() -> list[dict]:
 
 def sblocca(tipo: str, valore: str) -> int:
     if tipo == ACCOUNT:
-        return reset(username=valore)
+        # As `core.proxy.account_del_tentativo` writes it.
+        return reset(username=valore.strip().lower())
     return reset(ip=valore)

@@ -17,7 +17,7 @@ from apps.anagrafica.models import (
     VisibilitaGenitori,
 )
 from apps.core.anno import AnnoAssociativo
-from apps.core.chiusura import controlla_anno_aperto
+from apps.core.chiusura import anno_chiuso, controlla_anno_aperto
 from apps.organizzazione.models import (
     BRANCA_DEL_TIPO,
     EquiparazioneCsq,
@@ -32,6 +32,7 @@ from .models import (
     CERCHIE_DI_REPARTO,
     AltaSquadriglia,
     Cerchia,
+    ConfermaCapo,
     DelegaSquadriglia,
     Evento,
     Livello,
@@ -269,7 +270,10 @@ def riallinea_riunioni_genitori() -> None:
 
 def allinea_partecipanti(evento: Evento) -> None:
     """Add who became a member of the units involved since the event was created. Who
-    left stays: their record (and their fees) are history."""
+    left stays: their record (and their fees) are history. In a closed year nothing changes
+    (DEC-45)."""
+    if anno_chiuso(evento.inizio):
+        return
     gia = Partecipazione.objects.filter(evento=evento).values("persona_id")
     nuove = Partecipazione.objects.bulk_create(
         Partecipazione(evento=evento, persona=persona)
@@ -288,6 +292,7 @@ def _allinea_quote(evento: Evento) -> None:
 @transaction.atomic
 def crea(evento: Evento, unita: list[Unita], utente, persone=()) -> Evento:
     """`persone`: who is invited, when chosen one by one (DEC-430)."""
+    controlla_anno_aperto(evento.inizio)
     evento.creato_da = utente
     evento.full_clean()
     if evento.cerchia == Cerchia.SCELTI:
@@ -333,6 +338,7 @@ def cambia_scelti(evento: Evento, persone, utente) -> list[Persona]:
                 "non si può togliere."
             )
         p.delete()
+        conferma_capo(evento, p.persona, utente, False)
     nuovi = [p for i, p in persone.items() if i not in prima]
     for persona in nuovi:
         Partecipazione.objects.create(evento=evento, persona=persona, cambiato_da=utente)
@@ -436,6 +442,7 @@ def controlla_modalita(modalita: str, cerchia: str, unita: list[Unita]) -> None:
 def annulla(evento: Evento, motivo: str) -> None:
     if evento.annullato_il:
         raise ValidationError("L'evento è già annullato.")
+    controlla_anno_aperto(evento.inizio)
     if not motivo.strip():
         raise ValidationError("Indica il motivo.")
     evento.annullato_il = timezone.now()
@@ -568,14 +575,17 @@ def unita_della_serie(serie: RiunioneRicorrente) -> list[Unita]:
 @transaction.atomic
 def genera_riunioni(riunione: RiunioneRicorrente, utente, persone=()) -> list[Evento]:
     """One meeting per date, from `dal` to `al`, on the chosen weekday. Run again after a
-    change: dates already there are kept (with their attendance)."""
+    change: dates already there are kept (with their attendance). The dates of a closed year
+    are left out; an error only when no other is left."""
     giorno = riunione.dal + timedelta(days=(riunione.giorno_settimana - riunione.dal.weekday()) % 7)
     esistenti = {giorno_evento(e) for e in riunione.eventi.all()}
-    nuovi = []
+    nuovi, chiusi = [], []
     zona = timezone.get_current_timezone()
     unita = unita_della_serie(riunione)
     while giorno <= riunione.al:
-        if giorno not in esistenti:
+        if giorno not in esistenti and anno_chiuso(giorno):
+            chiusi.append(giorno)
+        elif giorno not in esistenti:
             evento = Evento(
                 titolo=titolo_riunione(riunione),
                 tipo=TipoEvento.RIUNIONE,
@@ -593,6 +603,8 @@ def genera_riunioni(riunione: RiunioneRicorrente, utente, persone=()) -> list[Ev
             )
             nuovi.append(crea(evento, [] if riunione.squadriglia_id else unita, utente, persone))
         giorno += timedelta(days=7)
+    if chiusi and not nuovi and not esistenti:
+        controlla_anno_aperto(*chiusi)
     return nuovi
 
 
@@ -647,6 +659,7 @@ def non_partecipa(partecipazione: Partecipazione, utente, si: bool = True) -> No
     """The family says the member will not take part (or will, after all)."""
     if partecipazione.stato == StatoPartecipazione.NON_INVITATO:
         raise ValidationError("Il socio non è invitato a questo evento.")
+    controlla_anno_aperto(partecipazione.evento.inizio)
     partecipazione.stato = StatoPartecipazione.NON_PARTECIPA if si else StatoPartecipazione.INVITATO
     partecipazione.cambiato_da = utente
     partecipazione.save()
@@ -662,6 +675,7 @@ def non_invitare(partecipazione: Partecipazione, utente, motivo: str) -> None:
     shown to the family."""
     if not motivo.strip():
         raise ValidationError("Indica il motivo: la famiglia lo leggerà.")
+    controlla_anno_aperto(partecipazione.evento.inizio)
     partecipazione.stato = StatoPartecipazione.NON_INVITATO
     partecipazione.motivo = motivo.strip()
     partecipazione.cambiato_da = utente
@@ -670,6 +684,7 @@ def non_invitare(partecipazione: Partecipazione, utente, motivo: str) -> None:
 
 
 def reinvita(partecipazione: Partecipazione, utente) -> None:
+    controlla_anno_aperto(partecipazione.evento.inizio)
     partecipazione.stato = StatoPartecipazione.INVITATO
     partecipazione.motivo = ""
     partecipazione.cambiato_da = utente
@@ -1006,11 +1021,45 @@ def staff_presente(evento: Evento) -> set[int] | None:
     return {p for p, stato in segnati.items() if stato == StatoPresenza.PRESENTE}
 
 
+# --- The capi who go to a camp or an outing (DEC-593) --------------------------------------------
+
+
+def capi_coinvolti(evento: Evento) -> set[int]:
+    """The capi expected: invited, of the staff proposed or added to it; not who does not take
+    part or was marked absent."""
+    from apps.quote.servizi import capi_dell_evento
+
+    capi = capi_dell_evento(evento)
+    stati = dict(evento.partecipazioni.values_list("persona_id", "stato"))
+    segnati = dict(evento.presenze.values_list("persona_id", "stato"))
+    fuori = {p for p, s in stati.items() if s != StatoPartecipazione.INVITATO}
+    fuori |= {p for p, s in segnati.items() if s != StatoPresenza.PRESENTE}
+    return ((set(stati) | staff_proposto(evento) | set(segnati)) & capi) - fuori
+
+
+def capi_confermati(evento: Evento) -> set[int]:
+    """Who confirmed and is still expected."""
+    confermati = set(evento.conferme_capi.values_list("persona_id", flat=True))
+    return confermati & capi_coinvolti(evento) if confermati else set()
+
+
+def conferma_capo(evento: Evento, persona: Persona, utente, conferma: bool = True) -> None:
+    """Who may: `policy.puo_confermare_capo`, asked by the caller."""
+    if conferma:
+        ConfermaCapo.objects.get_or_create(
+            evento=evento, persona=persona, defaults={"confermata_da": utente}
+        )
+        return
+    for riga in ConfermaCapo.objects.filter(evento=evento, persona=persona):
+        riga.delete()
+
+
 def fissa_budget(
     evento: Evento, quota=None, contributo=None, totale=None, quota_staff=None
 ) -> None:
     """Two of the three, the third is computed (DEC-91); the staff's contribution per
     head apart, zero when not given."""
+    controlla_anno_aperto(evento.inizio)
     from decimal import Decimal
 
     dati = [v for v in (quota, contributo, totale) if v is not None]

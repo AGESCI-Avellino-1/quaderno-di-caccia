@@ -153,6 +153,45 @@ def test_anonimo(ragazza, genitore):
     assert "QUOTA 40" in testo and "[persona]" in testo and "[numero]" in testo
 
 
+@pytest.mark.parametrize(
+    "scritto",
+    [
+        "IT60 X054 2811 1010 0000 0123 456",
+        "IT 60 X 05428 11101 000000123456",
+        "IT60-X054-2811-1010-0000-0123-456",
+        "DE89 3704 0044 0532 0130 00",
+        "333 123 4567",
+        "+39 333-1234567",
+        "(0825) 12.34.56",
+        "4000 1234 5678 9010",
+        "4000-12XX-XXXX-9010",
+        "4000 **** **** 9010",
+        "RSS MRA 80A01 H501U",
+    ],
+)
+def test_anonimo_toglie_i_numeri_scritti_a_gruppi(scritto):
+    testo = ia.anonimo(f"BONIFICO {scritto} QUOTA CAMPO", set())
+    assert testo in ("BONIFICO [numero] QUOTA CAMPO", "BONIFICO ([numero] QUOTA CAMPO")
+
+
+def test_anonimo_lascia_il_testo_utile():
+    testo = "PAGAMENTO QUOTA CAMPO 40,00 EURO N. 12 DEL 2027"
+    assert ia.anonimo(testo, set()) == testo
+
+
+def test_anonimo_nomi_corti_e_composti(db):
+    from tests.conftest import crea_persona
+
+    for nome, cognome in (("Bo", "Li"), ("Anna", "D'Amico"), ("Ugo", "De Luca")):
+        crea_persona(nome, cognome)
+    nomi = ia.nomi_del_gruppo()
+    assert ia.anonimo("DA LI BO QUOTA", nomi) == "DA [persona] QUOTA"
+    assert ia.anonimo("DA DAMICO ANNA", nomi) == "DA [persona]"
+    assert ia.anonimo("DA DELUCA UGO", nomi) == "DA [persona]"
+    # The words of every text stay, though they are part of a surname.
+    assert ia.anonimo("SPESE DI CASSA", nomi) == "SPESE DI CASSA"
+
+
 @pytest.fixture
 def ia_accesa(db):
     funzioni.imposta(funzioni.IA_ESTRATTO, True)

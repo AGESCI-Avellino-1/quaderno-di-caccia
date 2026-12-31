@@ -11,7 +11,8 @@ from django.utils import timezone
 
 from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela, RuoloAppartenenza
 from apps.core.anno import AnnoAssociativo
-from apps.core.chiusura import controlla_anno_aperto
+from apps.core.blocchi import blocca
+from apps.core.chiusura import anno_chiuso, controlla_anno_aperto
 from apps.core.euro import euro
 from apps.impostazioni.email import invia
 
@@ -96,6 +97,8 @@ def emetti(tipo: TipoQuota, oggi: date | None = None) -> list[Quota]:
         return []  # one by one, at registration or confirmation (apps.buonacaccia, scoutshop)
     oggi = oggi or date.today()
     anno = tipo.anno_associativo
+    if anno_chiuso(anno.fine):
+        return []  # nothing new in a closed year; the fees already issued stay due
     nuove = []
     for periodo, scadenza in tipo.periodi():
         if periodo > oggi:
@@ -157,6 +160,8 @@ def emetti_evento(tipo: TipoQuota) -> list[Quota]:
 
     if tipo.provvisoria:
         return []  # not defined yet: shown on the event only (DEC-444)
+    if anno_chiuso(tipo.evento.inizio):
+        return []
     from apps.eventi.servizi import staff_presente
 
     evento = tipo.evento
@@ -238,6 +243,8 @@ def allinea_quote_evento(evento) -> None:
     tipo = getattr(evento, "quota", None)
     if tipo is None or tipo.categoria != CategoriaQuota.EVENTO:
         return  # BuonaCaccia fees: the staff withdraws them (DEC-163)
+    if anno_chiuso(evento.inizio):
+        return
     from apps.eventi.models import StatoPresenza
     from apps.eventi.servizi import staff_segnato
 
@@ -327,8 +334,10 @@ def togli_quota_evento(tipo: TipoQuota, utente) -> None:
         tipo.delete()
 
 
+@transaction.atomic
 def imposta_importo(quota: Quota, importo: Decimal) -> None:
     """DEC-77: the amount of an event's fee may change per person, down to zero."""
+    blocca(quota)
     if quota.tipo.categoria not in (
         CategoriaQuota.EVENTO,
         CategoriaQuota.BUONACACCIA,
@@ -352,9 +361,11 @@ def emetti_tutte(oggi: date | None = None) -> int:
     return sum(len(emetti(tipo, oggi)) for tipo in TipoQuota.objects.filter(anno=anno.anno_fine))
 
 
+@transaction.atomic
 def annulla_quota(quota: Quota, utente, motivo: str) -> None:
     """A fee issued by mistake, or of someone who left: payments already made on it
     must be cancelled first, so the cash and the receipts stay true."""
+    blocca(quota)
     controlla_anno_aperto(quota.periodo)
     if not motivo.strip():
         raise ValidationError("Indica il motivo.")
@@ -409,7 +420,10 @@ def registra_pagamento(
     with transaction.atomic():
         # Lock the fees so two payments recorded together cannot both fill one.
         bloccate = {
-            q.pk: q for q in Quota.objects.select_for_update().filter(pk__in=[q.pk for q in quote])
+            q.pk: q
+            for q in Quota.objects.select_for_update()
+            .filter(pk__in=[q.pk for q in quote])
+            .order_by("pk")
         }
         for riga in righe:
             quota = bloccate[riga.quota.pk]
@@ -566,6 +580,12 @@ def registra_pagamenti(righe: list[RigaConDati], utente) -> list[Pagamento]:
         )
         gruppi.setdefault(chiave, []).append(riga)
     with transaction.atomic():
+        # All the fees before the receipt counter, which the first payment keeps locked.
+        list(
+            Quota.objects.select_for_update()
+            .filter(pk__in=[r.quota.pk for r in righe])
+            .order_by("pk")
+        )
         return [
             registra_pagamento(
                 data=gruppo[0].data,
@@ -579,8 +599,12 @@ def registra_pagamenti(righe: list[RigaConDati], utente) -> list[Pagamento]:
         ]
 
 
+@transaction.atomic
 def annulla_pagamento(pagamento: Pagamento, utente, motivo: str) -> None:
     """The receipt number stays used, marked cancelled: numbering has no gaps."""
+    from apps.cassa.servizi import storna_pagamento
+
+    blocca(pagamento)
     controlla_anno_aperto(pagamento.data)
     if Restituzione.objects.filter(riga__pagamento=pagamento).exists():
         raise ValidationError(
@@ -597,11 +621,8 @@ def annulla_pagamento(pagamento: Pagamento, utente, motivo: str) -> None:
     pagamento.annullato_il = timezone.now()
     pagamento.annullato_da = utente
     pagamento.motivo_annullamento = motivo.strip()
-    with transaction.atomic():
-        pagamento.save()
-        from apps.cassa.servizi import storna_pagamento
-
-        storna_pagamento(pagamento, utente)
+    pagamento.save()
+    storna_pagamento(pagamento, utente)
 
 
 @transaction.atomic
@@ -622,12 +643,15 @@ def restituisci(
     from apps.cassa.servizi import cassa_della_restituzione, registra_restituzione
 
     pagamento = riga.pagamento
+    blocca(pagamento)
     if pagamento.annullato_il:
         raise ValidationError("Il pagamento è annullato: non c'è niente da restituire.")
     if not motivo.strip():
         raise ValidationError("Indica il motivo.")
     if importo is None or importo <= 0:
         raise ValidationError("L'importo deve essere positivo.")
+    if riga.restituibile <= 0:
+        raise ValidationError("Quello che era stato pagato su questa quota è già stato restituito.")
     if importo > riga.restituibile:
         raise ValidationError(
             f"Su questa quota si possono restituire al massimo {euro(riga.restituibile)}."

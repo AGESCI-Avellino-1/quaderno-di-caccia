@@ -10,13 +10,13 @@ from django.shortcuts import get_object_or_404
 from ninja import File, Form, Router, Schema, Status
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
 from apps.core.anno import AnnoAssociativo
 from apps.core.file_caricati import MASSIMO_SUL_SERVER, disposizione
+from apps.core.limiti import limiti
 from apps.core.stampa import decora_pagina, intestazione
 from apps.core.testo_pdf import LARGHEZZA, MARGINE, TITOLO, flowable_del_testo
 from apps.organizzazione.models import Gruppo, TipoUnita, Unita
@@ -28,7 +28,7 @@ from .models import Documento, Durata, VersionePeg
 router = Router(tags=["documenti"])
 
 # A public page: opened now and then, never in bulk.
-LIMITI_PUBBLICI = [AnonRateThrottle("120/h"), AuthRateThrottle("240/h")]
+LIMITI_PUBBLICI = limiti("peg", "120/h", "240/h")
 
 
 class DocumentoOut(Schema):

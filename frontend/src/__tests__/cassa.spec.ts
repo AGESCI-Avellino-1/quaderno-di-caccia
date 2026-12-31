@@ -108,6 +108,49 @@ describe('CassaView', () => {
     expect(pagina.text()).toContain('Movimento registrato.')
   })
 
+  it('chiede una nuova verifica finché il saldo non torna con quella fatta', async () => {
+    let superata: string | null = null
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, opzioni?: RequestInit) => {
+        if (opzioni?.method === 'POST') {
+          superata = url.endsWith('/verifiche') ? null : '2026-02-01'
+          return risposta(201, uscita)
+        }
+        if (url.startsWith('/api/v1/casse/')) return risposta(200, [])
+        if (url.startsWith('/api/v1/casse'))
+          return risposta(200, [{ ...contanti, verifica_superata: superata }])
+        if (url.startsWith('/api/v1/voci-modello-d'))
+          return risposta(200, [
+            { id: 'U:A.1:0', lato: 'U', riga: 'A.1', titolo_riga: 'Materie', nome: 'Materiale' },
+          ])
+        if (url.startsWith('/api/v1/movimenti')) return risposta(200, [uscita])
+        if (url.startsWith('/api/v1/modello-d')) return risposta(403, {})
+        return risposta(200, [])
+      }),
+    )
+    const pagina = mount(CassaView)
+    await flushPromises()
+    const pulsante = (testo: string) => pagina.findAll('button').find((b) => b.text() === testo)!
+    expect(pagina.text()).not.toContain('Da verificare di nuovo')
+
+    await pulsante('Registra un movimento').trigger('click')
+    await pagina.get('#mov-importo').setValue('12.5')
+    await pagina.get('#mov-descrizione').setValue('Nastro')
+    await pagina.get('#mov-voce').setValue('U:A.1:0')
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(pagina.text()).toContain('Movimento registrato.')
+    expect(pagina.text()).toContain('Da verificare di nuovo')
+    expect(pagina.text()).toContain('contati nella verifica del 01/02/2026')
+
+    await pulsante('Verifica di cassa').trigger('click')
+    await pagina.get('#ver-contato').setValue('17.5')
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(pagina.text()).not.toContain('Da verificare di nuovo')
+  })
+
   it('moves chosen movements to another box with the way the fees were paid', async () => {
     const banca: Cassa = {
       ...contanti,

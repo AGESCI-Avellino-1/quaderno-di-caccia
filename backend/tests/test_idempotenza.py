@@ -1,9 +1,13 @@
 import uuid
 
 import pytest
-from django.test import Client
+from django.http import JsonResponse
+from django.test import Client, RequestFactory
+from django.utils import timezone
 
 from apps.accounts.models import Invito
+from apps.core.idempotenza import INTERROTTA_DOPO, IdempotenzaMiddleware
+from apps.core.models import RichiestaIdempotente
 from tests.conftest import INIZIO_ANNO
 
 pytestmark = pytest.mark.django_db
@@ -111,3 +115,62 @@ def test_invito_non_valido_risponde_400(capo, ragazza):
     risposta = _invita(client, ragazza.pk, str(uuid.uuid4()))
     assert risposta.status_code == 400
     assert "consenso" in risposta.json()["detail"]
+
+
+# --- The key is taken before executing ---------------------------------------------------------
+
+
+@pytest.fixture
+def manda(capo):
+    chiave = str(uuid.uuid4())
+
+    def _manda(vista, percorso="/api/v1/movimenti"):
+        richiesta = RequestFactory().post(percorso, headers={"Idempotency-Key": chiave})
+        richiesta.user = capo.utente
+        return IdempotenzaMiddleware(vista)(richiesta)
+
+    return _manda
+
+
+def _creato(richiesta):
+    return JsonResponse({}, status=201)
+
+
+def test_copia_arrivata_durante_la_prima(manda):
+    copie = []
+
+    def vista(richiesta):
+        copie.append(manda(_creato))
+        return _creato(richiesta)
+
+    assert manda(vista).status_code == 201
+    assert copie[0].status_code == 429 and copie[0]["Retry-After"]
+    dopo = manda(vista)
+    assert dopo.status_code == 201 and dopo["Idempotent-Replayed"] == "true"
+    assert len(copie) == 1
+
+
+def test_scrittura_fallita_libera_la_chiave(manda):
+    def vista(richiesta):
+        raise RuntimeError
+
+    with pytest.raises(RuntimeError):
+        manda(vista)
+    assert manda(lambda r: JsonResponse({}, status=500)).status_code == 500
+    assert not RichiestaIdempotente.objects.exists()
+    assert "Idempotent-Replayed" not in manda(_creato)
+
+
+def test_scrittura_rimasta_a_meta_si_riprende(manda, capo):
+    """A process that dies leaves the key taken: only for a while, or the queue would stop."""
+
+    def muore(richiesta):
+        RichiestaIdempotente.objects.update(creato_il=timezone.now() - INTERROTTA_DOPO * 2)
+        dopo = manda(_creato)
+        assert dopo.status_code == 201 and "Idempotent-Replayed" not in dopo
+        return JsonResponse({}, status=500)
+
+    manda(muore)
+    # The late end of the first does not touch the outcome of who took it over.
+    assert manda(_creato)["Idempotent-Replayed"] == "true"
+    assert manda(_creato, "/api/v1/altro").status_code == 422

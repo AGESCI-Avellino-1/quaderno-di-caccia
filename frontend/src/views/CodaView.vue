@@ -4,20 +4,23 @@ import { onScopeDispose, ref } from 'vue'
 
 import { testoErrore } from '@/composables/useErrore'
 import { useRete } from '@/composables/useRete'
-import { ErroreApi } from '@/api/http'
 import { db, type OperazioneInCoda } from '@/offline/db'
-import { riprova, scarta } from '@/offline/outbox'
+import { leggiErrore, riprova, scarta } from '@/offline/outbox'
 
 // Changes made offline, waiting to be sent or needing a decision (DEC-96).
 const { online, invia } = useRete()
-const operazioni = ref<OperazioneInCoda[]>([])
-const sottoscrizione = liveQuery(() => db.coda.orderBy('id').toArray()).subscribe((v) => {
-  operazioni.value = v
+const operazioni = ref<(OperazioneInCoda & { motivo: string })[]>([])
+async function conMotivo(o: OperazioneInCoda) {
+  const errore = await leggiErrore(o)
+  return { ...o, motivo: errore ? testoErrore(errore) : '' }
+}
+let ultima = 0
+const sottoscrizione = liveQuery(() => db.coda.orderBy('id').toArray()).subscribe(async (v) => {
+  const questa = ++ultima
+  const lette = await Promise.all(v.map(conMotivo))
+  if (questa === ultima) operazioni.value = lette
 })
 onScopeDispose(() => sottoscrizione.unsubscribe())
-
-const motivo = (o: OperazioneInCoda) =>
-  o.errore ? testoErrore(new ErroreApi(o.errore.stato, o.errore.dati)) : ''
 </script>
 
 <template>
@@ -34,7 +37,7 @@ const motivo = (o: OperazioneInCoda) =>
           <small class="fg-2">{{ new Date(o.creata_il).toLocaleString('it-IT') }}</small>
         </div>
         <template v-if="o.stato === 'errore'">
-          <p class="small fg-danger mb-1">{{ motivo(o) }}</p>
+          <p class="small fg-danger mb-1">{{ o.motivo }}</p>
           <button class="btn btn-sm btn-outline theme-primary me-3" @click="riprova(o.id!)">
             Riprova
           </button>

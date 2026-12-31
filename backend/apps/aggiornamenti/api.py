@@ -8,6 +8,7 @@ from ninja import Router, Schema
 from ninja.errors import HttpError
 from ninja.responses import Status
 
+from apps.accounts import conferma
 from apps.impostazioni.versione import versione_server
 from apps.permessi import policy
 
@@ -111,12 +112,12 @@ def controlla(request):
 def richiedi(request, dati: RichiestaIn):
     """To the latest release, after confirming one's identity within 5 minutes."""
     _amministratore(request)
-    if not servizi.autenticazione_recente(request):
+    if not conferma.autenticazione_recente(request):
         return JsonResponse(
             {
                 "detail": "Per aggiornare il server conferma che sei tu.",
                 "riautenticazione_richiesta": True,
-                "flussi": servizi.modi_di_conferma(request.auth),
+                "flussi": conferma.modi_di_conferma(request.auth),
             },
             status=401,
         )

@@ -74,14 +74,17 @@ describe('FascicoloView', () => {
     const chiamate: Chiamata[] = []
     stubFetch(
       (url, metodo) =>
-        url.endsWith('/fascicolo')
-          ? fascicolo
-          : {
-              anonimizza: metodo === 'POST',
-              motivo_anagrafica: null,
-              voci: ['Account'],
-              verbali_col_nome: [],
-            },
+        url.endsWith('/fascicolo/riservate')
+          ? []
+          : url.endsWith('/fascicolo')
+            ? fascicolo
+            : {
+                anonimizza: metodo === 'POST',
+                motivo_anagrafica: null,
+                voci: ['Account'],
+                file_sul_drive: [],
+                verbali_col_nome: [],
+              },
       chiamate,
     )
     const vista = mount(FascicoloView, { props: { id: 3 }, ...globali })
@@ -105,5 +108,22 @@ describe('FascicoloView', () => {
       { url: '/api/v1/persone/3/cancellazione', metodo: 'POST', corpo: { cognome: 'Rossi' } },
     ])
     expect(vista.text()).toContain('La persona è stata resa anonima')
+  })
+
+  it('offers the file only after the reserved items are read', async () => {
+    stubFetch(
+      (url) =>
+        url.endsWith('/riservate')
+          ? [{ cosa: 'Nota di staff', di: 'Anna Capo', il: '2026-10-29', chi_legge: 'Solo i capi' }]
+          : fascicolo,
+      [],
+    )
+    const vista = mount(FascicoloView, { props: { id: 3 }, ...globali })
+    await flushPromises()
+    expect(vista.text()).toContain('Nota di staff del 29/10/2026, di Anna Capo')
+    const scarica = vista.findAll('button').find((b) => b.text().startsWith('Scarica'))!
+    expect(scarica.attributes('disabled')).toBeDefined()
+    await vista.get('#riservate-lette').setValue(true)
+    expect(scarica.attributes('disabled')).toBeUndefined()
   })
 })

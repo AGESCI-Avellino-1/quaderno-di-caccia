@@ -31,6 +31,24 @@ async function provaNotifica(esiti: unknown) {
   return { pagina, chiamate }
 }
 
+describe('ServerPosta: chi viene avvisato', () => {
+  it.each([
+    [false, true],
+    [true, false],
+    [null, false],
+  ])('server di prima %s: lo dice %s', async (avvisato, detto) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => risposta(200, { avviso_dal_server_di_prima: avvisato })),
+    )
+    const pagina = mount(ServerPosta, { props: { impostazioni: {} as Impostazioni } })
+    await pagina.get('form').trigger('submit')
+    await flushPromises()
+    expect(pagina.text()).toContain('Impostazioni della posta salvate.')
+    expect(pagina.text().includes('quello di prima non ha risposto')).toBe(detto)
+  })
+})
+
 describe('ServerPosta: notifica di prova', () => {
   it('mostra l esito di ogni dispositivo', async () => {
     const { pagina, chiamate } = await provaNotifica([

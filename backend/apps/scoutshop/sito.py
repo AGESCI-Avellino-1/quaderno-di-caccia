@@ -17,6 +17,7 @@ import threading
 import time
 from datetime import timedelta
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 import requests
 from django.db import close_old_connections, transaction
@@ -53,6 +54,22 @@ SINCRONO = False
 # Nights in a row without an answer from the site before the capigruppo are told (DEC-501).
 NOTTI_SENZA_RISPOSTA = 3
 LINK_CATALOGO = "/scoutshop/catalogo"
+
+
+def link_del_negozio(valore) -> str:
+    """The address of an item only if it is https on the shop's own host, otherwise empty:
+    it is shown as a link to the families."""
+    if not isinstance(valore, str) or len(valore) > 500:
+        return ""
+    if any(c <= " " or c == "\\" for c in valore):
+        return ""
+    try:
+        parti = urlsplit(valore)
+    except ValueError:
+        return ""
+    if parti.scheme != "https" or parti.netloc.lower() != urlsplit(SITO).netloc:
+        return ""
+    return valore
 
 
 def _prezzo(dati: dict) -> Decimal:
@@ -168,7 +185,7 @@ def leggi(get=None, categorie: list[tuple[int, str]] | None = None) -> list[dict
                         "codice_sito": prodotto["id"],
                         "categoria": categoria,
                         "nome": html.unescape(prodotto["name"]).strip()[:200],
-                        "link": prodotto.get("permalink", "")[:500],
+                        "link": link_del_negozio(prodotto.get("permalink")),
                         "prezzo": None if taglie else str(_prezzo(prodotto)),
                         "disponibile": bool(prodotto.get("is_in_stock")),
                         "taglie": taglie,
@@ -367,7 +384,7 @@ def applica(aggiornamento: AggiornamentoCatalogo) -> None:
             defaults={
                 "categoria": dati["categoria"],
                 "nome": dati["nome"],
-                "link": dati["link"],
+                "link": link_del_negozio(dati["link"]),  # a reading may be an older one
                 "prezzo": dati["prezzo"],
                 "disponibile": dati["disponibile"],
                 "taglie": dati["taglie"],

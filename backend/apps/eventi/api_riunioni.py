@@ -20,7 +20,16 @@ from apps.organizzazione.models import Squadriglia, Unita
 from apps.permessi import policy
 
 from . import avvisi, indirizzi, servizi
-from .api import DettaglioOut, EventoOut, LocalitaOut, _dettaglio, _errore, _evento_out
+from .api import (
+    DettaglioOut,
+    EventoOut,
+    LocalitaOut,
+    _anno_aperto,
+    _conferma_chi_va,
+    _dettaglio,
+    _errore,
+    _evento_out,
+)
 from .models import (
     CERCHIE_CONVOCATE,
     Cerchia,
@@ -413,12 +422,13 @@ def scegli_partecipanti(request, evento_id: int, dati: SceltiIn):
         nuovi = servizi.cambia_scelti(evento, persone, request.auth)
     except ValidationError as errore:
         raise _errore(errore) from errore
+    _conferma_chi_va(request, evento, nuovi)
     if dati.avvisa and nuovi:
         if evento.di_scelti:
             transaction.on_commit(lambda: avvisi.nuovo(evento, nuovi))  # DEC-531
         else:
             transaction.on_commit(lambda: avvisi.riunioni_nuove([evento], nuovi))
-    return _dettaglio(request.auth, evento)
+    return _dettaglio(request, evento)
 
 
 def _crea_riunione_convocata(request, dati: RiunioneIn):
@@ -576,6 +586,7 @@ def modifica_riunione(request, evento_id: int, dati: ModificaRiunione):
     )
     if not policy.puo_gestire_evento(request.auth, evento):
         raise HttpError(403, "Non puoi cambiare questa riunione.")
+    _anno_aperto(evento.inizio, dati.inizio)
     prima = (evento.inizio, evento.fine, evento.luogo, evento.modalita, evento.link)
     modalita = dati.modalita or evento.modalita
     if modalita != evento.modalita:

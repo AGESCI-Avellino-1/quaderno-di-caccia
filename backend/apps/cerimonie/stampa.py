@@ -2,6 +2,7 @@
 never stored. Longer than one page, every page says «Pagina x di y» (DEC-445)."""
 
 import io
+from xml.sax.saxutils import escape
 
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
@@ -49,7 +50,7 @@ def pdf_voce(titolo: str, html: str) -> bytes:
         title=titolo,
     )
     documento.build(
-        [Paragraph(titolo, TITOLO), Spacer(1, 5 * mm), *flowable_del_testo(html)],
+        [Paragraph(escape(titolo), TITOLO), Spacer(1, 5 * mm), *flowable_del_testo(html)],
         canvasmaker=_ConNumeri,
     )
     return uscita.getvalue()

@@ -47,10 +47,14 @@ async function salva() {
     errore.value = "I due indirizzi non sono uguali: riscrivi l'email anche nella seconda casella."
     return
   }
+  const scritto = nuovo.value
   await fai(
     () => api.scegliMieListe(nuovo.value, modulo.riceve),
     'Salvato. I gruppi si aggiornano entro qualche minuto.',
   )
+  if (esito.value && mie.value?.in_attesa && mie.value.in_attesa === scritto) {
+    esito.value = `Salvato. Il nuovo indirizzo vale quando apri il link che abbiamo mandato a ${scritto}.`
+  }
 }
 </script>
 
@@ -122,6 +126,21 @@ async function salva() {
             (scritto per te dai capigruppo o dall'amministratore tecnico)</template
           >
         </p>
+        <div v-if="mie.in_attesa" class="alert theme-warning small" data-in-attesa>
+          <div>
+            <strong class="text-break">{{ mie.in_attesa }}</strong> è da confermare: apri il link
+            che abbiamo mandato lì. Fino ad allora resta l'indirizzo di prima. Se il link è scaduto
+            o non arriva, riscrivi l'email qui sotto.
+            <button
+              type="button"
+              class="btn btn-link btn-sm p-0"
+              :disabled="inCorso"
+              @click="fai(() => api.annullaIndirizzoListe(), 'Fatto: resta l\'indirizzo di prima.')"
+            >
+              Lascia l'indirizzo di prima
+            </button>
+          </div>
+        </div>
         <div class="row g-3">
           <div class="col-12 md:col-6">
             <label for="liste-indirizzo" class="form-label small">

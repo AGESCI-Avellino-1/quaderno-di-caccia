@@ -453,6 +453,9 @@ def _aggiorna_campi(persona: Persona, valori: dict, r: Riepilogo, codice_socio: 
             r.correzioni_recepite.append(f"{persona}: {ETICHETTE_CAMPI.get(campo, campo)}")
         if attuale == nuovo:
             continue
+        # A name the parser dropped never empties the one there is.
+        if campo in ("nome", "cognome") and not nuovo:
+            continue
         if correzione is not None and correzione.aperta:
             chiave = f"{persona.pk}:{campo}"
             modificata = correzione.aggiornato_il.date()

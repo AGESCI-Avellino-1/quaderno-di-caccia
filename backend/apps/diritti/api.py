@@ -121,6 +121,22 @@ def aggiorna_richiesta(request, richiesta_id: int, dati: AggiornamentoRichiesta)
 # --- Full export and erasure ----------------------------------------------------------
 
 
+class VoceRiservata(Schema):
+    cosa: str
+    # Who wrote it, when the app knows.
+    di: str
+    il: date
+    chi_legge: str
+
+
+@router.get("/persone/{persona_id}/fascicolo/riservate", response=list[VoceRiservata])
+def voci_riservate(request, persona_id: int):
+    """What the file holds that whoever asks for it may not read in the app: to be looked at
+    before handing it over. The file stays complete (DEC-102)."""
+    _verifica(request)
+    return servizi.voci_riservate(get_object_or_404(Persona, pk=persona_id))
+
+
 @router.get("/persone/{persona_id}/fascicolo")
 def scarica_fascicolo(request, persona_id: int):
     """Everything the app holds about a person (access and portability, DEC-102)."""
@@ -136,6 +152,8 @@ class AnteprimaCancellazione(Schema):
     anonimizza: bool
     motivo_anagrafica: str | None
     voci: list[str]
+    # The medical documents still on the group's Drive, to delete there by hand.
+    file_sul_drive: list[str]
     verbali_col_nome: list[str]
 
 

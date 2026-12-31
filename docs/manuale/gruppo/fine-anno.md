@@ -6,8 +6,10 @@ dell'anno.
 ## Chiudere l'anno
 
 In **Anni associativi**, quando rendiconto e verifiche di cassa sono fatti, tocca **Chiudi**
-accanto all'anno appena finito: da allora presenze, quote e prima nota di quell'anno non si
-modificano più. La Progressione no: tappe, specialità e brevetti si correggono sempre. Dal 1° novembre, finché l'anno è aperto, i capigruppo ricevono un
+accanto all'anno appena finito: da allora gli eventi e le riunioni di quell'anno (date, luogo,
+inviti, presenze, verbali), le sue quote e la prima nota non si modificano più, e non si possono
+annullare né aggiungere eventi in quelle date. Le quote già emesse, invece, si possono sempre
+pagare. La Progressione non si chiude: tappe, specialità e brevetti si correggono sempre. Dal 1° novembre, finché l'anno è aperto, i capigruppo ricevono un
 promemoria ogni lunedì.
 
 Per una correzione, **Riapri…**: scegli fino a quando (al massimo 30 giorni) e perché.
@@ -46,4 +48,7 @@ l'unità torna da sola tra quelle chiuse; puoi anche riportarla tu da **Unità a
   scout gli anni passati nel gruppo da cui arriva diventano anni «in un altro gruppo»; i
   periodi che ci sono già (stesso gruppo, stessi anni, stesso ruolo, per esempio portati da
   BuonaStrada) non si raddoppiano. Per chi rientra dall'archivio tornano gli anni in altri
-  gruppi e quelli ricostruiti: gli anni nelle nostre unità sono già nell'app.
+  gruppi e quelli ricostruiti: gli anni nelle nostre unità sono già nell'app. Gli anni
+  nelle nostre unità si uniscono solo se il codice fiscale è lo stesso di chi era stato
+  archiviato: se l'app non può controllarlo (succede con gli archivi più vecchi) importa il
+  resto, te lo dice e lascia com'è la scheda archiviata.

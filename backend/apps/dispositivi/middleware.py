@@ -6,10 +6,13 @@ from django.contrib.auth import logout
 from django.http import JsonResponse
 from django.utils import timezone
 
-from .models import CHIAVE_SESSIONE_DISPOSITIVO, Dispositivo
+from .models import CHIAVE_SESSIONE_DISPOSITIVO, Dispositivo, protetto
+from .servizi import registra_browser
 
 INTESTAZIONE_SCADENZA = "X-QdC-Offline-Fino-Al"
 CODICE_REVOCATO = "dispositivo_revocato"
+# Read by the app every time it starts.
+AVVIO = "/api/v1/io"
 AGGIORNA_OGNI = timedelta(minutes=5)
 
 
@@ -48,8 +51,13 @@ class DispositivoMiddleware:
                     **{campo: getattr(dispositivo, campo) for campo in modifiche}
                 )
 
+        elif (
+            request.path == AVVIO and request.user.is_authenticated and request.session.session_key
+        ):
+            request.dispositivo = registra_browser(request)
+
         risposta = self.get_response(request)
-        dispositivo = getattr(request, "dispositivo", None)
+        dispositivo = protetto(request)
         if dispositivo is not None and not dispositivo.revocato:
             risposta[INTESTAZIONE_SCADENZA] = dispositivo.offline_fino_al().isoformat()
         return risposta

@@ -22,6 +22,7 @@ from apps.anagrafica.models import (
 from apps.anagrafica.servizi import codice_fiscale_valido, nuovo_codice_provvisorio
 from apps.core.anno import eta_in_data
 from apps.core.models import FonteDato
+from apps.core.nomi import controlla_nomi
 from apps.impostazioni.email import invia
 from apps.organizzazione.models import TipoUnita, Unita
 
@@ -118,6 +119,14 @@ def prepara(codice: CodiceIscrizione, dati: DatiIscrizione) -> RichiestaIscrizio
     if not codice.valido:
         raise ValidationError("Il codice di iscrizione non è più valido.")
     _stessa_persona(codice, dati)
+    controlla_nomi(
+        dati.nome,
+        dati.cognome,
+        dati.genitore_nome,
+        dati.genitore_cognome,
+        dati.altro_nome,
+        dati.altro_cognome,
+    )
     richiesta = RichiestaIscrizione(codice=codice, unita=codice.unita, **vars(dati.pulisci()))
     richiesta.full_clean(exclude=["utente", "persona"])
     gia = Appartenenza.objects.attive().filter(
@@ -332,9 +341,13 @@ def _quote_da_pagare(socio: Persona) -> str:
     return "; ".join(righe) or "nessuna per ora"
 
 
+@transaction.atomic
 def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=None) -> Persona:
     """The member enters the unit with a provisional codice socio; the family completes
-    the data and the forms by `scadenza`. `delibera`: the Co.Ca. meeting that decided it."""
+    the data and the forms by `scadenza`. `delibera`: the Co.Ca. meeting that decided it.
+    All of it or nothing."""
+    # One decision at a time: who comes second finds it already decided.
+    richiesta.refresh_from_db(from_queryset=RichiestaIscrizione.objects.select_for_update())
     _delibera(richiesta, delibera)
     if richiesta.stato != StatoIscrizione.IN_ATTESA:
         raise ValidationError("Questa richiesta è già stata decisa.")
@@ -425,7 +438,6 @@ def approva(richiesta: RichiestaIscrizione, utente, scadenza: date, delibera=Non
     return socio
 
 
-@transaction.atomic
 def giorni_per_decidere(richiesta: RichiestaIscrizione, oggi: date | None = None) -> int:
     """Days left to answer, counted from the request (DEC-359); negative past the term."""
     from apps.documenti.criteri import GIORNI_PER_DECIDERE
@@ -434,7 +446,10 @@ def giorni_per_decidere(richiesta: RichiestaIscrizione, oggi: date | None = None
     return (giorno + timedelta(days=GIORNI_PER_DECIDERE) - (oggi or timezone.localdate())).days
 
 
+@transaction.atomic
 def rifiuta(richiesta: RichiestaIscrizione, utente, motivo: str, delibera=None) -> None:
+    # One decision at a time: who comes second finds it already decided.
+    richiesta.refresh_from_db(from_queryset=RichiestaIscrizione.objects.select_for_update())
     _delibera(richiesta, delibera)
     if richiesta.stato != StatoIscrizione.IN_ATTESA:
         raise ValidationError("Questa richiesta è già stata decisa.")
@@ -453,9 +468,11 @@ def rifiuta(richiesta: RichiestaIscrizione, utente, motivo: str, delibera=None) 
 
 
 def _scrivi(richiesta: RichiestaIscrizione, modello: str, valori: dict[str, str]) -> None:
+    """Once what it says is saved."""
     if richiesta.utente is None or not richiesta.utente.email:
         return
-    invia(modello, valori, [richiesta.utente.email])
+    indirizzo = richiesta.utente.email
+    transaction.on_commit(lambda: invia(modello, valori, [indirizzo]))
 
 
 def in_sessione(request) -> tuple[CodiceIscrizione, DatiIscrizione] | None:

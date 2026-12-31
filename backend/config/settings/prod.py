@@ -1,10 +1,16 @@
 """Production settings: everything in Docker, behind the reverse proxy chosen with
 scripts/configure-prod.sh. All secrets come from the environment."""
 
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *
 
 DEBUG = False
 SECRET_KEY = env("DJANGO_SECRET_KEY")
+if SECRET_KEY in ("", "change-me") or SECRET_KEY.startswith("insecure-"):
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY è quella di esempio: lancia scripts/configure-prod.sh, che la genera."
+    )
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS")
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
@@ -12,7 +18,7 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=60 * 60 * 24 * 30)
+SECURE_HSTS_SECONDS = env.int("DJANGO_HSTS_SECONDS", default=60 * 60 * 24 * 365)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 # No HSTS preload: being on the browsers' preload list is practically irreversible, a
 # choice for whoever owns the domain, not for this app.

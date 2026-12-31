@@ -7,6 +7,7 @@ Decision references (DEC-nn) point to the requirements document
 from pathlib import Path
 
 import environ
+from django.utils.csp import CSP
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -79,7 +80,10 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # First: the client's address from X-Forwarded-For, for axes and auditlog.
     "apps.core.proxy.IndirizzoClienteMiddleware",
+    # Outside the others: also the answers they give by themselves are not kept.
+    "apps.core.cache_browser.NienteCacheMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -163,6 +167,19 @@ STORAGES = {
 MEDIA_ROOT = env("QDC_MEDIA_ROOT", default=str(BASE_DIR / "media"))
 MEDIA_URL = "/media-non-pubblico/"
 
+# What Django's own pages (the admin) may load. Only reported for now (apps.core.csp); the PWA's
+# policy is in frontend/docker/qdc-sicurezza.conf.
+SECURE_CSP_REPORT_ONLY = {
+    "default-src": [CSP.SELF],
+    "style-src": [CSP.SELF, CSP.UNSAFE_INLINE],
+    "img-src": [CSP.SELF, "data:", "blob:"],
+    "object-src": [CSP.NONE],
+    "base-uri": [CSP.SELF],
+    "form-action": [CSP.SELF],
+    "frame-ancestors": [CSP.NONE],
+    "report-uri": "/api/v1/csp",
+}
+
 # --- Sessions (DEC-23: 30-day session on the device) -------------------------------
 SESSION_COOKIE_AGE = 60 * 60 * 24 * 30
 SESSION_COOKIE_HTTPONLY = True
@@ -181,6 +198,10 @@ ACCOUNT_EMAIL_VERIFICATION = "mandatory"
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "Quaderno di Caccia: "
 ACCOUNT_LOGIN_BY_CODE_ENABLED = True
 ACCOUNT_LOGOUT_ON_PASSWORD_CHANGE = False
+# Every change to the ways in is told to the account's address (accounts/adapters.py).
+ACCOUNT_EMAIL_NOTIFICATIONS = True
+# Nothing to an address without an account: anyone could make the app write to anybody.
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 
 HEADLESS_ONLY = True
 # Not "app": its session token skips our middlewares (see config/api.py).
@@ -194,6 +215,8 @@ HEADLESS_FRONTEND_URLS = {
 }
 
 MFA_SUPPORTED_TYPES = ["totp", "recovery_codes", "webauthn"]
+# The secrets of the authenticator apps are encrypted in the database.
+MFA_ADAPTER = "apps.accounts.mfa.MFAAdapter"
 MFA_PASSKEY_LOGIN_ENABLED = True
 # Sign-up only happens through an invitation (DEC-21): passkeys are added after.
 MFA_PASSKEY_SIGNUP_ENABLED = False
@@ -227,6 +250,8 @@ AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1  # hours
 AXES_LOCKOUT_PARAMETERS = ["ip_address", ["username", "user_agent"]]
 AXES_USERNAME_FORM_FIELD = "email"
+# The same account whatever the field is called and however the address is written.
+AXES_USERNAME_CALLABLE = "apps.core.proxy.account_del_tentativo"
 # No personal data in axes' log lines: address and path only.
 AXES_CLIENT_STR_CALLABLE = "apps.core.proxy.descrizione_cliente"
 

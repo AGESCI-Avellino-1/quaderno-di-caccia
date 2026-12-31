@@ -21,7 +21,7 @@ import {
   sceltaSoloOnline,
   stato,
 } from '@/sicurezza/cassaforte'
-import { nomeProposto, registraDispositivo } from '@/sicurezza/dispositivo'
+import { nomeProposto, registraDispositivo, ricollegaDispositivo } from '@/sicurezza/dispositivo'
 import { useSessioneStore } from '@/stores/sessione'
 
 // First login on a device (or "Cambia PIN"): protect the data kept on it (DEC-97).
@@ -88,6 +88,8 @@ async function attiva() {
 
 async function soloOnline() {
   await sceltaSoloOnline(sessione.profilo!.email)
+  // Without the network the server is told at the next start (stores/sessione.ts).
+  await ricollegaDispositivo().catch(() => undefined)
   await router.replace(prossima())
 }
 </script>

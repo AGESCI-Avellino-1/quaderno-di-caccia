@@ -33,7 +33,8 @@ discussions) stopped around 30/10/2026.
   `Status(201, …)`, not tuples; allauth headless signup takes `password`, not
   `password1/password2`).
 - **allauth endpoints:** with `mise run backend`, the full contract is at
-  <http://localhost:8000/_allauth/openapi.html>. Check there before adding a call.
+  <http://localhost:8000/_allauth/openapi.html>. Check there before adding a call; only the
+  pages listed in `backend/apps/accounts/porte.py` answer.
 - **Never claim something works without running it.** "Tests pass" means you ran the
   commands in *Quality gate* below and they passed.
 - **AGESCI terms** (branche, unità, Co.Ca., CSQ, Pista/Sentiero/Strada…) have precise
@@ -112,6 +113,7 @@ deploy/, compose.*.yml, scripts/   Docker, reverse proxy  ─┘
 - **Offline writes** (DEC-94…DEC-96) go through the outbox in `frontend/src/offline/`:
   stored in IndexedDB, replayed in order with an `Idempotency-Key` header; the server
   (`apps/core/idempotenza.py`) answers a replay with the first outcome, never its body (DEC-583),
+  and a copy arriving while the first is running with a 429 (tried again later),
   instead of executing it twice. Attendance and cash movements must be *append-only records* (no conflicts);
   for texts the last write wins.
 - **Associative year** 1 Oct – 30 Sep, labelled by its end year (2025/26 = `2026`, as
@@ -128,11 +130,13 @@ deploy/, compose.*.yml, scripts/   Docker, reverse proxy  ─┘
 | AES-GCM 256 data key; JSON payloads encrypted with the record key as authenticated data | `frontend/src/sicurezza/cripto.ts` |
 | Key wrapped by the PIN (PBKDF2-SHA256, 600,000 iterations, ≥ 6 digits) and optionally by the PRF secret of the device's login passkey (fingerprint/face, works offline; one passkey per device, DEC-295) | `cassaforte.ts`, `biometria.ts` |
 | States `da_configurare` / `solo_online` / `bloccata` / `sbloccata`; key only in memory | `cassaforte.ts` |
-| 5 wrong PINs → everything wiped; lock after 5 minutes of inactivity | `cassaforte.ts`, `composables/useBloccoAutomatico.ts` |
+| 5 wrong PINs, counted for every tab before each try → everything wiped; lock after 5 minutes of inactivity | `cassaforte.ts`, `composables/useBloccoAutomatico.ts` |
 | Device registered on the server, its id in the server-side session | `backend/apps/dispositivi` |
 | Revocation by the owner or a capogruppo (DEC-23): the session is deleted; at start-up the app asks `/dispositivi/{id}/stato` (no login needed) and wipes itself | `dispositivi/api.py`, `sicurezza/dispositivo.ts` |
 | Leaving the device (logout, 5 wrong PINs, expiry) also ends the server session, now or as soon as the network is back: a mark in `meta`, no login starts before | `sicurezza/sessioneDaChiudere.ts` |
 | Offline window: every answer carries `X-QdC-Offline-Fino-Al` (last contact + `QDC_OFFLINE_GIORNI`, default 14); past it the data is wiped at start-up | `dispositivi/middleware.py`, `sicurezza/collegamenti.ts` |
+| The clock put back over a day before the latest moment seen: nothing opens, and nothing is wiped, until the server says the time | `sicurezza/orologio.ts`, `cassaforte.verificaScadenza` |
+| Several tabs: the configuration in memory is a copy, changed only through `modifica`/`sostituisci` in `cassaforte.ts`; after a wipe, or a change made in another tab, the page loads again | `composables/useDatiCancellati.ts` |
 | Another account logging in on the same device wipes the previous one's data | `stores/sessione.ts` |
 | The permissions changed (`impronta_permessi` in `/io`, `permessi/impronta.py`): the cache is emptied before anything shows, never the queue (DEC-594) | `stores/sessione.ts` |
 | The envelopes for the hospital go the day after the event, before the PIN is asked, or when the server says they are not valid any more (DEC-595) | `offline/buste.ts` |
@@ -582,6 +586,11 @@ implements them:
   (`accounts.amministrazione.SolaLettura`: use it for any new model of that kind); the actions of
   `accounts/gestione.py` tell the capigruppo, and one of them appoints a capogruppo in an emergency.
   A revoked device or a new password (`User.save`) changes the calendar's address.
+- Security corrections of 31/12/2026 (DEC-599…DEC-608): the capo's own yes to a camp is
+  `eventi.ConfermaCapo` (`policy.puo_confermare_capo`), deleted when days or type change; changes to
+  where the money goes or to the mail server are told by `impostazioni/avvisi_capigruppo.py`; the
+  names of the health files on the Drive by `sanitaria/allegati.py`; the content policy of the pages is only
+  reported for now (`frontend/docker/qdc-sicurezza.conf`, `/api/v1/csp`).
 - Device revocation, impersonation and idempotency work with the browser session only: allauth's
   "app" client and X-Session-Token are off until the store app (DEC-105) has the same checks.
 

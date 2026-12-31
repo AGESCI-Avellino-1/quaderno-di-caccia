@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import MailingListUnita from '@/components/MailingListUnita.vue'
 import MieMailingList from '@/components/MieMailingList.vue'
+import ConfermaMailingListView from '@/views/ConfermaMailingListView.vue'
 import MailingListPersoneView from '@/views/MailingListPersoneView.vue'
 import MailingListView from '@/views/MailingListView.vue'
 
@@ -118,6 +119,7 @@ describe('Mailing list', () => {
     origine: 'APP',
     indirizzo_app: 'mario@example.invalid',
     riceve: true,
+    in_attesa: '',
     modificata_da: '',
     modificata_il: null,
     liste: [
@@ -169,6 +171,34 @@ describe('Mailing list', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(chiamate[0]!.corpo).toEqual({ indirizzo: 'nuova@example.invalid', riceve: true })
+  })
+
+  it('un indirizzo da confermare si vede e si può annullare', async () => {
+    const mie = { ...PERSONA, in_attesa: 'nuova@example.invalid', puo_buonastrada: false }
+    const chiamate = stubFetch((_, metodo) => (metodo === 'GET' ? mie : { ...mie, in_attesa: '' }))
+    const w = mount(MieMailingList, opzioni)
+    await flushPromises()
+    const avviso = w.find('[data-in-attesa]')
+    expect(avviso.text()).toContain('nuova@example.invalid è da confermare')
+    await avviso.find('button').trigger('click')
+    await flushPromises()
+    expect(chiamate[0]).toMatchObject({ url: '/api/v1/io/gruppi-google/in-attesa' })
+    expect(w.find('[data-in-attesa]').exists()).toBe(false)
+  })
+
+  it('la pagina del link conferma solo con il pulsante', async () => {
+    const chiamate = stubFetch(() => null)
+    const w = mount(ConfermaMailingListView, { props: { segreto: 'abc' }, ...opzioni })
+    await flushPromises()
+    expect(chiamate).toEqual([])
+    await w.find('button').trigger('click')
+    await flushPromises()
+    expect(chiamate[0]).toEqual({
+      url: '/api/v1/gruppi-google/indirizzo/conferma',
+      metodo: 'POST',
+      corpo: { segreto: 'abc' },
+    })
+    expect(w.text()).toContain('Indirizzo confermato')
   })
 
   it('lo staff vede chi non ha un’email', async () => {

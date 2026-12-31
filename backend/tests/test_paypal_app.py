@@ -1000,3 +1000,43 @@ def test_mai_mentre_si_usa_l_app_come_un_altro(finto, collegato, quota, genitore
 
     for percorso in ("/pagamenti-paypal", "/pagamenti-paypal/x/cattura", "/quote/paypal"):
         assert any(r.search(f"{API}{percorso}") for _, r in BLOCCATE), percorso
+
+
+# --- The same payment asked again, and limits -------------------------------------------------
+
+
+def test_un_ordine_ancora_aperto_si_riusa(finto, collegato, quota, genitore):
+    primo = _ordine(genitore, quota)
+    assert _ordine(genitore, quota) == primo and len(finto.ordini) == 1
+    # Not another amount, one given up, nor an old one.
+    Quota.objects.filter(pk=quota.pk).update(importo=quota.importo - 1)
+    secondo = _ordine(genitore, quota)
+    assert secondo != primo
+    pagamenti_paypal.annulla(secondo)
+    terzo = _ordine(genitore, quota)
+    assert terzo != secondo
+    vecchio = timezone.now() - pagamenti_paypal.RIUSABILE_PER
+    OrdinePayPal.objects.filter(pk=terzo.pk).update(creato_il=vecchio)
+    assert _ordine(genitore, quota) != terzo
+
+
+def test_limite_ai_pagamenti_aperti(finto, collegato, quota, genitore):
+    assert {_paga(genitore, quota).status_code for _ in range(30)} == {201}
+    troppi = _paga(genitore, quota)
+    assert troppi.status_code == 429 and "aspetta" in troppi.json()["detail"]
+
+
+def test_incasso_con_il_riferimento_di_un_altro_pagamento(finto, collegato, quota, genitore):
+    ordine = _ordine(genitore, quota)
+    presa = {"id": "C1", "status": "COMPLETED", "amount": euro(ordine.totale)}
+    presa["seller_receivable_breakdown"] = {}
+    esito = pagamenti_paypal.applica(ordine, {**presa, "custom_id": str(uuid.uuid4())})
+    assert esito.stato == StatoOrdine.DA_SISTEMARE and not Pagamento.objects.exists()
+    assert not esito.cattura_id
+
+
+def test_incasso_con_il_proprio_riferimento(finto, collegato, quota, genitore):
+    ordine = _ordine(genitore, quota)
+    presa = {"id": "C1", "status": "COMPLETED", "amount": euro(ordine.totale)}
+    presa |= {"seller_receivable_breakdown": {}, "custom_id": ordine.riferimento}
+    assert pagamenti_paypal.applica(ordine, presa).stato == StatoOrdine.COMPLETATO

@@ -617,6 +617,7 @@ async function salva() {
               v-model="modulo.note_sanitarie"
               class="form-control form-control-sm"
               rows="2"
+              maxlength="4000"
             />
           </div>
         </div>

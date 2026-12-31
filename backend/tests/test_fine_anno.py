@@ -148,10 +148,11 @@ def test_chi_e_da_archiviare(uscito, capo, capogruppo):
 def test_archiviazione(uscito, capo, capogruppo, settings, tmp_path):
     settings.MEDIA_ROOT = tmp_path
     Nota.objects.create(persona=uscito, tipo="STAFF", testo="Riservata", autore=capo.utente)
-    caricati = {}
+    caricati, cartelle = {}, set()
 
-    def finto(nome, contenuto):
+    def finto(nome, contenuto, sottocartella):
         caricati[nome] = contenuto
+        cartelle.add(sottocartella)
         return {
             "id": "file-1",
             "md5": hashlib.md5(contenuto, usedforsecurity=False).hexdigest(),
@@ -165,6 +166,7 @@ def test_archiviazione(uscito, capo, capogruppo, settings, tmp_path):
         risposta = _post(capogruppo, f"/api/v1/archivio/{uscito.pk}")
     assert risposta.status_code == 200, risposta.content
     nome, contenuto = next(iter(caricati.items()))
+    assert cartelle == {"Archivio"}
     assert "Esploratrice Giulia" in nome
     import io
     import zipfile
@@ -204,23 +206,34 @@ def test_caricamento_sul_drive(settings, tmp_path):
         "md5Checksum": hashlib.md5(contenuto, usedforsecurity=False).hexdigest(),
         "size": str(len(contenuto)),
     }
-    with mock.patch.object(
-        drive.requests,
-        "post",
-        side_effect=[risposta(200, {"access_token": "t"}), risposta(200, giusto)],
-    ) as post:
-        assert drive.carica("a.zip", contenuto)["id"] == "x"
-    assert post.call_args.kwargs["params"]["supportsAllDrives"] == "true"
-    sbagliato = {**giusto, "md5Checksum": "0" * 32}
+    # The folder of its own is made the first time, inside the group's one.
+    token = risposta(200, {"access_token": "t"})
     with (
+        mock.patch.object(drive.requests, "get", return_value=risposta(200, {"files": []})),
         mock.patch.object(
             drive.requests,
             "post",
-            side_effect=[risposta(200, {"access_token": "t"}), risposta(200, sbagliato)],
-        ),
+            side_effect=[
+                token,
+                token,
+                risposta(200, {"id": "sotto"}),
+                token,
+                risposta(200, giusto),
+            ],
+        ) as post,
+    ):
+        assert drive.carica("a.zip", contenuto, sottocartella="Archivio")["id"] == "x"
+    creata = post.call_args_list[2].kwargs["json"]
+    assert (creata["name"], creata["parents"]) == ("Archivio", ["cartella"])
+    assert b'"parents": ["sotto"]' in post.call_args.kwargs["data"]
+    assert post.call_args.kwargs["params"]["supportsAllDrives"] == "true"
+    sbagliato = {**giusto, "md5Checksum": "0" * 32}
+    with (
+        mock.patch.object(drive, "cartella", return_value="sotto"),
+        mock.patch.object(drive.requests, "post", side_effect=[token, risposta(200, sbagliato)]),
         pytest.raises(drive.ErroreDrive, match="non corrisponde"),
     ):
-        drive.carica("a.zip", contenuto)
+        drive.carica("a.zip", contenuto, sottocartella="Archivio")
 
 
 # --- Moving a file to another group (DEC-46, DEC-213) --------------------------------------
@@ -366,7 +379,7 @@ def test_i_genitori_vanno_con_l_ultimo_figlio(uscito, genitore, capogruppo, sett
     dati = _client(capogruppo).get("/api/v1/archivio").json()
     assert dati["da_archiviare"][0]["genitori"] == ["Genitore Mario"]
 
-    def finto(nome, contenuto):
+    def finto(nome, contenuto, sottocartella):
         return {
             "id": "f",
             "md5": hashlib.md5(contenuto, usedforsecurity=False).hexdigest(),
@@ -394,7 +407,7 @@ def test_un_genitore_con_un_altro_figlio_nel_gruppo_resta(uscito, genitore, repa
 def _archivia(capogruppo, persona):
     caricati = []
 
-    def finto(nome, contenuto):
+    def finto(nome, contenuto, sottocartella):
         caricati.append(contenuto)
         md5 = hashlib.md5(contenuto, usedforsecurity=False).hexdigest()
         return {"id": "f", "md5": md5, "dimensione": len(contenuto)}

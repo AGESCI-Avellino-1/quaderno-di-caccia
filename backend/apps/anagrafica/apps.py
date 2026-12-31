@@ -8,12 +8,13 @@ class AnagraficaConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
+        from apps.core.storico import campi_riservati
+
         from . import models
 
         for modello in (
             models.Persona,
             models.UscitaDalGruppo,
-            models.EccezioneUnita,
             models.RelazioneTutela,
             models.Appartenenza,
             models.AppartenenzaSquadriglia,
@@ -24,6 +25,9 @@ class AnagraficaConfig(AppConfig):
             models.PeriodoPercorso,
         ):
             auditlog.register(modello)
+        auditlog.register(
+            models.EccezioneUnita, **campi_riservati(models.EccezioneUnita, solo=("motivo",))
+        )
         # Special-category data: the reason stays out of the audit log (which the admin
         # shows); who changed it and when is in the access log (DEC-101).
         auditlog.register(models.DerogaSquadriglia, exclude_fields=["motivazione"])

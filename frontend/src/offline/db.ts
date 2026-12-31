@@ -32,7 +32,9 @@ export interface OperazioneInCoda {
   creata_il: string
   stato: StatoOperazione
   tentativi: number
-  errore?: { stato: number; dati: unknown }
+  /** The server's answer may hold names: `cifrati`, as the body (context: the key and
+   * `:errore`). `dati`, in clear, only in the entries of older versions (outbox.ts). */
+  errore?: { stato: number; cifrati?: Cifrato; dati?: unknown }
 }
 
 export interface VoceCache {
@@ -55,9 +57,12 @@ export interface ConfigurazioneProtezione {
     /** The login passkey of this device (DEC-295); missing: an old local unlock passkey. */
     accesso?: boolean
   }
+  /** For every open tab: counted before the PIN is tried. */
   tentativiFalliti: number
   /** ISO date sent by the server (X-QdC-Offline-Fino-Al); past it, data is wiped. */
   offlineFinoAl?: string
+  /** The latest moment seen on this device: a clock behind it has been put back. */
+  ultimoIstante?: number
 }
 
 export interface VoceMeta {
@@ -113,20 +118,39 @@ export const db = new DatabaseQdc()
  * sicurezza/sessioneDaChiudere.ts). */
 export const SESSIONE_DA_CHIUDERE = 'sessione_da_chiudere'
 
-/** Data and mark in one transaction: closing the app halfway never leaves one without the other. */
+type Configurazione = ConfigurazioneProtezione | undefined
+
+export interface OpzioniSvuota {
+  /** Asked about the configuration stored now, which another tab may have changed: with false
+   * nothing is deleted. */
+  se?: (attuale: Configurazione) => boolean
+  /** The new configuration, in place of the old one. */
+  nuova?: ConfigurazioneProtezione
+}
+
+/** Everything in one transaction: closing the app halfway never leaves the data without the
+ * mark, or another tab with half of the change. False when `se` said no. */
 async function svuota(
   database: DatabaseQdc,
-  { ancheMeta = false, chiudiSessione = false },
-): Promise<void> {
+  ancheMeta: boolean,
+  chiudiSessione: boolean,
+  { se, nuova }: OpzioniSvuota,
+): Promise<boolean> {
   const { coda, cache, buste, scansioni, protezione, meta } = database
-  await Promise.all([
-    database.transaction('rw', [coda, cache, buste, scansioni, protezione, meta], async () => {
+  const fatto = await database.transaction(
+    'rw',
+    [coda, cache, buste, scansioni, protezione, meta],
+    async () => {
+      if (se && !se(await protezione.get('config'))) return false
       await Promise.all([coda, cache, buste, scansioni, protezione].map((t) => t.clear()))
       if (ancheMeta) await meta.clear()
       if (chiudiSessione) await meta.put({ chiave: SESSIONE_DA_CHIUDERE, valore: '1' })
-    }),
-    svuotaImmaginiTotem(),
-  ])
+      if (nuova) await protezione.put(nuova)
+      return true
+    },
+  )
+  if (fatto) await svuotaImmaginiTotem()
+  return fatto
 }
 
 /** Logout: forget the data and the vault, keep the device id (same phone, same device). The
@@ -134,14 +158,16 @@ async function svuota(
 export async function svuotaDatiLocali(
   database: DatabaseQdc = db,
   chiudiSessione = false,
-): Promise<void> {
-  await svuota(database, { chiudiSessione })
+  opzioni: OpzioniSvuota = {},
+): Promise<boolean> {
+  return svuota(database, false, chiudiSessione, opzioni)
 }
 
 /** Revocation or expiry: nothing of this account must remain. */
 export async function cancellaTutto(
   database: DatabaseQdc = db,
   chiudiSessione = false,
-): Promise<void> {
-  await svuota(database, { ancheMeta: true, chiudiSessione })
+  opzioni: OpzioniSvuota = {},
+): Promise<boolean> {
+  return svuota(database, true, chiudiSessione, opzioni)
 }

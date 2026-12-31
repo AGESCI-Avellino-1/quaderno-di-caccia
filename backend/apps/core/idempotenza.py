@@ -7,21 +7,29 @@ empty body (DEC-583). The body is never stored: it may hold health data, it woul
 an erasure, and a replay is answered before any permission check, so it must give nothing
 back. The queue reads only the status (frontend/src/offline/outbox.ts).
 
+The key is taken before the write is executed: a copy arriving meanwhile gets a 429, which
+the queue tries again later, and then the first outcome. A write that failed frees its key;
+one whose process died halfway frees it after INTERROTTA_DOPO.
+
 Scope: /api/v1/ writes by session-authenticated users. The store app (X-Session-Token)
 authenticates inside django-ninja, after middleware: extend this when that client
 lands (see CLAUDE.md, roadmap).
 """
 
 import uuid
+from datetime import timedelta
 
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
 
 from .models import RichiestaIdempotente
 
 INTESTAZIONE = "HTTP_IDEMPOTENCY_KEY"
 METODI_SCRITTURA = {"POST", "PUT", "PATCH", "DELETE"}
 PREFISSO_API = "/api/v1/"
+# Well past the longest answer: the proxies give up after two minutes.
+INTERROTTA_DOPO = timedelta(minutes=5)
 
 
 class IdempotenzaMiddleware:
@@ -42,31 +50,74 @@ class IdempotenzaMiddleware:
         except ValueError:
             return JsonResponse({"detail": "Idempotency-Key deve essere un UUID."}, status=400)
 
-        precedente = RichiestaIdempotente.objects.filter(utente=request.user, chiave=chiave).first()
-        if precedente is not None:
-            if (precedente.metodo, precedente.percorso) != (request.method, request.path):
-                return JsonResponse(
-                    {"detail": "Idempotency-Key già usata per un'altra richiesta."}, status=422
-                )
-            risposta = HttpResponse(
-                b"" if precedente.stato_http == 204 else b"{}",
-                status=precedente.stato_http,
-                content_type="application/json",
+        prenotata = _prenota(request, chiave)
+        if prenotata is None:
+            return _gia_arrivata(request, chiave)
+        riuscita = False
+        try:
+            risposta = self.get_response(request)
+            riuscita = 200 <= risposta.status_code < 300 and not getattr(
+                risposta, "streaming", False
             )
-            risposta["Idempotent-Replayed"] = "true"
-            return risposta
-
-        risposta = self.get_response(request)
-        if 200 <= risposta.status_code < 300 and not getattr(risposta, "streaming", False):
-            try:
-                with transaction.atomic():
-                    RichiestaIdempotente.objects.create(
-                        utente=request.user,
-                        chiave=chiave,
-                        metodo=request.method,
-                        percorso=request.path,
-                        stato_http=risposta.status_code,
-                    )
-            except IntegrityError:
-                pass  # a concurrent replay stored it first: same effect
+        finally:
+            # By its date too: one taken over meanwhile is somebody else's.
+            mia = RichiestaIdempotente.objects.filter(
+                pk=prenotata.pk, creato_il=prenotata.creato_il
+            )
+            if riuscita:
+                mia.update(stato_http=risposta.status_code)
+            else:  # nothing done: the same key may try again
+                mia.delete()
         return risposta
+
+
+def _prenota(request, chiave: str) -> RichiestaIdempotente | None:
+    """The key taken before executing, so that a copy arriving meanwhile finds it. None when
+    it is already there; one left halfway is taken over."""
+    try:
+        with transaction.atomic():
+            return RichiestaIdempotente.objects.create(
+                utente=request.user, chiave=chiave, metodo=request.method, percorso=request.path
+            )
+    except IntegrityError:
+        pass
+    adesso = timezone.now()
+    ripresa = RichiestaIdempotente.objects.filter(
+        utente=request.user,
+        chiave=chiave,
+        metodo=request.method,
+        percorso=request.path,
+        stato_http=None,
+        creato_il__lt=adesso - INTERROTTA_DOPO,
+    )
+    # A single UPDATE: of two copies only one gets it.
+    if ripresa.update(creato_il=adesso):
+        return RichiestaIdempotente.objects.filter(
+            utente=request.user, chiave=chiave, creato_il=adesso
+        ).first()
+    return None
+
+
+def _gia_arrivata(request, chiave: str) -> HttpResponse:
+    precedente = RichiestaIdempotente.objects.filter(utente=request.user, chiave=chiave).first()
+    if precedente is not None and (precedente.metodo, precedente.percorso) != (
+        request.method,
+        request.path,
+    ):
+        return JsonResponse(
+            {"detail": "Idempotency-Key già usata per un'altra richiesta."}, status=422
+        )
+    if precedente is None or precedente.stato_http is None:
+        # Still running, or just failed: the queue keeps the write and sends it again (429).
+        risposta = JsonResponse(
+            {"detail": "La stessa modifica è già in corso: riprova tra poco."}, status=429
+        )
+        risposta["Retry-After"] = "5"
+        return risposta
+    risposta = HttpResponse(
+        b"" if precedente.stato_http == 204 else b"{}",
+        status=precedente.stato_http,
+        content_type="application/json",
+    )
+    risposta["Idempotent-Replayed"] = "true"
+    return risposta

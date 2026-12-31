@@ -15,6 +15,9 @@ from .servizi import GruppoNonCorrispondente, anteprima, applica
 
 router = Router(tags=["importazione"])
 
+# As the proxies do; a whole zone's export is far smaller.
+MASSIMO_FILE = 20 * 1024**2
+
 
 class EsitoImportazione(Schema):
     id: int
@@ -52,6 +55,8 @@ def carica_export(request, file: File[UploadedFile], aggiornato_al: Form[date | 
     aggiornato_al = aggiornato_al or date.today()
     if aggiornato_al > date.today():
         raise HttpError(400, "La data di aggiornamento non può essere nel futuro.")
+    if file.size > MASSIMO_FILE:
+        raise HttpError(400, "Il file è troppo grande: il massimo è 20 MB.")
     contenuto = file.read()
     try:
         risultato = leggi_ricerca_soci(contenuto)

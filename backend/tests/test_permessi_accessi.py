@@ -6,7 +6,6 @@ from importlib import import_module
 
 import pytest
 from allauth.account.models import EmailAddress
-from allauth.mfa.models import Authenticator
 from django.conf import settings as impostazioni_django
 from django.core import mail
 from django.test import Client
@@ -27,7 +26,7 @@ from apps.eventi.models import CalendarioPersonale
 from apps.impostazioni.models import Impostazioni
 from apps.organizzazione.models import Incarico, RuoloIncarico, TipoUnita, Unita
 from apps.permessi import policy
-from tests.conftest import INIZIO_ANNO, crea_capo, crea_persona, nato_anni_fa
+from tests.conftest import INIZIO_ANNO, conferma_identita, crea_capo, crea_persona, nato_anni_fa
 
 pytestmark = pytest.mark.django_db
 
@@ -38,6 +37,12 @@ JSON = "application/json"
 def _client(chi) -> Client:
     client = Client()
     client.force_login(chi if isinstance(chi, User) else chi.utente)
+    return client
+
+
+def _pannello(chi) -> Client:
+    client = _client(chi)
+    conferma_identita(client)
     return client
 
 
@@ -362,14 +367,14 @@ SOLA_LETTURA = [
 def test_nell_amministrazione_si_guarda_e_basta(tecnico, percorso):
     superuser = User.objects.create_superuser("root@example.invalid", PASSWORD)
     for chi in (tecnico, superuser):
-        client = _client(chi)
+        client = _pannello(chi)
         assert client.get(f"/admin/{percorso}/").status_code == 200
         assert client.get(f"/admin/{percorso}/add/").status_code == 403
         assert client.post(f"/admin/{percorso}/add/", {}).status_code == 403
 
 
 def test_nell_amministrazione_niente_password_ne_token(tecnico, capo, genitrice_senza_account):
-    client = _client(tecnico)
+    client = _pannello(tecnico)
     utente = capo.utente
     base = f"/admin/accounts/user/{utente.pk}"
     pagina = client.get(f"{base}/change/")
@@ -395,7 +400,7 @@ def test_nell_amministrazione_niente_password_ne_token(tecnico, capo, genitrice_
 
 
 def test_nell_amministrazione_la_scheda_non_cambia_account_ne_appartenenze(tecnico, ragazza):
-    client = _client(tecnico)
+    client = _pannello(tecnico)
     url = f"/admin/anagrafica/persona/{ragazza.pk}/change/"
     pagina = client.get(url)
     assert pagina.status_code == 200
@@ -427,24 +432,10 @@ def test_nell_amministrazione_niente_segreti_delle_impostazioni(tecnico):
     imp = Impostazioni.carica()
     imp.ia_chiave, imp.smtp_password = "segreto-ia", "segreto-smtp"
     imp.save()
-    pagina = _client(tecnico).get(f"/admin/impostazioni/impostazioni/{imp.pk}/change/")
+    pagina = _pannello(tecnico).get(f"/admin/impostazioni/impostazioni/{imp.pk}/change/")
     assert pagina.status_code == 200
     assert b"segreto-" not in pagina.content
     assert "ia_indirizzo" not in pagina.context["adminform"].form.fields
-
-
-def test_l_accesso_all_amministrazione_non_salta_il_secondo_fattore(tecnico):
-    tecnico.utente.set_password(PASSWORD)
-    tecnico.utente.save()
-    dati = {"username": tecnico.utente.email, "password": PASSWORD}
-    Authenticator.objects.create(user=tecnico.utente, type=Authenticator.Type.TOTP, data={})
-    client = Client()
-    risposta = client.post("/admin/login/?next=/admin/", dati)
-    assert risposta.status_code == 200 and "app di autenticazione" in risposta.content.decode()
-    assert client.get("/api/v1/io").status_code == 401
-    # A passkey is a way in, not a second factor.
-    Authenticator.objects.update(type=Authenticator.Type.WEBAUTHN)
-    assert Client().post("/admin/login/?next=/admin/", dati).status_code == 302
 
 
 def test_l_amministratore_non_usa_l_app_come_capogruppo(tecnico, capogruppo, capo, gruppo, coca):
@@ -638,13 +629,8 @@ def test_il_calendario_cambia_con_la_password(capo, leo, genitore):
     utente = User.objects.get(pk=genitore.utente_id)
     utente.save()  # nothing about the password
     assert utente.check_password("x") and _indirizzo(genitore) == vecchio
-    client = _client(genitore)
-    cambiata = client.post(
-        "/_allauth/browser/v1/account/password/change",
-        {"current_password": "x", "new_password": PASSWORD},
-        content_type=JSON,
-    )
-    assert cambiata.status_code == 200, cambiata.content
+    utente.set_password(PASSWORD)
+    utente.save()
     assert Client().get(vecchio).status_code == 404
     # Who never asked for the address does not get one.
     capo.utente.set_password(PASSWORD)

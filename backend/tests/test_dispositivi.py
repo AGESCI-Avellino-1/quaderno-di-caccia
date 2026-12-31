@@ -1,7 +1,12 @@
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 
 import pytest
+from django.contrib.sessions.models import Session
+from django.db import connection
 from django.test import Client
+from django.utils import timezone
 
 from apps.dispositivi.middleware import CODICE_REVOCATO, INTESTAZIONE_SCADENZA
 from apps.dispositivi.models import Dispositivo
@@ -99,3 +104,86 @@ def test_stato_senza_accesso_dopo_la_revoca(capo):
     client.post(f"/api/v1/dispositivi/{id_dispositivo}/revoca")
     assert anonimo.get(f"/api/v1/dispositivi/{id_dispositivo}/stato").json() == {"revocato": True}
     assert anonimo.get(f"/api/v1/dispositivi/{uuid.uuid4()}/stato").json() == {"revocato": True}
+
+
+# --- Browsers with no PIN -----------------------------------------------------------------------
+
+IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15"
+
+
+def _elenco(client: Client, tutti: bool = False) -> list[dict]:
+    return client.get(f"/api/v1/dispositivi{'?tutti=true' if tutti else ''}").json()
+
+
+def test_un_browser_senza_pin_e_in_elenco_e_si_scollega(capo, capogruppo):
+    telefono, cg = _client(capo), _client(capogruppo)
+    io = telefono.get("/api/v1/io", headers={"User-Agent": IPHONE})
+    assert io.json()["dispositivo_protetto"] is False
+    assert INTESTAZIONE_SCADENZA not in io  # keeps nothing: no offline window
+    telefono.get("/api/v1/io")
+
+    [suo] = [d for d in _elenco(cg, tutti=True) if d["utente"] == capo.utente.email]
+    assert (suo["nome"], suo["solo_online"]) == ("iPhone", True)
+    assert cg.post(f"/api/v1/dispositivi/{suo['id']}/revoca").status_code == 200
+    assert telefono.get("/api/v1/io").status_code == 401
+
+
+def test_con_il_pin_resta_un_solo_dispositivo(capo):
+    client = _client(capo)
+    client.get("/api/v1/io")
+    protetto = _registra(client).json()
+    assert protetto["solo_online"] is False
+    assert client.get("/api/v1/io").json()["dispositivo_protetto"] is True
+    # Back to keeping nothing: the same one, that may not hold offline data any more.
+    di_nuovo = _registra(client, solo_online=True).json()
+    assert (di_nuovo["id"], di_nuovo["solo_online"]) == (protetto["id"], True)
+    assert client.get("/api/v1/io").json()["dispositivo_protetto"] is False
+    assert Dispositivo.objects.count() == 1
+
+
+def test_riprendendo_il_dispositivo_di_prima_non_ne_restano_due(capo):
+    vecchio = _registra(_client(capo)).json()["id"]
+    client = _client(capo)
+    client.get("/api/v1/io")
+    assert _registra(client, id=vecchio).json()["id"] == vecchio
+    assert [d["id"] for d in _elenco(client)] == [vecchio]
+    assert client.get("/api/v1/io").status_code == 200
+
+
+def test_senza_pin_niente_dati_per_il_campo(capo, reparto):
+    client = _client(capo)
+    client.get("/api/v1/io")
+    assert client.get(f"/api/v1/campo/{reparto.pk}").status_code == 403
+    _registra(client)
+    assert client.get(f"/api/v1/campo/{reparto.pk}").status_code == 200
+
+
+def test_finita_la_sessione_un_browser_senza_pin_esce_dall_elenco(capo):
+    chiuso, scaduto, qui = _client(capo), _client(capo), _client(capo)
+    for client in (chiuso, scaduto, qui):
+        client.get("/api/v1/io")
+    assert len(_elenco(qui)) == 3
+    chiave = scaduto.session.session_key
+    chiuso.logout()
+    Session.objects.filter(pk=chiave).update(expire_date=timezone.now() - timedelta(days=1))
+    assert [d["corrente"] for d in _elenco(qui)] == [True]
+    # Leaving everywhere else does not bring them back as disconnected.
+    assert len(qui.post("/api/v1/dispositivi/esci-dagli-altri").json()) == 1
+
+
+@pytest.mark.skipif(connection.vendor != "postgresql", reason="serve PostgreSQL")
+@pytest.mark.django_db(transaction=True)
+def test_richieste_insieme_registrano_il_browser_una_volta(capo):
+    cookie = _client(capo).cookies
+
+    def avvia(_):
+        client = Client()
+        client.cookies = cookie
+        try:
+            return client.get("/api/v1/io").status_code
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(6) as insieme:
+        assert set(insieme.map(avvia, range(6))) == {200}
+    assert Dispositivo.objects.count() == 1

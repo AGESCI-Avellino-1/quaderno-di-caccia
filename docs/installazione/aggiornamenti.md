@@ -12,8 +12,9 @@ Dalla 1.57.0 l'amministratore tecnico aggiorna anche dall'app, dal browser: pagi
 Docker: scrive la richiesta nella cartella `aggiornamenti/` dell'installazione, e sul server
 l'unità `qdc-aggiorna.path` di systemd la vede e avvia `qdc-aggiorna.service`, che lancia
 `scripts/esegui-aggiornamento.sh` con il tuo utente; questo chiama `scripts/aggiorna.sh --si`
-e scrive l'avanzamento, che la pagina mostra. I registri restano in `aggiornamenti/log/` (gli
-ultimi 20).
+e scrive l'avanzamento, che la pagina mostra. I registri restano in `registri/` (gli
+ultimi 20), una cartella che il container non vede. Dall'app si va solo avanti: una versione più
+vecchia di quella installata viene rifiutata.
 
 Per prepararlo serve il [servizio di sistema](installazione) installato con la 1.57.0 o
 successiva. **Dopo aver aggiornato alla 1.57.0** (con lo script, qui sotto), una volta:
@@ -24,12 +25,36 @@ sudo scripts/installa-servizio.sh      # con --nome, se l'avevi installato con u
 ```
 
 Lo script, oltre al servizio dell'app, installa le due unità dell'aggiornamento e dà alla
-cartella `aggiornamenti/` i permessi per scambiare i file con il container. Servono anche
+cartella `aggiornamenti/` i permessi per scambiare i file con il container, senza aprirla agli
+altri utenti del server. Servono anche
 `python3` e `flock` (pacchetto `util-linux`) sul server. Senza questo passo la pagina dice che
 il server non è pronto.
 
 Senza una password di sudo da digitare, l'aggiornamento dall'app riavvia i container con
 `docker compose up -d` invece che con `systemctl restart`: il risultato è lo stesso.
+
+### Permessi delle cartelle
+
+`aggiornamenti/` e `secrets/` devono leggerle solo chi gestisce l'app e l'app stessa. Se ne occupa
+`scripts/permessi.sh`, che gli aggiornamenti lanciano da soli: scrive in `.env` il gruppo della
+cartella dell'installazione (`QDC_GRUPPO`), lo dà al container e poi toglie i permessi agli altri.
+Lancialo anche tu, senza sudo, dopo aver aggiunto un file in `secrets/`:
+
+```bash
+cd /srv/qdc
+scripts/permessi.sh
+```
+
+### Accettare solo versioni firmate (facoltativo)
+
+Se chi pubblica le versioni le firma, il server può rifiutare quelle senza la sua firma. Metti la
+sua chiave pubblica in un file fuori dalla cartella dell'app e indicalo a git, una volta:
+
+```bash
+git -C /srv/qdc config gpg.ssh.allowedSignersFile /percorso/firme-ammesse
+```
+
+Da allora `scripts/aggiorna.sh` si ferma, senza toccare l'app, se la versione non è firmata.
 
 ## Con lo script
 

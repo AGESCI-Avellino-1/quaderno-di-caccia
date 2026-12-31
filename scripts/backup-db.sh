@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Dumps the production database to backups/qdc-<date>.sql.gz and the uploaded files (the
 # `media` volume) to backups/qdc-<date>.media.tar.gz, both kept out of git. They contain
-# personal data of minors: store and move them encrypted.
+# personal data of minors: store and move them encrypted. Open sessions stay out: after a
+# restore everybody logs in again.
 #
 #   scripts/backup-db.sh              # dump
 #   KEEP_DAYS=30 scripts/backup-db.sh # also delete backups older than 30 days
@@ -23,7 +24,8 @@ base="backups/qdc-$(date +%Y%m%d-%H%M%S)"
 trap 'rm -f "$base.sql.gz.parziale" "$base.media.tar.gz.parziale"' EXIT
 
 # shellcheck disable=SC2016  # variables are expanded inside the container
-$COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner' \
+$COMPOSE exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner \
+  --exclude-table-data=django_session --exclude-table-data=qdc_cache' \
   | gzip > "$base.sql.gz.parziale"
 
 $COMPOSE exec -T web tar -czf - -C /data/media . > "$base.media.tar.gz.parziale"

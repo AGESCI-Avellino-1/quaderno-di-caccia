@@ -11,6 +11,7 @@ from ninja.errors import HttpError
 
 from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela
 from apps.core.immagini import apri
+from apps.dispositivi.models import protetto
 from apps.note.models import RegoleRapporto
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
@@ -98,6 +99,20 @@ CAMPI_SCHEDA = (
     "disturbi_sonno_dettaglio",
     "occhiali_dettaglio",
 )
+MASSIMO_TESTO_LIBERO = 4000
+ETICHETTE_RIGA = {
+    "allergia": {
+        "sostanza": "Sostanza dell'allergia",
+        "reazione": "Reazione dell'allergia",
+        "cosa_fare": "Cosa fare per l'allergia",
+    },
+    "farmaco": {
+        "nome": "Nome del farmaco",
+        "posologia": "Posologia del farmaco",
+        "orari": "Orari del farmaco",
+        "note": "Note sul farmaco",
+    },
+}
 # Yes/no answers of the group's form (DEC-289): a null in the request clears them only
 # when sent on purpose.
 CAMPI_SI_NO = (
@@ -115,6 +130,20 @@ ANAMNESI = {
     "disturbi_sonno": "i disturbi del sonno",
     "occhiali": "occhiali, lenti o apparecchi",
 }
+
+
+def _controlla_lunghezze(dati: SanitarieIn) -> None:
+    if len((dati.note_sanitarie or "").strip()) > MASSIMO_TESTO_LIBERO:
+        raise HttpError(
+            400, "Le altre note sanitarie sono troppo lunghe: al massimo 4.000 caratteri."
+        )
+    righe = [("allergia", Allergia, a) for a in dati.allergie]
+    righe += [("farmaco", Farmaco, f) for f in dati.farmaci]
+    for cosa, modello, riga in righe:
+        for campo, etichetta in ETICHETTE_RIGA[cosa].items():
+            massimo = modello._meta.get_field(campo).max_length
+            if len(getattr(riga, campo).strip()) > massimo:
+                raise HttpError(400, f"{etichetta}: scrivi al massimo {massimo} caratteri.")
 
 
 class GenitoreScheda(Schema):
@@ -350,6 +379,8 @@ def scrivi_sanitarie(request, persona_id: int, dati: SanitarieIn):
             400, "Le esigenze alimentari vanno scritte in breve (al massimo 300 caratteri)."
         )
 
+    _controlla_lunghezze(dati)
+
     propria = policy.persona_di(request.auth)
     if propria is not None and propria.pk == persona.pk:
         inserite_da = InseritoDa.INTERESSATO
@@ -501,7 +532,7 @@ def schede_evento(request, evento_id: int):
         raise HttpError(
             400,
             "Le schede dei capi le stampano i capigruppo; chi gestisce un campo o un'uscita "
-            "le ha da tre giorni prima della partenza.",
+            "le ha da tre giorni prima della partenza, per i capi che hanno confermato.",
         )
     registra_accessi(request, persone, Categoria.SANITARIE, Azione.STAMPA)
     return _pdf(stampa.pdf(persone, evento), f"schede-sanitarie-evento-{evento.pk}.pdf")
@@ -589,7 +620,7 @@ def scarica_campo(request, unita_id: int):
     Only to a registered device, so it can be revoked (DEC-97)."""
     if not policy.puo_scaricare_campo(request.auth):
         raise HttpError(403, "Solo i capi scaricano i dati per il campo.")
-    if getattr(request, "dispositivo", None) is None:
+    if protetto(request) is None:
         raise HttpError(
             403, "Per tenere questi dati sul dispositivo attiva prima la protezione con PIN."
         )

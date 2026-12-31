@@ -221,7 +221,7 @@ const SCENE: Scena[] = [
     prepara: async (pagina) => {
       await pagina.getByPlaceholder('Email').fill(`${PERSONE.genitore}@${DOMINIO}`)
       await pagina.getByRole('button', { name: 'Inviami il codice' }).click()
-      await pagina.getByLabel('Abbiamo inviato un codice').waitFor()
+      await pagina.getByLabel("ti arriva un'email con un codice").waitFor()
     },
   },
   { nome: 'comune/invito', percorso: '/invito/invito-di-prova' },
@@ -767,7 +767,7 @@ const SCENE: Scena[] = [
     percorso: '/calendario',
     prepara: async (pagina) => {
       await pagina.getByRole('button', { name: 'Mese', exact: true }).click()
-      await pagina.locator('.qdc-piu').nth(1).click()
+      await pagina.locator('.qdc-piu').last().click()
       await pagina.getByRole('menuitem', { name: 'Nuova riunione' }).waitFor()
     },
   },

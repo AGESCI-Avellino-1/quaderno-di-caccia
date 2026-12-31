@@ -284,6 +284,8 @@ def _eventi(m: Mondo, p, u, sq) -> dict[str, Evento]:
         ),
     ]
     tipologia = TipologiaBuonaCaccia.objects.order_by("pk").first()
+    # Confirmed by themself: from then on who manages the outing reads their medical form.
+    e[0].conferme_capi.create(persona=p["staff_altra_unita"])
     for x in e[-2:]:
         EventoBuonaCaccia.objects.create(evento=x, tipologia=tipologia)
     return {x.titolo: x for x in e}
@@ -563,5 +565,5 @@ def _bersagli(m: Mondo, p, u, sq, altra_sq) -> None:
 
 
 def richiesta_web(utente) -> SimpleNamespace:
-    """What the two rules that take the request read of it."""
+    """What the rules that take the request read of it."""
     return SimpleNamespace(auth=utente, impersonatore=None)

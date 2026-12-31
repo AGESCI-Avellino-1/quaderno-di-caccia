@@ -5,6 +5,11 @@ map $scheme $qdc_proto {
     default $scheme;
 }
 
+# Who the limits count for: here clients connect straight to this container.
+map $scheme $qdc_cliente {
+    default $remote_addr;
+}
+
 server {
     listen 80;
     server_name ${QDC_DOMAIN};

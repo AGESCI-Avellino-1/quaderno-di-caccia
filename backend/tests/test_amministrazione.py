@@ -5,7 +5,7 @@ from django.test import Client
 from django.utils import timezone
 
 from apps.organizzazione.models import Incarico, RuoloIncarico
-from tests.conftest import INIZIO_ANNO, crea_persona
+from tests.conftest import INIZIO_ANNO, conferma_identita, crea_persona
 
 pytestmark = pytest.mark.django_db
 
@@ -13,6 +13,7 @@ pytestmark = pytest.mark.django_db
 def _client(chi) -> Client:
     client = Client()
     client.force_login(chi.utente)
+    conferma_identita(client)
     return client
 
 
@@ -44,16 +45,6 @@ def test_chiuso_l_incarico_l_accesso_finisce(amministratore):
         data_fine=timezone.localdate()
     )
     assert _client(amministratore).get("/admin/").status_code == 302
-
-
-def test_accesso_con_password(amministratore):
-    amministratore.utente.set_password("Prova-amministrazione-1")
-    amministratore.utente.save()
-    risposta = Client().post(
-        "/admin/login/?next=/admin/",
-        {"username": amministratore.utente.email, "password": "Prova-amministrazione-1"},
-    )
-    assert risposta.status_code == 302 and risposta["Location"] == "/admin/"
 
 
 def test_il_primo_amministratore_da_riga_di_comando(db):

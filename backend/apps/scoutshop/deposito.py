@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
 
+from apps.core import blocchi
 from apps.organizzazione.models import TipoUnita, Unita
 
 from .models import (
@@ -222,7 +223,7 @@ def salva(righe: list[RichiestaShop]) -> None:
 def cambia_provenienza(richiesta: RichiestaShop, da_dove: DaDove) -> list[RichiestaShop]:
     """Chosen again after the confirmation, for instance for an item missing at the shop."""
     blocca([richiesta.articolo_id])
-    richiesta.refresh_from_db(fields=["stato", "quantita", "scelta_mancante"])
+    blocchi.blocca(richiesta)
     if richiesta.stato != StatoRichiesta.CONFERMATA:
         raise ValidationError(
             "Da dove prendere i pezzi si sceglie prima dell'ordine e prima che sia pronta."

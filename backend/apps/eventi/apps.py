@@ -26,6 +26,7 @@ class EventiConfig(AppConfig):
             models.Partecipazione, **campi_riservati(models.Partecipazione, solo=("motivo",))
         )
         auditlog.register(models.Presenza)
+        auditlog.register(models.ConfermaCapo)
         auditlog.register(models.DelegaSquadriglia)
         auditlog.register(models.MembroAltaSquadriglia)
         auditlog.register(models.AltaSquadriglia)

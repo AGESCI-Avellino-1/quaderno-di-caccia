@@ -6,10 +6,27 @@ caricamento l'app cancella i dati, tenendo nome e anni nel gruppo. Finché il Dr
 collegato, i capigruppo vedono l'avviso «L'archivio non è ancora configurato» e non si
 archivia niente.
 
-Nella stessa cartella i capi salvano anche i documenti della scheda sanitaria (la scheda
+Sullo stesso Drive i capi salvano anche i documenti della scheda sanitaria (la scheda
 firmata, la tessera sanitaria, i documenti d'identità) dopo averli controllati: l'app li
 carica e poi li cancella dal server. Senza il Drive collegato, i capi li scaricano sul
 proprio computer.
+
+Nella cartella l'app crea da sola, la prima volta che servono, due sottocartelle:
+
+- `Archivio`: gli ZIP di chi è stato archiviato, con il nome della persona e la data;
+- `Documenti sanitari`: i documenti della scheda sanitaria, con nomi come `documento-123.pdf`, che
+  non dicono di chi sono né che cosa contengono. Quale file è di chi lo sa solo l'app: il nome è nel
+  fascicolo completo della persona.
+
+:::{warning}
+**Chi è membro del Drive condiviso può aprire tutti questi file**, senza passare dall'app e senza
+che resti scritto chi li ha letti. Usa un Drive condiviso dedicato all'app, non quello che usate per
+tutto il resto, e fai entrare solo l'account di servizio e chi nel gruppo è incaricato di trattare i
+dati sanitari e l'archivio (di solito i capigruppo). Controlla ogni anno chi ne è membro.
+:::
+
+I file salvati con le versioni precedenti restano dove sono, nella cartella principale e con il nome
+della persona e del documento: l'app continua a trovarli. Non rinominarli e non spostarli.
 
 Sullo stesso Drive stanno gli **allegati dei verbali delle riunioni**, compresi audio e video fino a
 2 GB per file: nella cartella l'app crea da sola `Verbali` e dentro una sottocartella per anno
@@ -41,7 +58,8 @@ Per collegarlo, una volta:
    openssl rand -hex 32   # QDC_IMPRONTA_CHIAVE=<il risultato>
    ```
 
-5. Riavvia: `docker compose up -d`. Un capogruppo, nella pagina **Incarichi di gruppo**,
+5. Riavvia: `docker compose up -d`, poi lancia `scripts/permessi.sh`, che lascia leggere la
+   chiave solo a te e all'app. Un capogruppo, nella pagina **Incarichi di gruppo**,
    riquadro **Archivio**, non vede più l'avviso (il riquadro lo vedono solo i capigruppo).
 6. Controlla l'impostazione, senza scrivere niente sul Drive:
 
@@ -62,4 +80,4 @@ mano dello ZIP).
 :::
 
 Il primo caricamento vero sul Drive va provato con un capogruppo, su una persona da
-archiviare, controllando che il file arrivi nella cartella.
+archiviare, controllando che il file arrivi nella sottocartella `Archivio`.

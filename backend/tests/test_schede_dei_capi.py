@@ -56,9 +56,19 @@ def _evento(reparto, dal: int, al: int, tipo="USCITA", **campi) -> Evento:
     return evento
 
 
-def _partecipa(evento, persona, stato="INVITATO"):
+def _partecipa(evento, persona, stato="INVITATO", confermato=True):
     evento.partecipazioni.create(persona=persona, stato=stato)
+    if confermato:
+        evento.conferme_capi.create(persona=persona)
     return evento
+
+
+def _conferma(chi, evento, persona, conferma=True):
+    return _client(chi).put(
+        f"/api/v1/eventi/{evento.pk}/capi/{persona.pk}/conferma",
+        {"conferma": conferma},
+        content_type="application/json",
+    )
 
 
 def _legge(chi, persona) -> bool:
@@ -153,16 +163,134 @@ def test_quali_eventi_non_contano(collega, capo, reparto):
     assert _legge(capo, collega)
 
 
-def test_staff_presente_e_assente(collega, capo, reparto):
+def test_segnato_presente_o_assente(collega, capo, reparto):
+    """Marked present is not enough; who confirmed and is marked absent does not count."""
     evento = _evento(reparto, 0, 1)
-    assert not _legge(capo, collega)
     presenza = evento.presenze.create(persona=collega, stato="PRESENTE")
+    assert not _legge(capo, collega)
+    assert _conferma(collega, evento, collega).status_code == 200
     assert _legge(capo, collega)
     presenza.stato = "ASSENTE"
     presenza.save()
     assert not _legge(capo, collega)
-    # Invited, then marked absent.
-    _partecipa(evento, collega)
+    _partecipa(evento, collega, confermato=False)
+    assert not _legge(capo, collega)
+
+
+def test_solo_invitato_non_basta(collega, capo, capogruppo, reparto):
+    """The invitation, or a mark, by who manages the outing opens nothing: the page says whose
+    form is missing."""
+    evento = _partecipa(_evento(reparto, 0, 1), collega, confermato=False)
+    client = _client(capo)
+    client.put(
+        f"/api/v1/eventi/{evento.pk}/presenze",
+        {"segni": [{"persona_id": collega.pk, "stato": "PRESENTE"}]},
+        content_type="application/json",
+    )
+    client.post(
+        f"/api/v1/eventi/{evento.pk}/partecipanti/{collega.pk}/partecipa",
+        {"partecipa": True},
+        content_type="application/json",
+    )
+    assert _conferma(capo, evento, collega).status_code == 403
+    assert not _legge(capo, collega)
+    righe = {c["persona_id"]: c for c in client.get(f"/api/v1/eventi/{evento.pk}").json()["capi"]}
+    assert righe[collega.pk]["confermato"] is False
+    assert righe[collega.pk]["puo_confermare"] is False
+    # The user's own: a capo unità of the reparto is of its staff.
+    assert righe[capo.pk]["puo_confermare"] is True
+
+
+def test_chi_puo_confermare_un_capo(
+    collega, capo, altro_capo, capogruppo, csq, ragazza, genitore, estraneo, reparto
+):
+    evento = _partecipa(_evento(reparto, 0, 1), collega, confermato=False)
+    for chi in (capo, altro_capo, csq, ragazza, genitore, estraneo):
+        assert _conferma(chi, evento, collega).status_code in (403, 404), chi
+    for chi in (collega, capogruppo):
+        assert _conferma(chi, evento, collega).status_code == 200
+        assert _legge(capo, collega)
+        assert _conferma(chi, evento, collega, False).status_code == 200
+        assert not _legge(capo, collega)
+    # Not somebody who has nothing to do with the event, nor a ragazza.
+    for persona in (altro_capo, ragazza):
+        assert _conferma(capogruppo, evento, persona).status_code == 403
+
+
+def test_il_capo_vede_la_sua_conferma(collega, capo, altro_capo, reparto):
+    evento = _partecipa(_evento(reparto, 0, 1), collega, confermato=False)
+
+    def mia(chi):
+        return _client(chi).get(f"/api/v1/eventi/{evento.pk}").json()
+
+    assert mia(collega)["mia_conferma"] is False
+    assert mia(altro_capo)["mia_conferma"] is None
+    assert mia(collega)["capi"] == []  # does not manage it
+    assert _conferma(collega, evento, collega).json()["mia_conferma"] is True
+
+
+def test_un_capogruppo_che_invita_o_segna_conferma(collega, altro_capo, capo, capogruppo, reparto):
+    evento = _evento(reparto, 0, 1)
+    risposta = _client(capogruppo).put(
+        f"/api/v1/eventi/{evento.pk}/presenze",
+        {"segni": [{"persona_id": collega.pk, "stato": "PRESENTE"}]},
+        content_type="application/json",
+    )
+    assert risposta.status_code == 200, risposta.content
+    assert _legge(capo, collega)
+    scelti = _client(capogruppo).post(
+        "/api/v1/eventi",
+        {
+            "titolo": "Uscita",
+            "tipo": "USCITA",
+            "livello": "UNITA",
+            "cerchia": "SCELTI",
+            "inizio": _giorno(0, 9).isoformat(),
+            "fine": _giorno(1).isoformat(),
+            "persone": [altro_capo.pk],
+        },
+        content_type="application/json",
+    )
+    assert scelti.status_code == 201, scelti.content
+    creato = Evento.objects.get(pk=scelti.json()["id"])
+    assert creato.conferme_capi.filter(persona=altro_capo).exists()
+
+
+def test_chi_agisce_per_il_capo_non_conferma(collega, altro_capo, capogruppo, reparto):
+    """Only a capogruppo, also while using the app as that capo."""
+    evento = _partecipa(_evento(reparto, 0, 1), collega, confermato=False)
+    altro_capo.utente.amministratore_tecnico = True
+    altro_capo.utente.save()
+    for chi, atteso in ((altro_capo, 403), (capogruppo, 200)):
+        client = _client(chi)
+        client.post(
+            "/api/v1/impersonazione",
+            {"persona_id": collega.pk, "motivo": "Mi ha chiesto aiuto"},
+            content_type="application/json",
+        )
+        risposta = client.put(
+            f"/api/v1/eventi/{evento.pk}/capi/{collega.pk}/conferma",
+            {"conferma": True},
+            content_type="application/json",
+        )
+        assert risposta.status_code == atteso, risposta.content
+
+
+def test_cambiando_i_giorni_si_conferma_di_nuovo(collega, capo, reparto):
+    evento = _partecipa(_evento(reparto, 0, 1), collega)
+    corpo = {
+        "titolo": "Altro titolo",
+        "tipo": "USCITA",
+        "livello": "UNITA",
+        "unita": [reparto.pk],
+        "inizio": _giorno(0, 10).isoformat(),
+        "fine": _giorno(1, 18).isoformat(),
+    }
+    client, url = _client(capo), f"/api/v1/eventi/{evento.pk}"
+    assert client.put(url, corpo, content_type="application/json").status_code == 200
+    assert _legge(capo, collega)  # an hour later, the same days
+    corpo["fine"] = _giorno(2, 18).isoformat()
+    assert client.put(url, corpo, content_type="application/json").status_code == 200
     assert not _legge(capo, collega)
 
 

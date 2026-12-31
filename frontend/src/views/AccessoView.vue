@@ -71,6 +71,11 @@ async function indirizzo(): Promise<string> {
 const accedi = () =>
   esegui(async () => allauth.accedi(await indirizzo(), password.value)).then(dopoRisposta)
 const chiediCodice = () => esegui(() => allauth.richiediCodice(email.value)).then(dopoRisposta)
+function cambiaIndirizzo() {
+  codiceInviato.value = false
+  codice.value = ''
+  errore.value = null
+}
 const confermaCodice = () =>
   esegui(() => allauth.confermaCodice(codice.value.trim())).then(dopoRisposta)
 const confermaTotp = () =>
@@ -225,7 +230,7 @@ const provider = (nome: 'google' | 'apple') =>
 
       <form v-else class="vstack gap-3" @submit.prevent="confermaCodice">
         <label class="small mb-1" for="codice-email"
-          >Abbiamo inviato un codice a {{ email }}: scrivilo qui.</label
+          >Se {{ email }} ha un account, ti arriva un'email con un codice: scrivilo qui.</label
         >
         <!-- 8 letters and digits in two groups, as in the email; confirmed as soon as it is
              complete (DEC-298). The dash is optional for the server. -->
@@ -241,6 +246,13 @@ const provider = (nome: 'google' | 'apple') =>
           @completo="confermaCodice"
         />
         <button class="btn btn-solid theme-primary" :disabled="inCorso">Accedi</button>
+        <p class="small fg-2 mb-0">
+          Non arriva niente? Guarda nella posta indesiderata e controlla l'indirizzo: deve essere
+          quello del tuo account. Se non sai qual è, chiedilo ai capi.
+        </p>
+        <button type="button" class="btn btn-link btn-sm" @click="cambiaIndirizzo">
+          Cambia indirizzo
+        </button>
       </form>
 
       <hr />

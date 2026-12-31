@@ -9,7 +9,8 @@ o l'amministratore tecnico:
 2. Accendi **Tutti i dispositivi del gruppo**.
 3. Accanto al dispositivo tocca **Scollega…** e poi **Scollega**.
 
-L'accesso finisce subito e i dati sul telefono si cancellano al prossimo collegamento.
+L'accesso finisce subito e i dati sul telefono si cancellano al prossimo collegamento. Nell'elenco
+ci sono anche i browser **solo online**, dove l'app non salva niente.
 
 ## Le richieste privacy
 
@@ -28,9 +29,14 @@ In **Amministrazione**, tocca **Richieste privacy**:
 
 Nella scheda della persona tocca **Fascicolo completo e cancellazione (richieste
 dell'interessato)**: ci sono tutti i dati che l'app conserva su di lei, anche gli inviti agli
-eventi, le presenze, le spese anticipate e chi ha letto i suoi dati delicati. Scaricali con
-**Scarica il file (JSON)** o **Stampa o salva in PDF**. Anche questa consultazione resta
-registrata.
+eventi, le presenze, le spese anticipate e chi ha letto i suoi dati delicati. Anche questa
+consultazione resta registrata.
+
+Nel file ci sono pure le voci che nell'app il ragazzo/a o i genitori non leggono, per esempio le
+note dei capi e le regole sul rapporto con il minore. In cima alla pagina trovi l'elenco: quali
+sono, di chi e di quando. Leggilo e spunta **Ho letto l'elenco e voglio consegnare il file**, poi
+tocca **Scarica il file (JSON)** o **Stampa o salva in PDF**. Il numero di telefono dei genitori
+non c'è: chi riceve la copia può essere l'altro genitore.
 
 ### La cancellazione
 
@@ -49,7 +55,9 @@ restano, perché arrivano da BuonaStrada. Il registro degli accessi resta sempre
 chi ha letto i dati anche se poi il suo account viene cancellato.
 
 Se la persona ha segnalato un pagamento ancora da verificare, l'app ti chiede di verificarlo
-prima. Se era già stata archiviata, l'archivio sul Drive del gruppo va tolto a mano.
+prima. Se era già stata archiviata, l'archivio sul Drive del gruppo va tolto a mano. Anche i
+documenti sanitari salvati sul Drive vanno tolti a mano: l'app ti dice i nomi dei file, che si
+trovano nella cartella **Documenti sanitari** (i più vecchi nella cartella principale).
 
 Per i dati in BuonaStrada la richiesta va girata al nazionale.
 

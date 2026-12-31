@@ -7,3 +7,13 @@ staticfiles
 *.sqlite3
 tests
 aggiornamenti
+.env
+.env.*
+*.sql
+*.sql.gz
+*.csv
+backups
+*.pem
+*.key
+*.p8
+*.p12

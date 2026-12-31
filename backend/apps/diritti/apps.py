@@ -8,6 +8,10 @@ class DirittiConfig(AppConfig):
     def ready(self) -> None:
         from auditlog.registry import auditlog
 
+        from apps.core.storico import campi_riservati
+
         from . import models
 
-        auditlog.register(models.RichiestaDiritti)
+        auditlog.register(
+            models.RichiestaDiritti, **campi_riservati(models.RichiestaDiritti, solo=("note",))
+        )

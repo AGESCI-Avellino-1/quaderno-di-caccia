@@ -832,6 +832,9 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
                   : `${c.senza_giustificativo} uscite senza giustificativo`
               }}
             </span>
+            <span v-if="c.verifica_superata" class="badge theme-warning align-self-start"
+              >Da verificare di nuovo</span
+            >
             <span v-if="!c.attiva" class="badge theme-secondary align-self-start">Non attiva</span>
           </button>
         </div>
@@ -866,6 +869,13 @@ const nomeTipo = (tipo: string) => (tipo === 'PAYPAL' ? 'Conto PayPal' : 'Conto 
           >, cassa {{ euro(rigaDellaCassa.cassa) }})
           <span v-if="rigaDellaCassa.sotto_zero" class="badge theme-danger">Sotto zero</span>
         </p>
+        <div v-if="cassa.verifica_superata" class="alert theme-warning small" role="status">
+          <div>
+            Il saldo di «{{ cassa.nome }}» non corrisponde più ai soldi contati nella verifica del
+            {{ data(cassa.verifica_superata) }}: dopo è stato registrato o stornato un movimento con
+            una data precedente. Conta i soldi e fai una nuova verifica di cassa.
+          </div>
+        </div>
         <div class="d-flex flex-wrap gap-3 mb-3">
           <button
             v-if="cassa.puo_registrare && !nuovo.aperto"

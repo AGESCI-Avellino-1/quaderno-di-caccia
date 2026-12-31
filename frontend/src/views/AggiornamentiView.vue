@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
-import { passkey } from '@/api/allauth'
 import { ErroreApi } from '@/api/http'
 import { api, type Aggiornamenti, type RiautenticazioneServer } from '@/api/qdc'
+import ConfermaIdentita from '@/components/ConfermaIdentita.vue'
 import { useErrore } from '@/composables/useErrore'
 import { appInstallata } from '@/pwa/installazione'
 
@@ -16,28 +16,14 @@ const { errore, inCorso, esegui } = useErrore()
 const stato = ref<Aggiornamenti | null>(null)
 const installata = appInstallata()
 const conferma = ref(false)
-// The ways allauth offers when the last login is not recent.
+// The ways to confirm one's identity, when the last login is not recent.
 const riautentica = ref<RiautenticazioneServer['flussi'] | null>(null)
-const password = ref('')
-const codice = ref('')
 // While the server restarts the page cannot read: it says so and keeps asking.
 const nonRisponde = ref(false)
 let timer: ReturnType<typeof setInterval> | null = null
 
 const richiesta = computed(() => stato.value?.richiesta ?? null)
 const aperta = computed(() => ['IN_ATTESA', 'IN_CORSO'].includes(richiesta.value?.stato ?? ''))
-const conPassword = computed(() => !!riautentica.value?.some((f) => f.id === 'reauthenticate'))
-const conPasskey = computed(
-  () =>
-    !!riautentica.value?.some(
-      (f) => f.id === 'mfa_reauthenticate' && f.types?.includes('webauthn'),
-    ),
-)
-const conCodice = computed(
-  () =>
-    !!riautentica.value?.some((f) => f.id === 'mfa_reauthenticate' && f.types?.includes('totp')),
-)
-
 const data = (iso: string | null) => (iso ? new Date(iso).toLocaleString('it-IT') : '')
 
 async function carica() {
@@ -96,19 +82,6 @@ async function aggiorna() {
   } finally {
     inCorso.value = false
   }
-}
-
-async function confermaCon(modo: 'password' | 'passkey' | 'codice') {
-  const fatto = await esegui(async () => {
-    if (modo === 'password') await passkey.riautenticaConPassword(password.value)
-    else if (modo === 'codice') await passkey.riautenticaConCodice(codice.value.trim())
-    else await passkey.riautenticaConPasskey()
-    return true
-  })
-  if (!fatto) return
-  password.value = ''
-  codice.value = ''
-  await aggiorna()
 }
 
 async function annulla() {
@@ -183,60 +156,7 @@ async function annulla() {
           </p>
           <template v-if="riautentica">
             <p class="small"><strong>Conferma che sei tu</strong> per avviare l'aggiornamento.</p>
-            <form
-              v-if="conPassword"
-              class="d-flex flex-wrap gap-3 align-items-end mb-3"
-              @submit.prevent="confermaCon('password')"
-            >
-              <div>
-                <label class="form-label small" for="agg-password">Password</label>
-                <input
-                  id="agg-password"
-                  v-model="password"
-                  type="password"
-                  autocomplete="current-password"
-                  class="form-control form-control-sm"
-                  required
-                />
-              </div>
-              <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
-                Conferma
-              </button>
-            </form>
-            <form
-              v-if="conCodice"
-              class="d-flex flex-wrap gap-3 align-items-end mb-3"
-              @submit.prevent="confermaCon('codice')"
-            >
-              <div>
-                <label class="form-label small" for="agg-codice"
-                  >Codice dell'app di autenticazione</label
-                >
-                <input
-                  id="agg-codice"
-                  v-model="codice"
-                  inputmode="numeric"
-                  autocomplete="one-time-code"
-                  class="form-control form-control-sm"
-                  required
-                />
-              </div>
-              <button type="submit" class="btn btn-sm btn-solid theme-primary" :disabled="inCorso">
-                Conferma
-              </button>
-            </form>
-            <button
-              v-if="conPasskey"
-              type="button"
-              class="btn btn-sm btn-outline theme-primary mb-3"
-              :disabled="inCorso"
-              @click="confermaCon('passkey')"
-            >
-              Conferma con la passkey
-            </button>
-            <p v-if="!conPassword && !conCodice && !conPasskey" class="small">
-              Entri solo con il codice via email: esci, rientra e torna qui entro cinque minuti.
-            </p>
+            <ConfermaIdentita id="agg" :flussi="riautentica" @confermata="aggiorna" />
           </template>
           <div class="d-flex flex-wrap gap-3">
             <button

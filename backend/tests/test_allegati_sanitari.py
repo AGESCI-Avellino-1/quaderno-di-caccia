@@ -84,7 +84,9 @@ def test_sul_drive_del_gruppo(genitore, ragazza, capo):
     assert allegato.id_drive == "abc123"
     nome, contenuto, tipo = carica.call_args.args
     assert contenuto == PDF and tipo == "application/pdf"
-    assert nome.startswith("Esploratrice Giulia - Tessera sanitaria")
+    # In a folder of its own, with a name that says neither whose it is nor what.
+    assert carica.call_args.kwargs == {"sottocartella": "Documenti sanitari"}
+    assert nome == f"documento-{allegato.pk}.pdf" == allegato.nome_drive
     assert risposta.json()["allegati"][0]["salvato_su"] == "Drive del gruppo"
     # Drive refusing: nothing deleted.
     _carica(genitore, ragazza)
@@ -129,3 +131,31 @@ def test_chi_carica_puo_togliere_prima_della_verifica(genitore, ragazza):
     allegato = AllegatoSanitario.objects.get()
     assert _client(genitore).delete(f"/api/v1/allegati-sanitari/{allegato.pk}").status_code == 200
     assert not AllegatoSanitario.objects.exists()
+
+
+def test_i_file_sul_drive_si_ritrovano_per_nome(ragazza, capogruppo):
+    """In the person's file and before the erasure: who has to take them off the Drive finds
+    them, the new ones and those named after the person."""
+    from django.utils import timezone
+
+    from apps.diritti.servizi import fascicolo
+
+    for nome in ("documento-7.pdf", ""):
+        AllegatoSanitario.objects.create(
+            persona=ragazza,
+            tipo="TESSERA",
+            nome_file="x.pdf",
+            tipo_contenuto="application/pdf",
+            verificato_il=timezone.now(),
+            salvato_su="DRIVE",
+            nome_drive=nome,
+        )
+    oggi = timezone.localdate()
+    attesi = [
+        "documento-7.pdf",
+        f"Esploratrice Giulia - Tessera sanitaria o codice fiscale - {oggi:%Y-%m-%d}.pdf",
+    ]
+    voci = fascicolo(ragazza)["documenti_della_scheda_sanitaria"]
+    assert [v["Nome del file sul Drive"] for v in voci] == attesi
+    anteprima = _client(capogruppo).get(f"/api/v1/persone/{ragazza.pk}/cancellazione")
+    assert anteprima.json()["file_sul_drive"] == attesi

@@ -1,12 +1,15 @@
 """The mailing lists as Google Groups (DEC-558): who should be in each, the preview, the update,
 who leaves, everyone's address, and who may do what. Google is a dummy in memory."""
 
+import json
+import re
 from datetime import date
 
 import pytest
 from auditlog.models import LogEntry
 from django.core.management import call_command
 from django.test import Client
+from django.utils import timezone
 
 from apps.anagrafica.models import (
     Appartenenza,
@@ -458,7 +461,70 @@ def test_togliere_dalla_scelta_lascia_il_gruppo(finto, reparto, capo, ragazza, g
 # --- Addresses and choices ------------------------------------------------------------------------
 
 
-def test_le_mie_scelte(finto, reparto, capo, ragazza, genitore):
+def _segreto(mailoutbox) -> str:
+    return re.search(r"/mailing-list/conferma/([\w-]+)", mailoutbox[-1].body)[1]
+
+
+def _conferma(segreto: str):
+    dati = json.dumps({"segreto": segreto})
+    return Client().post(
+        "/api/v1/gruppi-google/indirizzo/conferma", dati, content_type="application/json"
+    )
+
+
+def test_un_indirizzo_nuovo_vale_dopo_la_conferma(
+    finto, reparto, capo, ragazza, genitore, mailoutbox
+):
+    _genitori(reparto)
+    url = "/io/gruppi-google"
+    mie = _ok(_chiama(genitore, "put", url, {"indirizzo": "a@example.invalid", "riceve": True}))
+    assert (mie["in_attesa"], mie["origine"]) == ("a@example.invalid", "APP")
+    assert mailoutbox[-1].to == ["a@example.invalid"]
+    primo = _segreto(mailoutbox)
+    assert primo not in str(list(LogEntry.objects.values_list("changes", flat=True)))
+    # A second one takes its place; the choice about the emails leaves it there.
+    _ok(_chiama(genitore, "put", url, {"indirizzo": "b@example.invalid", "riceve": True}))
+    mie = _ok(_chiama(genitore, "put", url, {"indirizzo": "", "riceve": False}))
+    assert mie["in_attesa"] == "b@example.invalid" and len(mailoutbox) == 2
+    assert _conferma(primo).status_code == 422 == _conferma("").status_code
+    assert "genitore@example.invalid" in finto.dentro(GR)
+    secondo = _segreto(mailoutbox)
+    # Opening the page does nothing: only its button confirms, and once.
+    assert Client().get("/api/v1/gruppi-google/indirizzo/conferma").status_code == 405
+    assert _conferma(secondo).status_code == 204
+    assert _conferma(secondo).status_code == 422
+    assert "b@example.invalid" in finto.dentro(GR)
+    assert "genitore@example.invalid" not in finto.dentro(GR)
+    # Back to the app's: already known, at once.
+    mie = _ok(_chiama(genitore, "put", url, {"indirizzo": "", "riceve": True}))
+    assert (mie["origine"], mie["in_attesa"]) == ("APP", "")
+    assert len(mailoutbox) == 2
+
+
+def test_la_conferma_scade_e_si_annulla(finto, reparto, capo, ragazza, genitore, mailoutbox):
+    _genitori(reparto)
+    dati = {"indirizzo": "a@example.invalid", "riceve": True}
+    _ok(_chiama(genitore, "put", "/io/gruppi-google", dati))
+    assert _ok(_chiama(genitore, "delete", "/io/gruppi-google/in-attesa"))["in_attesa"] == ""
+    assert _conferma(_segreto(mailoutbox)).status_code == 422
+    _ok(_chiama(genitore, "put", "/io/gruppi-google", dati))
+    SceltaPersona.objects.update(in_attesa_fino_al=timezone.now())
+    assert _ok(_chiama(genitore, "get", "/io/gruppi-google"))["in_attesa"] == ""
+    assert _conferma(_segreto(mailoutbox)).status_code == 422
+    call_command("aggiorna_gruppi_google")
+    assert SceltaPersona.objects.get().in_attesa == ""
+    assert "a@example.invalid" not in finto.dentro(GR)
+
+
+def test_gli_indirizzi_gia_scelti_restano(finto, reparto, capo, ragazza, genitore, mailoutbox):
+    SceltaPersona.objects.create(persona=genitore, indirizzo="scelto@example.invalid")
+    _genitori(reparto)
+    dati = {"indirizzo": "scelto@example.invalid", "riceve": False}
+    assert _ok(_chiama(genitore, "put", "/io/gruppi-google", dati))["origine"] == "PERSONA"
+    assert "scelto@example.invalid" in finto.dentro(GR) and mailoutbox == []
+
+
+def test_le_mie_scelte(finto, reparto, capo, ragazza, genitore, mailoutbox):
     _lista(Ambito.UNITA, reparto, "reparto", TipoLista.GENITORI)
     assert _ok(_chiama(genitore, "get", "/io/gruppi-google"))["liste"] == []  # not confirmed
     lista = _genitori(reparto)
@@ -466,7 +532,9 @@ def test_le_mie_scelte(finto, reparto, capo, ragazza, genitore):
     assert mie["origine"] == "APP" and mie["liste"][0]["stato"] == "DENTRO"
     assert mie["liste"][0]["puo_uscire"] is True
     nuovo = {"indirizzo": "Foto@Example.invalid", "riceve": False}
-    mie = _ok(_chiama(genitore, "put", "/io/gruppi-google", nuovo))
+    _ok(_chiama(genitore, "put", "/io/gruppi-google", nuovo))
+    assert _conferma(_segreto(mailoutbox)).status_code == 204
+    mie = _ok(_chiama(genitore, "get", "/io/gruppi-google"))
     assert mie["origine"] == "PERSONA" and mie["puo_buonastrada"] is True
     assert "foto@example.invalid" in finto.dentro(GR)
     assert "genitore@example.invalid" not in finto.dentro(GR)
@@ -503,17 +571,23 @@ def test_indirizzi_non_ammessi(finto, reparto, capo, ragazza, genitore, indirizz
     assert _chiama(genitore, "put", "/io/gruppi-google", dati).status_code == 422
 
 
-def test_assistenza_solo_nel_registro(
+def test_assistenza_nel_registro_e_con_la_conferma(
     finto, reparto, capo, capogruppo, ragazza, genitore, mailoutbox
 ):
     _genitori(reparto)
     url = f"/gruppi-google/persone/{genitore.pk}"
     riga = _ok(_chiama(capogruppo, "put", url, {"indirizzo": "nuova@example.invalid"}))
-    assert riga["origine"] == "ASSISTENZA" and riga["modificata_da"] == "Bruno Gruppo"
-    assert "nuova@example.invalid" in finto.dentro(GR)
-    assert mailoutbox == []
+    assert (riga["origine"], riga["in_attesa"]) == ("APP", "nuova@example.invalid")
     voce = LogEntry.objects.get_for_model(SceltaPersona).latest("pk")
     assert voce.actor == capogruppo.utente and "nuova@example.invalid" in str(voce.changes)
+    # Only the new address is written to.
+    assert [m.to for m in mailoutbox] == [["nuova@example.invalid"]]
+    assert _chiama(capo, "delete", f"{url}/in-attesa").status_code == 403
+    assert _conferma(_segreto(mailoutbox)).status_code == 204
+    riga = _ok(_chiama(capogruppo, "get", "/gruppi-google/persone"))
+    riga = next(r for r in riga if r["persona_id"] == genitore.pk)
+    assert riga["origine"] == "ASSISTENZA" and riga["modificata_da"] == "Bruno Gruppo"
+    assert "nuova@example.invalid" in finto.dentro(GR)
     # Their own choice about the emails does not make it theirs.
     dati = {"indirizzo": "nuova@example.invalid", "riceve": False}
     assert _ok(_chiama(genitore, "put", "/io/gruppi-google", dati))["origine"] == "ASSISTENZA"

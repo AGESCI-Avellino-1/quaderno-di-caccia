@@ -132,7 +132,9 @@ def test_account_preparato_da_un_estraneo(coca, reparto, capo, ragazza, genitric
     _estraneo_si_registra(_codice(reparto, capo), lei_persona.email)
     account = User.objects.get(email=lei_persona.email)
     EmailAddress.objects.create(user=account, email="ladro@example.invalid", verified=True)
-    Authenticator.objects.create(user=account, type=Authenticator.Type.WEBAUTHN, data={})
+    Authenticator.objects.create(
+        user=account, type=Authenticator.Type.WEBAUTHN, data={"name": "Mac"}
+    )
     dentro = _c(account)
     assert dentro.get("/api/v1/io").status_code == 200
     _c(capo).post(

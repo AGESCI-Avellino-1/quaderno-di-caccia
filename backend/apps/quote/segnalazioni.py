@@ -18,6 +18,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from apps.cassa.catalogo import QUOTA_PAYPAL, TRATTENUTA_PAYPAL
+from apps.core.blocchi import blocca
 from apps.core.euro import euro
 from apps.impostazioni.email import invia
 from apps.organizzazione.models import Gruppo
@@ -80,10 +81,12 @@ def segnala(utente, metodo: str, quote: list[Quota], data: date) -> Segnalazione
 
 
 def _aperta(segnalazione: SegnalazionePagamento) -> None:
+    blocca(segnalazione)
     if segnalazione.stato != StatoSegnalazione.IN_VERIFICA:
         raise ValidationError("Il pagamento è già stato verificato.")
 
 
+@transaction.atomic
 def carica_ricevuta(segnalazione: SegnalazionePagamento, contenuto: bytes, tipo: str) -> None:
     import secrets
 
@@ -232,6 +235,7 @@ def _correggi_modo(
     from apps.cassa import servizi as cassa
     from apps.cassa.models import Cassa, TipoCassa
 
+    blocca(pagamento)
     vivi = pagamento.movimenti.filter(storno_di__isnull=True, storno__isnull=True)
     di_paypal = list(vivi.filter(voce_id__in=(QUOTA_PAYPAL, TRATTENUTA_PAYPAL)))
     if metodo != MetodoPagamento.PAYPAL:

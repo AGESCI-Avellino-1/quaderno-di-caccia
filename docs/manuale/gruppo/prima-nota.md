@@ -34,6 +34,8 @@ Anche senza rete:
 Importo e tipo di un movimento non cambiano: se sono sbagliati, **Storna** con il motivo e
 registralo di nuovo. Lo storno ha la data del movimento, così restano nello stesso anno; in un
 anno chiuso non si storna. Le entrate delle quote non si stornano: si annulla il pagamento.
+Un giroconto lo storna chi può registrare in tutte e due le casse. Se due unità hanno unito le
+casse, lo storno di un movimento della cassa chiusa va nella cassa che usano insieme.
 
 Il tesoriere di gruppo e i capigruppo possono anche:
 
@@ -122,6 +124,11 @@ Ogni tanto conta i soldi (o guarda l'estratto conto) e tocca **Verifica di cassa
 il saldo contato; se non torna con quello dell'app, scrivi il motivo e la differenza diventa
 una rettifica alla voce «Differenza di cassa»: un ammanco tra le uscite A.5, un'eccedenza tra
 le entrate A.10. Così i totali del rendiconto tornano con i saldi.
+
+Puoi ancora registrare o stornare un movimento con una data precedente all'ultima verifica (per
+esempio uno scontrino ritrovato), ma allora il saldo non corrisponde più ai soldi che avevi
+contato. L'app te lo dice, e la cassa resta segnata **Da verificare di nuovo** finché non fai una
+nuova verifica di cassa.
 
 ## Censimenti da versare
 

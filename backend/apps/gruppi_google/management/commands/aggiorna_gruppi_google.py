@@ -3,6 +3,7 @@ changed, once a night all of them (`--tutto`), looking at Google too. Off, it do
 
 from django.core.management.base import BaseCommand
 
+from apps.gruppi_google.nuovo_indirizzo import pulisci_scadute
 from apps.gruppi_google.servizi import aggiorna_tutte
 
 
@@ -15,6 +16,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options) -> None:
+        pulisci_scadute()
         aggiornate, ferme = aggiorna_tutte(completo=options["tutto"])
         if aggiornate or ferme:
             self.stdout.write(f"Mailing list aggiornate: {aggiornate}, ferme: {ferme}")

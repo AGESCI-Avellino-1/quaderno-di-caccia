@@ -86,8 +86,8 @@ sopra.
 ## Se qualcosa non va
 
 Tocca **Informazioni**, in fondo a ogni pagina o nel menu del profilo: si apre anche se non riesci
-a entrare o a sbloccare l'app. Trovi la versione dell'app e del server e i dati tecnici del tuo
-dispositivo, senza nomi né altri dati personali.
+a entrare o a sbloccare l'app. Trovi la versione dell'app (e, dopo l'accesso, del server) e i dati
+tecnici del tuo dispositivo, senza nomi né altri dati personali.
 
 1. Tocca **Copia le informazioni**, se vuoi incollarle tu da qualche parte.
 2. Per segnalare il problema, tocca **Scrivi al gruppo**: si apre un'email con questi dati già

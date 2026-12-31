@@ -1,5 +1,6 @@
 """Bank statement (DEC-93, DEC-221…DEC-224)."""
 
+import hashlib
 from datetime import date
 from decimal import Decimal
 
@@ -127,6 +128,25 @@ def test_righe_caricate_una_volta_sola(banca, capogruppo):
         date(2025, 9, 20), "CANONE MENSILE BASE E SERVIZI AGGIUNTIVI", "-5", "VECCHIO"
     )
     assert servizi.carica(banca, _estratto(vecchio), capogruppo.utente).righe_nuove == 0
+
+
+def test_due_righe_uguali_nello_stesso_file(banca, capogruppo):
+    """Two operations alike in date, amount and description: both are loaded, and the same
+    file loaded again adds nothing."""
+    uno = servizi.carica(banca, _estratto(CANONE), capogruppo.utente)
+    due = servizi.carica(banca, _estratto(CANONE, CANONE), capogruppo.utente)
+    assert (uno.righe_nuove, due.righe_nuove, due.righe_gia_presenti) == (1, 1, 1)
+    ancora = servizi.carica(banca, _estratto(CANONE, CANONE), capogruppo.utente)
+    assert (ancora.righe_nuove, ancora.righe_gia_presenti) == (0, 2)
+    assert RigaBanca.objects.count() == 2
+
+
+def test_impronta_della_prima_riga_invariata():
+    """Lines loaded before the repetitions were counted are still recognised."""
+    primo, secondo = estratto.leggi(_estratto(CANONE, CANONE)).movimenti
+    testo = f"{primo.data.isoformat()}|{primo.importo}|CANONE MENSILE"
+    assert primo.impronta == hashlib.sha256(testo.encode()).hexdigest()
+    assert secondo.impronta != primo.impronta
 
 
 def test_bonifico_proposto_e_pagato(banca, censimento, capogruppo):

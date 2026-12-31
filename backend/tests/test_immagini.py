@@ -15,6 +15,7 @@ from apps.core.immagini import TROPPO_GRANDE, apri
 from apps.impostazioni.immagini import riduci
 from apps.organizzazione.animali import _ricodifica
 from apps.privacy.servizi import unisci_foto
+from tests.conftest import conferma_identita
 
 APRI = [prepara_foto, riduci, _ricodifica, lambda f: unisci_foto([f.read()])]
 
@@ -111,6 +112,7 @@ def test_file_illeggibile(contenuto):
 
 
 def test_il_logo_si_carica_solo_dall_app(admin_client, gruppo):
+    conferma_identita(admin_client)
     pagina = admin_client.get(f"/admin/organizzazione/gruppo/{gruppo.pk}/change/")
     assert pagina.status_code == 200
     assert 'name="logo"' not in pagina.content.decode()

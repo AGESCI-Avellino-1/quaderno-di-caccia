@@ -4,7 +4,34 @@ from django.conf import settings
 from django.contrib.auth import SESSION_KEY
 from django.utils import timezone
 
-from .models import Dispositivo
+from .models import CHIAVE_SESSIONE_DISPOSITIVO, Dispositivo
+
+# In this order: an iPad's browser may also say Macintosh, an Android phone also Linux.
+NOMI = (
+    ("iPhone", "iPhone"),
+    ("iPad", "iPad"),
+    ("Android", "Telefono Android"),
+    ("Macintosh", "Mac"),
+    ("Windows", "Computer Windows"),
+)
+
+
+def registra_browser(request) -> Dispositivo:
+    """The browser of this session, that has not chosen a PIN: in the list too, so a lost
+    phone can always be disconnected (DEC-23). The app replaces it when the PIN is chosen."""
+    agente = request.headers.get("User-Agent", "")[:300]
+    dispositivo, _ = Dispositivo.objects.get_or_create(
+        chiave_sessione=request.session.session_key,
+        solo_online=True,
+        revocato_il=None,
+        defaults={
+            "utente": request.user,
+            "nome": next((nome for segno, nome in NOMI if segno in agente), "Browser"),
+            "user_agent": agente,
+        },
+    )
+    request.session[CHIAVE_SESSIONE_DISPOSITIVO] = str(dispositivo.pk)
+    return dispositivo
 
 
 def revoca(dispositivo: Dispositivo, da) -> None:

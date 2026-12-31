@@ -15,7 +15,7 @@ from apps.babbonatale.models import Partecipante, ScambioRegali
 from apps.impostazioni import funzioni
 from apps.organizzazione.models import Composizione, TipoUnita, Unita
 from apps.permessi import policy
-from tests.conftest import INIZIO_ANNO, crea_persona, nato_anni_fa
+from tests.conftest import INIZIO_ANNO, conferma_identita, crea_persona, nato_anni_fa
 
 pytestmark = pytest.mark.django_db
 
@@ -25,6 +25,7 @@ DOMANI = date.today() + timedelta(days=1)
 def _client(chi) -> Client:
     client = Client()
     client.force_login(chi.utente if isinstance(chi, Persona) else chi)
+    conferma_identita(client)  # for the administration panel
     return client
 
 

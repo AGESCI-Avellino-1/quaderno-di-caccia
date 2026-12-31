@@ -235,6 +235,8 @@ class LinkAttivazione(ModelloTracciato):
     usato_il = models.DateTimeField(null=True, blank=True)
     annullato_il = models.DateTimeField(null=True, blank=True)
     date_sbagliate = models.PositiveSmallIntegerField(default=0)
+    # Addresses written with this link (attivazione.INDIRIZZI_MASSIMI).
+    indirizzi_provati = models.PositiveSmallIntegerField(default=0)
 
     class Meta:
         verbose_name = "link personale"

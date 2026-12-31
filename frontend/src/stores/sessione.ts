@@ -12,9 +12,12 @@ import { allauth } from '@/api/allauth'
 import { api, type Profilo } from '@/api/qdc'
 import { controllaBuste } from '@/offline/buste'
 import { leggiConCache, leggiDallaCache, salvabile, svuotaCache } from '@/offline/cache'
+import type { ConfigurazioneProtezione } from '@/offline/db'
 import * as cassaforte from '@/sicurezza/cassaforte'
+import { ricollegaDispositivo } from '@/sicurezza/dispositivo'
 import { impostaImpersonazione } from '@/sicurezza/impersonazione'
 import { chiudiSessione } from '@/sicurezza/sessioneDaChiudere'
+import { useSitoStore } from '@/stores/sito'
 
 /** The fingerprint of the permissions the copies on this device were made with. */
 async function improntaSalvata(): Promise<string | undefined> {
@@ -23,6 +26,15 @@ async function improntaSalvata(): Promise<string | undefined> {
   } catch {
     return undefined
   }
+}
+
+/** The server has this browser with a PIN and it has none, or the other way round: a login that
+ * came back from Google or Apple, a choice made without the network. */
+async function allineaDispositivo(dati: Profilo): Promise<void> {
+  if (dati.impersonazione || dati.dispositivo_protetto === undefined) return
+  if (cassaforte.stato.value === 'da_configurare') return
+  if (dati.dispositivo_protetto === cassaforte.protetta()) return
+  await ricollegaDispositivo().catch(() => undefined)
 }
 
 export const useSessioneStore = defineStore('sessione', () => {
@@ -72,14 +84,20 @@ export const useSessioneStore = defineStore('sessione', () => {
       })
       // Another account on this device: the previous one's data must go (DEC-97). Not
       // when a capo is acting as someone else: the device and its data stay the capo's.
-      const proprietario = cassaforte.proprietario()
-      if (proprietario && proprietario !== letto.dati.email && !letto.dati.impersonazione) {
-        await cassaforte.cancella('altro_account')
+      // Asked to the device: another tab may have changed it since this one was opened.
+      const { email } = letto.dati
+      const diUnAltro = (c?: ConfigurazioneProtezione) => !!c && c.proprietario !== email
+      if (!letto.dati.impersonazione && diUnAltro(await cassaforte.rileggi())) {
+        await cassaforte.cancella('altro_account', diUnAltro)
       }
       profilo.value = letto.dati
       profiloDel.value = letto.copiaDel
+      if (letto.copiaDel === null) await allineaDispositivo(letto.dati)
       // The envelopes for the hospital whose event or role is over (DEC-595).
       if (letto.copiaDel === null) void controllaBuste().catch(() => {})
+      // The server says its version only to who is logged in: asked again after the login.
+      const sito = useSitoStore()
+      if (letto.copiaDel === null && !sito.versioneServer) void sito.carica()
     } catch {
       profilo.value = null
     } finally {

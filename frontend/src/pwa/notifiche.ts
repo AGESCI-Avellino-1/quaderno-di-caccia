@@ -47,6 +47,13 @@ export async function attiveQui(): Promise<boolean> {
   return (await api.statoPush(iscrizione.endpoint)).questo_browser
 }
 
+/** Turned on here, but the server ended the subscription with its session: who switches them off
+ * or leaves the device takes the browser's away too. */
+export async function spenteDalServer(): Promise<boolean> {
+  if (permesso() !== 'granted') return false
+  return !!(await iscrizioneDelBrowser()) && !(await attiveQui())
+}
+
 /** Only from a tap: the browsers refuse the permission asked for by itself. */
 export async function attiva(chiavePubblica: string): Promise<boolean> {
   if ((await Notification.requestPermission()) !== 'granted') return false

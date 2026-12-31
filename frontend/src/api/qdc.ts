@@ -175,6 +175,8 @@ export interface Profilo {
   /** Changes with roles, units served and children: the device then empties its copies
    * (DEC-594). */
   impronta_permessi?: string
+  /** The server knows this browser as a device with a PIN: compared with what it is. */
+  dispositivo_protetto?: boolean
   /** The buttons next to phone numbers, one's own choice (DEC-301). */
   pulsanti_telefono?: PulsanteTelefono[]
   /** «La mia tribù» (DEC-416): the capi and who has a totem name. */
@@ -259,6 +261,8 @@ export interface PersonaListe {
   origine: '' | 'APP' | 'PERSONA' | 'ASSISTENZA'
   indirizzo_app: string
   riceve: boolean
+  /** A new address, not used until its mailbox confirms it. */
+  in_attesa: string
   modificata_da: string
   modificata_il: string | null
   liste: {
@@ -472,6 +476,9 @@ export interface Impostazioni extends ImpostazioniSito {
   gmail_secret_salvato?: boolean
   gmail_indirizzo?: string
   gmail_redirect_uri?: string
+  /** After a change of the mail server: whether the notice to the capigruppo went out
+   * through the server of before too; null when nothing changed. */
+  avviso_dal_server_di_prima?: boolean | null
   /** Emails to many a few at a time (DEC-311): the three values and the queue now. */
   coda_attiva?: boolean
   coda_blocco?: number
@@ -2152,8 +2159,18 @@ export interface AnteprimaCancellazione {
   /** Why the registry data stay, when they do. */
   motivo_anagrafica: string | null
   voci: string[]
+  /** The medical documents on the group's Drive, to delete there by hand. */
+  file_sul_drive: string[]
   /** Meetings whose minutes name the person in their text: to be checked by hand. */
   verbali_col_nome: string[]
+}
+
+/** An item of the full file that who asks for it may not read in the app. */
+export interface VoceRiservata {
+  cosa: string
+  di: string
+  il: string
+  chi_legge: string
 }
 
 /** Everything the app holds about a person: sections of values, lists or nothing. */
@@ -2481,6 +2498,8 @@ export interface BustaOspedale {
   scade_il: string
   persone: SchedaBusta[]
   scansioni: ScansioneBusta[]
+  /** The capi expected whose form is not here, and why; missing in older copies (DEC-593). */
+  capi_senza_scheda?: { nome: string; cognome: string; motivo: string }[]
 }
 
 export interface FotoStorica {
@@ -2506,6 +2525,8 @@ export interface Dispositivo {
   revocato_il: string | null
   corrente: boolean
   offline_fino_al: string
+  /** Keeps nothing: no PIN, it works with the network only. */
+  solo_online: boolean
 }
 
 // --- Fees and payments (amounts are decimal strings, e.g. "12.50") --------------------------
@@ -3044,6 +3065,8 @@ export interface Cassa extends Omit<CassaIn, 'saldo_iniziale'> {
   crediti?: string | null
   /** With movements the initial balance is corrected only with a reason (DEC-491). */
   ha_movimenti?: boolean
+  /** The day of the last cash check, when what was counted no longer matches the balance. */
+  verifica_superata?: string | null
 }
 
 export interface MovimentoIn {
@@ -3775,7 +3798,20 @@ export interface Aggiornamenti {
 export interface RiautenticazioneServer {
   detail: string
   riautenticazione_richiesta: true
-  flussi: { id: string; types?: string[] }[]
+  flussi: FlussoConferma[]
+}
+
+/** A way of allauth to confirm one's identity. */
+export interface FlussoConferma {
+  id: string
+  types?: string[]
+}
+
+/** Whether the administration panel opens now, and otherwise how to confirm. */
+export interface ConfermaPannello {
+  confermata: boolean
+  flussi: FlussoConferma[]
+  codice_via_email: boolean
 }
 
 export interface RigaPagamentoEvento {
@@ -3816,6 +3852,11 @@ export interface DettaglioEvento extends Evento {
   /** The envelope for the hospital, for who manages a camp or an outing (DEC-595): the first
    * and the last day (ISO dates), and whether today is among them. */
   busta?: { dal: string; al: string; aperta: boolean } | null
+  /** The capi expected at a camp or an outing, for who manages it: without the confirmation
+   * their medical form is not there (DEC-593). */
+  capi?: (CapoBreve & { confermato: boolean; puo_confermare: boolean })[]
+  /** The user is one of them: whether they confirmed; null otherwise. */
+  mia_conferma?: boolean | null
   /** The staff: capi who are not participants, proposed or marked (DEC-452). */
   staff?: CapoStaff[]
   /** The other capi of the Co.Ca., to add to the staff when marking attendance. */
@@ -4783,6 +4824,8 @@ export interface EsitoImportazione {
   formazione: number
   /** Periods of the scout path added (DEC-287). */
   percorso: number
+  /** The name on an archived record left alone, not surely of the same person; or empty. */
+  archivio_non_unito: string
 }
 
 export const trasferimentoJson = (persona: number) =>
@@ -5408,6 +5451,15 @@ export const api = {
       metodo: 'PUT',
       corpo: { indirizzo },
     }),
+  annullaIndirizzoGoogle: (persona: number) =>
+    richiesta<PersonaListe>(`/api/v1/gruppi-google/persone/${persona}/in-attesa`, {
+      metodo: 'DELETE',
+    }),
+  confermaIndirizzoListe: (segreto: string) =>
+    richiesta<void>('/api/v1/gruppi-google/indirizzo/conferma', {
+      metodo: 'POST',
+      corpo: { segreto },
+    }),
   rimettiInLista: (persona: number, lista: number) =>
     richiesta<PersonaListe>(`/api/v1/gruppi-google/persone/${persona}/liste/${lista}/rimetti`, {
       metodo: 'POST',
@@ -5419,6 +5471,8 @@ export const api = {
       metodo: 'PUT',
       corpo: { indirizzo, riceve },
     }),
+  annullaIndirizzoListe: () =>
+    richiesta<MieListe>('/api/v1/io/gruppi-google/in-attesa', { metodo: 'DELETE' }),
   indirizzoListeInBuonaStrada: () =>
     richiesta<MieListe>('/api/v1/io/gruppi-google/buonastrada', { metodo: 'POST' }),
   esciORientraLista: (lista: number, azione: 'esci' | 'rientra') =>
@@ -6054,6 +6108,8 @@ export const api = {
       corpo: dati,
     }),
   fascicolo: (persona: number) => richiesta<Fascicolo>(`/api/v1/persone/${persona}/fascicolo`),
+  vociRiservate: (persona: number) =>
+    richiesta<VoceRiservata[]>(`/api/v1/persone/${persona}/fascicolo/riservate`),
   anteprimaCancellazione: (persona: number) =>
     richiesta<AnteprimaCancellazione>(`/api/v1/persone/${persona}/cancellazione`),
   cancella: (persona: number, cognome: string) =>
@@ -6269,7 +6325,7 @@ export const api = {
     richiesta<FotoStorica[]>(`/api/v1/persone/${persona}/foto/storico`),
   dispositivi: (tutti = false) =>
     richiesta<Dispositivo[]>(`/api/v1/dispositivi${tutti ? '?tutti=true' : ''}`),
-  registraDispositivo: (dati: { nome: string; id: string | null }) =>
+  registraDispositivo: (dati: { nome: string; id: string | null; solo_online: boolean }) =>
     richiesta<Dispositivo>('/api/v1/dispositivi', { metodo: 'POST', corpo: dati }),
   statoDispositivo: (id: string) =>
     richiesta<{ revocato: boolean }>(`/api/v1/dispositivi/${id}/stato`),
@@ -6461,6 +6517,11 @@ export const api = {
       metodo: 'POST',
       corpo: { partecipa },
     }),
+  confermaCapo: (evento: number, persona: number, conferma: boolean) =>
+    richiesta<DettaglioEvento>(`/api/v1/eventi/${evento}/capi/${persona}/conferma`, {
+      metodo: 'PUT',
+      corpo: { conferma },
+    }),
   nonInvitare: (evento: number, persona: number, motivo: string) =>
     richiesta<DettaglioEvento>(`/api/v1/eventi/${evento}/partecipanti/${persona}/non-invitare`, {
       metodo: 'POST',
@@ -6555,6 +6616,14 @@ export const api = {
       provvisoria?: boolean
     },
   ) => richiesta<Evento>(`/api/v1/eventi/${evento}/quota`, { metodo: 'PUT', corpo: dati }),
+  confermaPannello: () => richiesta<ConfermaPannello>('/api/v1/amministrazione/conferma'),
+  mandaCodiceConferma: () =>
+    richiesta<void>('/api/v1/amministrazione/conferma/codice', { metodo: 'POST' }),
+  confermaConCodice: (codice: string) =>
+    richiesta<ConfermaPannello>('/api/v1/amministrazione/conferma', {
+      metodo: 'POST',
+      corpo: { codice },
+    }),
   aggiornamenti: () => richiesta<Aggiornamenti>('/api/v1/aggiornamenti'),
   controllaAggiornamenti: () =>
     richiesta<Aggiornamenti>('/api/v1/aggiornamenti/controlla', { metodo: 'POST' }),

@@ -110,7 +110,11 @@ def test_account_e_scelte_personali_sono_bloccati(capogruppo, genitore, ragazza)
             {"current_password": "x", "new_password": "y"},
             content_type="application/json",
         ),
+        client.get("/_allauth/browser/v1/account/authenticators"),
+        client.get("/_allauth/browser/v1/account/authenticators/recovery-codes"),
+        client.get("/_allauth/browser/v1/auth/webauthn/reauthenticate"),
         client.get("/admin/"),
+        client.get("/api/v1/amministrazione/conferma"),
         client.get("/accounts/google/login/callback/"),
         client.get("/accounts/apple/login/callback/finish/"),
         _inizia(client, ragazza),  # never nested
@@ -124,17 +128,21 @@ def test_account_e_scelte_personali_sono_bloccati(capogruppo, genitore, ragazza)
 
 def test_google_e_apple_solo_per_se(rf, capo, genitore):
     """The second check, on its own: the middleware refuses these addresses before it."""
+    from types import SimpleNamespace
+
     from allauth.core.exceptions import ImmediateHttpResponse
 
     from apps.accounts.adapters import SocialAccountAdapter
 
+    accesso = SimpleNamespace(state={"process": "login"})
+
     richiesta = rf.get("/")
     richiesta.user, richiesta.impersonatore = genitore.utente, capo.utente
     with pytest.raises(ImmediateHttpResponse) as rifiuto:
-        SocialAccountAdapter(richiesta).pre_social_login(richiesta, None)
+        SocialAccountAdapter(richiesta).pre_social_login(richiesta, accesso)
     assert rifiuto.value.response["Location"] == "/"
     richiesta.impersonatore = None
-    SocialAccountAdapter(richiesta).pre_social_login(richiesta, None)
+    SocialAccountAdapter(richiesta).pre_social_login(richiesta, accesso)
 
 
 def test_chi_non_puo_riceve_403(capo, estraneo, altro_capo, ragazza):

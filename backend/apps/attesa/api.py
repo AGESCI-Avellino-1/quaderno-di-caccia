@@ -8,9 +8,9 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
-from ninja.throttling import AnonRateThrottle, AuthRateThrottle
 
 from apps.core.anno import AnnoAssociativo
+from apps.core.limiti import limiti
 from apps.documenti import criteri
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
@@ -21,7 +21,7 @@ from .models import InAttesa, StatoAttesa
 router = Router(tags=["attesa"])
 
 # Public form and link requests: enough for a family, not for a robot.
-LIMITI = [AnonRateThrottle("20/h"), AuthRateThrottle("60/h")]
+LIMITI = limiti("lista_attesa", "20/h", "60/h")
 
 
 def _o_errore(funzione, *argomenti, **opzioni):

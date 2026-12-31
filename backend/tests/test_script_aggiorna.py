@@ -201,3 +201,8 @@ def test_backup_a_meta_non_resta(server):
     esito = server.lancia("backup-db.sh")
     assert esito.returncode == 0
     assert len(server.backup) == 2 and esito.stdout.count("Backup: ") == 2
+
+
+def test_le_sessioni_aperte_restano_fuori_dal_backup():
+    testo = (SCRIPT / "backup-db.sh").read_text()
+    assert "--exclude-table-data=django_session" in testo

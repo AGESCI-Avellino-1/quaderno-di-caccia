@@ -60,3 +60,12 @@ secrets/
 aggiornamenti/*
 !aggiornamenti/.gitkeep
 backend/aggiornamenti/
+registri/
+
+# --- Keys, certificates, private notes ---------------------------------------------------
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+.claude/

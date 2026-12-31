@@ -47,7 +47,9 @@ async function salva() {
       che l'app non conosce, propone quali colonne sono data, descrizione e importi (riceve solo le
       intestazioni e due righe senza testi); per le righe che l'app non sa dove mettere, propone la
       voce del Modello D (riceve il testo della banca senza i nomi delle persone del gruppo, IBAN,
-      codici fiscali, email e numeri lunghi). Il servizio lo paga il gruppo, con la sua chiave.
+      codici fiscali, email e numeri lunghi). Il nome di chi non è in anagrafica (un nonno che paga,
+      un fornitore) l'app non lo riconosce e può arrivare al servizio. Il servizio lo paga il
+      gruppo, con la sua chiave.
     </p>
     <div v-if="errore" class="alert theme-danger small" role="alert">{{ errore }}</div>
     <div v-if="esito" class="alert theme-success small" role="status">

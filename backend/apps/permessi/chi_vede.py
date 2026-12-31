@@ -187,7 +187,8 @@ SEZIONI: list[tuple[str, str, list[Voce]]] = [
                 "Scheda medica",
                 ("puo_vedere_sanitarie", "capo_senza_servizio"),
                 ("puo_modificare_sanitarie", "capo_senza_servizio"),
-                "Nei giorni di un campo o di un'uscita la legge anche chi li gestisce.",
+                "Nei giorni di un campo o di un'uscita la legge anche chi li gestisce, "
+                "se quel capo ha confermato che partecipa.",
                 chiamali=CAPO,
             ),
             Voce(

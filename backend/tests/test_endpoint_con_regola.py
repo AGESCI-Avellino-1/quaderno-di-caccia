@@ -28,6 +28,7 @@ PROPRIO = "one's own account or choices: filtered by the account asking"
 SENZA_DATI = "images or catalogs, no personal data"
 
 SENZA_REGOLA = {
+    "POST /csp": "a browser's report, before the login too: written in the log, nothing comes back",
     "GET /salute": PUBBLICO,
     "GET /comuni": PUBBLICO,
     "POST /codice-fiscale": PUBBLICO,
@@ -47,6 +48,7 @@ SENZA_REGOLA = {
     "GET /iscrizione/{codice}": SEGRETO,
     "POST /iscrizione/{codice}": SEGRETO,
     "POST /inviti/accetta": SEGRETO,
+    "POST /gruppi-google/indirizzo/conferma": SEGRETO,
     # A random id, asked at start-up before logging in: only «revoked» or not (DEC-97).
     "GET /dispositivi/{dispositivo_id}/stato": SEGRETO,
     # PayPal's own notice: PayPal checks its signature (DEC-533).

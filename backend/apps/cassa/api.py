@@ -114,12 +114,16 @@ class CassaOut(Schema):
     senza_giustificativo: int
     # Of the balance, what is still the families': their credits (DEC-553).
     crediti: Decimal | None = None
+    # The day of the last cash check when the balance no longer matches what was counted: a new
+    # one is needed (hidden with `saldo`).
+    verifica_superata: date | None = None
 
 
 def _cassa_out(user, cassa: Cassa, crediti: dict | None = None) -> dict:
     vede_saldo = policy.vede_saldo(user, cassa)
     if crediti is None:
         crediti = servizi.crediti_per_cassa()
+    superata = servizi.verifica_superata(cassa) if vede_saldo else None
     return {
         "id": cassa.pk,
         "nome": cassa.nome,
@@ -131,6 +135,7 @@ def _cassa_out(user, cassa: Cassa, crediti: dict | None = None) -> dict:
         "ha_movimenti": cassa.movimenti.exists() or cassa.giroconti_ricevuti.exists(),
         "saldo": cassa.saldo() if vede_saldo else None,
         "crediti": crediti.get(cassa.pk, Decimal("0")) if vede_saldo else None,
+        "verifica_superata": superata.data if superata else None,
         "puo_registrare": policy.puo_registrare_in_cassa(user, cassa),
         "senza_giustificativo": sum(
             1
@@ -255,7 +260,8 @@ class MovimentoOut(Schema):
     evento: str | None
     registrato_da: str | None
     creato_il: datetime
-    # After an outflow: its unit is now below zero (DEC-463); never a block.
+    # After an outflow: its unit is now below zero (DEC-463). After any movement: the last cash
+    # check no longer matches. Never a block.
     avviso: str | None = None
 
 
@@ -345,6 +351,8 @@ def movimenti(request, cassa: int | None = None, anno: int | None = None, unita:
 def registra_movimento(request, dati: MovimentoIn):
     """Also offline (queued with an Idempotency-Key, DEC-96)."""
     utente = request.auth
+    if dati.tipo == TipoMovimento.RETTIFICA:
+        raise HttpError(400, "Una rettifica si registra solo con una verifica di cassa.")
     cassa = get_object_or_404(Cassa, pk=dati.cassa_id)
     unita_id = cassa.unita_id if cassa.tipo == TipoCassa.CONTANTI else dati.unita_id
     if not policy.puo_registrare_in_cassa(utente, cassa) or not (
@@ -375,9 +383,7 @@ def registra_movimento(request, dati: MovimentoIn):
         )
     except ValidationError as errore:
         raise _errore(errore) from errore
-    return Status(
-        201, {**_movimento_out(movimento, utente), "avviso": servizi.avviso_sotto_zero([movimento])}
-    )
+    return Status(201, {**_movimento_out(movimento, utente), "avviso": servizi.avvisi([movimento])})
 
 
 def _movimento(request, movimento_id: int) -> Movimento:
@@ -394,12 +400,18 @@ def storna(request, movimento_id: int, dati: Motivo):
     movimento = _movimento(request, movimento_id)
     if not policy.puo_registrare_movimenti(request.auth, movimento.unita_id):
         raise HttpError(403, "Non puoi stornare questo movimento.")
+    if movimento.cassa_destinazione_id and not all(
+        policy.puo_registrare_in_cassa(request.auth, c)
+        for c in (movimento.cassa, movimento.cassa_destinazione)
+    ):
+        raise HttpError(403, "Un giroconto lo storna chi può registrare in tutte e due le casse.")
     if movimento.pagamento_id and not movimento.pagamento.annullato_il:
         raise HttpError(400, "È l'incasso di un pagamento di quote: annulla il pagamento.")
     try:
-        return _movimento_out(servizi.storna(movimento, request.auth, dati.motivo), request.auth)
+        storno = servizi.storna(movimento, request.auth, dati.motivo)
     except ValidationError as errore:
         raise _errore(errore) from errore
+    return {**_movimento_out(storno, request.auth), "avviso": servizi.avvisi([storno])}
 
 
 class ModificaIn(Schema):
@@ -726,7 +738,7 @@ def rimborsa(request, spesa_id: int, dati: RimborsoIn):
             movimento = servizi.rimborsa(spesa, cassa, utente, dati.data)
     except ValidationError as errore:
         raise _errore(errore) from errore
-    return {**_spesa_out(utente, spesa), "avviso": servizi.avviso_sotto_zero([movimento])}
+    return {**_spesa_out(utente, spesa), "avviso": servizi.avvisi([movimento])}
 
 
 @router.post("/spese-anticipate/{spesa_id}/respingi", response=SpesaOut)

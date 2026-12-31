@@ -1,4 +1,4 @@
-/** Registration of this browser as a device that keeps data offline (DEC-97). */
+/** Registration of this browser as a device: with a PIN it keeps data offline (DEC-97). */
 import { api, type Dispositivo } from '@/api/qdc'
 import { db as dbPredefinito, type DatabaseQdc } from '@/offline/db'
 
@@ -17,10 +17,15 @@ export function nomeProposto(agente = navigator.userAgent): string {
 export async function registraDispositivo(
   nome: string,
   db: DatabaseQdc = dbPredefinito,
+  soloOnline = false,
 ): Promise<Dispositivo> {
   const id = (await db.meta.get('dispositivo'))?.valore
   // A 403 "dispositivo_revocato" wipes everything through collegamenti.ts.
-  const dispositivo = await api.registraDispositivo({ nome, id: id ?? null })
+  const dispositivo = await api.registraDispositivo({
+    nome,
+    id: id ?? null,
+    solo_online: soloOnline,
+  })
   await db.meta.bulkPut([
     { chiave: 'dispositivo', valore: dispositivo.id },
     { chiave: 'dispositivo_nome', valore: dispositivo.nome },
@@ -31,11 +36,12 @@ export async function registraDispositivo(
 
 /**
  * After a new login with the vault still on the phone (the server session had expired):
- * bind the new session to the same device, or revocation and expiry would not apply.
+ * bind the new session to the same device, or revocation and expiry would not apply. Also when
+ * the user goes from the PIN to «solo online»: the server must know that nothing is kept.
  */
 export async function ricollegaDispositivo(db: DatabaseQdc = dbPredefinito): Promise<void> {
   const nome = (await db.meta.get('dispositivo_nome'))?.valore ?? nomeProposto()
-  await registraDispositivo(nome, db)
+  await registraDispositivo(nome, db, !protetta())
 }
 
 /**

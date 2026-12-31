@@ -110,7 +110,7 @@ def test_cambia_email_e_avvisa_i_due_indirizzi(tecnico, genitore, capo):
 
 def test_togli_passkey_e_secondo_fattore(tecnico, genitore):
     for tipo in Authenticator.Type.values:
-        Authenticator.objects.create(user=genitore.utente, type=tipo, data={})
+        Authenticator.objects.create(user=genitore.utente, type=tipo, data={"name": "Mac"})
     client = _client(tecnico)
     _azione(client, genitore.utente, "TOGLI_PASSKEY")
     assert set(Authenticator.objects.filter(user=genitore.utente).values_list("type", flat=True)) == {

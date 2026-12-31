@@ -23,7 +23,7 @@ def test_pagina_non_trovata(db):
 
 
 def test_pagina_scaduta_per_il_csrf(db):
-    risposta = Client(enforce_csrf_checks=True).post("/admin/login/", {"username": "x"})
+    risposta = Client(enforce_csrf_checks=True).post("/admin/logout/")
     assert risposta.status_code == 403
     html = risposta.content.decode()
     assert "La pagina è scaduta" in html

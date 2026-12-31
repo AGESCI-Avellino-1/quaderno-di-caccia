@@ -13,6 +13,8 @@ from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Table, TableStyle
 
+from apps.core.excel import aggiungi
+
 from .servizi import COLONNE
 
 TITOLO = "Iscrizioni da inserire in BuonaStrada"
@@ -22,11 +24,11 @@ def xlsx(righe: list[list[str]]) -> bytes:
     libro = Workbook()
     foglio = libro.active
     foglio.title = "Iscrizioni"
-    foglio.append(list(COLONNE))
+    aggiungi(foglio, COLONNE)
     for cella in foglio[1]:
         cella.font = Font(bold=True)
     for riga in righe:
-        foglio.append(riga)
+        aggiungi(foglio, riga)
     for colonna in foglio.columns:
         larghezza = max(len(str(c.value or "")) for c in colonna)
         foglio.column_dimensions[colonna[0].column_letter].width = min(larghezza + 2, 40)

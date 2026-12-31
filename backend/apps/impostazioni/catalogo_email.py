@@ -85,6 +85,25 @@ _TIPI = [
         ),
     ),
     TipoEmail(
+        "impostazioni_cambiate",
+        "Conto o server di posta cambiati",
+        "Ai capigruppo, a ogni modifica dell'IBAN, di PayPal o del server di posta, chiunque la "
+        "faccia.",
+        "[Nome sito]: è cambiato [Cosa]",
+        "<p>Ciao,</p><p>il [Quando] [Chi] ha cambiato [Cosa] nelle Impostazioni del [Nome sito]."
+        "</p><p>[Dettagli]</p><p>La modifica vale già. Se non te lo aspettavi, controlla subito "
+        "qui e chiedi a chi l'ha fatta:<br>[Link]</p><p>[Nome sito]</p>",
+        (
+            Segnaposto("Chi", "chi ha fatto la modifica", "Tea Tecnica", True),
+            Segnaposto("Cosa", "che cosa è cambiato", "il conto per i bonifici o PayPal", True),
+            Segnaposto(
+                "Dettagli", "le voci cambiate", "IBAN: finisce con 3456 (prima: nessuno)", True
+            ),
+            Segnaposto("Quando", "il giorno e l'ora", "12/11/2026 alle 21:30"),
+            _link("la pagina delle Impostazioni"),
+        ),
+    ),
+    TipoEmail(
         "attivazione_account",
         "Attivazione dal link personale",
         "Al socio che ha aperto il suo link personale e ha scritto la sua email.",
@@ -153,6 +172,21 @@ _TIPI = [
         (_link("il link per confermare l'indirizzo"),),
     ),
     TipoEmail(
+        "conferma_mailing_list",
+        "Mailing list: conferma dell'indirizzo",
+        "Al nuovo indirizzo scelto per le mailing list, dalla persona o da chi le gestisce. Finché "
+        "non è confermato resta in uso quello di prima. Arriva sempre.",
+        "[Nome sito]: conferma l'indirizzo per le mailing list",
+        "<p>Ciao,</p><p>questo indirizzo è stato indicato per le mailing list di [Gruppo].</p>"
+        "<p>Per confermarlo apri questo link entro il [Scadenza] e tocca <strong>Conferma"
+        "</strong>:<br>[Link]</p><p>Se non aspettavi questo messaggio ignoralo: senza la "
+        "conferma l'indirizzo non viene usato.</p><p>[Nome sito]</p>",
+        (
+            _link("il link per confermare l'indirizzo"),
+            Segnaposto("Scadenza", "fino a quando vale il link", "30/05/2027"),
+        ),
+    ),
+    TipoEmail(
         "account_esistente",
         "Account già esistente",
         "A chi prova a registrarsi con un indirizzo che ha già un account.",
@@ -167,15 +201,19 @@ _TIPI = [
         ),
     ),
     TipoEmail(
-        "account_sconosciuto",
-        "Account sconosciuto",
-        "A chi prova a entrare o a reimpostare la password con un indirizzo senza account.",
-        "[Nome sito]: nessun account con questo indirizzo",
-        "<p>Ciao,</p><p>qualcuno (forse tu) ha provato a entrare nel [Nome sito] con "
-        "l'indirizzo [Email], ma non c'è nessun account con questo indirizzo.</p><p>Per "
-        "avere un account serve un invito dei capi o un codice di iscrizione: chiedilo ai "
-        "capi del gruppo. Se non sei stato tu, ignora questa email.</p>",
-        (Segnaposto("Email", "l'indirizzo usato", "giulia.rossi@example.org"),),
+        "avviso_account",
+        "Modi di entrare cambiati",
+        "A chi ha l'account, quando cambia la password, si aggiunge o si toglie una passkey o "
+        "si entra per la prima volta con Google o Apple.",
+        "[Nome sito]: è cambiato il modo di entrare nel tuo account",
+        "<p>Ciao,</p><p>nel tuo account del [Nome sito], il [Quando]: [Cosa].</p><p>Se sei "
+        "stato tu, non devi fare niente.</p><p>Se non sei stato tu, scegli subito una nuova "
+        "password da qui e scrivi ai capi del gruppo:<br>[Link]</p><p>[Nome sito]</p>",
+        (
+            Segnaposto("Cosa", "cosa è cambiato", "la password è stata cambiata", True),
+            Segnaposto("Quando", "il giorno e l'ora", "12/11/2026 alle 21:30"),
+            _link("la pagina per scegliere una nuova password"),
+        ),
     ),
     # --- Joining from the app ------------------------------------------------------------
     TipoEmail(
@@ -1287,14 +1325,16 @@ GRUPPI: tuple[tuple[str, tuple[str, ...]], ...] = (
             "invito",
             "account_modificato",
             "azione_amministratore",
+            "impostazioni_cambiate",
             "attivazione_account",
             "account_figlio",
             "password_figlio",
             "reimposta_password",
             "verifica_email_registrazione",
             "verifica_email",
+            "conferma_mailing_list",
             "account_esistente",
-            "account_sconosciuto",
+            "avviso_account",
         ),
     ),
     (

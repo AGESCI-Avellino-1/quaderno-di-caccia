@@ -112,6 +112,7 @@ export const PAGINE: Record<string, Pagina> = {
   'mailing-list-persone': { titolo: 'Indirizzi delle persone', sopra: 'mailing-list' },
   account: { titolo: 'Account' },
   aggiornamenti: { titolo: 'Aggiornamenti' },
+  pannello: { titolo: 'Pannello di amministrazione' },
   riunioni: { titolo: 'Riunioni' },
   riunione: { titolo: 'Riunione', sopra: 'riunioni' },
   verbali: { titolo: 'Verbali' },

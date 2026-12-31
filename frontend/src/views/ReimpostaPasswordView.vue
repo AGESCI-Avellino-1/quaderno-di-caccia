@@ -14,7 +14,10 @@ const fatto = ref<string | null>(null)
 
 async function richiedi() {
   await esegui(() => allauth.richiediRecuperoPassword(email.value))
-  if (!errore.value) fatto.value = 'Se l’indirizzo è registrato riceverai un’email con il link.'
+  if (!errore.value)
+    fatto.value =
+      'Se l’indirizzo ha un account, ti arriva un’email con il link. Non arriva niente? Guarda ' +
+      'nella posta indesiderata e controlla l’indirizzo; se non sai qual è, chiedilo ai capi.'
 }
 
 async function reimposta() {

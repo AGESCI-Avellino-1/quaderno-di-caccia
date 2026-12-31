@@ -89,6 +89,17 @@ async function apri(s: ScansioneBusta) {
           </ul>
         </div>
       </div>
+      <div v-if="busta.capi_senza_scheda?.length" class="alert theme-warning mb-3">
+        <div>
+          <strong>Capi senza scheda.</strong> Quando hanno confermato, dalla pagina dell'evento,
+          aggiorna la busta.
+          <ul class="mb-0">
+            <li v-for="(c, i) in busta.capi_senza_scheda" :key="i">
+              {{ c.cognome }} {{ c.nome }}: {{ c.motivo }}
+            </li>
+          </ul>
+        </div>
+      </div>
       <input
         v-model="filtro"
         class="form-control mb-5"

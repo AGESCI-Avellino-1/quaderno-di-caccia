@@ -18,6 +18,7 @@ from apps.organizzazione.models import Composizione, Incarico, RuoloIncarico, Ti
 from apps.permessi import policy
 
 from .conftest import INIZIO_ANNO, crea_capo, crea_persona
+from .test_notifiche import CORPO
 
 pytestmark = pytest.mark.django_db
 
@@ -229,7 +230,7 @@ def spediti(monkeypatch):
 def _iscrivi(chi):
     risposta = _client(chi).post(
         "/api/v1/push/iscrizioni",
-        {"endpoint": ENDPOINT + chi.nome, "p256dh": "chiave", "auth": "segreto"},
+        {"endpoint": ENDPOINT + chi.nome, "p256dh": CORPO["p256dh"], "auth": CORPO["auth"]},
         content_type="application/json",
     )
     assert risposta.status_code == 204, risposta.content

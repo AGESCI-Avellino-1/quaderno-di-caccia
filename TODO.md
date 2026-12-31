@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 30/12/2026 (ultima versione: v2.36.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 31/12/2026 (ultima versione: v2.36.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -32,6 +32,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#223](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/223) | Mailing list: indirizzi Gmail equivalenti, liste piccole e gruppi creati a metà            | Difetto  | Alto    | Media      | VER    |
 | [#224](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/224) | Impersona: dire chi non compare perché non ha un account                                   | Funzione | Medio   | Bassa      | VER    |
 | [#225](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/225) | Permessi e privacy: revisione generale                                                     | Funzione | Alto    | Alta       | VER    |
+| [#228](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/228) | ScoutShop: numero nel menu quando il catalogo ha novità da sistemare                       | Funzione | Medio   | Bassa      | VAL    |
+
+**#228. ScoutShop: numero sul Catalogo** (maintainer, 31/12; valutata il 31/12, da sviluppare). Decisione in DEC-598. Il contatore in `/io` come `scoutshop_da_confermare`, dalla stessa `sito.anteprima`; «Visto» salva articoli e valori visti, letti anche da `aggiorna_di_notte` per non ripetere l'email.
 
 **#225. Permessi e privacy: revisione generale** (maintainer, 30/12; sviluppata il 30/12, nella v2.36.0). Decisioni da DEC-573 a DEC-597. Una regola unica su chi è l'utente in quel momento, poi iscrizioni, account, famiglie, soldi, attività, dati sanitari, conservazione dei dati e la pagina «Chi vede cosa». L'elenco delle parti è nella issue.
 

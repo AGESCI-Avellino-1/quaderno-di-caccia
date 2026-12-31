@@ -22,7 +22,13 @@ import requests
 from django.db import close_old_connections, transaction
 from django.utils import timezone
 
-from .models import AggiornamentoCatalogo, ArticoloShop, CategoriaShop, CategoriaSitoShop
+from .models import (
+    AggiornamentoCatalogo,
+    ArticoloShop,
+    CategoriaShop,
+    CategoriaSitoShop,
+    NovitaVistaShop,
+)
 
 log = logging.getLogger(__name__)
 
@@ -264,11 +270,7 @@ def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
                 }
             )
             continue
-        vecchio = {
-            "taglie": articolo.taglie,
-            "prezzo": articolo.prezzo,
-            "disponibile": articolo.disponibile,
-        }
+        vecchio = _valore_di(articolo)
         prima, dopo = _prezzi(vecchio), _prezzi(dati)
         for taglia, prezzo in dopo.items():
             if taglia in prima and Decimal(prima[taglia] or 0) != Decimal(prezzo or 0):
@@ -277,13 +279,77 @@ def anteprima(aggiornamento: AggiornamentoCatalogo) -> dict:
         for taglia in sorted(_esauriti(dati) - _esauriti(vecchio)):
             esauriti.append(f"{dati['nome']} {taglia}".strip())
     tolti = [a.nome for c, a in attuali.items() if c not in visti and a.attivo]
+    trovate = novita(aggiornamento)
     return {
         "primo": not attuali,
+        "a_mano": sorted(n["nome"] for n in trovate.values() if n["tipo"] == "a_mano"),
+        "da_vedere": len(non_viste(trovate)),
         "nuovi": nuovi,
         "prezzi": prezzi,
         "esauriti": esauriti,
         "tolti": tolti,
     }
+
+
+def _valore_di(articolo: ArticoloShop) -> dict:
+    return {
+        "taglie": articolo.taglie,
+        "prezzo": articolo.prezzo,
+        "disponibile": articolo.disponibile,
+    }
+
+
+def novita(aggiornamento: AggiornamentoCatalogo) -> dict[int, dict]:
+    """What only a person can settle (DEC-598), by the site's code: the new items and the
+    ones corrected by hand that changed on the site, or left it. `valore` is what «Visto»
+    remembers: for an item corrected by hand, the site's prices and sizes sold out."""
+    attuali = {a.codice_sito: a for a in ArticoloShop.objects.filter(codice_sito__isnull=False)}
+    uscita = {}
+    visti = set()
+    for dati in aggiornamento.letti:
+        codice = dati["codice_sito"]
+        visti.add(codice)
+        articolo = attuali.get(codice)
+        if articolo is not None and tolto_a_mano(articolo):
+            continue
+        if articolo is None or not articolo.attivo:
+            uscita[codice] = {"tipo": "nuovi", "nome": dati["nome"], "valore": "nuovo"}
+        elif articolo.corretto_a_mano_il is not None and not _uguali(articolo, dati):
+            prezzi = {t: str(Decimal(p or 0)) for t, p in _prezzi(dati).items()}
+            uscita[codice] = {
+                "tipo": "a_mano",
+                "nome": articolo.nome,
+                "valore": {"prezzi": prezzi, "esauriti": sorted(_esauriti(dati))},
+            }
+    for codice, articolo in attuali.items():
+        if codice not in visti and articolo.attivo and articolo.corretto_a_mano_il is not None:
+            uscita[codice] = {
+                "tipo": "a_mano",
+                "nome": f"{articolo.nome} (non più sul sito)",
+                "valore": "tolto",
+            }
+    return uscita
+
+
+def non_viste(trovate: dict[int, dict]) -> dict[int, dict]:
+    viste = dict(NovitaVistaShop.objects.values_list("codice_sito", "valore"))
+    return {c: n for c, n in trovate.items() if viste.get(c) != n["valore"]}
+
+
+def segna_viste(aggiornamento: AggiornamentoCatalogo) -> None:
+    """«Visto»: nothing enters the catalog, and nothing is told again until it changes."""
+    for codice, trovata in novita(aggiornamento).items():
+        NovitaVistaShop.objects.update_or_create(
+            codice_sito=codice, defaults={"valore": trovata["valore"]}
+        )
+
+
+def quante_da_vedere() -> int:
+    """The number in the menu: from the reading the catalog page shows, the last one."""
+    ultima = AggiornamentoCatalogo.objects.defer("letti").first()
+    if ultima is None or ultima.finito_il is None or ultima.errore or ultima.applicato_il:
+        return 0
+    return len(non_viste(novita(ultima)))
 
 
 @transaction.atomic
@@ -312,6 +378,7 @@ def applica(aggiornamento: AggiornamentoCatalogo) -> None:
     ArticoloShop.objects.filter(codice_sito__isnull=False).exclude(codice_sito__in=visti).update(
         attivo=False
     )
+    NovitaVistaShop.objects.all().delete()  # nothing is left waiting
     aggiornamento.applicato_il = timezone.now()
     aggiornamento.save(update_fields=["applicato_il"])
 
@@ -320,11 +387,7 @@ def applica(aggiornamento: AggiornamentoCatalogo) -> None:
 
 
 def _uguali(articolo: ArticoloShop, dati: dict) -> bool:
-    vecchio = {
-        "taglie": articolo.taglie,
-        "prezzo": articolo.prezzo,
-        "disponibile": articolo.disponibile,
-    }
+    vecchio = _valore_di(articolo)
     prima, dopo = _prezzi(vecchio), _prezzi(dati)
     return {t: Decimal(p or 0) for t, p in prima.items()} == {
         t: Decimal(p or 0) for t, p in dopo.items()
@@ -335,37 +398,40 @@ def _uguali(articolo: ArticoloShop, dati: dict) -> bool:
 def applica_prezzi_e_disponibilita(aggiornamento: AggiornamentoCatalogo) -> dict:
     """The nightly part: prices, sizes and availability of the items already in the
     catalog, and away what the site no longer has. Items corrected by hand stay as they are;
-    new items wait for the preview. Returns what to tell the capigruppo."""
+    new items wait for the preview. Returns what to tell the capigruppo (without what was
+    already seen, DEC-598) and if anything waits in the preview."""
+    trovate = novita(aggiornamento)
+    # What is not news any more is forgotten: if it comes back, it is told again.
+    NovitaVistaShop.objects.exclude(codice_sito__in=trovate).delete()
     attuali = {a.codice_sito: a for a in ArticoloShop.objects.filter(codice_sito__isnull=False)}
-    nuovi, tolti, a_mano = [], [], []
+    tolti = []
     visti = set()
     for dati in aggiornamento.letti:
         visti.add(dati["codice_sito"])
         articolo = attuali.get(dati["codice_sito"])
-        if articolo is not None and tolto_a_mano(articolo):
-            continue
-        if articolo is None or not articolo.attivo:
-            nuovi.append(dati["nome"])
+        if articolo is None or not articolo.attivo or articolo.corretto_a_mano_il is not None:
             continue
         if _uguali(articolo, dati):
-            continue
-        if articolo.corretto_a_mano_il is not None:
-            a_mano.append(articolo.nome)
             continue
         articolo.prezzo = dati["prezzo"]
         articolo.disponibile = dati["disponibile"]
         articolo.taglie = dati["taglie"]
         articolo.save(update_fields=["prezzo", "disponibile", "taglie", "aggiornato_il"])
     for codice, articolo in attuali.items():
-        if codice in visti or not articolo.attivo:
-            continue
-        if articolo.corretto_a_mano_il is not None:
-            a_mano.append(f"{articolo.nome} (non più sul sito)")
+        if codice in visti or not articolo.attivo or articolo.corretto_a_mano_il is not None:
             continue
         articolo.attivo = False
         articolo.save(update_fields=["attivo", "aggiornato_il"])
         tolti.append(articolo.nome)
-    return {"nuovi": nuovi, "tolti": tolti, "a_mano": a_mano}
+    da_dire = non_viste(trovate).values()
+    return {
+        "cambiamenti": {
+            "nuovi": [n["nome"] for n in da_dire if n["tipo"] == "nuovi"],
+            "tolti": tolti,
+            "a_mano": [n["nome"] for n in da_dire if n["tipo"] == "a_mano"],
+        },
+        "in_attesa": bool(trovate),
+    }
 
 
 def _ai_capigruppo(tipo: str, valori: dict[str, str]) -> None:
@@ -417,10 +483,10 @@ def aggiorna_di_notte() -> AggiornamentoCatalogo | None:
             _ai_capigruppo("scoutshop_catalogo_fermo", {"Notti": str(NOTTI_SENZA_RISPOSTA)})
         return aggiornamento
     esito = applica_prezzi_e_disponibilita(aggiornamento)
-    if not esito["nuovi"] and not esito["a_mano"]:
+    if not esito["in_attesa"]:
         # Nothing left for the preview.
         aggiornamento.applicato_il = timezone.now()
         aggiornamento.save(update_fields=["applicato_il"])
-    if any(esito.values()):
-        _ai_capigruppo("scoutshop_catalogo", {"Cambiamenti": _cambiamenti(esito)})
+    if any(esito["cambiamenti"].values()):
+        _ai_capigruppo("scoutshop_catalogo", {"Cambiamenti": _cambiamenti(esito["cambiamenti"])})
     return aggiornamento

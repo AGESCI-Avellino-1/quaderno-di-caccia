@@ -844,7 +844,7 @@ _TIPI = [
         "scoutshop_catalogo",
         "Catalogo dello ScoutShop aggiornato",
         "Ai capigruppo, dopo la lettura notturna del sito, solo se ci sono articoli nuovi, "
-        "tolti o corretti a mano e cambiati sul sito.",
+        "tolti o corretti a mano e cambiati sul sito, e non ancora segnati come visti.",
         "[Nome sito]: catalogo dello ScoutShop aggiornato",
         "<p>Ciao,</p><p>stanotte l'app ha letto il catalogo dal sito dello ScoutShop e ha "
         "aggiornato prezzi e disponibilità. Da guardare:</p><p>[Cambiamenti]</p>"

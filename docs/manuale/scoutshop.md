@@ -222,6 +222,11 @@ Il catalogo è uno solo per il gruppo e lo tengono gli staff e i capigruppo, in 
   pagina del catalogo, da applicare. Un articolo corretto a mano resta come l'hai corretto; se sul
   sito cambia, l'email lo dice. Se il sito non risponde per tre notti di fila, i capigruppo
   ricevono un avviso.
+- Il **numero** accanto a **Catalogo**, nel menu, dice quante novità ci sono da guardare: gli
+  articoli nuovi e quelli corretti a mano che sul sito sono cambiati. Lo vedono gli staff e i
+  capigruppo. In alto nella pagina tocca **Applica** per aggiungere tutti i nuovi, oppure
+  **Visto** se per ora non ti servono: il numero si spegne per tutti e l'email non si ripete,
+  fino alla prossima novità. Gli articoli visti restano nell'anteprima e puoi aggiungerli dopo.
 - **Aggiorna dal sito** legge dal sito dello ScoutShop le categorie accese (nome, taglie,
   prezzi, disponibilità, link). Ci vuole qualche minuto; poi l'app mostra cosa cambia. La prima
   volta dice solo quanti articoli entrano, con l'elenco da aprire; le volte dopo, una sezione da

@@ -206,6 +206,10 @@ class AggiornamentoOut(Schema):
     automatico: bool = False
     # The first reading of the site: the catalog was empty (DEC-496).
     primo: bool = False
+    # New items and items corrected by hand not seen yet: the number in the menu (DEC-598).
+    da_vedere: int = 0
+    # Corrected by hand and changed on the site, or no longer there.
+    a_mano: list[str] = []
     nuovi: list[NuovoArticolo] = []
     prezzi: list[PrezzoCambiato] = []
     esauriti: list[str] = []
@@ -242,13 +246,27 @@ def aggiorna_dal_sito(request):
     return Status(202, _aggiornamento_out(sito.avvia(request.auth)))
 
 
-@router.post("/scoutshop/aggiornamento/{aggiornamento_id}/applica", response=AggiornamentoOut)
-def applica_aggiornamento(request, aggiornamento_id: int):
-    _gestore_catalogo(request)
+def _da_guardare(aggiornamento_id: int) -> AggiornamentoCatalogo:
     aggiornamento = get_object_or_404(AggiornamentoCatalogo, pk=aggiornamento_id)
     if aggiornamento.finito_il is None or aggiornamento.errore or aggiornamento.applicato_il:
         raise HttpError(400, "Questa lettura del sito non si può applicare.")
+    return aggiornamento
+
+
+@router.post("/scoutshop/aggiornamento/{aggiornamento_id}/applica", response=AggiornamentoOut)
+def applica_aggiornamento(request, aggiornamento_id: int):
+    _gestore_catalogo(request)
+    aggiornamento = _da_guardare(aggiornamento_id)
     sito.applica(aggiornamento)
+    return _aggiornamento_out(aggiornamento)
+
+
+@router.post("/scoutshop/aggiornamento/{aggiornamento_id}/visto", response=AggiornamentoOut)
+def aggiornamento_visto(request, aggiornamento_id: int):
+    """Switches the number in the menu off for everybody, without applying (DEC-598)."""
+    _gestore_catalogo(request)
+    aggiornamento = _da_guardare(aggiornamento_id)
+    sito.segna_viste(aggiornamento)
     return _aggiornamento_out(aggiornamento)
 
 

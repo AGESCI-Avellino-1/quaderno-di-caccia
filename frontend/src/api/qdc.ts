@@ -194,6 +194,8 @@ export interface Profilo {
   scoutshop_gestisce?: boolean
   /** The requests waiting for this capo's confirmation (DEC-544). */
   scoutshop_da_confermare?: number
+  /** News of the catalog not seen yet (DEC-598). */
+  scoutshop_catalogo_da_vedere?: number
   /** The stocks of its items: every capo (DEC-543). */
   scoutshop_deposito?: boolean
   /** Badges to hand over in the units served (DEC-559); null: serves none. */
@@ -3401,6 +3403,10 @@ export interface AggiornamentoShop {
   automatico: boolean
   /** The first reading of the site: the catalog was empty (DEC-496). */
   primo: boolean
+  /** News not seen yet: the number in the menu (DEC-598). */
+  da_vedere: number
+  /** Corrected by hand and changed on the site. */
+  a_mano: string[]
   nuovi: {
     nome: string
     categoria: CategoriaShop
@@ -6856,6 +6862,10 @@ export const api = {
     richiesta<AggiornamentoShop>('/api/v1/scoutshop/aggiornamento', { metodo: 'POST' }),
   applicaAggiornamentoShop: (id: number) =>
     richiesta<AggiornamentoShop>(`/api/v1/scoutshop/aggiornamento/${id}/applica`, {
+      metodo: 'POST',
+    }),
+  aggiornamentoShopVisto: (id: number) =>
+    richiesta<AggiornamentoShop>(`/api/v1/scoutshop/aggiornamento/${id}/visto`, {
       metodo: 'POST',
     }),
   mieRichiesteShop: () => richiesta<MieRichiesteShop>('/api/v1/scoutshop/mie'),

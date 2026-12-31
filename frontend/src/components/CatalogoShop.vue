@@ -18,6 +18,7 @@ import SceltaDaElenco from '@/components/SceltaDaElenco.vue'
 import SezioneApribile from '@/components/SezioneApribile.vue'
 import { useErrore } from '@/composables/useErrore'
 import { descriviTaglie } from '@/scoutshop/taglie'
+import { useSessioneStore } from '@/stores/sessione'
 
 // The group's one catalog (DEC-484): read from the ScoutShop Campania's site in the
 // background (a pause between requests), previewed, applied after a confirmation; any item
@@ -25,6 +26,7 @@ import { descriviTaglie } from '@/scoutshop/taglie'
 // (DEC-505) and the group's own items with their stock (DEC-506) are kept here too.
 const emit = defineEmits<{ cambiato: [] }>()
 const { errore, inCorso, esegui } = useErrore()
+const sessione = useSessioneStore()
 const articoli = ref<ArticoloShop[]>([])
 const lettura = ref<AggiornamentoShop | null>(null)
 const esito = ref('')
@@ -50,6 +52,16 @@ async function applica() {
   esito.value = 'Catalogo aggiornato dal sito.'
   await carica()
   emit('cambiato')
+  await sessione.carica() // the menu counter
+}
+// Seen, without adding anything: the number in the menu goes off for everybody (DEC-598).
+async function visto() {
+  if (!lettura.value) return
+  const letta = await esegui(() => api.aggiornamentoShopVisto(lettura.value!.id))
+  if (!letta) return
+  lettura.value = letta
+  esito.value = 'Segnato come visto: il numero nel menu torna con le prossime novità.'
+  await sessione.carica()
 }
 
 // The preview, readable (DEC-496): counts in the titles, one line per item.
@@ -63,7 +75,8 @@ const niente = computed(
     !lettura.value.nuovi.length &&
     !lettura.value.prezzi.length &&
     !lettura.value.esauriti.length &&
-    !lettura.value.tolti.length,
+    !lettura.value.tolti.length &&
+    !lettura.value.a_mano.length,
 )
 
 // --- By hand: sizes as «XS: 25,90; S: 26,90» -----------------------------------------------
@@ -288,18 +301,41 @@ async function togliVoce(v: VoceShop) {
             <li v-for="t in lettura.tolti" :key="t">{{ t }}</li>
           </ul>
         </SezioneApribile>
+        <SezioneApribile
+          v-if="lettura.a_mano.length"
+          :titolo="`Corretti a mano e cambiati sul sito (${lettura.a_mano.length})`"
+          class="mb-1"
+        >
+          <ul class="small mb-0">
+            <li v-for="a in lettura.a_mano" :key="a">{{ a }}</li>
+          </ul>
+        </SezioneApribile>
       </template>
       <p class="form-text">
         Applicando, le correzioni fatte a mano agli articoli del sito si perdono.
       </p>
-      <button
-        type="button"
-        class="btn btn-sm btn-solid theme-primary align-self-start"
-        :disabled="inCorso"
-        @click="applica"
-      >
-        Applica
-      </button>
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <button
+          type="button"
+          class="btn btn-sm btn-solid theme-primary"
+          :disabled="inCorso"
+          @click="applica"
+        >
+          Applica
+        </button>
+        <button
+          v-if="lettura.da_vedere"
+          type="button"
+          class="btn btn-sm btn-outline theme-primary"
+          :disabled="inCorso"
+          @click="visto"
+        >
+          Visto
+        </button>
+        <span v-if="lettura.da_vedere" class="small fg-2">
+          «Visto» spegne il numero nel menu senza aggiungere niente.
+        </span>
+      </div>
     </div>
 
     <form v-if="modifica" class="card card-body mb-5" @submit.prevent="salva">

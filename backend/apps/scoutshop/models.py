@@ -84,6 +84,22 @@ class AggiornamentoCatalogo(models.Model):
         return f"Lettura del catalogo del {self.avviato_il:%d/%m/%Y %H:%M}"
 
 
+class NovitaVistaShop(models.Model):
+    """A piece of news of the site already seen (DEC-598): it stays in the preview, but no
+    longer counts in the menu nor in the nightly email, until it changes (`sito.novita`)."""
+
+    codice_sito = models.PositiveIntegerField(unique=True)
+    valore = models.JSONField()
+    vista_il = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "novità dello ScoutShop già vista"
+        verbose_name_plural = "novità dello ScoutShop già viste"
+
+    def __str__(self) -> str:
+        return f"Articolo {self.codice_sito} del sito, visto"
+
+
 class CategoriaSitoShop(models.Model):
     """A category of the shop's site (DEC-509): the list comes from the site, the group
     switches on the ones to read and says in which tab of the Negozio their items go.

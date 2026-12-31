@@ -551,7 +551,7 @@ implements them:
   `funzioni`. The first is Babbo Natale segreto (`apps/babbonatale`, DEC-422); then the book of ceremonies
   and traditions (`apps/cerimonie`, DEC-437, built: entries, who writes, readers added by hand or
   by conditions, the register of who lived each, attachments, the texts offline, the totem
-  ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order; DEC-534: several confirmed at once, one fee per person shared by its requests; DEC-543: the stocks, `deposito.py`, below, `RichiestaShop.quota` a foreign key, recalculated by `servizi._ricalcola_quota`).
+  ceremony moved there); the ScoutShop orders (`apps/scoutshop`, DEC-483…DEC-489: uniforms and lost badges, catalog read from the shop's site, requests, orders, fees; DEC-497…DEC-500: a unit's own requests without a fee, kits, the list for the order; DEC-534: several confirmed at once, one fee per person shared by its requests; DEC-543: the stocks, `deposito.py`, below; DEC-598: what the nightly reading leaves to a person, `sito.novita`, counted in the menu until applied or seen; `RichiestaShop.quota` a foreign key, recalculated by `servizi._ricalcola_quota`).
 - Mailing lists as Google Groups (DEC-558, `apps/gruppi_google`): managed by the capigruppo and the
   technical administrator (`policy.puo_gestire_gruppi_google`); the app decides who is in, nobody is
   added by hand; details in `backend/CLAUDE.md`.

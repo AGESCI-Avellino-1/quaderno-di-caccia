@@ -487,6 +487,7 @@ export function gruppiMenu(p: Profilo, contatori: Contatori = {}): Gruppo[] {
           icona: 'card-list',
           to: '/scoutshop/catalogo',
           descrizione: 'Gli articoli dal sito dello ScoutShop, aggiornati e corretti',
+          contatore: p.scoutshop_catalogo_da_vedere || undefined,
         },
         !!p.scoutshop_gestisce && {
           nome: 'Kit',

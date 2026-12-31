@@ -5,6 +5,18 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.37.0 — 31 dicembre 2026
+
+### Novità
+
+**ScoutShop, numero sul Catalogo**: il menu mostra agli staff e ai capigruppo quante novità del sito ci sono da guardare, cioè gli articoli nuovi e quelli corretti a mano che sul sito sono cambiati.
+
+**«Visto»**: nel catalogo, accanto ad **Applica**, spegne il numero per tutti senza aggiungere niente, fino alla prossima novità. Gli articoli visti restano nell'anteprima e si possono aggiungere dopo. Anche l'email della notte non ripete più quello che è già stato visto.
+
+### Aggiornare
+
+- Niente da fare a mano.
+
 ## 2.36.0 — 30 dicembre 2026
 
 ### Novità

@@ -216,7 +216,7 @@ def test_censimenti_versati(banca, censimento, capogruppo, tesoriere_gruppo, cap
     )
     assert risposta.status_code == 201, risposta.content
     dati = risposta.json()
-    assert dati["versati"]["nazionale"] == "30.00" and dati["proposta"] == "10.00"
+    assert Decimal(dati["versati"]["nazionale"]) == 30 and Decimal(dati["proposta"]) == 10
     uscita = Movimento.objects.get(tipo=TipoMovimento.USCITA)
     assert uscita.voce_id == cat.voce_censimenti(date(2026, 2, 1), "nazionale").id
     totali = servizi.modello_d(ANNO)

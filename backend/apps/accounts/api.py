@@ -166,6 +166,7 @@ class Profilo(Schema):
     scoutshop_gestisce: bool = False
     # The requests waiting for this capo's confirmation (DEC-544).
     scoutshop_da_confermare: int = 0
+    scoutshop_catalogo_da_vedere: int = 0
     # The stocks of its items (DEC-543): every capo.
     scoutshop_deposito: bool = False
     # Badges to hand over in the units served (DEC-559); None: serves none.
@@ -320,6 +321,9 @@ def _funzioni(user) -> dict:
         "scoutshop_da_confermare": (
             _scoutshop_da_confermare(user) if funzioni.SCOUTSHOP in attive else 0
         ),
+        "scoutshop_catalogo_da_vedere": (
+            _scoutshop_catalogo_da_vedere(user) if funzioni.SCOUTSHOP in attive else 0
+        ),
         "scoutshop_deposito": funzioni.SCOUTSHOP in attive and policy.puo_usare_deposito_shop(user),
         "gruppi_google": funzioni.GRUPPI_GOOGLE in attive
         and policy.puo_gestire_gruppi_google(user),
@@ -411,6 +415,12 @@ def _scoutshop_da_confermare(user) -> int:
     if unita is not None:
         richieste = richieste.filter(unita_id__in=unita)
     return richieste.count()
+
+
+def _scoutshop_catalogo_da_vedere(user) -> int:
+    from apps.scoutshop import sito
+
+    return sito.quante_da_vedere() if policy.puo_aggiornare_catalogo_shop(user) else 0
 
 
 class NuovoInvito(Schema):

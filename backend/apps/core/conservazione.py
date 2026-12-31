@@ -999,6 +999,7 @@ ESENTI: dict[str, str] = {
             "scoutshop.ArticoloShop",
             "scoutshop.AggiornamentoCatalogo",
             "scoutshop.CategoriaSitoShop",
+            "scoutshop.NovitaVistaShop",
             "scoutshop.OrdineShop",
             "scoutshop.KitShop",
             "scoutshop.VoceShop",

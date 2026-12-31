@@ -19,6 +19,7 @@ from apps.scoutshop.models import (
     ArticoloShop,
     CategoriaShop,
     CategoriaSitoShop,
+    NovitaVistaShop,
     RichiestaShop,
     SogliaScorta,
     StatoRichiesta,
@@ -876,6 +877,99 @@ def test_lettura_di_notte_senza_novita(monkeypatch, capogruppo):
     seconda = AggiornamentoCatalogo.objects.first()
     assert seconda.automatico and seconda.applicato_il is not None  # nothing for the preview
     assert not mail.outbox
+
+
+def _da_vedere(chi):
+    return _json(chi, "get", "/api/v1/io").json()["scoutshop_catalogo_da_vedere"]
+
+
+def _notte(monkeypatch, *letti):
+    """A nightly reading of the site with these products; the emails it sent."""
+    from django.core.management import call_command
+
+    monkeypatch.setattr(sito, "leggi", lambda: [dict(x) for x in letti])
+    mail.outbox.clear()
+    call_command("aggiorna_catalogo_scoutshop")
+    return [m.body for m in mail.outbox if "catalogo dello ScoutShop aggiornato" in m.subject]
+
+
+def _prodotto(codice, nome, prezzo="5.00"):
+    return {
+        "codice_sito": codice,
+        "categoria": CategoriaShop.DISTINTIVI,
+        "nome": nome,
+        "link": "",
+        "prezzo": prezzo,
+        "disponibile": True,
+        "taglie": [],
+    }
+
+
+def test_numero_del_catalogo_e_visto(monkeypatch, capogruppo, capo, genitore, ragazza):
+    from django.utils import timezone
+
+    ArticoloShop.objects.create(
+        codice_sito=1,
+        categoria=CategoriaShop.DISTINTIVI,
+        nome="Corretto",
+        prezzo="9.00",
+        corretto_a_mano_il=timezone.now(),
+    )
+    assert _da_vedere(capo) == 0  # never read
+    corretto, nuovo = _prodotto(1, "Corretto"), _prodotto(2, "Nuovo")
+    [email] = _notte(monkeypatch, corretto, nuovo)
+    assert "Nuovo" in email and "Corretto" in email
+    # The number for who keeps the catalog, not for the families.
+    assert (_da_vedere(capogruppo), _da_vedere(capo), _da_vedere(genitore)) == (2, 2, 0)
+    url = "/api/v1/scoutshop/aggiornamento"
+    lettura = _json(capo, "get", url).json()
+    assert lettura["da_vedere"] == 2 and lettura["a_mano"] == ["Corretto"]
+    # Until somebody answers it is told again the night after.
+    assert len(_notte(monkeypatch, corretto, nuovo)) == 1
+
+    lettura = _json(capo, "get", url).json()
+    assert _json(genitore, "post", f"{url}/{lettura['id']}/visto").status_code == 403
+    dati = _json(capo, "post", f"{url}/{lettura['id']}/visto").json()
+    assert dati["da_vedere"] == 0 and not dati["applicato"]
+    assert [n["nome"] for n in dati["nuovi"]] == ["Nuovo"]  # still in the preview
+    assert not ArticoloShop.objects.filter(codice_sito=2).exists()
+    assert _da_vedere(capogruppo) == 0  # off for everybody
+
+    # The same news: silence. Only what is different counts and is told.
+    assert _notte(monkeypatch, corretto, nuovo) == []
+    assert _da_vedere(capogruppo) == 0
+    [email] = _notte(monkeypatch, corretto, nuovo, _prodotto(3, "Altro ancora"))
+    assert "Altro ancora" in email and "Nuovo" not in email and "Corretto" not in email
+    assert _da_vedere(capo) == 1
+    [email] = _notte(
+        monkeypatch, _prodotto(1, "Corretto", "6.00"), nuovo, _prodotto(3, "Altro ancora")
+    )
+    assert "Corretto" in email and _da_vedere(capo) == 2
+
+    # What was seen can still be added later.
+    lettura = _json(capo, "get", url).json()
+    assert _json(capo, "post", f"{url}/{lettura['id']}/applica").status_code == 200
+    assert _da_vedere(capo) == 0
+    assert ArticoloShop.objects.filter(codice_sito__in=[2, 3], attivo=True).count() == 2
+    assert _json(capo, "post", f"{url}/{lettura['id']}/visto").status_code == 400
+    assert NovitaVistaShop.objects.count() == 0
+
+
+def test_numero_del_catalogo_se_un_articolo_torna_sul_sito(monkeypatch, capogruppo):
+    nuovo, altro = _prodotto(2, "Nuovo"), _prodotto(3, "Altro")
+    _notte(monkeypatch, nuovo, altro)
+    lettura = AggiornamentoCatalogo.objects.first()
+    _json(capogruppo, "post", f"/api/v1/scoutshop/aggiornamento/{lettura.pk}/visto")
+    assert _notte(monkeypatch, altro) == [] and _da_vedere(capogruppo) == 0
+    [email] = _notte(monkeypatch, nuovo, altro)
+    assert "Nuovo" in email and "Altro" not in email and _da_vedere(capogruppo) == 1
+
+
+def test_numero_del_catalogo_spento_con_la_funzione(monkeypatch, capogruppo):
+    _notte(monkeypatch, _prodotto(2, "Nuovo"))
+    assert _da_vedere(capogruppo) == 1
+    funzioni.imposta(funzioni.SCOUTSHOP, False)
+    assert _da_vedere(capogruppo) == 0
 
 
 def test_tre_notti_senza_risposta(monkeypatch, capogruppo):

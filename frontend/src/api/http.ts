@@ -65,6 +65,7 @@ export interface OpzioniRichiesta {
   metodo?: string
   corpo?: unknown
   intestazioni?: Record<string, string>
+  segnale?: AbortSignal
 }
 
 export async function richiesta<T>(percorso: string, opzioni: OpzioniRichiesta = {}): Promise<T> {
@@ -89,6 +90,7 @@ export async function richiesta<T>(percorso: string, opzioni: OpzioniRichiesta =
     headers: intestazioni,
     body,
     credentials: 'same-origin',
+    ...(opzioni.segnale && { signal: opzioni.segnale }),
   })
   const testo = await risposta.text()
   const dati = leggiCorpo(testo, risposta.headers.get('Content-Type'))

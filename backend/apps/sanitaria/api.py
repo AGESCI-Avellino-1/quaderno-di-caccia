@@ -1,5 +1,6 @@
 from datetime import date, datetime
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Prefetch
 from django.http import HttpResponse
@@ -9,6 +10,7 @@ from ninja import File, Form, Router, Schema, UploadedFile
 from ninja.errors import HttpError
 
 from apps.anagrafica.models import Appartenenza, Persona, RelazioneTutela
+from apps.core.immagini import apri
 from apps.note.models import RegoleRapporto
 from apps.organizzazione.models import Unita
 from apps.permessi import policy
@@ -233,18 +235,16 @@ def _miniatura(persona: Persona) -> str | None:
     import base64
     import io
 
-    from PIL import Image
-
     foto = persona.foto_profilo.first()
     if foto is None:
         return None
     try:
         with foto.file.open("rb") as f:
-            immagine = Image.open(f)
+            immagine = apri(f, "Foto non leggibile.", lato=160)
             immagine.thumbnail((160, 160))
             buffer = io.BytesIO()
             immagine.convert("RGB").save(buffer, "JPEG", quality=75)
-    except OSError:
+    except OSError, ValidationError:
         return None
     return "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode()
 

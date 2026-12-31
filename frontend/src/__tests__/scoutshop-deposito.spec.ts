@@ -279,6 +279,8 @@ describe('GestioneShop, several at once', () => {
     await bottone('Segna pronte per il ritiro').trigger('click')
     await flushPromises()
     expect(vista.text()).toContain('2 richieste segnate pronte: ogni famiglia riceve un solo')
+    // The ticks go after the profile is read again, which looks in the local database first.
+    await vi.waitFor(() => expect(bottone('Segna consegnate').text()).toContain('(1)'))
     await bottone('Segna consegnate').trigger('click')
     await flushPromises()
     expect(chiamate).toEqual([

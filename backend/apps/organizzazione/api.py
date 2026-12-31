@@ -18,6 +18,7 @@ from apps.anagrafica.models import (
 )
 from apps.anagrafica.servizi import con_unita
 from apps.core.anno import AnnoAssociativo, compie_anni
+from apps.core.immagini import apri
 from apps.permessi import policy
 from apps.permessi.models import Azione, Categoria, registra_accessi
 
@@ -1698,16 +1699,14 @@ def carica_logo(request, file: File[UploadedFile]):
     import secrets
 
     from django.core.files.base import ContentFile
-    from PIL import Image, UnidentifiedImageError
 
     gruppo = _gruppo_da_modificare(request)
     if file.size > 5 * 1024 * 1024:
         raise HttpError(400, "Il logo è troppo grande: al massimo 5 MB.")
     try:
-        immagine = Image.open(file)
-        immagine.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as errore:
-        raise HttpError(400, "Carica un'immagine PNG o JPEG.") from errore
+        immagine = apri(file, "Carica un'immagine PNG o JPEG.", lato=600)
+    except ValidationError as errore:
+        raise HttpError(400, " ".join(errore.messages)) from errore
     immagine = immagine.convert("RGBA")
     immagine.thumbnail((600, 600))
     buffer = io.BytesIO()

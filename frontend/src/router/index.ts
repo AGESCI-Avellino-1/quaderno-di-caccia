@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { titoloPagina } from '@/navigazione/menu'
 import { eliminaScadute } from '@/offline/buste'
 import * as cassaforte from '@/sicurezza/cassaforte'
+import { chiudiSessione, daChiudere } from '@/sicurezza/sessioneDaChiudere'
 import { controllaRevoca } from '@/sicurezza/dispositivo'
 import { useSessioneStore } from '@/stores/sessione'
 import { useSitoStore } from '@/stores/sito'
@@ -737,6 +738,9 @@ const router = createRouter({
 
 let inizializzata = false
 
+// Readable while the session of who left this device is still to be closed: nothing of an account.
+const SENZA_ACCOUNT = new Set(['accesso', 'informazioni', 'privacy', 'termini'])
+
 router.beforeEach(async (verso) => {
   if (!inizializzata) {
     await cassaforte.inizializza() // also wipes data past the offline expiry (DEC-97)
@@ -747,12 +751,21 @@ router.beforeEach(async (verso) => {
   }
   // Data just wiped (revocation, expiry, wrong PINs): to the login page, saying why.
   const motivo = cassaforte.ultimoMotivo.value
-  if (motivo && motivo !== 'uscita') {
+  if (motivo) {
     cassaforte.ultimoMotivo.value = null
     useSessioneStore().dimentica()
-    if (verso.name !== 'accesso' || verso.query.motivo !== motivo) {
+    if (motivo !== 'uscita' && (verso.name !== 'accesso' || verso.query.motivo !== motivo)) {
       return { name: 'accesso', query: { motivo } }
     }
+  }
+  // The session of who left this device is still open on the server (no network, for example):
+  // nobody is logged in until it is closed. The address asked for is kept, it may be a link
+  // from an email. When these lines have just sent here, it is not worth another wait.
+  const appenaProvato = verso.name === 'accesso' && !!verso.redirectedFrom && daChiudere.value
+  if (appenaProvato || !(await chiudiSessione())) {
+    useSessioneStore().dimentica()
+    if (SENZA_ACCOUNT.has(String(verso.name))) return true
+    return { name: 'accesso', query: { prossima: verso.fullPath } }
   }
   // Locked vault: nothing (not even the cached profile) is readable before unlocking.
   if (cassaforte.stato.value === 'bloccata') {

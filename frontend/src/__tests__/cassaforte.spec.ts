@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { leggiDallaCache, salvaInCache } from '@/offline/cache'
-import type { DatabaseQdc } from '@/offline/db'
+import { SESSIONE_DA_CHIUDERE, type DatabaseQdc } from '@/offline/db'
 import type { creaPasskeyDiSblocco } from '@/sicurezza/biometria'
 import * as cassaforte from '@/sicurezza/cassaforte'
 import { avvolgi, casuali, chiaveDaPin, svolgi } from '@/sicurezza/cripto'
@@ -120,7 +120,8 @@ describe('cassaforte', () => {
     expect(cancellazioni).toEqual(['tentativi'])
     expect(cassaforte.stato.value).toBe('da_configurare')
     expect(await database.cache.count()).toBe(0)
-    expect(await database.meta.count()).toBe(0)
+    // Only the mark of the session to close (no server here); the device id is gone.
+    expect(await database.meta.toCollection().primaryKeys()).toEqual([SESSIONE_DA_CHIUDERE])
   })
 
   it('un PIN giusto azzera i tentativi', async () => {

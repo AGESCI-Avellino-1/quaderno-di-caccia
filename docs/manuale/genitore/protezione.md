@@ -54,6 +54,9 @@ restano sul server. Rientri con email e password (o con il codice via email) e s
 nuovo PIN.
 :::
 
+Se esci o sbagli il PIN 5 volte mentre sei senza rete, per rientrare serve internet: quando
+l'hai di nuovo, nella pagina di accesso tocca **Riprova**.
+
 Se non usi il telefono con la rete per 14 giorni, la copia si cancella da sola: alla
 prossima apertura rientri e la scarichi di nuovo.
 

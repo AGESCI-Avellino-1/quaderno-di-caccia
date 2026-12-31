@@ -5,6 +5,21 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.37.1 — 31 dicembre 2026
+
+### Novità
+
+**Correzioni di sicurezza**: consigliamo a tutti i gruppi di aggiornare appena possibile.
+
+**Uscire dall'app**: se esci, o sbagli il PIN 5 volte, mentre il telefono è senza rete, per rientrare serve internet. La pagina di accesso lo dice, con il pulsante **Riprova**.
+
+**Immagini**: si caricano JPEG, PNG e WebP. GIF, BMP e TIFF non si caricano più, e nemmeno le immagini con una risoluzione troppo alta. Le foto dei telefoni vanno bene come prima.
+
+### Aggiornare
+
+- Niente da fare a mano.
+- L'app usa al massimo 2 GB di memoria e l'invio delle email 1 GB. Se il server ne ha meno di 4 GB o vuoi altri limiti, cambia `QDC_MEMORIA_WEB` e `QDC_MEMORIA_POSTA` in `.env`.
+
 ## 2.37.0 — 31 dicembre 2026
 
 ### Novità

@@ -10,6 +10,7 @@ import CampoPassword from '@/components/CampoPassword.vue'
 import { useErrore } from '@/composables/useErrore'
 import { MESSAGGI_CANCELLAZIONE, protetta, type MotivoCancellazione } from '@/sicurezza/cassaforte'
 import { ricollegaDispositivo } from '@/sicurezza/dispositivo'
+import { daChiudere } from '@/sicurezza/sessioneDaChiudere'
 import { useSessioneStore } from '@/stores/sessione'
 
 type Modo = 'password' | 'codice'
@@ -35,6 +36,12 @@ const motivo = route.query.motivo as MotivoCancellazione | undefined
 const avviso = ref<string | null>((motivo && MESSAGGI_CANCELLAZIONE[motivo]) || null)
 
 const passkeyDisponibile = typeof window !== 'undefined' && 'PublicKeyCredential' in window
+
+// The router tries again to close the session of before, then goes on to the page asked for.
+const riprova = () =>
+  esegui(async () => {
+    await router.replace(typeof route.query.prossima === 'string' ? route.query.prossima : '/')
+  })
 
 async function dopoRisposta(risposta: SessioneAllauth | undefined) {
   if (!risposta) return
@@ -87,7 +94,7 @@ const passkey = () =>
     }),
   ).then(dopoRisposta)
 const provider = (nome: 'google' | 'apple') =>
-  allauth.accediConProvider(nome, `${window.location.origin}/`)
+  esegui(() => allauth.accediConProvider(nome, `${window.location.origin}/`))
 </script>
 
 <template>
@@ -96,7 +103,24 @@ const provider = (nome: 'google' | 'apple') =>
     <div v-if="errore" class="alert theme-danger" role="alert">{{ errore }}</div>
     <div v-if="avviso" class="alert theme-info" role="status">{{ avviso }}</div>
 
-    <form v-if="secondoFattore" class="vstack gap-3" @submit.prevent="confermaTotp">
+    <div v-if="daChiudere" class="alert theme-warning" role="alert">
+      <div>
+        <p>
+          Prima di un nuovo accesso l’app deve chiudere sul server quello di prima, e adesso non ci
+          riesce. Controlla di avere internet e riprova.
+        </p>
+        <button
+          type="button"
+          class="btn btn-solid theme-primary"
+          :disabled="inCorso"
+          @click="riprova"
+        >
+          {{ inCorso ? 'Un momento…' : 'Riprova' }}
+        </button>
+      </div>
+    </div>
+
+    <form v-else-if="secondoFattore" class="vstack gap-3" @submit.prevent="confermaTotp">
       <template v-if="conCodiceDiRecupero">
         <label class="form-label mb-0" for="recupero">Codice di recupero</label>
         <input id="recupero" v-model="codice" class="form-control" autocomplete="off" required />

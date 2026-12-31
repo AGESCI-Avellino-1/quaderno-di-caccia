@@ -113,7 +113,8 @@ const testo = (valore: RispostaScheda | undefined) =>
             {{ d.testo }}<span v-if="d.obbligatoria"> *</span>
           </label>
           <div class="small fg-2 mb-1">
-            Va bene una foto qualsiasi: l'app la prepara per BuonaCaccia (JPG, al massimo 1 MB).
+            Va bene una foto del telefono o una schermata (JPEG, PNG o WebP): l'app la prepara per
+            BuonaCaccia.
             <template v-if="iscrizione.foto">
               Già caricata: <a :href="fileFotoBC(iscrizione.id)">guarda la foto</a>.
             </template>
@@ -121,7 +122,7 @@ const testo = (valore: RispostaScheda | undefined) =>
           <input
             :id="`foto-${iscrizione.id}`"
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             class="form-control form-control-sm"
             :disabled="inCorso"
             @change="foto"

@@ -131,6 +131,7 @@ deploy/, compose.*.yml, scripts/   Docker, reverse proxy  ─┘
 | 5 wrong PINs → everything wiped; lock after 5 minutes of inactivity | `cassaforte.ts`, `composables/useBloccoAutomatico.ts` |
 | Device registered on the server, its id in the server-side session | `backend/apps/dispositivi` |
 | Revocation by the owner or a capogruppo (DEC-23): the session is deleted; at start-up the app asks `/dispositivi/{id}/stato` (no login needed) and wipes itself | `dispositivi/api.py`, `sicurezza/dispositivo.ts` |
+| Leaving the device (logout, 5 wrong PINs, expiry) also ends the server session, now or as soon as the network is back: a mark in `meta`, no login starts before | `sicurezza/sessioneDaChiudere.ts` |
 | Offline window: every answer carries `X-QdC-Offline-Fino-Al` (last contact + `QDC_OFFLINE_GIORNI`, default 14); past it the data is wiped at start-up | `dispositivi/middleware.py`, `sicurezza/collegamenti.ts` |
 | Another account logging in on the same device wipes the previous one's data | `stores/sessione.ts` |
 | The permissions changed (`impronta_permessi` in `/io`, `permessi/impronta.py`): the cache is emptied before anything shows, never the queue (DEC-594) | `stores/sessione.ts` |

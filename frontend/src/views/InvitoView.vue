@@ -44,7 +44,7 @@ async function registrati() {
 }
 
 const provider = (nome: 'google' | 'apple') =>
-  allauth.accediConProvider(nome, `${window.location.origin}/`)
+  esegui(() => allauth.accediConProvider(nome, `${window.location.origin}/`))
 </script>
 
 <template>

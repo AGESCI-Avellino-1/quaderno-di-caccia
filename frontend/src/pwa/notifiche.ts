@@ -72,12 +72,13 @@ export async function disattiva(): Promise<void> {
   await iscrizione.unsubscribe()
 }
 
-/** On logging out, before the session goes; the server would end it by itself anyway. */
+/** On leaving this device: only this browser, also offline. On the server the subscription ends
+ * with the session. */
 export async function dimenticaIscrizione(): Promise<void> {
   try {
-    await disattiva()
+    await (await iscrizioneDelBrowser())?.unsubscribe()
   } catch {
-    // Offline or already gone: it ends with the session on the server.
+    // Already gone.
   }
 }
 

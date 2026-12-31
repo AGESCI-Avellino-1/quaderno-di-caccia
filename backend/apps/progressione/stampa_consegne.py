@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import date
 from xml.sax.saxutils import escape
 
-from PIL import Image as Immagine
+from django.core.exceptions import ValidationError
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.platypus import (
@@ -20,6 +20,7 @@ from reportlab.platypus import (
 )
 
 from apps.anagrafica.models import Appartenenza, RuoloAppartenenza
+from apps.core.immagini import apri
 from apps.core.stampa import decora_pagina, intestazione
 from apps.organizzazione.elenco_incarichi import LARGHEZZA, SEZIONE, TESTATA, TESTO, TITOLO
 from apps.organizzazione.models import Gruppo, Unita
@@ -125,9 +126,10 @@ def _immagini(voci: list[consegne.Voce]) -> dict[str, bytes]:
     uscita = {}
     for d in DistintivoPP.objects.filter(chiave__in={v.chiave for v in voci}).exclude(immagine=""):
         try:
-            with d.immagine.open("rb") as file, Immagine.open(file) as immagine:
+            with d.immagine.open("rb") as file:
+                immagine = apri(file, "Immagine non leggibile.", lato=PIXEL_IMMAGINE)
                 ridotta = immagine.convert("RGBA")
-        except OSError:
+        except OSError, ValidationError:
             continue
         ridotta.thumbnail((PIXEL_IMMAGINE, PIXEL_IMMAGINE))
         png = io.BytesIO()

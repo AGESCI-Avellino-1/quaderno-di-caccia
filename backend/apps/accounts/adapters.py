@@ -2,10 +2,12 @@
 that already exists without a person is linked by the same invitation (DEC-575)."""
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.contrib.auth import update_session_auth_hash
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.http import HttpResponseRedirect
 from django.utils import timezone
 
 from .models import Invito
@@ -192,6 +194,12 @@ class AccountAdapter(DefaultAccountAdapter):
 
 
 class SocialAccountAdapter(DefaultSocialAccountAdapter):
+    def pre_social_login(self, request, sociallogin) -> None:
+        """Google and Apple are each person's own: never while using the app as someone else
+        (DEC-167). The middleware already refuses these addresses; this holds if they change."""
+        if getattr(request, "impersonatore", None) is not None:
+            raise ImmediateHttpResponse(HttpResponseRedirect("/"))
+
     def is_open_for_signup(self, request, sociallogin) -> bool:
         """Only with the invited address, as for the sign-up with a password (DEC-575)."""
         invito = invito_in_sessione(request)

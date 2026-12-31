@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.anagrafica.models import Persona
 from apps.core.anno import AnnoAssociativo
+from apps.core.immagini import apri
 
 from .models import ModuloPrivacy, PrivacyFirmata, ScadenzaPrivacy, StatoFirmata, TipoModulo
 
@@ -153,14 +154,12 @@ def unisci_foto(immagini: list[bytes]) -> bytes:
     them, reduced, without metadata."""
     import io
 
-    from PIL import Image, ImageOps
-
     pagine = []
     for contenuto in immagini:
-        with Image.open(io.BytesIO(contenuto)) as originale:
-            pagina = ImageOps.exif_transpose(originale).convert("RGB")
-            pagina.thumbnail((LATO, LATO))
-            pagine.append(pagina)
+        foto = apri(io.BytesIO(contenuto), "Non riesco a leggere una delle foto.", lato=LATO)
+        pagina = foto.convert("RGB")
+        pagina.thumbnail((LATO, LATO))
+        pagine.append(pagina)
     uscita = io.BytesIO()
     pagine[0].save(uscita, "PDF", resolution=150, save_all=True, append_images=pagine[1:])
     return uscita.getvalue()
@@ -182,10 +181,7 @@ def carica_firmata(persona: Persona, file: list[bytes], utente) -> PrivacyFirmat
     elif all(f.startswith((JPEG, PNG)) for f in file):
         if len(file) > FOTO_MASSIME:
             raise ValidationError(f"Al massimo {FOTO_MASSIME} foto, una per pagina.")
-        try:
-            contenuto = unisci_foto(file)
-        except OSError as errore:
-            raise ValidationError("Non riesco a leggere una delle foto.") from errore
+        contenuto = unisci_foto(file)
     else:
         raise ValidationError("Il modulo firmato va caricato come un PDF o come foto JPEG o PNG.")
     firmata = PrivacyFirmata(persona=persona, tipo=tipo_richiesto(persona), caricata_da=utente)

@@ -26,9 +26,10 @@ import requests
 from django.core.files.base import ContentFile
 from django.db import close_old_connections, transaction
 from django.utils import timezone
-from PIL import Image, ImageOps
+from PIL import Image
 
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
+from apps.core.immagini import FORMATI, apri
 from apps.organizzazione.models import Branca, TipoUnita
 from apps.scoutshop.sito import API, INTESTAZIONI, PAUSA
 
@@ -419,8 +420,9 @@ def _scarica(url: str) -> bytes:
 
 def ricodifica(contenuto: bytes) -> bytes:
     """A small WebP, transparency kept, metadata dropped."""
-    with Image.open(io.BytesIO(contenuto), formats=["JPEG", "PNG", "WEBP", "GIF"]) as aperta:
-        immagine = ImageOps.exif_transpose(aperta).convert("RGBA")
+    immagine = apri(
+        io.BytesIO(contenuto), "Immagine non leggibile.", lato=LATO, formati=(*FORMATI, "GIF")
+    ).convert("RGBA")
     immagine.thumbnail((LATO, LATO), Image.Resampling.LANCZOS)
     uscita = io.BytesIO()
     immagine.save(uscita, "WEBP", quality=82, method=6)

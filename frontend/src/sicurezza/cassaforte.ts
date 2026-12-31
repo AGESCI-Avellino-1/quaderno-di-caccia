@@ -27,6 +27,7 @@ import {
   type Cifrato,
 } from './cripto'
 import { creaPasskeyDiSblocco, dimenticaCredenziale, leggiSegreto } from './biometria'
+import { chiudiSessione } from './sessioneDaChiudere'
 import {
   cancellaTutto,
   db as dbPredefinito,
@@ -34,6 +35,7 @@ import {
   type ConfigurazioneProtezione,
   type DatabaseQdc,
 } from '@/offline/db'
+import { dimenticaIscrizione } from '@/pwa/notifiche'
 
 export type StatoCassaforte = 'da_configurare' | 'solo_online' | 'bloccata' | 'sbloccata'
 export type MotivoCancellazione = 'revocato' | 'scaduto' | 'tentativi' | 'altro_account' | 'uscita'
@@ -71,6 +73,10 @@ export const MESSAGGI_CANCELLAZIONE: Record<MotivoCancellazione, string> = {
     "Hai effettuato l'accesso con un altro account: i dati del precedente sono stati cancellati.",
   uscita: 'Sei uscito: i dati salvati su questo dispositivo sono stati cancellati.',
 }
+
+/** Who leaves this device leaves the server too. Not `revocato` (already closed there) nor
+ * `altro_account` (the session is the one of who has just logged in). */
+const CHIUDONO_LA_SESSIONE = new Set<MotivoCancellazione>(['uscita', 'tentativi', 'scaduto'])
 
 export const EVENTO_CANCELLAZIONE = 'qdc:dati-cancellati'
 
@@ -126,8 +132,14 @@ export async function cancella(motivo: MotivoCancellazione): Promise<void> {
   const passkey = vecchiaPasskey()
   chiaveDati = null
   configurazione = undefined
-  if (motivo === 'uscita') await svuotaDatiLocali(database)
-  else await cancellaTutto(database)
+  const conSessione = CHIUDONO_LA_SESSIONE.has(motivo)
+  if (motivo === 'uscita') await svuotaDatiLocali(database, conSessione)
+  else await cancellaTutto(database, conSessione)
+  if (conSessione) {
+    // Not awaited: the wipe is done, and the router waits for the answer.
+    void chiudiSessione(database)
+    void dimenticaIscrizione()
+  }
   aggiornaStato()
   ultimoMotivo.value = motivo
   // An old unlock passkey would stay in the manager; a login passkey still lets you in.

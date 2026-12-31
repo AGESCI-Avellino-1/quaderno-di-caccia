@@ -12,7 +12,8 @@ from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.db import transaction
 from ninja import Schema
-from PIL import Image, UnidentifiedImageError
+
+from apps.core.immagini import apri
 
 from .models import AnimaleSquadriglia
 
@@ -104,14 +105,9 @@ def pulisci_svg(contenuto: bytes) -> bytes:
 
 def _ricodifica(file) -> bytes:
     """PNG or JPEG rewritten by Pillow as a PNG: nothing but the pixels is left."""
-    try:
-        immagine = Image.open(file)
-        if immagine.format not in ("PNG", "JPEG"):
-            raise UnidentifiedImageError
-        immagine.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as errore:
-        raise ValidationError("Carica un'immagine SVG, PNG o JPEG.") from errore
-    immagine = immagine.convert("RGBA")
+    immagine = apri(
+        file, "Carica un'immagine SVG, PNG o JPEG.", lato=LATO_MASSIMO, formati=("JPEG", "PNG")
+    ).convert("RGBA")
     immagine.thumbnail((LATO_MASSIMO, LATO_MASSIMO))
     uscita = io.BytesIO()
     immagine.save(uscita, "PNG", optimize=True)

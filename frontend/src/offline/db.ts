@@ -4,7 +4,8 @@
  * - `coda`: writes made offline, replayed in order with their Idempotency-Key.
  * - `cache`: last server answer per read, shown when the network is missing.
  * - `protezione`: the vault configuration (wrapped keys, attempts, offline expiry).
- * - `meta`: non-personal facts about this device (its id on the server).
+ * - `meta`: non-personal facts about this device (its id on the server, whether its session is
+ *   still to be closed).
  * - `buste`, `scansioni`: the envelopes for the hospital, with the moment they go, and their
  *   scans (DEC-595, offline/buste.ts).
  *
@@ -108,20 +109,39 @@ export class DatabaseQdc extends Dexie {
 
 export const db = new DatabaseQdc()
 
-/** Logout: forget the data and the vault, keep the device id (same phone, same device). The
- * totem images kept on the device go too (DEC-453). */
-export async function svuotaDatiLocali(database: DatabaseQdc = db): Promise<void> {
+/** In `meta`: the server session of who left this device has to be closed (DEC-97,
+ * sicurezza/sessioneDaChiudere.ts). */
+export const SESSIONE_DA_CHIUDERE = 'sessione_da_chiudere'
+
+/** Data and mark in one transaction: closing the app halfway never leaves one without the other. */
+async function svuota(
+  database: DatabaseQdc,
+  { ancheMeta = false, chiudiSessione = false },
+): Promise<void> {
+  const { coda, cache, buste, scansioni, protezione, meta } = database
   await Promise.all([
-    database.coda.clear(),
-    database.cache.clear(),
-    database.buste.clear(),
-    database.scansioni.clear(),
-    database.protezione.clear(),
+    database.transaction('rw', [coda, cache, buste, scansioni, protezione, meta], async () => {
+      await Promise.all([coda, cache, buste, scansioni, protezione].map((t) => t.clear()))
+      if (ancheMeta) await meta.clear()
+      if (chiudiSessione) await meta.put({ chiave: SESSIONE_DA_CHIUDERE, valore: '1' })
+    }),
     svuotaImmaginiTotem(),
   ])
 }
 
+/** Logout: forget the data and the vault, keep the device id (same phone, same device). The
+ * totem images kept on the device go too (DEC-453). */
+export async function svuotaDatiLocali(
+  database: DatabaseQdc = db,
+  chiudiSessione = false,
+): Promise<void> {
+  await svuota(database, { chiudiSessione })
+}
+
 /** Revocation or expiry: nothing of this account must remain. */
-export async function cancellaTutto(database: DatabaseQdc = db): Promise<void> {
-  await Promise.all([svuotaDatiLocali(database), database.meta.clear()])
+export async function cancellaTutto(
+  database: DatabaseQdc = db,
+  chiudiSessione = false,
+): Promise<void> {
+  await svuota(database, { ancheMeta: true, chiudiSessione })
 }

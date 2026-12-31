@@ -8,6 +8,8 @@ from .models import AnimaleSquadriglia, Gruppo, Incarico, Squadriglia, TipoIncar
 @admin.register(Gruppo)
 class GruppoAdmin(admin.ModelAdmin):
     list_display = ["denominazione", "ordinale", "zona", "regione"]
+    # Uploaded in the app only, where the image is checked and re-encoded.
+    exclude = ["logo"]
 
 
 @admin.register(Unita)

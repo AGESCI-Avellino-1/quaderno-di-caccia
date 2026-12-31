@@ -24,6 +24,8 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-qdc}-backend
     pull_policy: never
     restart: unless-stopped
+    # Past this a worker ends and gunicorn starts it again: the database never runs out of memory.
+    mem_limit: ${QDC_MEMORIA_WEB:-2g}
     env_file: .env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-qdc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-qdc}
@@ -62,6 +64,7 @@ services:
     image: ${COMPOSE_PROJECT_NAME:-qdc}-backend
     pull_policy: never
     restart: unless-stopped
+    mem_limit: ${QDC_MEMORIA_POSTA:-1g}
     env_file: .env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-qdc}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-qdc}

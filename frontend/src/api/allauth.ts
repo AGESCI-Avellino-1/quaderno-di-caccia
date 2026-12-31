@@ -7,6 +7,8 @@
  */
 import { startAuthentication, startRegistration } from '@simplewebauthn/browser'
 
+import { primaDiAccedere } from '@/sicurezza/sessioneDaChiudere'
+
 import { ErroreApi, leggiCookie, richiesta } from './http'
 
 const BASE = '/_allauth/browser/v1'
@@ -66,6 +68,8 @@ async function oRiautentica<T>(chiamataProtetta: () => Promise<T>): Promise<T> {
 
 /** allauth answers 401 for "not authenticated (yet)": that is a state, not an error. */
 async function chiamata(percorso: string, metodo = 'GET', corpo?: unknown) {
+  // Every POST here is a step of a login or a sign-up.
+  if (metodo === 'POST') await primaDiAccedere()
   try {
     return await richiesta<SessioneAllauth>(`${BASE}${percorso}`, { metodo, corpo })
   } catch (errore) {
@@ -81,7 +85,6 @@ export const allauth = {
   accedi: (email: string, password: string) => chiamata('/auth/login', 'POST', { email, password }),
   richiediCodice: (email: string) => chiamata('/auth/code/request', 'POST', { email }),
   confermaCodice: (code: string) => chiamata('/auth/code/confirm', 'POST', { code }),
-  esci: () => chiamata('/auth/session', 'DELETE'),
   /** Headless signup takes a single "password" field (allauth SignupInput). */
   registrati: (email: string, password: string) =>
     chiamata('/auth/signup', 'POST', { email, password }),
@@ -97,7 +100,8 @@ export const allauth = {
    * Google / Apple (DEC-22). The browser flow is a full-page form POST: allauth redirects
    * to the provider and back to `callbackUrl` with the session already set.
    */
-  accediConProvider(provider: 'google' | 'apple', callbackUrl: string) {
+  async accediConProvider(provider: 'google' | 'apple', callbackUrl: string) {
+    await primaDiAccedere()
     const modulo = document.createElement('form')
     modulo.method = 'POST'
     modulo.action = `${BASE}/auth/provider/redirect`
@@ -120,6 +124,7 @@ export const allauth = {
 
   /** Passkey login (DEC-22). */
   async accediConPasskey() {
+    await primaDiAccedere() // the challenge is kept in the session too
     const opzioni = await richiesta<{ data: { request_options: { publicKey: unknown } } }>(
       `${BASE}/auth/webauthn/login`,
     )

@@ -14,7 +14,7 @@ import { controllaBuste } from '@/offline/buste'
 import { leggiConCache, leggiDallaCache, salvabile, svuotaCache } from '@/offline/cache'
 import * as cassaforte from '@/sicurezza/cassaforte'
 import { impostaImpersonazione } from '@/sicurezza/impersonazione'
-import { dimenticaIscrizione } from '@/pwa/notifiche'
+import { chiudiSessione } from '@/sicurezza/sessioneDaChiudere'
 
 /** The fingerprint of the permissions the copies on this device were made with. */
 async function improntaSalvata(): Promise<string | undefined> {
@@ -44,6 +44,11 @@ export const useSessioneStore = defineStore('sessione', () => {
 
   async function carica() {
     try {
+      // Who left this device is out, even if the server has not been told yet.
+      if (!(await chiudiSessione())) {
+        profilo.value = null
+        return
+      }
       let sessione = null
       try {
         sessione = await allauth.sessione()
@@ -109,14 +114,10 @@ export const useSessioneStore = defineStore('sessione', () => {
     }
   }
 
+  /** The session on the server ends with the data here, or as soon as the network is back. */
   async function esci() {
-    try {
-      await dimenticaIscrizione()
-      await allauth.esci()
-    } finally {
-      dimentica()
-      await cassaforte.cancella('uscita')
-    }
+    dimentica()
+    await cassaforte.cancella('uscita')
   }
 
   // Branch colours (DEC-72): <html data-branca="eg"> switches the CSS variables.

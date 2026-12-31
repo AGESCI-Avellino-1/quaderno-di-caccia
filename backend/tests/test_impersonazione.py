@@ -111,6 +111,8 @@ def test_account_e_scelte_personali_sono_bloccati(capogruppo, genitore, ragazza)
             content_type="application/json",
         ),
         client.get("/admin/"),
+        client.get("/accounts/google/login/callback/"),
+        client.get("/accounts/apple/login/callback/finish/"),
         _inizia(client, ragazza),  # never nested
     ]
     for risposta in bloccate:
@@ -118,6 +120,21 @@ def test_account_e_scelte_personali_sono_bloccati(capogruppo, genitore, ragazza)
         assert risposta.json()["codice"] == "impersonazione"
     # Reading the allauth session is fine (the PWA does it at start-up).
     assert client.get("/_allauth/browser/v1/auth/session").status_code == 200
+
+
+def test_google_e_apple_solo_per_se(rf, capo, genitore):
+    """The second check, on its own: the middleware refuses these addresses before it."""
+    from allauth.core.exceptions import ImmediateHttpResponse
+
+    from apps.accounts.adapters import SocialAccountAdapter
+
+    richiesta = rf.get("/")
+    richiesta.user, richiesta.impersonatore = genitore.utente, capo.utente
+    with pytest.raises(ImmediateHttpResponse) as rifiuto:
+        SocialAccountAdapter(richiesta).pre_social_login(richiesta, None)
+    assert rifiuto.value.response["Location"] == "/"
+    richiesta.impersonatore = None
+    SocialAccountAdapter(richiesta).pre_social_login(richiesta, None)
 
 
 def test_chi_non_puo_riceve_403(capo, estraneo, altro_capo, ragazza):

@@ -74,7 +74,8 @@ describe('IscrizioneView', () => {
     await vista.get('#acc-email').setValue('luigi@example.invalid')
     await vista.get('#acc-password').setValue('una-password-lunga')
     await vista.get('form').trigger('submit')
-    await flushPromises()
+    // A sign-up reads the local database first: more than one turn.
+    await vi.waitFor(() => expect(vista.text()).toContain('Richiesta inviata'))
 
     expect(chiamate[0]).toMatchObject({ url: '/api/v1/iscrizione/abcd2345', metodo: 'POST' })
     expect(chiamate[0]!.corpo).toMatchObject({ nome: 'Marta', email: '', genitore_nome: 'Luigi' })

@@ -46,7 +46,7 @@ la specialità da approfondire) e a volte una foto.
 
 1. In **Scheda dell'evento** rispondi alle domande. Quelle con l'asterisco sono
    obbligatorie.
-2. Per la foto scegli una foto qualsiasi di tuo figlio: l'app la prepara da sola per
+2. Per la foto scegli una foto di tuo figlio (JPEG, PNG o WebP): l'app la prepara da sola per
    BuonaCaccia. Se nella sua scheda c'è già la foto, tocca **Usa la foto profilo**.
 3. Tocca **Salva le risposte**. Puoi salvare anche a metà e tornare dopo: sopra le domande
    vedi cosa manca.

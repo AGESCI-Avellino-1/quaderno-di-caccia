@@ -15,6 +15,7 @@ from django.utils import timezone
 from apps.anagrafica.models import Appartenenza, Persona, RuoloAppartenenza
 from apps.anagrafica.servizi import livello_formazione
 from apps.core.anno import AnnoAssociativo
+from apps.core.immagini import apri
 from apps.eventi.models import Evento, Livello, Partecipazione, StatoPartecipazione
 from apps.iscrizioni.models import DIMENSIONE_MASSIMA, tipo_file
 from apps.organizzazione.models import BRANCA_DEL_TIPO, Branca, Unita
@@ -867,16 +868,9 @@ def risposte_mancanti(iscrizione: IscrizioneBuonaCaccia) -> list[str]:
 def prepara_foto(file) -> bytes:
     """Any photo → a JPEG of at most 1 MB, ready for BuonaCaccia (DEC-162). Turned the
     right way up; the metadata (place, phone) are dropped."""
-    from PIL import Image, ImageOps, UnidentifiedImageError
-
     if file.size > 3 * DIMENSIONE_MASSIMA:
         raise ValidationError("La foto è troppo grande: al massimo 30 MB.")
-    try:
-        immagine = ImageOps.exif_transpose(Image.open(file))
-        immagine.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as errore:
-        raise ValidationError("Carica una foto (JPEG, PNG o WebP).") from errore
-    immagine = immagine.convert("RGB")
+    immagine = apri(file, "Carica una foto (JPEG, PNG o WebP).", lato=2048).convert("RGB")
     for lato in (2048, 1600, 1280, 1024, 800):
         copia = immagine.copy()
         copia.thumbnail((lato, lato))

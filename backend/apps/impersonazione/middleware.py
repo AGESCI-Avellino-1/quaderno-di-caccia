@@ -27,6 +27,7 @@ BLOCCATE = [
     (None, re.compile(r"^/mailpit(/|$)")),  # everyone's login codes (DEC-249)
     ("scrittura", re.compile(r"^/api/v1/inviti/accetta$")),  # links an account (DEC-575)
     ("scrittura", re.compile(r"^/_allauth/")),
+    (None, re.compile(r"^/accounts/")),  # the way back from Google and Apple (DEC-22)
     (None, re.compile(r"^/api/v1/dispositivi(?!/[^/]+/stato$)")),  # devices, PIN
     (None, re.compile(r"^/api/v1/calendario(/rigenera)?$")),  # the secret feed address
     ("scrittura", re.compile(r"^/api/v1/persone/\d+/visibilita-genitori$")),  # DEC-26

@@ -2,17 +2,20 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 31/12/2026 (ultima versione: v2.38.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 01/01/2027 (ultima versione: v2.38.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
 
 ### Issue aperte
 
-| Issue                                                                      | Titolo                                                      | Tipo     | Impatto | Difficoltà | Status |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------- | -------- | ------- | ---------- | ------ |
-| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole | Funzione | Alto    | Alta       | VER    |
-| [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte                      | Difetto  | Alto    | Alta       | VER    |
+| Issue                                                                      | Titolo                                                                    | Tipo     | Impatto | Difficoltà | Status |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
+| [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
+| [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte                                    | Difetto  | Alto    | Alta       | VER    |
+| [#239](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/239) | Aggiornamento automatico all'avvio, messaggi importanti e versione minima | Funzione | Alto    | Media      | VAL    |
+
+**#239. Aggiornamento automatico** (maintainer, 01/01/2027; valutata il 01/01). Decisioni in DEC-609…DEC-611. In attesa dell'ok per lo sviluppo.
 
 **#232. Correzioni di sicurezza, seconda parte** (maintainer, 31/12; sviluppate il 31/12, nella v2.38.0; DEC-599…DEC-608): da una revisione interna. Le novità per chi usa l'app sono in `CHANGELOG.md`.
 

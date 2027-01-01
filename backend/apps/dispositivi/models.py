@@ -51,6 +51,8 @@ class Dispositivo(ModelloTracciato):
     )
     nome = models.CharField(max_length=80, help_text="Es. «iPhone di Laura».")
     user_agent = models.CharField(max_length=300, blank=True)
+    # As the app said it at its last request (DEC-611); empty: older than it says.
+    versione_app = models.CharField(max_length=20, blank=True, default="")
     solo_online = models.BooleanField(
         default=False, help_text="Non tiene dati: senza PIN, funziona solo con la rete."
     )

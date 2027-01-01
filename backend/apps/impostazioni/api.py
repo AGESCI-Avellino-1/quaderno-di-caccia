@@ -7,14 +7,14 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.http import FileResponse
 from django.utils import timezone
-from ninja import File, Router, Schema, UploadedFile
+from ninja import File, Router, Schema, Status, UploadedFile
 from ninja.errors import HttpError
 
 from apps.core.anno import AnnoAssociativo
 from apps.organizzazione.models import Gruppo
 from apps.permessi import policy
 
-from . import avvisi_capigruppo, blocchi, gmail, segreti
+from . import avvisi_capigruppo, blocchi, gmail, messaggi, segreti
 from .catalogo_email import GRUPPO_DI
 from .models import (
     MESSAGGIO_MANUTENZIONE,
@@ -23,7 +23,7 @@ from .models import (
     ModoInvio,
     SicurezzaSmtp,
 )
-from .versione import versione_server
+from .versione import VERSIONE_MINIMA, inferiore, versione_app, versione_server
 
 router = Router(tags=["impostazioni"])
 
@@ -46,6 +46,9 @@ class SitoOut(Schema):
     # Maintenance (DEC-268): the PWA shows the message, the login page too.
     manutenzione: bool = False
     messaggio_manutenzione: str = ""
+    # The app asking is older than the minimum version (DEC-611). Only yes or no: the version
+    # is not told to who has no account.
+    da_aggiornare: bool = False
     # Days before a closed banner suggesting to install the app shows again (DEC-283).
     banner_installazione_giorni: int = 14
     # The version on this server: [Release server], the Aggiorna button (DEC-380).
@@ -78,10 +81,56 @@ def _sito() -> dict:
     }
 
 
+# For the apps that do not say their version (DEC-611).
+MESSAGGIO_APP_VECCHIA = (
+    "È uscita una versione nuova dell'app. Premi «Aggiorna» in fondo a questa pagina. "
+    "Se non vedi il pulsante, chiudi del tutto l'app e riaprila."
+)
+
+
 @router.get("/sito", response=SitoOut, auth=None)
 def sito(request):
     # Which release runs is for who has an account.
-    return {**_sito(), "versione": versione_server() if request.user.is_authenticated else ""}
+    risposta = {**_sito(), "versione": versione_server() if request.user.is_authenticated else ""}
+    versione = versione_app(request)
+    risposta["da_aggiornare"] = inferiore(versione, VERSIONE_MINIMA)
+    # The apps installed before they said their version know only the maintenance page, with
+    # its «Aggiorna» button: that is how they are told to update (DEC-611). Only here: no
+    # other endpoint refuses them, so the writes waiting offline can still leave. The real
+    # maintenance keeps its own message.
+    if not versione and not risposta["manutenzione"]:
+        risposta["manutenzione"] = True
+        risposta["messaggio_manutenzione"] = MESSAGGIO_APP_VECCHIA
+    return risposta
+
+
+class MessaggioOut(Schema):
+    codice: str
+    titolo: str
+    testo: str
+    link: str
+    testo_link: str
+
+
+def _altrui(request) -> bool:
+    """Acting as someone else, or only looking: their messages are theirs."""
+    return request.impersonatore is not None or request.visione is not None
+
+
+@router.get("/io/messaggi", response=list[MessaggioOut])
+def miei_messaggi(request):
+    """The important messages still to read (DEC-610)."""
+    if _altrui(request):
+        return []
+    return messaggi.da_leggere(request.auth)
+
+
+@router.post("/io/messaggi/{codice}/letto", response={204: None})
+def messaggio_letto(request, codice: str):
+    """«Ho capito»: for the person, on all their devices (DEC-610)."""
+    if not messaggi.segna_letto(request.auth, codice):
+        raise HttpError(404, "Messaggio non trovato.")
+    return Status(204, None)
 
 
 class ImpostazioniSitoIO(Schema):

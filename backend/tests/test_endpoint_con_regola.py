@@ -58,6 +58,9 @@ SENZA_REGOLA = {
     "GET /io/email": PROPRIO,
     "PUT /io/email": PROPRIO,
     "POST /io/email-propria": PROPRIO,
+    # Each message says whom it is for, with a rule of the policy (DEC-610).
+    "GET /io/messaggi": PROPRIO,
+    "POST /io/messaggi/{codice}/letto": PROPRIO,
     "PUT /push/preferenze": PROPRIO,
     "POST /push/iscrizioni": PROPRIO,
     "POST /push/iscrizioni/togli": PROPRIO,

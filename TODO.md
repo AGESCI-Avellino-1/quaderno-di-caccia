@@ -2,7 +2,7 @@
 
 Situazione delle [issue](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues) e delle
 [segnalazioni di sicurezza](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/security/advisories)
-su GitHub, aggiornata il 01/01/2027 (ultima versione: v2.38.0). Le cose ancora aperte del periodo di
+su GitHub, aggiornata il 01/01/2027 (ultima versione: v2.39.0). Le cose ancora aperte del periodo di
 sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 
 ## Da fare
@@ -13,9 +13,9 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | -------------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------- | ------- | ---------- | ------ |
 | [#184](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/184) | Pagare le quote con PayPal dentro l'app, registrate da sole               | Funzione | Alto    | Alta       | VER    |
 | [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte                                    | Difetto  | Alto    | Alta       | VER    |
-| [#239](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/239) | Aggiornamento automatico all'avvio, messaggi importanti e versione minima | Funzione | Alto    | Media      | WIP    |
+| [#239](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/239) | Aggiornamento automatico all'avvio, messaggi importanti e versione minima | Funzione | Alto    | Media      | VER    |
 
-**#239. Aggiornamento automatico** (maintainer, 01/01/2027; valutata il 01/01). Decisioni in DEC-609…DEC-611. In sviluppo dal 01/01.
+**#239. Aggiornamento automatico** (maintainer, 01/01/2027; valutata il 01/01). Decisioni in DEC-609…DEC-611. Sviluppata il 01/01, nella v2.39.0, in produzione dallo stesso giorno. Provata con la 2.38 vera e una versione successiva in Chromium e WebKit, non su un iPhone. La versione minima e i messaggi (`impostazioni/versione.py`, `messaggi.py`) si decidono a ogni release.
 
 **#232. Correzioni di sicurezza, seconda parte** (maintainer, 31/12; sviluppate il 31/12, nella v2.38.0; DEC-599…DEC-608): da una revisione interna. Le novità per chi usa l'app sono in `CHANGELOG.md`.
 

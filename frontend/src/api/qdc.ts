@@ -12,6 +12,25 @@ export function temaDellaBranca(branca: string): Branca {
   return (['lc', 'eg', 'rs'] as const).find((b) => b === tema) ?? 'generico'
 }
 
+/** A news that asks to do something, shown once after login (DEC-610). */
+export interface MessaggioImportante {
+  codice: string
+  titolo: string
+  testo: string
+  /** A page of the app, or "" when there is none. */
+  link: string
+  testo_link: string
+}
+
+/** How many devices run each version of the app (DEC-611). */
+export interface VersioniDispositivi {
+  /** Devices seen in the last `giorni` days are counted. */
+  giorni: number
+  versione_server: string
+  /** "" is a version that did not say which one it was (before 2.39.0). */
+  voci: { versione: string; dispositivi: number }[]
+}
+
 /** An account of the platform, for the technical administrator (DEC-313). */
 export interface AccountPiattaforma {
   id: number
@@ -362,6 +381,8 @@ export interface Sito {
   /** Maintenance (DEC-268): only the technical administrators get in. */
   manutenzione?: boolean
   messaggio_manutenzione?: string
+  /** This version of the app is below the minimum (DEC-611). */
+  da_aggiornare?: boolean
   /** The version installed on the server: [Release server], Aggiorna (DEC-380). */
   versione?: string
   /** The Informazioni page: where to report (DEC-387). */
@@ -6325,6 +6346,11 @@ export const api = {
     richiesta<FotoStorica[]>(`/api/v1/persone/${persona}/foto/storico`),
   dispositivi: (tutti = false) =>
     richiesta<Dispositivo[]>(`/api/v1/dispositivi${tutti ? '?tutti=true' : ''}`),
+  // Online only: neither cached nor queued (DEC-610, DEC-611).
+  messaggi: () => richiesta<MessaggioImportante[]>('/api/v1/io/messaggi'),
+  messaggioLetto: (codice: string) =>
+    richiesta<void>(`/api/v1/io/messaggi/${encodeURIComponent(codice)}/letto`, { metodo: 'POST' }),
+  versioniDispositivi: () => richiesta<VersioniDispositivi>('/api/v1/dispositivi/versioni'),
   registraDispositivo: (dati: { nome: string; id: string | null; solo_online: boolean }) =>
     richiesta<Dispositivo>('/api/v1/dispositivi', { metodo: 'POST', corpo: dati }),
   statoDispositivo: (id: string) =>

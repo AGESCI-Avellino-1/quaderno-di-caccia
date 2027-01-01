@@ -50,7 +50,7 @@ export function osservaRisposte(osservatore: OsservatoreRisposte): () => void {
 
 /** A file to keep encrypted on the device (DEC-595), whole or not at all. */
 export async function richiestaFile(percorso: string): Promise<Blob> {
-  const risposta = await fetch(percorso, { credentials: 'same-origin' })
+  const risposta = await fetch(percorso, { credentials: 'same-origin', headers: VERSIONE })
   const dati = risposta.ok
     ? null
     : leggiCorpo(await risposta.text(), risposta.headers.get('Content-Type'))
@@ -58,6 +58,9 @@ export async function richiestaFile(percorso: string): Promise<Blob> {
   if (!risposta.ok) throw new ErroreApi(risposta.status, dati)
   return risposta.blob()
 }
+
+/** The server knows which version asks (DEC-611): one that does not say it is an old one. */
+const VERSIONE = { 'X-QdC-Versione': __VERSIONE_APP__ }
 
 const METODI_SICURI = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -72,6 +75,7 @@ export async function richiesta<T>(percorso: string, opzioni: OpzioniRichiesta =
   const metodo = (opzioni.metodo ?? 'GET').toUpperCase()
   const intestazioni: Record<string, string> = {
     Accept: 'application/json',
+    ...VERSIONE,
     ...opzioni.intestazioni,
   }
   let body: BodyInit | undefined

@@ -1,11 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { passkey } from '@/api/allauth'
 import { ErroreApi } from '@/api/http'
 import { api, type Aggiornamenti } from '@/api/qdc'
 import AggiornamentiView from '@/views/AggiornamentiView.vue'
 
+beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()

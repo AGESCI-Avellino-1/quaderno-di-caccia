@@ -4,8 +4,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ErroreApi } from '@/api/http'
 import { api, type Aggiornamenti, type RiautenticazioneServer } from '@/api/qdc'
 import ConfermaIdentita from '@/components/ConfermaIdentita.vue'
+import VersioniDispositivi from '@/components/VersioniDispositivi.vue'
 import { useErrore } from '@/composables/useErrore'
 import { appInstallata } from '@/pwa/installazione'
+import { useSessioneStore } from '@/stores/sessione'
 
 // Updating the server from the administration (DEC-446), as Plancia does: the technical
 // administrator only, from a browser tab only (the installed app could be the one being
@@ -13,6 +15,7 @@ import { appInstallata } from '@/pwa/installazione'
 // it, after confirming one's identity; the server runs the update and the page follows it,
 // also while the app does not answer.
 const { errore, inCorso, esegui } = useErrore()
+const sessione = useSessioneStore()
 const stato = ref<Aggiornamenti | null>(null)
 const installata = appInstallata()
 const conferma = ref(false)
@@ -262,5 +265,8 @@ async function annulla() {
         </div>
       </section>
     </template>
+
+    <!-- Only reads: shown in the installed app too (DEC-611). -->
+    <VersioniDispositivi v-if="sessione.profilo?.amministratore_tecnico" />
   </section>
 </template>

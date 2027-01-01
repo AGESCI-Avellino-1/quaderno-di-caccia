@@ -83,6 +83,19 @@ Nelle pagine di dettaglio (una persona, un'unità, un evento, una progressione) 
 **Indietro**: riporta alla pagina da cui sei arrivato o, se l'hai aperta da un link, alla pagina
 sopra.
 
+## Quando esce una versione nuova
+
+L'app si aggiorna da sola quando la apri, o quando è bloccata e ci torni: vedi **Sto aggiornando il
+Quaderno di Caccia…** con una barra, poi l'app si riapre. Le modifiche non ancora inviate restano sul
+telefono. Senza rete si apre la versione che hai già; se la rete è lenta, dopo qualche secondo puoi
+toccare **Continua senza aggiornare**.
+
+Mentre la stai usando l'app non si aggiorna mai da sola, così non perdi quello che scrivi: compare un
+avviso con **Aggiorna**, da toccare quando hai finito.
+
+Se una novità ti chiede di fare qualcosa, dopo l'accesso la leggi nel riquadro **Da sapere**: tocca
+**Ho capito** e non la rivedi più, nemmeno sugli altri tuoi dispositivi.
+
 ## Se qualcosa non va
 
 Tocca **Informazioni**, in fondo a ogni pagina o nel menu del profilo: si apre anche se non riesci

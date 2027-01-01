@@ -11,7 +11,10 @@ const sito = useSitoStore()
 // One notice at a time (DEC-424): while the browser's own one is shown (AggiornamentoApp), this
 // line waits; after «Più tardi» it comes back, the way to update later.
 const daAggiornare = computed(
-  () => !needRefresh.value && versioneInferiore(__VERSIONE_APP__, sito.versioneServer),
+  () =>
+    !needRefresh.value &&
+    !sito.sito.da_aggiornare &&
+    versioneInferiore(__VERSIONE_APP__, sito.versioneServer),
 )
 const inCorso = ref(false)
 

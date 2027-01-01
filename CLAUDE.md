@@ -591,6 +591,11 @@ implements them:
   where the money goes or to the mail server are told by `impostazioni/avvisi_capigruppo.py`; the
   names of the health files on the Drive by `sanitaria/allegati.py`; the content policy of the pages is only
   reported for now (`frontend/docker/qdc-sicurezza.conf`, `/api/v1/csp`).
+- Updates of the app (DEC-609…DEC-611): it updates itself only when nothing is open
+  (`frontend/src/pwa/aggiornamentoAutomatico.ts`: at start before mounting, and on the unlock page;
+  a Web Lock says to the other tabs that it is in use). Every request carries `X-QdC-Versione`;
+  who sends none is an old version and `/sito` shows it the maintenance page; `VERSIONE_MINIMA` and the
+  messages of `impostazioni/messaggi.py` are decided by the maintainer at each release.
 - Device revocation, impersonation and idempotency work with the browser session only: allauth's
   "app" client and X-Session-Token are off until the store app (DEC-105) has the same checks.
 

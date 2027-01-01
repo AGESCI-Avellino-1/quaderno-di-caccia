@@ -168,6 +168,9 @@ elenca gli aggiornamenti fatti dall'app. Se qualcosa va storto valgono le stesse
 quello fatto sul server, qui sotto. La pagina funziona se sul server è installato il servizio
 di sistema (lo spiega la guida di installazione).
 
+In fondo alla pagina, **Versioni dell'app sui dispositivi** dice quanti telefoni e computer usano
+ogni versione, tra quelli visti negli ultimi 30 giorni, e quali sono da aggiornare.
+
 ### Sul server
 
 Sul server, con l'utente che gestisce l'app:

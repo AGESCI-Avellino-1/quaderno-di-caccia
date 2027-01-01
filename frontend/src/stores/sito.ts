@@ -4,7 +4,7 @@
  *
  * Maintenance (DEC-268) comes from the server only, never from the copy: a phone offline
  * at camp is not locked by a maintenance that may be over. Any answer "manutenzione"
- * (503) switches it on at once.
+ * (503) switches it on at once. The same for a version too old (DEC-611).
  */
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
@@ -39,7 +39,7 @@ export const useSitoStore = defineStore('sito', () => {
       const letto = await leggiConCache('sito', () => api.sito())
       versioneServer.value = letto.copiaDel ? '' : (letto.dati.versione ?? '')
       sito.value = letto.copiaDel
-        ? { ...letto.dati, manutenzione: false, messaggio_manutenzione: '' }
+        ? { ...letto.dati, manutenzione: false, messaggio_manutenzione: '', da_aggiornare: false }
         : letto.dati
     } catch {
       // Offline before unlocking, or no copy yet: the defaults.

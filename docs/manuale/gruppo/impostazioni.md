@@ -24,7 +24,8 @@ telefono non ancora aggiornato mostra il numero vecchio. Con [Release server] si
 versione installata sul server, solo dopo l'accesso. La riga si vede anche prima: con [Release] la
 versione la legge anche chi non ha un account.
 
-Se il telefono o il computer è rimasto indietro, nel piè di pagina compare a chi è entrato
+L'app [si aggiorna da sola](../introduzione.md#quando-esce-una-versione-nuova) quando si apre o è
+bloccata. Se mentre la si usa il telefono o il computer è rimasto indietro, nel piè di pagina compare a chi è entrato
 il pulsante **Aggiorna**, anche se non usi questi segnaposto. Quando il browser ha già scaricato la nuova
 versione, al suo posto compare un riquadro in basso con **Aggiorna** e **Più tardi**: uno solo
 alla volta. Se tocchi **Più tardi**, torna il pulsante nel piè di pagina.

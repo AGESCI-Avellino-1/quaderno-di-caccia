@@ -14,8 +14,10 @@ import Briciole from '@/components/Briciole.vue'
 import FileDaSalvare from '@/components/FileDaSalvare.vue'
 import Icona from '@/components/Icona.vue'
 import MenuLaterale from '@/components/MenuLaterale.vue'
+import MessaggiImportanti from '@/components/MessaggiImportanti.vue'
 import PiePagina from '@/components/PiePagina.vue'
 import SchermataManutenzione from '@/components/SchermataManutenzione.vue'
+import { useAggiornamentoAutomatico } from '@/composables/useAggiornamentoAutomatico'
 import { useBloccoAutomatico } from '@/composables/useBloccoAutomatico'
 import { useDatiCancellati } from '@/composables/useDatiCancellati'
 import { useFinestraVisibile } from '@/composables/useFinestraVisibile'
@@ -40,6 +42,7 @@ watch(stato, (nuovo) => {
 const router = useRouter()
 
 useBloccoAutomatico()
+useAggiornamentoAutomatico(router)
 useDatiCancellati(router)
 useFinestraVisibile()
 // A tapped notification with the app open: to its page, after unlocking if locked (#74).
@@ -126,5 +129,6 @@ watch(
   </div>
   <BannerCookie />
   <AggiornamentoApp />
+  <MessaggiImportanti />
   <FileDaSalvare />
 </template>

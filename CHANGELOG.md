@@ -5,6 +5,27 @@ versione installata e quella nuova prima di chiedere se aggiornare. Il dettaglio
 versione, con il manuale in PDF, è nella pagina
 [Releases](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/releases).
 
+## 2.39.0 — 1 gennaio 2027
+
+### Novità
+
+**L'app si aggiorna da sola** ([#239](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/239)): quando si apre, o quando è bloccata e ci si torna, installa la versione nuova prima di chiedere accesso, PIN o passkey, con una barra di avanzamento. Mentre la si usa resta l'avviso con **Aggiorna**. Senza rete si apre la versione che c'è.
+
+**Chi ha ancora una versione vecchia** vede, al posto delle pagine, l'invito ad aggiornare. Serve solo questa volta: dalla 2.39.0 in poi l'app fa da sé.
+
+**Da sapere**: le novità che chiedono di fare qualcosa compaiono una volta sola dopo l'accesso, a chi riguardano, con **Ho capito**. La prima ricorda ai capi di confermare che partecipano ai campi e alle uscite.
+
+**Versioni dell'app sui dispositivi**: l'amministratore tecnico vede in **Aggiornamenti** quanti dispositivi usano ogni versione.
+
+**Cambio del PIN**: corretto un raro caso in cui, cambiando il PIN, tornava valido quello di prima.
+
+Aggiornate le librerie.
+
+### Aggiornare
+
+- Nessuna operazione sul server.
+- Avvisa il gruppo: se l'app non si aggiorna da sola, toccare **Aggiorna** in fondo alla pagina; se il pulsante non c'è, chiudere del tutto l'app e riaprirla.
+
 ## 2.38.0 — 31 dicembre 2026
 
 ### Novità

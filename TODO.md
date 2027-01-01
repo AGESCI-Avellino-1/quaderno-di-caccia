@@ -15,7 +15,7 @@ sviluppo sono in [TODO_SVILUPPO.md](TODO_SVILUPPO.md).
 | [#232](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/232) | Correzioni di sicurezza, seconda parte                                    | Difetto  | Alto    | Alta       | VER    |
 | [#239](https://github.com/AGESCI-Avellino-1/quaderno-di-caccia/issues/239) | Aggiornamento automatico all'avvio, messaggi importanti e versione minima | Funzione | Alto    | Media      | VER    |
 
-**#239. Aggiornamento automatico** (maintainer, 01/01/2027; valutata il 01/01). Decisioni in DEC-609…DEC-611. Sviluppata il 01/01, nella v2.39.0, in produzione dallo stesso giorno. Provata con la 2.38 vera e una versione successiva in Chromium e WebKit, non su un iPhone. La versione minima e i messaggi (`impostazioni/versione.py`, `messaggi.py`) si decidono a ogni release.
+**#239. Aggiornamento automatico** (maintainer, 01/01/2027; valutata il 01/01). Decisioni in DEC-609…DEC-611. Sviluppata il 01/01, nella v2.39.0, in produzione dallo stesso giorno. Provata con la 2.38 vera e una versione successiva in Chromium e WebKit; il passaggio dalla versione vecchia e «Da sapere» anche sull'iPhone del maintainer (01/01). Resta da vedere l'aggiornamento automatico, con la prossima versione. La versione minima e i messaggi (`impostazioni/versione.py`, `messaggi.py`) si decidono a ogni release.
 
 **#232. Correzioni di sicurezza, seconda parte** (maintainer, 31/12; sviluppate il 31/12, nella v2.38.0; DEC-599…DEC-608): da una revisione interna. Le novità per chi usa l'app sono in `CHANGELOG.md`.
 

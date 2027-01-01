@@ -21,3 +21,4 @@ class ImpostazioniConfig(AppConfig):
             ],
         )
         auditlog.register(models.ModelloEmail)
+        auditlog.register(models.MessaggioLetto)

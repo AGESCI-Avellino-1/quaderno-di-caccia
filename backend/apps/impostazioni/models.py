@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import models
+from django.utils import timezone
 
 from apps.core.models import ModelloTracciato
 
@@ -255,3 +256,26 @@ class EmailInCoda(models.Model):
 
     def __str__(self) -> str:
         return f"Email {self.pk} ({self.tipo or 'senza tipo'})"
+
+
+class MessaggioLetto(models.Model):
+    """Who said «Ho capito» to an important message (DEC-610), once for all their devices.
+    It goes with the account."""
+
+    utente = models.ForeignKey(
+        "accounts.User", on_delete=models.CASCADE, related_name="messaggi_letti"
+    )
+    codice = models.CharField(max_length=60)
+    letto_il = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        verbose_name = "messaggio letto"
+        verbose_name_plural = "messaggi letti"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["utente", "codice"], name="un_messaggio_letto_per_utente"
+            )
+        ]
+
+    def __str__(self) -> str:
+        return self.codice

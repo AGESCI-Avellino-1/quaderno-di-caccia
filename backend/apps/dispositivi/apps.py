@@ -10,4 +10,7 @@ class DispositiviConfig(AppConfig):
 
         from . import models
 
-        auditlog.register(models.Dispositivo, exclude_fields=["chiave_sessione", "ultimo_contatto"])
+        auditlog.register(
+            models.Dispositivo,
+            exclude_fields=["chiave_sessione", "ultimo_contatto", "versione_app"],
+        )

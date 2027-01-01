@@ -800,6 +800,7 @@ REGOLE: tuple[Regola, ...] = (
         "Chi esce può rientrare; dopo due anni si archivia.",
         (
             "accounts.User",
+            "impostazioni.MessaggioLetto",
             "account.EmailAddress",
             "account.EmailConfirmation",
             "socialaccount.SocialAccount",

@@ -1925,6 +1925,9 @@
   "riunione_staff": "nessuno",
   "uscita_reparto": "capogruppo ae_gruppo capo_unita staff"
  },
+ "puo_vedere_versioni_dispositivi": {
+  "": "amministratore_capo amministratore"
+ },
  "puo_verificare_segnalazione": {
   "del genitore": "capogruppo ae_gruppo capo_unita staff tesoriere_gruppo"
  },

@@ -1,11 +1,13 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Router, Schema, Status
 from ninja.errors import HttpError
 
+from apps.impostazioni.versione import numeri, versione_app, versione_server
 from apps.permessi import policy
 
 from .middleware import CODICE_REVOCATO
@@ -13,6 +15,9 @@ from .models import CHIAVE_SESSIONE_DISPOSITIVO, Dispositivo
 from .servizi import chiudi_sessioni, revoca
 
 router = Router(tags=["dispositivi"])
+
+# A device that has not called for longer is not counted by version.
+GIORNI_VERSIONI = 30
 
 
 class NuovoDispositivo(Schema):
@@ -73,6 +78,7 @@ def registra(request, dati: NuovoDispositivo):
     dispositivo.solo_online = dati.solo_online
     dispositivo.user_agent = request.headers.get("User-Agent", "")[:300]
     dispositivo.chiave_sessione = request.session.session_key
+    dispositivo.versione_app = versione_app(request) or dispositivo.versione_app
     dispositivo.ultimo_contatto = timezone.now()
     dispositivo.save()
     request.session[CHIAVE_SESSIONE_DISPOSITIVO] = str(dispositivo.pk)
@@ -91,6 +97,47 @@ def elenco(request, tutti: bool = False):
     else:
         dispositivi = dispositivi.filter(utente=request.auth)
     return [_out(d, request) for d in dispositivi]
+
+
+class VersioneOut(Schema):
+    # Empty: an app too old to say it.
+    versione: str
+    dispositivi: int
+
+
+class VersioniOut(Schema):
+    giorni: int
+    versione_server: str
+    voci: list[VersioneOut]
+
+
+# Before the routes with `{dispositivo_id}`.
+@router.get("/dispositivi/versioni", response=VersioniOut)
+def versioni(request):
+    """How many devices run each version of the app (DEC-611): counts only, of those that
+    called in the last days."""
+    if not policy.puo_vedere_versioni_dispositivi(request.auth):
+        raise HttpError(403, "Le versioni dei dispositivi le vede l'amministratore tecnico.")
+    conteggi = (
+        Dispositivo.objects.attivi()
+        .in_elenco()
+        .filter(ultimo_contatto__gte=timezone.now() - timedelta(days=GIORNI_VERSIONI))
+        # Without the model's ordering, which would split the groups.
+        .order_by()
+        .values("versione_app")
+        .annotate(quanti=Count("pk"))
+    )
+    # Newest first, the unknown last.
+    ordinati = sorted(
+        conteggi,
+        key=lambda c: numeri(c["versione_app"]) if c["versione_app"] else (),
+        reverse=True,
+    )
+    return {
+        "giorni": GIORNI_VERSIONI,
+        "versione_server": versione_server(),
+        "voci": [{"versione": c["versione_app"], "dispositivi": c["quanti"]} for c in ordinati],
+    }
 
 
 @router.post("/dispositivi/{dispositivo_id}/revoca", response=DispositivoOut)

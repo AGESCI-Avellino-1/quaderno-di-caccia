@@ -94,7 +94,7 @@ def test_in_manutenzione_le_pagine_pubbliche_si_fermano(gruppo):
     assert anonimo.get("/api/v1/calendario/qualcosa.ics").status_code == 503
     assert anonimo.post("/_allauth/browser/v1/auth/signup", {}).status_code == 503
     # Still open: the message itself, privacy and terms, the health check, the login.
-    sito = anonimo.get("/api/v1/sito").json()
+    sito = anonimo.get("/api/v1/sito", headers={"X-QdC-Versione": "2.39.0"}).json()
     assert sito["manutenzione"] is True and sito["messaggio_manutenzione"] == MESSAGGIO_MANUTENZIONE
     assert anonimo.get("/api/v1/pagine/privacy").status_code == 200
     assert anonimo.get("/api/v1/salute").status_code == 200
@@ -122,7 +122,7 @@ def test_in_manutenzione_si_puo_uscire(gruppo, capo):
 
 
 def test_senza_manutenzione_nessun_messaggio(gruppo, capo):
-    sito = Client().get("/api/v1/sito").json()
+    sito = Client().get("/api/v1/sito", headers={"X-QdC-Versione": "2.39.0"}).json()
     assert sito["manutenzione"] is False and sito["messaggio_manutenzione"] == ""
     assert _client(capo.utente).get("/api/v1/io").status_code == 200
 

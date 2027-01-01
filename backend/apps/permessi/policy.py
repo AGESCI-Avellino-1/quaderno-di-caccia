@@ -3228,6 +3228,12 @@ def puo_aprire_pannello(user) -> bool:
     )
 
 
+def puo_vedere_versioni_dispositivi(user) -> bool:
+    """How many devices run each version of the app, counts only: the technical
+    administrator (DEC-611)."""
+    return e_amministratore(user)
+
+
 def puo_gestire_manutenzione(user) -> bool:
     """Maintenance on and off, and getting in while it lasts: the technical administrator
     only (DEC-268)."""

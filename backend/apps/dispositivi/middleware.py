@@ -6,6 +6,8 @@ from django.contrib.auth import logout
 from django.http import JsonResponse
 from django.utils import timezone
 
+from apps.impostazioni.versione import versione_app
+
 from .models import CHIAVE_SESSIONE_DISPOSITIVO, Dispositivo, protetto
 from .servizi import registra_browser
 
@@ -46,6 +48,10 @@ class DispositivoMiddleware:
             ):
                 dispositivo.chiave_sessione = request.session.session_key
                 modifiche.append("chiave_sessione")
+            versione = versione_app(request)
+            if versione and versione != dispositivo.versione_app:
+                dispositivo.versione_app = versione
+                modifiche.append("versione_app")
             if modifiche:
                 Dispositivo.objects.filter(pk=dispositivo.pk).update(
                     **{campo: getattr(dispositivo, campo) for campo in modifiche}
